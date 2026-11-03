@@ -1,0 +1,33 @@
+#!/bin/zsh
+# 全部检查的统一入口。提交前钩子跑「快」，GitHub 上的 CI 跑全部（见 .github/workflows/检查.yml）。
+#   工具/跑检查.sh          全部部分
+#   工具/跑检查.sh 规则      只跑列出的部分
+#   工具/跑检查.sh 快        提交前用：只查这次要提交的文件（几秒钟）
+# 各部分：
+#   规则    工具/提交前检查.py --all：文件行数、文档位置
+# 以后每做一个功能，把它的测试加成新的一部分（写进下面的 command 表和这段说明）。
+# 任何一部分没过，退出码是 1，但会把列出的部分都跑完，最后汇总。
+set -u
+root=${0:A:h:h}
+cd "$root"
+
+if [[ ${1-} == 快 ]]; then
+  exec python3 工具/提交前检查.py
+fi
+
+typeset -A command=(
+  规则 "python3 工具/提交前检查.py --all"
+)
+parts=("$@")
+(( $#parts )) || parts=(规则)
+failed=()
+for part in $parts; do
+  [[ -n ${command[$part]-} ]] || { print -r -- "不认识的部分：$part（可选：${(j: :)${(k)command}} 快）"; exit 2; }
+  print -r -- "━━ $part"
+  eval "${command[$part]}" || failed+=$part
+done
+if (( $#failed )); then
+  print -r -- "━━ 没通过：${(j:、:)failed}"
+  exit 1
+fi
+print -r -- "━━ 全部通过：${(j:、:)parts}"

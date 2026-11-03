@@ -1,0 +1,5 @@
+临时/
+.DS_Store
+__pycache__/
+.env
+.env.*
