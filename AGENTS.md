@@ -1,4 +1,4 @@
-# ai-office
+# hioffice
 
 <!-- sxx-project-init:start -->
 # 工程规范
@@ -117,7 +117,7 @@
 - 界面与视觉规范：只有一套风格，`DESIGN.md` 放项目根（设计系统流程进行中）。令牌区和公用零件经用户确认之前，不写任何正式页面。
 - 部署与上线细节：只在本机运行（localhost），不部署到外网（ADR-0002）。
 - 当前阶段工作方式（适用阶段：第一版开发，2026-11-03 商定）：
-  - 每件事从 main 开一条分支；同时做几件事时，每件事一个 worktree，放在 `~/Documents/myproject/ai-office-wt-<简称>`。
+  - 每件事从 main 开一条分支；同时做几件事时，每件事一个 worktree，放在 `~/Documents/myproject/hioffice-wt-<简称>`。
   - 一件事一个 PR；PR 上 CI 全绿后 AI 自己合进 main（squash 合并，保持一件事一次提交）。
   - 外观和交互要用户亲眼看：攒一批再请用户集中验收，不逐个等。
   - main 锁住：禁止直接推送、强推、删除；用户自己的账号（AI 也用它）同样受限，合并只能走 PR。
