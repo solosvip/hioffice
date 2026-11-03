@@ -1,4 +1,4 @@
-# ai-office
+# hioffice
 
 本机多 AI 实时看板：把在 Rex 终端里工作的所有 AI（Claude Code、Codex 等）放进一个 3D 办公室画面，一眼看出谁在干活、谁在等你、谁卡住了，并能从画面直接跳到对应的终端分屏。
 
