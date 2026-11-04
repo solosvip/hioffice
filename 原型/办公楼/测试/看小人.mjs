@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, ''); // 这个测试文件夹
 const require = createRequire(`${S}/pw/package.json`);
 const { chromium } = require('playwright-core');
-const URL = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/figures.html';
+const PAGE = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/figures.html';
 const out = (n) => `${S}/截图/${n}.png`;
 const only = process.argv[2] || 'all';
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -11,7 +11,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, dev
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
-await page.goto(URL);
+await page.goto(PAGE);
 await page.waitForTimeout(3000);
 await page.screenshot({ path: out('01-整体') });
 // 近景：把镜头拉近到中间

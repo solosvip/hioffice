@@ -47,6 +47,7 @@ export function bigScreen(root) {
     map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.6, roughness: 0.3,
   }));
   face.position.set(0, CY, 0.0335);
+  face.userData.noMerge = true; // 要能点，不和别的合并
   g.add(face);
   return g;
 }

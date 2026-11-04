@@ -3,11 +3,11 @@ const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/
 const require = createRequire(`${S}/pw/package.json`);
 const { chromium } = require('playwright-core');
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const URL = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
+const PAGE = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
 for (const [w, h, tag] of [[2040, 1300, '你的屏']]) {
   const p = await browser.newPage({ viewport: { width: w, height: h } });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(URL, { timeout: 90000 }); await p.waitForTimeout(3500);
+  await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3500);
   // 让一个人出错，弹提醒条
   await p.evaluate(() => { const c = window.__office.crew; c.demo = false; c.setStatus(c.members[1], 'error'); });
   await p.waitForTimeout(1500);
