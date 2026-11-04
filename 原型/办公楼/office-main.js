@@ -1,4 +1,5 @@
-// 工作楼层场景：一层切开的写字楼和里面的小人，四周是信息面板。调试控制条切换视角、主题色、人数、自动演示
+// 工作楼层场景：一层切开的写字楼和里面的小人，下面隔着玻璃能看见下一层（也有人在里面走动），四周是信息面板。
+// 调试控制条切换视角、主题色、人数、自动演示
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/CSS2DRenderer.js';
@@ -6,16 +7,15 @@ import { setupCrew } from './office/crew-ui.js';
 import { setupHud } from './office/hud.js';
 import { setupDaylight } from './office/daylight.js';
 import { setupLightUI } from './office/light-ui.js';
-import { ACCENTS, C, mat, put, group, box, cylGeo, torGeo, canvasTex, FONT } from './office/kit.js';
-import { FLOOR, X0, Z0, ZONES, SEATS, LEAD_SEAT, REPORT_SPOT } from './office/layout.js';
-import { buildShell } from './office/shell.js';
+import { ACCENTS, put, group, torGeo, canvasTex, FONT } from './office/kit.js';
+import { X0, ZONES, SEATS, LEAD_SEAT, REPORT_SPOT } from './office/layout.js';
 import { setFloorLabel } from './office/floor-sign.js';
-import { longTable, leadArea, lounge, pantry, phoneBooth, standTable, windowBar } from './office/furniture.js';
-import { bigScreen, showPlan, wireBigScreen } from './office/bigscreen.js';
+import { buildFloor } from './office/floor-build.js';
+import { LOWER_Y, floorBelow, setupLowerFloor } from './office/lower-floor.js';
+import { showPlan, wireBigScreen } from './office/bigscreen.js';
 import { mergeStatic } from './office/merge.js';
 import { releaseOld } from './office/release.js';
 import { tickLoops } from './office/loops.js';
-import { leafyPlant, puffTree, snakePlant, bins, robotVacuum } from './office/props.js';
 
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -111,49 +111,25 @@ function focusOn(p) {
   anchor = { target: target.clone(), dist };
 }
 
-// —— 场景内容：楼体 + 家具 + 绿植；换主题色时整层重建 ——
-let floor = null, liftDoors = [];
+// —— 场景内容：上面这层 + 下面那层，布局一样（见 floor-build.js）；换主题色时两层一起重建 ——
+let building = null, floor = null, liftDoors = [], lowerDoors = [];
 let accentKey = 'sage';
+let below = null; // 看板里的下一层（没有就是 null，下面画一间空着的办公室）
+// 下面那层的主题色：看板里那层自己定的；没定就挑一个和上面不一样的
+const lowerAccent = () => (ACCENTS[below?.accent] ? below.accent : Object.keys(ACCENTS).find((k) => k !== accentKey));
 function build() {
-  const old = floor;
+  const old = building;
   if (old) scene.remove(old);
-  const accent = ACCENTS[accentKey];
-  floor = group(scene);
-  liftDoors = buildShell(floor, accent).doors; // 两部电梯的门，每帧照着电梯的开关状态摆
-  longTable(floor, accent);
-  leadArea(floor, accent);
-  lounge(floor, accent);
-  bigScreen(floor);
-  pantry(floor, accent, X0);
-  for (const x of ZONES.booths.xs) phoneBooth(floor, accent, x, ZONES.booths.z, 0); // 两个电话间靠玻璃，门朝屋里
-  standTable(floor, accent);
-  windowBar(floor, accent);
-  decor(floor, accent);
+  building = group(scene);
+  floor = group(building);
+  liftDoors = buildFloor(floor, ACCENTS[accentKey]).doors; // 两部电梯的门，每帧照着电梯的开关状态摆
   markers(floor);
-  mergeStatic(floor); // 不动的零件按材质拼起来，少画几次
-  daylight.collect(floor);
-  if (old) releaseOld(old, floor); // 旧楼层用的显卡内存还回去
-}
-
-function decor(root) {
-  // 沿玻璃的绿植，和一棵靠角落的小树
-  leafyPlant(root, -2.7, 0, Z0 + 0.75, 1.0, 3);
-  leafyPlant(root, 2.35, 0, Z0 + 0.75, 0.9, 11);
-  puffTree(root, 7.85, 0, Z0 + 0.8, 1.0, 5);
-  snakePlant(root, X0 + 0.3, 0, 4.76, 1.0, 8); // 贴墙放在电梯和墙角之间，不挡电梯门
-  
-  bins(root, -4.9, 0, -1.2, Math.PI / 2);
-  robotVacuum(root, 7.95, 4.5, Math.PI);
-  // 标识墙上方的挂钟
-  const clock = group(root, X0 + 0.1, 2.45, (ZONES.feature.z0 + ZONES.feature.z1) / 2, Math.PI / 2);
-  put(clock, cylGeo(0.22, 0.22, 0.04), mat(C.white, { rough: 0.4 }), 0, 0, 0.02, { rx: Math.PI / 2 });
-  put(clock, torGeo(0.22, 0.018), mat(C.charcoal, { rough: 0.4 }), 0, 0, 0.03);
-  const hands = [[0.12, 0.016, -0.9], [0.17, 0.01, 0.7]];
-  for (const [l, w, a] of hands) {
-    const h = group(clock, 0, 0, 0.05);
-    h.rotation.z = a;
-    box(h, w, l, 0.008, mat(C.charcoal), 0, 0, 0, 0.004, { cast: false });
-  }
+  const low = group(building, 0, LOWER_Y, 0);
+  lowerDoors = buildFloor(low, ACCENTS[lowerAccent()], { lower: true, label: below?.label ?? '' }).doors;
+  // 不动的零件按材质拼起来，少画几次。两层一起拼：上下两层同一种材质的零件拼成一块，只多三角形、不多画的次数
+  mergeStatic(building);
+  daylight.collect(building);
+  if (old) releaseOld(old, building); // 旧楼层用的显卡内存还回去
 }
 
 // 以后小人要待的位置：六个工位、组长座、汇报位。默认隐藏，控制条打开
@@ -214,12 +190,11 @@ const currentView = () => document.querySelector('#segView [aria-pressed="true"]
 let refit = false;
 addEventListener('resize', () => { resize(); goView(currentView(), true); refit = true; });
 
-build();
-setupLightUI({ daylight });
 resize();
 goView('all', true);
 let hud = null;
-const people = setupCrew({ scene, camera, dom: renderer.domElement, onPick: (m) => hud?.pick(m) });
+const others = []; // 别的楼层画在场景里的小人（下面那层），也能点
+const people = setupCrew({ scene, camera, dom: renderer.domElement, others, onPick: (m, c) => hud?.pick(m, c.floorId) });
 let firstInsets = true;
 // 世界坐标 → 屏幕像素（气泡跟着小人走要用）
 const _p = new THREE.Vector3();
@@ -237,6 +212,12 @@ hud = setupHud({
   onPlan: showPlan,
 });
 setFloorLabel(hud.board.floor(hud.board.current)?.label); // 楼板上的发光楼层号用看板里这一层的楼层号
+below = floorBelow(hud.board, hud.board.current);
+const lower = setupLowerFloor({ scene, board: hud.board, below });
+others.push(lower.crew);
+if (below) hud.attach(below.id, lower.crew);
+build();
+setupLightUI({ daylight });
 wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.figures.map((f) => f.body), onOpen: () => hud.openPlan() });
 
 // 每秒最多画 30 帧：小人的动作慢，30 帧看着一样顺，电脑的活少一半。
@@ -260,8 +241,10 @@ renderer.setAnimationLoop(() => {
   } else recenter();
   controls.update();
   people.update(dt);
-  const { down, up } = people.crew.lifts;
-  liftDoors[0]?.set(down.open); liftDoors[1]?.set(up.open);
+  lower.update(dt, camera);
+  for (const [doors, c] of [[liftDoors, people.crew], [lowerDoors, lower.crew]]) {
+    doors[0]?.set(c.lifts.down.open); doors[1]?.set(c.lifts.up.open);
+  }
   renderer.render(scene, camera);
   labels.render(scene, camera);
   hud.frame(); // 状态牌这一帧摆好了再摆气泡
@@ -272,4 +255,4 @@ renderer.setAnimationLoop(() => {
 // fps()：从上次调用到现在实际画了几帧每秒
 let fpsAt = performance.now(), fpsDrawn = 0;
 const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / Math.max(1, t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
-window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => people.update(dt), get board() { return hud.board; } };
+window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, get lower() { return lower; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => { people.update(dt); lower.update(dt, camera); }, get board() { return hud.board; } };

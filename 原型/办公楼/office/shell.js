@@ -1,4 +1,5 @@
-// 楼体：楼板、地面铺装、落地玻璃幕墙（带窗帘）、核心筒墙、下面一层的外立面。家具不在这里
+// 楼体：楼板、地面铺装、落地玻璃幕墙（带窗帘）、核心筒墙。家具不在这里。
+// 上面这层前面和右面是切开的（能直接看进去）；下面那层（lower）前面和右面是落地玻璃，楼板下面再露一截往下淡出的外立面
 import * as THREE from 'three';
 import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, hex, FONT, roundRect } from './kit.js';
 import { FLOOR, X0, X1, Z0, Z1, ZONES, CORE_OUT } from './layout.js';
@@ -7,25 +8,26 @@ import { liftCore } from './lift-shaft.js';
 
 const MULLION = 0x80848b;
 
-export function buildShell(scene, accent) {
+export function buildShell(scene, accent, { lower = false, label } = {}) {
   const root = group(scene);
-  slab(root);
+  slab(root, lower ? label : undefined);
   floors(root, accent);
   curtainWall(root);
   const doors = coreWall(root);
-  lowerFacade(root);
+  if (lower) { frontGlass(root); lowerFacade(root); }
   return { root, doors };
 }
 
 // —— 楼板：一块厚板，前沿和右沿露出断面；前沿贴楼层号 ——
-function slab(root) {
+// label：这层楼的楼层号；不给就用 setFloorLabel 设的那个（上面这层，跟着看板换）
+function slab(root, label) {
   const { w, d, slab: t } = FLOOR;
   const core = X0 - CORE_OUT; // 左边楼芯伸出楼面的那一截，楼板也托住它
   box(root, w + 0.5 + core, t, d + 0.5, mat(C.white, { rough: 0.85 }), -core / 2, -t, 0, 0.05);
   // 楼板和下层玻璃之间一道暗缝，让楼板显得“浮”起来、轮廓清楚
   box(root, w + 0.36 + core, 0.05, d + 0.36, mat(0x9b9ea4, { rough: 0.9 }), -core / 2, -t - 0.05, 0, 0.01, { cast: false });
   // 楼层号：前沿右侧的发光字（楼层号从看板数据来，见 floor-sign.js）
-  floorSign(root, X1 - 0.9, -t / 2, Z1 + 0.251);
+  if (label !== '') floorSign(root, X1 - 0.9, -t / 2, Z1 + 0.251, label);
 }
 
 // —— 地面：工作区方块地毯（相邻两块纹理方向相反，写字楼常见做法），核心筒前一条石材 ——
@@ -98,7 +100,7 @@ function curtainWall(root) {
   const { w, h, bay } = FLOOR;
   const z = Z0;
   // 玻璃外面的天光：上浅蓝、往下渐白，不画风景；颜色随时间由 paintSky 换
-  skyTex = canvasTex(16, 256, (g) => drawSky(g, skyStops));
+  skyTex ??= canvasTex(16, 256, (g) => drawSky(g, skyStops)); // 两层共用一张天
   const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: skyTex, toneMapped: false }));
   skyPlane.position.set(0, h / 2, z - 0.16);
   root.add(skyPlane);
@@ -188,7 +190,31 @@ export function paintFacade(color) {
   facadeMat?.color.set(color);
 }
 
-// —— 下面一层：只露外立面（前面和右面的玻璃幕墙），越往下越淡，看得出是一栋楼 ——
+// —— 下面那层的前面和右面：落地玻璃，竖梃按幕墙分格，上下各一道横梁；隔着它能看见屋里 ——
+function frontGlass(root) {
+  const { w, d, h, bay } = FLOOR;
+  const core = X0 - CORE_OUT;
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: C.glass, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14,
+    envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(w + core, h), glassMat);
+  front.position.set(-core / 2, h / 2, Z1 + 0.1);
+  const right = new THREE.Mesh(new THREE.PlaneGeometry(d, h), glassMat);
+  right.position.set(X1 + 0.1, h / 2, 0);
+  right.rotation.y = Math.PI / 2;
+  root.add(front, right);
+  const mm = mat(MULLION, { metal: 0.45, rough: 0.42 });
+  for (let i = 0; i <= Math.round(w / bay); i++) box(root, 0.05, h, 0.08, mm, X0 + i * bay, 0, Z1 + 0.1, 0.008, { cast: false });
+  const nz = Math.round(d / 1.5);
+  for (let i = 0; i <= nz; i++) box(root, 0.08, h, 0.05, mm, X1 + 0.1, 0, Z0 + (i * d) / nz, 0.008, { cast: false });
+  for (const y of [0, h - 0.08]) {
+    box(root, w + core, 0.08, 0.1, mm, -core / 2, y, Z1 + 0.1, 0.01, { cast: false });
+    box(root, 0.1, 0.08, d, mm, X1 + 0.1, y, 0, 0.01, { cast: false });
+  }
+}
+
+// —— 最下面：只露外立面（前面和右面的玻璃幕墙），越往下越淡，看得出是一栋楼 ——
 function lowerFacade(root) {
   const { w, d, slab: t, bay } = FLOOR;
   const H = 2.6;
@@ -210,18 +236,14 @@ function lowerFacade(root) {
   right.position.set(X1 + 0.1, top - H / 2, 0);
   right.rotation.y = Math.PI / 2;
   root.add(right);
-  const mg = new THREE.PlaneGeometry(0.05, H);
-  for (let i = 0; i <= Math.round(w / bay); i++) {
-    const m = new THREE.Mesh(mg, mullMat);
-    m.position.set(X0 + i * bay, top - H / 2, Z1 + 0.12);
-    root.add(m);
-  }
+  // 竖梃：一根一根摆好位置，合成一次画完（半透明的不会被 mergeStatic 拼起来）
+  const at = [];
+  for (let i = 0; i <= Math.round(w / bay); i++) at.push([X0 + i * bay, Z1 + 0.12, 0]);
   const nz = Math.round(d / 1.5);
-  for (let i = 0; i <= nz; i++) {
-    const zz = Z0 + (i * d) / nz;
-    const m = new THREE.Mesh(mg, mullMat);
-    m.position.set(X1 + 0.12, top - H / 2, zz);
-    m.rotation.y = Math.PI / 2;
-    root.add(m);
-  }
+  for (let i = 0; i <= nz; i++) at.push([X1 + 0.12, Z0 + (i * d) / nz, Math.PI / 2]);
+  const mulls = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, H), mullMat, at.length);
+  const o = new THREE.Object3D();
+  at.forEach(([x, z, ry], i) => { o.position.set(x, top - H / 2, z); o.rotation.y = ry; o.updateMatrix(); mulls.setMatrixAt(i, o.matrix); });
+  mulls.computeBoundingSphere();
+  root.add(mulls);
 }
