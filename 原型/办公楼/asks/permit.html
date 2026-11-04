@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>要不要允许这条命令</title>
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="kind" data-kind="error">要你确认</span>
+    <h1>Claude 3 想结束占着 8794 端口的程序，要你点允许</h1>
+    <p class="lede">它跑页面检查要开一个预览，可 8794 端口被占着，所以想直接把占着的程序关掉。只有你本人能点这个确认。</p>
+    <div class="facts">
+      <div class="fact bad"><span>会关掉</span><b>hioffice-aa 的预览</b></div>
+      <div class="fact"><span>能不能撤回</span><b>关了要手动重开</b></div>
+      <div class="fact hi"><span>推荐</span><b>不允许，换个端口</b></div>
+    </div>
+  </header>
+
+  <section class="block">
+    <h2 class="label">它要运行的命令</h2>
+    <pre class="terminal"><span class="dim">$</span> lsof -ti :8794 | xargs kill
+<span class="dim"># 找出占着 8794 的程序，把它结束掉</span></pre>
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+      <p><b>占着 8794 的是谁</b>占用白板上写着：hioffice-aa 在用它开办公楼原型的本地预览，到 06:22。关掉的话，你正在看的办公楼页面会打不开。</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="label">怎么回它</h2>
+    <div class="options">
+      <div class="opt pick">
+        <span class="tag">推荐</span>
+        <h3>不允许，让它换端口</h3>
+        <ul><li class="pro">谁都不受影响</li><li class="con">它要改检查脚本里的几行</li></ul>
+        <p class="why">端口写死本来就容易撞，改成自动找空闲端口，以后不会再撞。</p>
+        <div class="act"><button data-reply="不允许。别动 8794，换个空闲端口跑页面检查，顺手把脚本改成自动找空闲端口。">不允许，换端口</button></div>
+      </div>
+      <div class="opt">
+        <h3>允许这一次</h3>
+        <ul><li class="pro">它马上能接着跑</li><li class="con">办公楼预览会断，要有人重开</li></ul>
+        <div class="act"><button data-reply="允许这一次。">允许</button></div>
+      </div>
+      <div class="opt">
+        <h3>不允许，先停下</h3>
+        <ul><li class="pro">什么都不动</li><li class="con">页面检查这次就不跑了</li></ul>
+        <div class="act"><button data-reply="不允许。页面检查先跳过，交付时写清楚没跑。">先停下</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="page.js"></script>
+</body>
+</html>

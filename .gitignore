@@ -3,3 +3,6 @@
 __pycache__/
 .env
 .env.*
+# 原型测试用的浏览器控制工具（装法见 README）和截图
+原型/办公楼/测试/pw/node_modules/
+原型/办公楼/测试/截图/

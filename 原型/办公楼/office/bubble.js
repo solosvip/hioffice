@@ -1,0 +1,94 @@
+// 点到某个 AI 时冒出来的小气泡：名字、哪层、状态和多久了、在做什么、「切过去」。
+// 本层的人：气泡跟着小人走（每帧按小人头顶的位置摆）；别的楼层的人：气泡贴在点的那一行旁边。
+// 本层的人气泡底部多一排小圆点，调试时用来换状态
+import { STATUS_NAME } from '../badge.js';
+import { ago, needsYou, waitsLead, statusText } from './board.js';
+
+const STATUSES = ['working', 'waiting', 'done', 'idle', 'error'];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const GAP = 14; // 气泡和那一行之间留多少
+const TAIL = 16; // 跟着小人时气泡底边离头顶状态牌多远：箭头尖伸出约 10，再留 6 的空
+
+export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, bounds }) {
+  const el = document.getElementById('bubble');
+  let cur = null; // { floor, name, debug, locate, rect }
+  let over = false; // 鼠标在气泡上
+  const hover = (on) => { if (cur && over !== on) { over = on; onHover?.(cur.floor, cur.name, on); } };
+  el.addEventListener('pointerenter', () => hover(true));
+  el.addEventListener('pointerleave', () => hover(false));
+
+  function render() {
+    if (!cur) return;
+    const m = board.member(cur.floor, cur.name);
+    if (!m) { hide(); return; }
+    const f = board.floor(cur.floor);
+    const since = ago(m.since);
+    el.dataset.status = m.status;
+    el.innerHTML = `
+      <header><i class="dot" data-status="${m.status}"></i><b>${esc(m.name)}</b>${m.lead ? '<em class="tag lead">组长</em>' : ''}
+        <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <p class="sub">${esc(f.label)} ${esc(f.name)} · ${esc(m.tool)}</p>
+      <p class="state" data-status="${waitsLead(m) ? 'lead' : m.status}">${statusText(m)} · ${since === '刚刚' ? '刚刚开始' : `已经 ${since}`}</p>
+      <p class="doing">${esc(m.doing)}</p>
+      ${needsYou(m)
+    ? '<div class="acts"><button class="go" data-look>查看它在问什么</button><button class="ghost-s" data-go>切过去</button></div>'
+    : '<button class="go" data-go>切过去</button>'}
+      ${cur.debug ? `<div class="dbg" aria-label="调试：换状态">${STATUSES.map((s) =>
+        `<button data-s="${s}" aria-pressed="${m.status === s}" title="调试：换成${STATUS_NAME[s]}"><i class="dot" data-status="${s}"></i></button>`).join('')}</div>` : ''}`;
+  }
+
+  function show(floor, name, { debug = false, locate = null, rect = null } = {}) {
+    hover(false);
+    cur = { floor, name, debug, locate, rect };
+    el.hidden = false;
+    document.body.classList.add('bubble-open');
+    render();
+    place();
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  }
+  function hide() {
+    if (!cur) return;
+    hover(false); // 点 × 或按 Esc 关掉时鼠标还在上面，也要让它接着走
+    const was = cur;
+    cur = null;
+    el.hidden = true;
+    document.body.classList.remove('bubble-open');
+    onClose?.(was);
+  }
+
+  // 摆位置：跟着小人时放在头顶状态牌上方（头顶上面放不下就放脚下），人走出画面气泡跟着出去；
+  // 贴着行时放在那一行旁边，不出画面中间那块
+  function place() {
+    if (!cur || matchMedia('(max-width: 760px)').matches) { el.style.left = el.style.top = ''; return; }
+    const w = el.offsetWidth, h = el.offsetHeight, B = bounds();
+    let x, y, below = false;
+    const p = cur.locate?.();
+    if (p) {
+      x = p.x - w / 2;
+      y = p.top - h - TAIL;
+      if (y < B.top + 8 && p.top > B.top) { y = p.bottom + TAIL; below = true; }
+    } else if (cur.rect) {
+      const r = cur.rect;
+      x = r.left < innerWidth / 2 ? r.right + GAP : r.left - w - GAP;
+      y = r.top;
+      x = Math.min(B.right - w - 8, Math.max(B.left + 8, x));
+      y = Math.min(B.bottom - h - 8, Math.max(B.top + 8, y));
+    } else return;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.classList.toggle('below', below);
+    el.classList.toggle('tail', !!p);
+  }
+
+  el.addEventListener('click', (e) => {
+    if (!cur) return;
+    if (e.target.closest('.x')) { hide(); return; }
+    if (e.target.closest('[data-go]')) { onGo(cur.floor, cur.name); return; }
+    if (e.target.closest('[data-look]')) { onLook(cur.floor, cur.name); return; }
+    const b = e.target.closest('[data-s]');
+    if (b) onStatus(cur.floor, cur.name, b.dataset.s);
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  board.subscribe(render);
+  return { show, hide, place, get current() { return cur; } };
+}

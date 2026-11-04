@@ -1,0 +1,50 @@
+// 画面正上方的提醒条：有人刚开始等你或刚出错时弹出来，带「查看」「切过去」；9 秒后自己收起。
+// 也用来显示一句提示（比如原型里切分屏还不能用）
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const STAY = 9000;
+const HINT_STAY = 4200;
+
+export function setupNotice({ onLook, onGo }) {
+  const el = document.getElementById('notice');
+  let timer = 0, cur = null;
+
+  function close() { el.hidden = true; cur = null; clearTimeout(timer); }
+  function open(html, stay) {
+    el.innerHTML = html;
+    el.hidden = false;
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    clearTimeout(timer);
+    timer = setTimeout(close, stay);
+  }
+
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('.x')) { close(); return; }
+    if (!cur) return;
+    const { floor, name } = cur;
+    if (e.target.closest('[data-look]')) { close(); onLook(floor, name); }
+    else if (e.target.closest('[data-go]')) { close(); onGo(floor, name); }
+  });
+  // 鼠标停在上面时不收起
+  el.addEventListener('pointerenter', () => clearTimeout(timer));
+  el.addEventListener('pointerleave', () => { if (!el.hidden) timer = setTimeout(close, STAY / 2); });
+
+  return {
+    // 有人需要你：m 是看板里的成员，floorLabel 是楼层号
+    need(floor, m, floorLabel) {
+      cur = { floor, name: m.name };
+      el.dataset.kind = 'need';
+      el.dataset.status = m.status;
+      open(`<i class="dot" data-status="${m.status}"></i>
+        <span class="txt"><b>${esc(m.name)}</b> ${m.ask?.permit ? '要你确认' : m.status === 'error' ? '出错了' : '在等你'}<small>${esc(floorLabel)} · ${esc(m.doing)}</small></span>
+        <button class="ghost-s" data-go>切过去</button><button class="go" data-look>查看</button>
+        <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`, STAY);
+    },
+    hint(text) {
+      cur = null;
+      el.dataset.kind = 'hint';
+      delete el.dataset.status;
+      open(`<span class="txt">${esc(text)}</span>`, HINT_STAY);
+    },
+  };
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从看板直接回复</title>
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="kind">等你决定</span>
+    <h1>「在看板里直接回复 AI」，做到哪一步？</h1>
+    <p class="lede">能做。但要往 AI 的终端里打字，这一步靠「哪个分屏是哪个 AI」的对应关系，这个还没做。</p>
+    <div class="facts">
+      <div class="fact"><span>要改</span><b>规格、禁令、决策记录</b></div>
+      <div class="fact"><span>最大的风险</span><b>回复送错人</b></div>
+      <div class="fact hi"><span>推荐</span><b>分两步走</b></div>
+    </div>
+  </header>
+
+  <section class="block">
+    <h2 class="label">你用的时候会怎样</h2>
+    <div class="flows">
+      <div class="flow"><span>现在</span><ol><li>点「切过去」</li><li>跳到它的终端</li><li>读一大段</li><li>敲字回复</li></ol></div>
+      <div class="flow hi"><span>做了之后</span><ol><li>点「查看」</li><li>看排好版的一页</li><li>点个选项</li><li>直接送进它的终端</li></ol></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="label">送回终端的三个风险</h2>
+    <ol class="points">
+      <li><b>送错人</b>分屏对应错了，给 Codex 1 的话会打进别人的终端</li>
+      <li><b>和你打了一半的字混在一起</b>你在那个终端里打了一半，送进去的字会接在后面</li>
+      <li><b>别的网页借看板塞命令</b>本机任何网页都可能冒充看板，得加一道口令</li>
+    </ol>
+  </section>
+
+  <section class="block">
+    <h2 class="label">选一个</h2>
+    <div class="options">
+      <div class="opt">
+        <h3>A. 只看不回</h3>
+        <ul><li class="pro">没有风险，第一版就能做</li><li class="con">回复还得切过去</li></ul>
+        <div class="act"><button data-reply="选 A：第一版只做查看，回复还是切过去。">选 A</button></div>
+      </div>
+      <div class="opt">
+        <h3>B. 看和回一起做</h3>
+        <ul><li class="pro">最省事，全程不离开看板</li><li class="con">要等分屏对应做稳，再加口令和防送错</li></ul>
+        <div class="act"><button data-reply="选 B：第一版就做查看加回复，规格和禁令按你说的改。">选 B</button></div>
+      </div>
+      <div class="opt pick">
+        <span class="tag">推荐</span>
+        <h3>C. 分两步</h3>
+        <ul><li class="pro">先拿到大部分好处</li><li class="con">第一版里回复还要切过去</li></ul>
+        <p class="why">读那一大段最花时间，A 就解决了；最危险的「送错人」，等分屏对应验证过再碰。</p>
+        <div class="act"><button data-reply="选 C：第一版先做查看，汇总程序跑稳后第二版再加回复。">选 C</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="after">
+    <h2 class="label">定了之后</h2>
+    <ol>
+      <li>选 B 或 C：先改<b>规格</b>，写<b>第 4 号决策记录</b></li>
+      <li>再动代码，先做「查看」页</li>
+    </ol>
+  </section>
+</main>
+<script src="page.js"></script>
+</body>
+</html>

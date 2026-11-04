@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI 放在哪跑</title>
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="kind">等你决定</span>
+    <h1>CI 放在哪台机器上跑？</h1>
+    <p class="lede">主控建议给 histyle-next 接上 CI：每个 PR 自动跑一遍全套检查，没过就合不进去。现在要你定，检查放在哪里跑。</p>
+    <div class="facts">
+      <div class="fact"><span>影响</span><b>以后每一个 PR</b></div>
+      <div class="fact"><span>急不急</span><b>不急，可以先排着</b></div>
+      <div class="fact hi"><span>主控推荐</span><b>家里的测试机</b></div>
+    </div>
+  </header>
+
+  <section class="block">
+    <h2 class="label">你之前问的</h2>
+    <div class="chat">
+      <p class="msg you">跑 CI 会不会拦住一些我们没想到的错误？</p>
+      <p class="msg ai"><small>主控</small>会。现在几个 codex 同时改代码，一晚上合了 4 个 PR，把关全靠本机手动跑检查，会漏掉这三类：</p>
+    </div>
+    <ol class="points">
+      <li class="muted"><b>两个 PR 合在一起才出错</b>已临时堵上：改成合进最新 main 再跑</li>
+      <li><b>只在这台 Mac 上能过</b>换台机器就不过，只有 CI 能发现</li>
+      <li><b>忘了跑检查</b>人会忘，机器不会，只有 CI 能堵住</li>
+    </ol>
+  </section>
+
+  <section class="block">
+    <h2 class="label">两个地方比一比</h2>
+    <div class="compare">
+      <div class="side">
+        <h3>GitHub 云端</h3>
+        <dl>
+          <div><dt>花钱</dt><dd class="bad">每月免费 2000 分钟，按现在的节奏可能超，超了要付费</dd></div>
+          <div><dt>环境</dt><dd class="good">每次一台全新的 Linux，最干净</dd></div>
+          <div><dt>占资源</dt><dd class="good">不占家里的机器</dd></div>
+          <div><dt>维护</dt><dd class="good">几乎不用管</dd></div>
+        </dl>
+      </div>
+      <div class="side">
+        <h3>家里的测试机</h3>
+        <dl>
+          <div><dt>花钱</dt><dd class="good">不花钱</dd></div>
+          <div><dt>环境</dt><dd class="good">和测试站同一台机器，最接近真实</dd></div>
+          <div><dt>占资源</dt><dd class="bad">跑检查时测试站会变慢</dd></div>
+          <div><dt>维护</dt><dd class="bad">测试机关机或断网，CI 就停</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="label">选一个</h2>
+    <div class="options">
+      <div class="opt pick">
+        <span class="tag">推荐</span>
+        <h3>家里的测试机</h3>
+        <ul><li class="pro">不花钱，环境和测试站一样</li><li class="con">跑检查时测试站会慢一点</li></ul>
+        <p class="why">测试站只有你们自己在用，慢一点没关系。</p>
+        <div class="act"><button data-reply="CI 放在家里的测试机上跑，按你的推荐写工单。">就用测试机</button></div>
+      </div>
+      <div class="opt">
+        <h3>GitHub 云端</h3>
+        <ul><li class="pro">最干净，几乎不用维护</li><li class="con">免费时长可能不够，超了要付费</li></ul>
+        <div class="act"><button data-reply="CI 放在 GitHub 云端跑，时间不够我再想办法。">用云端</button></div>
+      </div>
+      <div class="opt">
+        <h3>先不接</h3>
+        <ul><li class="pro">什么都不用改</li><li class="con">后两类问题还会漏</li></ul>
+        <div class="act"><button data-reply="CI 先不接，等窗口多了、本机排队拖慢进度时再说。">先不接</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="after">
+    <h2 class="label">定了之后</h2>
+    <ol>
+      <li>主控写成<b>工单-076</b>，派给下一个空出来的 codex</li>
+      <li>codex 搭好，每个 PR 页面上能看到检查结果</li>
+      <li>跑稳后，你本人在 GitHub 加一条<b>「没过不能合并」</b>，步骤它写给你</li>
+    </ol>
+  </section>
+</main>
+<script src="page.js"></script>
+</body>
+</html>

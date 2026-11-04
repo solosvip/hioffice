@@ -1,0 +1,130 @@
+// 总计划：画面正下方一条，点开往上展开整组的计划表（组长维护，看板只读）。
+//   收起时：计划名、每项一个小圆点、做到第几项、有几件等你定
+//   展开时：一项一行，做完的打勾、正在做的展开；每项下面挂着「等你定」（点了打开查看页）和「你定过的事」
+// 跟着右边本层卡片看的那一层走；手机上贴在底部抽屉上面
+import { needsYou, clock } from './board.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const MARK = {
+  done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12.4l3.4 3.4L17.2 8.6"/></svg>',
+  doing: '<i></i>',
+};
+const chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg>';
+
+export function setupPlan({ board, bounds, onLook, onShow }) {
+  const el = document.getElementById('plan');
+  let floorId = board.current;
+  let open = false;
+  const opened = new Set(); // 展开着的那几项（「楼层:第几项」）；没点过的，正在做的默认展开
+  const touched = new Set();
+
+  const waiting = (f, i) => f.members.filter((m) => needsYou(m) && m.ask?.item === i);
+
+  function render() {
+    const f = board.floor(floorId);
+    const plan = f?.plan;
+    onShow?.(f, (i) => waiting(f, i).length); // 大屏跟着显示同一层的计划
+    el.classList.toggle('open', open && !!plan);
+    if (!plan) {
+      paint(`<div class="plan-bar empty"><span class="pl-t">总计划</span><span class="pl-now">${esc(f?.label ?? '')} 还没有总计划，组长建好后显示在这里</span></div>`);
+      return;
+    }
+    const items = plan.items;
+    const done = items.filter((it) => it.status === 'done').length;
+    const nowIdx = items.findIndex((it) => it.status === 'doing');
+    const needN = f.members.filter((m) => needsYou(m) && m.ask?.item !== undefined).length;
+    const dots = items.map((it, i) => `<i data-s="${it.status}" title="第 ${i + 1} 项：${esc(it.title)}"></i>`).join('');
+
+    const bar = `
+      <button class="plan-bar" aria-expanded="${open}">
+        <span class="pl-t">总计划</span><b class="pl-name">${esc(plan.title)}</b>
+        <span class="pl-dots">${dots}</span><span class="pl-n"><b>${done}</b>/${items.length}</span>
+        ${nowIdx >= 0 ? `<span class="pl-now">现在：第 ${nowIdx + 1} 项 ${esc(items[nowIdx].title)}</span>` : '<span class="pl-now">全部做完了</span>'}
+        ${needN ? `<span class="pl-need">${needN} 件等你</span>` : ''}${chev}
+      </button>`;
+
+    const list = items.map((it, i) => {
+      const key = `${floorId}:${i}`;
+      const isOpen = touched.has(key) ? opened.has(key) : it.status === 'doing';
+      const asks = waiting(f, i);
+      const detail = (asks.length || it.decisions.length) ? `
+        <div class="pl-detail">
+          ${asks.map((m) => `
+            <div class="pl-ask"><i class="dot" data-status="${m.status}"></i>
+              <span><b>${esc(m.name)}</b> ${m.ask?.permit ? '要你确认' : '等你定'}<small>${esc(m.doing)}</small></span>
+              <button class="go" data-look data-floor="${esc(floorId)}" data-name="${esc(m.name)}">查看</button></div>`).join('')}
+          ${it.decisions.length ? `<p class="pl-sub">你定过的事</p><ul class="pl-dec">${it.decisions.map((d) => `
+            <li><time>${clock(d.at)}</time><span>${esc(d.text)}${d.to ? `<small> · 回给 ${esc(d.to)}</small>` : ''}</span></li>`).join('')}</ul>` : ''}
+        </div>` : '';
+      return `
+        <li class="pl-item" data-s="${it.status}" data-open="${isOpen && !!detail}">
+          <button class="pl-row" data-item="${i}" ${detail ? '' : 'disabled'}>
+            <span class="pl-mark">${MARK[it.status] ?? i + 1}</span>
+            <span class="pl-title"><small>第 ${i + 1} 项</small>${esc(it.title)}</span>
+            ${asks.length ? `<span class="pl-pip">${asks.length} 件等你</span>` : ''}
+            ${it.who.length ? `<span class="pl-who">${it.who.map(esc).join('、')}</span>` : ''}
+            ${detail ? chev : ''}
+          </button>${detail}
+        </li>`;
+    }).join('');
+
+    paint(`
+      <div class="plan-panel" ${open ? '' : 'hidden'}>
+        <header><div><small>${esc(f.label)} ${esc(f.name)} · 总计划 · 组长维护</small><h2>${esc(plan.title)}</h2></div>
+          <span class="pl-prog"><b>${done}</b> / ${items.length} 项做完</span></header>
+        <div class="pl-track">${items.map((it) => `<i data-s="${it.status}"></i>`).join('')}</div>
+        <ol class="pl-list">${list}</ol>
+      </div>${bar}`);
+  }
+
+  // 看板上别处一有变化就会叫 render；内容没变就不碰，免得整块重画、毛玻璃闪一下。
+  // 真要重画时（比如一项做完了），保住列表滚到的位置
+  let last = '';
+  function paint(html) {
+    if (html === last) return;
+    const top = el.querySelector('.pl-list')?.scrollTop ?? 0;
+    el.innerHTML = last = html;
+    const list = el.querySelector('.pl-list');
+    if (list) list.scrollTop = top;
+  }
+
+  el.addEventListener('click', (e) => {
+    const look = e.target.closest('[data-look]');
+    if (look) { onLook(look.dataset.floor, look.dataset.name); return; }
+    const row = e.target.closest('[data-item]');
+    if (row) {
+      const key = `${floorId}:${row.dataset.item}`;
+      const li = row.closest('.pl-item');
+      const now = li.dataset.open !== 'true';
+      touched.add(key);
+      if (now) opened.add(key); else opened.delete(key);
+      li.dataset.open = String(now);
+      return;
+    }
+    if (e.target.closest('.plan-bar:not(.empty)')) setOpen(!open);
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !document.body.classList.contains('ask-open')) { open = false; render(); } });
+
+  function setOpen(v) {
+    if (v && !board.floor(floorId)?.plan) return;
+    open = v; render(); place();
+    if (open) el.querySelector('.plan-panel')?.classList.add('enter'); // 只在点开的这一下浮上来
+  }
+
+  // 摆在两栏中间那块的正下方
+  function place() {
+    if (matchMedia('(max-width: 760px)').matches) { el.style.left = el.style.right = ''; return; }
+    const B = bounds();
+    el.style.left = `${B.left + 16}px`;
+    el.style.right = `${innerWidth - B.right + 16}px`;
+    el.style.setProperty('--plan-max', `${Math.max(240, B.bottom - B.top - 90)}px`);
+  }
+  addEventListener('resize', place);
+  board.subscribe(render);
+
+  return {
+    setFloor(id) { if (id !== floorId) { floorId = id; render(); } },
+    place,
+    open: () => setOpen(true),
+  };
+}

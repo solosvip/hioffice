@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>hioffice 小人形状</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="figures.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
+  </script>
+</head>
+<body>
+  <div id="stage" class="stage"></div>
+
+  <header class="top">
+    <div class="title">
+      <span class="eyebrow">hioffice · 小人形状目录</span>
+      <h1>十种形状 · 十五种颜色</h1>
+      <p>表面处处平滑、没有棱线；挑好以后再定哪种形状给哪个 AI</p>
+    </div>
+    <div class="side">
+      <p class="hint">拖动转着看 · 滚轮缩放 · 鼠标在哪它们就看哪 · 点一下会跳</p>
+      <div class="palette" id="palette" aria-label="色板"></div>
+    </div>
+  </header>
+
+  <nav class="controls" aria-label="样品控制">
+    <div class="group">
+      <span class="group-name">状态</span>
+      <div class="seg" id="segStatus" role="radiogroup" aria-label="状态">
+        <button data-v="mixed" aria-pressed="true">各不相同</button>
+        <button data-v="working">在干活</button>
+        <button data-v="waiting">等你</button>
+        <button data-v="done">做完了</button>
+        <button data-v="idle">空闲</button>
+        <button data-v="error">出错</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="group-name">眼睛</span>
+      <div class="seg" id="segEyes" role="radiogroup" aria-label="眼睛">
+        <button data-v="pill" aria-pressed="true">胶囊眼</button>
+        <button data-v="bean">豆豆眼</button>
+        <button data-v="white">有眼白</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="group-name">动作</span>
+      <div class="seg plain">
+        <button id="btnHop">跳一下</button>
+        <button id="btnWalk">走一圈</button>
+        <button id="btnColors">换一组颜色</button>
+      </div>
+    </div>
+  </nav>
+
+  <script type="module" src="figures-main.js"></script>
+</body>
+</html>
