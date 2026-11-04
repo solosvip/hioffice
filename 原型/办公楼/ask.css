@@ -3,10 +3,10 @@
 .ask {
   position: fixed; z-index: 6; left: 0; right: 0; top: 0; bottom: var(--gap);
   display: flex; flex-direction: column; max-width: 820px; margin: 0 auto; overflow: hidden;
-  border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: var(--shadow-2);
-  /* 毛玻璃：和本层卡片同一种做法，背后的办公室隐约透出来；里面的页面背景是透明的 */
-  background: color-mix(in srgb, var(--paper) 62%, transparent);
-  backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  border-radius: 24px; border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+  /* 毛玻璃：和所有面板同一套（base.css 的玻璃令牌），背后的办公室隐约透出来；里面的页面背景是透明的 */
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
 }
 .ask.in { animation: ask-in 0.28s cubic-bezier(0.2, 1.1, 0.4, 1); }
 @keyframes ask-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } }

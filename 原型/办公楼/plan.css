@@ -9,11 +9,11 @@ body.ask-open .plan { display: none; }
 /* —— 收起时的一条 —— */
 .plan-bar {
   display: flex; align-items: center; gap: 10px; max-width: 100%; min-height: 48px; padding: 0 12px 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 99px; background: var(--surface); box-shadow: var(--shadow-2);
-  backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
+  border: 1px solid var(--glass-rim); border-radius: 99px; background: var(--glass-bg); box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
   font: 13px var(--font); color: var(--ink-2); cursor: pointer; white-space: nowrap;
 }
-.plan-bar:hover { background: var(--surface-strong); }
+.plan-bar:hover { background: var(--glass-bg-strong); }
 .plan-bar.empty { cursor: default; color: var(--ink-3); }
 .plan-bar .chev { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
 .plan.open .plan-bar .chev { transform: rotate(180deg); }
@@ -32,9 +32,9 @@ body.ask-open .plan { display: none; }
 /* —— 展开的面板 —— */
 .plan-panel {
   width: min(680px, 100%); max-height: var(--plan-max, 60vh); display: flex; flex-direction: column; overflow: hidden;
-  border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: var(--shadow-2);
-  background: color-mix(in srgb, var(--paper) 62%, transparent);
-  backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  border-radius: 24px; border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
 }
 .plan-panel.enter { animation: plan-up 0.26s cubic-bezier(0.2, 1.1, 0.4, 1); }
 @keyframes plan-up { from { opacity: 0; transform: translateY(12px); } }
