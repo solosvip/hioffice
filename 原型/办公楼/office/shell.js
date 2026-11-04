@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, hex, FONT, roundRect } from './kit.js';
 import { FLOOR, X0, X1, Z0, Z1, ZONES } from './layout.js';
+import { floorSign } from './floor-sign.js';
 
 const MULLION = 0x80848b;
 
@@ -21,18 +22,8 @@ function slab(root) {
   box(root, w + 0.5, t, d + 0.5, mat(C.white, { rough: 0.85 }), 0, -t, -0.25 + 0.25, 0.05);
   // 楼板和下层玻璃之间一道暗缝，让楼板显得“浮”起来、轮廓清楚
   box(root, w + 0.36, 0.05, d + 0.36, mat(0x9b9ea4, { rough: 0.9 }), 0, -t - 0.05, 0, 0.01, { cast: false });
-  // 楼层号：前沿右侧
-  const tex = canvasTex(512, 128, (g, W, H) => {
-    g.clearRect(0, 0, W, H);
-    g.fillStyle = '#8e9299';
-    g.font = `600 64px ${FONT}`;
-    g.textBaseline = 'middle';
-    g.textAlign = 'right';
-    g.fillText('12F', W - 12, H / 2 + 2);
-  });
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-  plate.position.set(X1 - 0.9, -t / 2, Z1 + 0.251);
-  root.add(plate);
+  // 楼层号：前沿右侧的发光字（楼层号从看板数据来，见 floor-sign.js）
+  floorSign(root, X1 - 0.9, -t / 2, Z1 + 0.251);
 }
 
 // —— 地面：工作区方块地毯（相邻两块纹理方向相反，写字楼常见做法），核心筒前一条石材 ——
