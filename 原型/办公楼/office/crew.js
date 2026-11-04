@@ -43,8 +43,10 @@ function nameTag(name) {
 }
 
 export class Crew {
-  constructor(scene) {
+  // seatOrder：先坐哪个工位（默认先坐面朝镜头那排；下面那层先坐靠玻璃这排，隔着玻璃看得见）
+  constructor(scene, { seatOrder = SEAT_ORDER } = {}) {
     this.scene = scene;
+    this.seatOrder = seatOrder;
     this.members = [];
     this.lead = null;
     this.reportBusy = false;
@@ -121,16 +123,16 @@ export class Crew {
   // 按排座顺序找第一个没人占的工位
   freeSeat(except) {
     const used = new Set(this.members.filter((o) => o !== except && !o.leaving && o.seat != null).map((o) => o.seat));
-    return SEAT_ORDER.find((i) => !used.has(i));
+    return this.seatOrder.find((i) => !used.has(i));
   }
 
   // 排在前面的位子空出来、后面还有人时，最后面那个人挪过来补上
   rebalance() {
     const active = this.members.filter((m) => !m.leaving);
-    const rank = (s) => SEAT_ORDER.indexOf(s);
+    const rank = (s) => this.seatOrder.indexOf(s);
     for (;;) {
       const used = new Set(active.map((m) => m.seat));
-      const free = SEAT_ORDER.find((s) => !used.has(s));
+      const free = this.seatOrder.find((s) => !used.has(s));
       if (free === undefined) break;
       const last = active.filter((m) => rank(m.seat) > rank(free)).sort((a, b) => rank(b.seat) - rank(a.seat))[0];
       if (!last) break;

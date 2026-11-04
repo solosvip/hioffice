@@ -1,7 +1,8 @@
 // 楼层号发光字：贴在楼板前沿右侧的灯箱字。白天是乳白色的字面加一圈细灰边（白楼板上也看得清），
 // 夜里字面亮成暖白，四周一圈柔光（光晕画在贴图里，不用后期泛光）。亮不亮由 daylight.js 按天色调（材质标了 userData.night）。
 // 楼层号从看板数据来：setFloorLabel('12F')；楼层重建时沿用最后一次的楼层号
-// 对外：floorSign(root, x, y, z)、setFloorLabel(label)
+// 别的楼层（比如下面那层）的字牌直接给楼层号：floorSign(root, x, y, z, '8F')，不跟着 setFloorLabel 换
+// 对外：floorSign(root, x, y, z, text?)、setFloorLabel(label)
 import * as THREE from 'three';
 import { canvasTex, FONT } from './kit.js';
 
@@ -18,7 +19,7 @@ function letters(g, w, h, scale = 1) {
   return [w - (w - W * scale) / 2 - 24 * scale, h / 2 + 4 * scale];
 }
 // 字面：乳白亚克力，外面一圈灰色金属边，底下一点点投影
-function drawFace(g) {
+function drawFace(g, label) {
   g.clearRect(0, 0, W, H);
   const [x, y] = letters(g, W, H);
   g.shadowColor = 'rgba(40,44,52,0.25)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
@@ -27,13 +28,13 @@ function drawFace(g) {
   g.fillStyle = '#f7f3ea'; g.fillText(label, x, y);
 }
 // 发光的范围：只有字面
-function drawGlow(g) {
+function drawGlow(g, label) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   const [x, y] = letters(g, W, H);
   g.fillStyle = '#fff'; g.fillText(label, x, y);
 }
 // 光晕：字周围一圈柔光，只画模糊的影子、不画字本身（字往画面外挪，影子挪回来）
-function drawHalo(g) {
+function drawHalo(g, label) {
   const w = W * HALO, h = H * HALO;
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
   const [x, y] = letters(g, w, h);
@@ -41,9 +42,11 @@ function drawHalo(g) {
   for (const blur of [110, 40]) { g.shadowBlur = blur; g.fillText(label, x - 4000, y); }
 }
 
-export function floorSign(root, x, y, z) {
-  const face = canvasTex(W, H, drawFace), glowMap = canvasTex(W, H, drawGlow), halo = canvasTex(W * HALO, H * HALO, drawHalo);
-  tex = { face, glow: glowMap, halo };
+export function floorSign(root, x, y, z, text) {
+  const own = text ?? label;
+  const face = canvasTex(W, H, (g) => drawFace(g, own)), glowMap = canvasTex(W, H, (g) => drawGlow(g, own));
+  const halo = canvasTex(W * HALO, H * HALO, (g) => drawHalo(g, own));
+  if (text === undefined) tex = { face, glow: glowMap, halo };
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({
     map: face, transparent: true, depthWrite: false, roughness: 0.6, emissive: 0xfff1d6, emissiveMap: glowMap, emissiveIntensity: 1.6,
   }));
@@ -65,5 +68,5 @@ export function setFloorLabel(next) {
   if (!next || next === label) return;
   label = next;
   if (!tex) return;
-  for (const [t, draw] of [[tex.face, drawFace], [tex.glow, drawGlow], [tex.halo, drawHalo]]) { draw(t.image.getContext('2d')); t.needsUpdate = true; }
+  for (const [t, draw] of [[tex.face, drawFace], [tex.glow, drawGlow], [tex.halo, drawHalo]]) { draw(t.image.getContext('2d'), label); t.needsUpdate = true; }
 }

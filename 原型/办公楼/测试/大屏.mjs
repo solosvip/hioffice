@@ -12,7 +12,7 @@ await p.screenshot({ path: `${S}/截图/大屏-全景.png`, timeout: 180000 });
 // 屏幕中心投到屏幕上的位置，点一下
 const pt = await p.evaluate(() => {
   const o = window.__office; let face;
-  o.scene.traverse((x) => { if (x.isMesh && x.material?.emissiveMap && x.geometry.parameters?.width > 1.5) face = x; });
+  o.scene.traverse((x) => { if (x.isMesh && x.material?.emissiveMap && !x.material.userData.night && x.geometry.parameters?.width > 1.5) face = x; });
   const v = face.getWorldPosition(new (face.position.constructor)()).project(o.camera);
   return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
 });
@@ -22,7 +22,7 @@ const opened = await p.evaluate(() => document.getElementById('plan').classList.
 // 计划变化：第 4 项做完 → 屏上重画
 const r = await p.evaluate(() => {
   const B = window.__office.board, f = B.floor(B.current);
-  let tex; window.__office.scene.traverse((x) => { if (x.isMesh && x.material?.emissiveMap && x.geometry.parameters?.width > 1.5) tex = x.material.map; });
+  let tex; window.__office.scene.traverse((x) => { if (x.isMesh && x.material?.emissiveMap && !x.material.userData.night && x.geometry.parameters?.width > 1.5) tex = x.material.map; });
   const v0 = tex.version;
   for (let i = 0; i < 5; i++) B.emit();
   const v1 = tex.version;

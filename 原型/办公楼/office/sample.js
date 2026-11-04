@@ -62,7 +62,7 @@ export function sampleBoard(now = Date.now()) {
     floors: [
       { id: HOME, label: '12F', name: 'hioffice', members: [], plan: plan[HOME] }, // 人由 3D 里的小人填
       {
-        id: 'histyle-next', label: '8F', name: 'histyle-next', plan: plan['histyle-next'],
+        id: 'histyle-next', label: '8F', name: 'histyle-next', accent: 'ocean', plan: plan['histyle-next'],
         members: [
           m('histyle-next-10', 'waiting', 6, 'CI 放在哪跑：云端还是家里的测试机', true),
           m('histyle-next-codex-3', 'waiting', 4, '工单 097 第三批已交 PR #118，等主控审定'),
@@ -71,7 +71,7 @@ export function sampleBoard(now = Date.now()) {
         ],
       },
       {
-        id: 'xiaohuai-os', label: '5F', name: 'XiaoHuAI_OS',
+        id: 'xiaohuai-os', label: '5F', name: 'XiaoHuAI_OS', accent: 'apricot',
         members: [m('xiaohuai-os-79', 'idle', 52, '等用户下一步指示', true)],
       },
     ],

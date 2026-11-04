@@ -1,6 +1,6 @@
 // 看板快照：信息面板只读这一份数据，不直接碰 3D 场景。
 // 原型里由示例数据 + 本层小人的状态变化维护；以后换成汇总程序给的快照，形状不变：
-//   floors   [{ id, label, name, members: [...], plan }]
+//   floors   [{ id, label, name, accent, members: [...], plan }]   accent：这层的主题色（可以不给）
 //     members [{ name, tool, status, since, doing, lead, ask, queue }]
 //            ask：它在问你什么 { page: 「查看」页地址（还没做好为空）, raw: 它在终端里的原话, item: 属于总计划第几项, permit: 是不是只有你能点的确认 }
 //            queue：原型用，回答完之后它接着要问的

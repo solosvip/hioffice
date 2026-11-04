@@ -17,7 +17,7 @@ const MIN = 60 * 1000;
 const NEXT_ASK_MS = 7000; // 原型：回答完多久它来问下一件
 const PAGE_MS = 4500;     // 原型：下一件的页面要「整理」多久
 const ITEM_DONE_MS = 9000; // 原型：一项的事都定完了，多久算这一项做完
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
   const board = sampleBoard();
@@ -37,14 +37,16 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
 
   let insets = { top: 0, bottom: 0, left: 0, right: 0 };
   const bounds = () => ({ left: insets.left, right: innerWidth - insets.right, top: insets.top, bottom: innerHeight - insets.bottom });
-  const inScene = (floor, name) => (floor === HOME ? crew.byName(name) : null);
+  // 3D 里画着哪几层的人：本层，还有下面那层（attach 接进来）
+  const crews = new Map([[HOME, crew]]);
+  const inScene = (floor, name) => crews.get(floor)?.byName(name) ?? null;
   // 气泡跟着小人走：横向对准小人中线；平时摆在状态牌上边的上方，翻到下面时摆在脚下
-  const locator = (name) => () => {
-    const m = crew.byName(name);
-    if (!m || m.inLift || !m.f.root.visible) return null; // 还没上来、在关着门的轿厢里：不跟
+  const locator = (floor, name) => () => {
+    const m = inScene(floor, name);
+    if (!m || m.inLift || !m.f.root.visible || m.occluded) return null; // 还没上来、在关着门的轿厢里、被楼板挡着：不跟
     m.tag.getWorldPosition(_v);
     const p = project(_v);
-    const feet = project(m.f.root.position); // 头顶上面放不下时，气泡改放到脚下
+    const feet = project(m.f.root.getWorldPosition(_w)); // 头顶上面放不下时，气泡改放到脚下
     if (!p || !feet) return null;
     const r = m.f.badgeEl.getBoundingClientRect();
     return { x: p.x, top: r.height ? r.top : p.y, bottom: feet.y };
@@ -52,10 +54,10 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
 
   function select(floor, name, rect, { fly = true } = {}) {
     const m = inScene(floor, name);
-    bubble.show(floor, name, { debug: !!m, locate: m ? locator(name) : null, rect });
+    bubble.show(floor, name, { debug: !!m && floor === HOME, locate: m ? locator(floor, name) : null, rect });
     panels.setPicked({ floor, name });
     if (m && !m.leaving) {
-      if (fly) focusOn(m.f.root.position);
+      if (fly && floor === HOME) focusOn(m.f.root.position); // 别的楼层的人不飞过去（以后点了换到那一层）
       m.f.react();
     }
   }
@@ -78,7 +80,7 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
     const was = mb.ask;
     mb.ask = null;
     if (was?.item !== undefined) board.decide(floor, was.item, text, name);
-    const m = inScene(floor, name);
+    const m = floor === HOME ? crew.byName(name) : null; // 别的楼层改看板，那层的小人跟着看板走
     if (m) { m.asking = !!mb.queue?.length; crew.setStatus(m, 'working'); } else board.setStatus(floor, name, 'working');
     board.log({ at: Date.now(), name, floor, status: 'working', text: `收到你的回复：${text.length > 24 ? `${text.slice(0, 24)}…` : text}` });
     board.emit();
@@ -94,7 +96,7 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
     const next = mb.queue.shift();
     mb.ask = { ...next, page: null };
     setTimeout(() => { if (mb.ask?.raw === next.raw) { mb.ask.page = next.page; board.emit(); } }, PAGE_MS);
-    const m = inScene(floor, name);
+    const m = floor === HOME ? crew.byName(name) : null;
     if (m) { m.asking = true; crew.setStatus(m, 'waiting'); } else board.setStatus(floor, name, 'waiting');
   }
   // 原型：一项里等你定的事都定完了，过一会儿组长把这一项标成做完，下一项开始
@@ -154,7 +156,8 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
 
   return {
     board,
-    pick(m) { select(HOME, m.name, null, { fly: false }); },
+    pick(m, floor = HOME) { select(floor, m.name, null, { fly: false }); },
+    attach(floor, c) { crews.set(floor, c); },
     openPlan: () => plan.open(),
     frame() { if (bubble.current) bubble.place(); },
   };
