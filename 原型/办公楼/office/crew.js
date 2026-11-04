@@ -1,16 +1,20 @@
 // 一层楼里的小人：谁坐哪、状态变了去哪、怎么走过去。
 // 规则写明在这里：
 //   在干活 / 等你 / 出错 → 待在自己工位（等你时整个转过来朝着镜头）
-//   做完了 → 去组长桌前的汇报位，和组长一起开心一下，再回工位
+//   做完了 → 去找组长汇报：组长在桌前就去汇报位，不在就走到他跟前面对面（规则在 lead.js），再回工位
 //   空闲   → 去休息区、站立圆桌或茶水台找个空位待着，来活了再回工位
 //   排座   → 先坐面朝镜头那排，坐满才坐背对那排；前排空出来，后排的人挪过去补
-//   走路   → 只沿过道走，互相避让（规则在 traffic.js）；从电梯出来一次一个
+//   走路   → 只沿过道走，互相避让（规则在 traffic.js）
+//   来和走 → 坐电梯：走的人在门口排队进去，来的人一趟最多 4 个、一个一个出来（规则在 lift.js、lift-ride.js）
+//   组长   → 忙的时候坐在桌前，闲了起来巡视、休息（规则在 lead.js）
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { Figure, PALETTE } from '../figure.js';
 import { SEATS, LEAD_SEAT } from './layout.js';
 import { SEAT_ORDER, SPOTS, route, placeAt } from './routes.js';
-import { keepRight, advance, jumpBlocked, liftClear } from './traffic.js';
+import { keepRight, advance, jumpBlocked } from './traffic.js';
+import { leadDecide, askReport } from './lead.js';
+import { setupLifts, rideUp, dropPending, leaveByLift, unqueue, tickLifts } from './lift-ride.js';
 
 const STEP = 0.4; // 走路时一跳多远
 const NAME_FAR = 30; // 镜头比这更远就不显示名字
@@ -44,12 +48,14 @@ export class Crew {
     this.members = [];
     this.lead = null;
     this.reportBusy = false;
+    this.meeting = null; // 正在进行的汇报：{ reporter, state: 'wait' 等组长停下 | 'on' 进行中 }
+    this.lifts = setupLifts(this);
     this.showNames = true;
     this.onChange = null; // (kind, m)：'status' | 'join' | 'leave'，信息面板靠它同步
   }
 
-  // 还在电梯里没出来的不算（不画、不能点）
-  get figures() { return [this.lead, ...this.members].filter((m) => m && !m.inLift).map((m) => m.f); }
+  // 还在楼下没上来的、关着门的轿厢里的不算（不画、不能点）
+  get figures() { return [this.lead, ...this.members].filter((m) => m && !m.inLift && m.f.root.visible).map((m) => m.f); }
   memberOf(fig) { return [this.lead, ...this.members].find((m) => m && m.f === fig); }
   byName(name) { return [this.lead, ...this.members].find((m) => m && m.name === name); }
 
@@ -85,14 +91,8 @@ export class Crew {
     const seat = this.freeSeat(m);
     m.seat = seat;
     if (seat === undefined) { this.scene.remove(m.f.root); this.members.pop(); return null; }
-    if (fromLift) {
-      m.place = { spot: 'liftOut' };
-      const a = SPOTS.liftOut.at;
-      m.f.placeAt(a.x, a.z, a.ry);
-      // 先待在电梯里，电梯口空了再出来
-      m.inLift = true;
-      this.scene.remove(m.f.root);
-    } else {
+    if (fromLift) rideUp(this, m);
+    else {
       m.place = { seat };
       this.sit(m, SEATS[seat]);
     }
@@ -110,10 +110,12 @@ export class Crew {
     this.rebalance();
   }
 
-  // 正往电梯走的人被叫回来：转身回工位
+  // 正往电梯走的人被叫回来：转身回工位（已经进了轿厢的叫不回来，返回 false）
   recall(m) {
+    if (!unqueue(this, m)) return false;
     m.leaving = false;
     m.seat = this.freeSeat(m);
+    return true;
   }
 
   // 按排座顺序找第一个没人占的工位
@@ -156,18 +158,27 @@ export class Crew {
     m.f.placeAt(at.x, at.z, at.ry);
     m.f.root.position.y = at.y;
   }
-  // 安排一趟：从现在的位置去 to（{seat} 或 {spot}）
+  // 安排一趟：从现在的位置去 to（地点的写法见 routes.js）
   go(m, to, then) {
     const from = m.place;
     const pts = route(from, to);
     const legs = [];
-    const fromAt = placeAt(from);
-    // 先从座位上跳下来，落到第一个过道点
-    const first = pts.shift();
-    legs.push({ type: 'jump', to: new THREE.Vector3(first[0], 0, first[1]), height: fromAt.y > 0.1 ? 0.28 : 0.16 });
-    if (pts.length) legs.push({ type: 'walk', from: { x: first[0], z: first[1] }, pts });
+    const pos = m.f.root.position;
+    let cur = [pos.x, pos.z];
+    if (placeAt(from).y > 0.1) {
+      // 坐着：先从座位上跳下来，落到第一个过道点
+      cur = pts.shift();
+      legs.push({ type: 'jump', to: new THREE.Vector3(cur[0], 0, cur[1]), height: 0.28 });
+    }
+    // 站着：直接走（脚下就是第一个点的话跳过它）
+    while (pts.length && Math.hypot(pts[0][0] - cur[0], pts[0][1] - cur[1]) < 0.05) pts.shift();
+    if (pts.length) legs.push({ type: 'walk', from: { x: cur[0], z: cur[1] }, pts });
     const at = placeAt(to);
-    legs.push({ type: 'jump', to: new THREE.Vector3(at.x, at.y, at.z), height: at.y > 0.1 ? 0.4 : 0.16, face: at.ry, back: !!SPOTS[to.spot]?.backIn });
+    const end = pts.length ? pts[pts.length - 1] : cur;
+    // 最后一跳坐上去（或跳到站的地方）；终点就在路上的话不用跳
+    if (at.y > 0.1 || Math.hypot(at.x - end[0], at.z - end[1]) > 0.05) {
+      legs.push({ type: 'jump', to: new THREE.Vector3(at.x, at.y, at.z), height: at.y > 0.1 ? 0.4 : 0.16, face: at.ry, back: !!SPOTS[to.spot]?.backIn });
+    }
     legs.push({ type: 'call', fn: () => { m.place = to; then && then(); } });
     m.place = { moving: true, from };
     m.legs = legs;
@@ -176,6 +187,8 @@ export class Crew {
   // —— 每帧：先推进正在走的那一步，空下来再按状态决定下一步 ——
   update(dt, camera) {
     for (const m of this.members) this.tick(m, dt, camera);
+    if (this.lead) this.tick(this.lead, dt, camera);
+    tickLifts(this, dt);
     // 镜头拉远看全楼时名字会叠成一团，这时只留头顶的状态牌（名字在信息面板里）
     for (const m of [this.lead, ...this.members]) {
       if (!m) continue;
@@ -196,14 +209,8 @@ export class Crew {
 
   tick(m, dt, camera) {
     const f = m.f;
-    if (m.inLift) {
-      if (m.leaving) { m.gone = true; return; }
-      if (!liftClear(this, m, SPOTS.liftOut.at)) return;
-      m.inLift = false;
-      this.scene.add(f.root);
-      f.hop({ height: 0.2 });
-      return;
-    }
+    // 还在楼下等电梯：被叫走就不来了
+    if (m.inLift) { if (m.leaving) dropPending(this, m); return; }
     // 鼠标停在它的气泡上：这一跳落地后原地站住，不起新的一跳、不开始新动作
     if (m.hold) return;
     if (!m.leg && m.legs.length) m.leg = m.legs.shift();
@@ -223,7 +230,7 @@ export class Crew {
           if (L.back) f.baseYaw = L.face;
           else if (Math.hypot(L.to.x - p.x, L.to.z - p.z) > 0.05) f.baseYaw = Math.atan2(L.to.x - p.x, L.to.z - p.z);
           // 鼠标在旁边时它会偏头看，所以按“它想朝的方向”判断转好没有
-          if (!f.jump && Math.abs(angleTo(f.yaw, f.baseYaw + f.turn)) < 0.3 && !jumpBlocked(this, m, L.to, L, dt)) {
+          if (!f.jump && Math.abs(angleTo(f.yaw, f.baseYaw + f.turn)) < 0.3 && (L.free || !jumpBlocked(this, m, L.to, L, dt))) {
             L.started = f.hop({ height: L.height, to: L.to, onLand: () => { L.landed = true; } });
           }
         } else if (L.landed) {
@@ -237,18 +244,17 @@ export class Crew {
       return;
     }
     if (m.legs.length) return;
-    this.decide(m);
+    this.decide(m, dt);
     this.faceCamera(m, camera);
   }
 
   // 空闲时按状态决定去哪
-  decide(m) {
+  decide(m, dt) {
+    if (m === this.lead) { leadDecide(this, m, dt); return; }
+    if (m.riding) return; // 在轿厢里
     const p = m.place;
-    if (m.leaving) {
-      if (p.spot === 'lift') { m.gone = true; return; }
-      this.go(m, { spot: 'lift' });
-      return;
-    }
+    if (m.leaving) { leaveByLift(this, m); return; }
+    if (m.holdOut) return; // 刚从队里叫回来，等后面的人先走
     const atSeat = p.seat !== undefined && p.seat === m.seat;
     if (m.status === 'idle') {
       if (p.spot && SPOTS[p.spot].kind === 'idle') return;
@@ -258,19 +264,7 @@ export class Crew {
     }
     if (m.status === 'done' && !m.reported) {
       if (!atSeat && p.spot !== 'report') { this.go(m, { seat: m.seat }); return; }
-      if (this.reportBusy) return;
-      this.reportBusy = true;
-      this.reporter = m;
-      this.go(m, { spot: 'report' }, () => {
-        // 到了：两个一起开心一下，再回工位
-        m.f.happyUntil = m.f.t + 2.2;
-        m.f.hop({ height: 0.3 });
-        if (this.lead) { this.lead.f.happyUntil = this.lead.f.t + 2.2; this.lead.f.hop({ height: 0.22 }); }
-        m.legs.push({ type: 'wait', time: 0.7 });
-        m.legs.push({ type: 'call', fn: () => m.f.hop({ height: 0.24 }) });
-        m.legs.push({ type: 'wait', time: 1.2 });
-        m.legs.push({ type: 'call', fn: () => { m.reported = true; this.reportBusy = false; } });
-      });
+      if (!this.reportBusy) askReport(this, m);
       return;
     }
     if (!atSeat) { m.idleSpot = null; this.go(m, { seat: m.seat }); }
@@ -284,21 +278,32 @@ export class Crew {
     m.f.baseYaw = Math.atan2(camera.position.x - r.x, camera.position.z - r.z);
   }
 
-  freeIdleSpot(m) {
-    const taken = new Set(this.members.filter((o) => o !== m).map((o) => o.idleSpot ?? o.place?.spot));
-    const free = Object.keys(SPOTS).filter((k) => SPOTS[k].kind === 'idle' && !taken.has(k));
+  // 找一个没人的空闲去处（among：只在这几个里找）
+  freeIdleSpot(m, among = Object.keys(SPOTS)) {
+    const taken = new Set([this.lead, ...this.members].filter((o) => o && o !== m).map((o) => o.idleSpot ?? o.place?.spot));
+    const free = among.filter((k) => SPOTS[k].kind === 'idle' && !taken.has(k));
     return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
 
   // —— 自动演示：隔一会儿随机给一个小人换状态 ——
   runDemo(dt) {
+    this.demoLead(dt);
     this.demoT = (this.demoT ?? 2) - dt;
     if (this.demoT > 0) return;
     this.demoT = rand(3.5, 7);
-    const calm = this.members.filter((m) => !m.leaving && !m.asking && !m.leg && !m.legs.length); // 正在问你的人不随机换状态
+    const calm = this.members.filter((m) => !m.leaving && !m.asking && !m.riding && !m.inLift && !m.leg && !m.legs.length); // 正在问你的人不随机换状态
     if (!calm.length) return;
     const m = calm[Math.floor(Math.random() * calm.length)];
     const next = { working: ['waiting', 'done', 'done', 'idle', 'error'], waiting: ['working'], done: ['working', 'idle'], idle: ['working'], error: ['working'] }[m.status];
     this.setStatus(m, next[Math.floor(Math.random() * next.length)]);
+  }
+
+  // 组长也换换状态：忙一会儿（等你 / 安排任务），闲下来一阵子（够他巡视一圈再歇会儿）
+  demoLead(dt) {
+    const L = this.lead;
+    if (!L || (this.leadT = (this.leadT ?? 10) - dt) > 0) return;
+    const next = { waiting: ['working'], working: ['idle', 'idle', 'waiting'], idle: ['working'], done: ['working'], error: ['working'] }[L.status];
+    this.setStatus(L, next[Math.floor(Math.random() * next.length)]);
+    this.leadT = L.status === 'idle' ? rand(45, 70) : rand(8, 14);
   }
 }
