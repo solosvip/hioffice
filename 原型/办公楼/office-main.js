@@ -9,6 +9,7 @@ import { setupLightUI } from './office/light-ui.js';
 import { ACCENTS, C, mat, put, group, box, cylGeo, torGeo, canvasTex, FONT } from './office/kit.js';
 import { FLOOR, X0, Z0, ZONES, SEATS, LEAD_SEAT, REPORT_SPOT } from './office/layout.js';
 import { buildShell } from './office/shell.js';
+import { setFloorLabel } from './office/floor-sign.js';
 import { longTable, leadArea, lounge, pantry, phoneBooth, standTable, windowBar } from './office/furniture.js';
 import { bigScreen, showPlan, wireBigScreen } from './office/bigscreen.js';
 import { mergeStatic } from './office/merge.js';
@@ -235,6 +236,7 @@ hud = setupHud({
   },
   onPlan: showPlan,
 });
+setFloorLabel(hud.board.floor(hud.board.current)?.label); // 楼板上的发光楼层号用看板里这一层的楼层号
 wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.figures.map((f) => f.body), onOpen: () => hud.openPlan() });
 
 // 每秒最多画 30 帧：小人的动作慢，30 帧看着一样顺，电脑的活少一半。

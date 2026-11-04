@@ -123,7 +123,8 @@ export function setupDaylight({ scene, renderer }) {
     root.traverse((o) => {
       if (o.isLight && o.userData.k) { ownLamps.push(o); return; }
       const m = o.material;
-      if (!o.isMesh || !m?.emissive || m.emissiveMap || !(m.emissiveIntensity > 0) || seen.has(m)) return;
+      // 屏幕（自带发光贴图）不收；标了 userData.night 的（比如楼层号发光字）虽然有发光贴图也收进来
+      if (!o.isMesh || !m?.emissive || (m.emissiveMap && !m.userData.night) || !(m.emissiveIntensity > 0) || seen.has(m)) return;
       seen.add(m);
       m.userData.base ??= m.emissiveIntensity;
     });
@@ -152,7 +153,8 @@ export function setupDaylight({ scene, renderer }) {
     scene.environmentIntensity = lerp(0.14, 0.3, L.day);
     for (const p of lamps) p.intensity = p.userData.k * night;
     for (const p of ownLamps) p.intensity = p.userData.k * night;
-    for (const m of glows) m.emissiveIntensity = m.userData.base * (1 + 1.4 * night);
+    // 标了 night 的白天全灭、夜里才亮；其余的灯罩白天也微微亮着，夜里更亮
+    for (const m of glows) m.emissiveIntensity = m.userData.base * (m.userData.night ? night : 1 + 1.4 * night);
     const sky = when.fixed ? SKY[SKY.length - 1][1] : skyAt(alt);
     const page = pageStops(sky, L.day);
     paintSky(sky);
