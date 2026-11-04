@@ -1,0 +1,36 @@
+/* 工作楼层页：沿用小人页的标题和控制条，只补主题色按钮里的小色点 */
+.seg.accent button { display: inline-flex; align-items: center; gap: 6px; }
+.seg.accent i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(24, 26, 32, 0.1); }
+.seg.plain button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+
+/* 头顶状态牌离脑袋固定 6 像素，不随缩放变；名字牌多垫 4 像素，和状态牌中线对齐（牌高 30、名字高 22） */
+.fig-badge { padding-bottom: 6px; }
+/* 小人头顶的名字：贴在状态牌右边 */
+.name-tag { pointer-events: none; padding-bottom: 10px; }
+.name-tag span {
+  display: inline-block; transform: translateX(calc(50% + 20px));
+  padding: 0 8px; line-height: 22px; border-radius: 99px; white-space: nowrap;
+  font-size: 12px; font-weight: 600; color: var(--ink);
+  background: var(--surface); box-shadow: var(--shadow-1);
+}
+
+#segCount button { min-width: 38px; padding: 0 8px; }
+
+/* 调试栏里的光照：时间滑块、地点和窗户朝向 */
+#controls .light .light-row { flex-basis: 100%; display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+#controls .light input[type="range"] { flex: 1; min-width: 0; accent-color: var(--ink); }
+#controls .light output { flex: none; width: 40px; font-size: 13px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+#controls .light label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+#controls .light select { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--fill); font: inherit; color: var(--ink); }
+#controls .light .light-info { flex-basis: 100%; margin: 6px 0 0; font-size: 12px; color: var(--ink-3); }
+
+/* 页面背景：和窗外的天空同一套颜色，跟着时间渐变（颜色由 office/daylight.js 算好写到这三个变量上） */
+@property --sky-top { syntax: '<color>'; inherits: true; initial-value: #f6f5f2; }
+@property --sky-mid { syntax: '<color>'; inherits: true; initial-value: #f6f5f2; }
+@property --sky-bot { syntax: '<color>'; inherits: true; initial-value: #e9e7e2; }
+body {
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bot) 100%);
+  transition: --sky-top 1.2s ease, --sky-mid 1.2s ease, --sky-bot 1.2s ease;
+}
+/* 天色变深时：所有毛玻璃面板一起少透一点背景（仍保留玻璃感），面板里的浅灰字也看得清 */
+body.dusk { --surface: rgba(255, 255, 255, 0.87); --surface-strong: rgba(255, 255, 255, 0.95); }

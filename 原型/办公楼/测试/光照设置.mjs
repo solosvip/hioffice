@@ -1,0 +1,34 @@
+// 光照设置：固定白天、改朝向、快进一天、记住地点
+import { createRequire } from 'node:module';
+const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
+const require = createRequire(`${S}/pw/package.json`);
+const { chromium } = require('playwright-core');
+const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Shanghai' });
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+const PAGE = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
+await p.goto(PAGE);
+await p.waitForTimeout(5000);
+const info = () => p.evaluate(() => document.getElementById('lightInfo').textContent);
+const sunInt = () => p.evaluate(() => { let s; window.__office.scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow) s = o; }); return +s.intensity.toFixed(2); });
+await p.click('#btnDebug');
+console.log('跟着系统', await p.evaluate(() => document.getElementById('lightPlace').selectedOptions[0].textContent), '|', await info());
+await p.click('#segLight [data-v="fixed"]');
+console.log('固定白天', await info(), '阳光', await sunInt());
+// 中午、窗朝北：太阳在楼背后，没有直射光
+await p.evaluate(() => { const r = document.getElementById('lightTime'); r.value = '720'; r.dispatchEvent(new Event('input')); });
+await p.selectOption('#lightFacing', '北');
+console.log('中午朝北', await info(), '阳光', await sunInt());
+await p.selectOption('#lightFacing', '南');
+console.log('中午朝南', await info(), '阳光', await sunInt());
+await p.selectOption('#lightPlace', '伦敦');
+await p.click('#btnDay');
+await p.waitForTimeout(3000);
+const t1 = await p.evaluate(() => document.getElementById('lightClock').textContent);
+console.log('快进中', t1, await p.evaluate(() => document.getElementById('btnDay').textContent));
+await p.screenshot({ path: `${S}/截图/光照-设置.png`, timeout: 180000 });
+await p.reload(); await p.waitForTimeout(4000);
+console.log('刷新后记住地点', await p.evaluate(() => document.getElementById('lightPlace').value));
+console.log('errors', errs);
+await b.close();

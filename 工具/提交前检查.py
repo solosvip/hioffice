@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """提交前检查：有一条不过就不让提交，并说清楚哪个文件、什么问题、怎么改。
 
-  一、文件行数：源码文件超过 900 行不行；超过 500 行的文件只许变短、不许变长。
+  一、文件行数：源码文件超过 900 行不行；超过 500 行的文件只许变短、不许变长。vendor/ 里的第三方库不查。
   二、文档位置：.md 文档只能放在 工具/文档位置.txt 列的位置，查法在 工具/查文档位置.py。
 
 用法（在仓库根目录运行）：
@@ -20,6 +20,11 @@ from pathlib import Path
 仓库根 = Path(__file__).resolve().parent.parent
 源码后缀 = ('.js', '.mjs', '.ts', '.tsx', '.jsx', '.css', '.html', '.py', '.sh', '.swift', '.glsl')
 硬底线, 只许变短线 = 900, 500
+
+
+def _查不查(path):
+    """源码文件才查行数；vendor/ 里是原样拷进来的第三方库（比如 three.js），不算我们写的，不查。"""
+    return path.endswith(源码后缀) and '/vendor/' not in '/' + path
 
 
 def _git(*args, 允许失败=False):
@@ -69,13 +74,13 @@ def 查行数(全量, 改动):
     if 全量:
         for path in _受管文件():
             p = 仓库根 / path
-            if path.endswith(源码后缀) and p.is_file():
+            if _查不查(path) and p.is_file():
                 n = _行数(p.read_text(encoding='utf-8', errors='replace'))
                 if n > 硬底线:
                     问题.append(_太长(path, n))
         return 问题
     for 状态, path, 旧路径 in 改动:
-        if 状态 == 'D' or not path.endswith(源码后缀):
+        if 状态 == 'D' or not _查不查(path):
             continue
         n = _行数(_文本(_git('cat-file', 'blob', ':' + path, 允许失败=True)))
         if n > 硬底线:

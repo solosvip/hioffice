@@ -1,0 +1,71 @@
+/* 小人样品页：只摆样品和控制条 */
+.stage { position: fixed; inset: 0; z-index: 0; }
+.stage canvas { display: block; outline: none; }
+.stage.grab { cursor: grab; }
+.stage.point { cursor: pointer; }
+
+.top {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 2;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+  padding: 28px 32px; pointer-events: none;
+}
+.title .eyebrow { font-size: 12px; letter-spacing: 0.02em; color: var(--ink-3); }
+.title h1 { margin: 4px 0 2px; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+.title p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.hint { margin: 6px 0 0; color: var(--ink-3); font-size: 12.5px; text-align: right; }
+.side { display: grid; justify-items: end; gap: 12px; }
+.palette { display: flex; gap: 6px; }
+.palette i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(24, 26, 32, 0.08); }
+
+/* 小人脚下的名字 */
+.fig-label { pointer-events: none; }
+.fig-label .in { display: grid; justify-items: center; gap: 1px; transform: translateY(22px); white-space: nowrap; }
+.fig-label b { font-size: 13px; font-weight: 600; letter-spacing: -0.005em; display: flex; align-items: center; gap: 6px; }
+.fig-label span { font-size: 11.5px; color: var(--ink-3); }
+.fig-label em {
+  font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--ink-2);
+  padding: 0 6px; line-height: 17px; border-radius: 99px; border: 1px solid var(--line); background: var(--white);
+}
+
+.controls {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px; border-radius: var(--r-l);
+  background: var(--surface); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--shadow-2); border: 1px solid var(--line);
+}
+.group { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; }
+.group + .group { border-left: 1px solid var(--line); padding-left: 14px; }
+.group-name { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-m); background: var(--fill); }
+.seg.plain { background: transparent; padding: 0; gap: 4px; }
+.seg button {
+  min-height: 38px; min-width: var(--tap); padding: 0 12px; border: 0; border-radius: var(--r-s);
+  background: transparent; color: var(--ink-2); font-size: 13.5px; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.seg button:hover { background: var(--fill-hover); color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--white); color: var(--ink); box-shadow: var(--shadow-1); font-weight: 550; }
+.seg.plain button { background: var(--fill); color: var(--ink); min-height: 44px; padding: 0 16px; }
+.seg.plain button:hover { background: var(--fill-hover); }
+.seg.plain button:active { transform: scale(0.97); }
+.seg button:focus-visible { outline: 2px solid var(--st-done); outline-offset: 1px; }
+
+@media (max-width: 900px) {
+  .top { padding: 18px 16px; flex-direction: column; gap: 6px; }
+  .hint { text-align: left; margin: 0; }
+  .side { justify-items: start; gap: 8px; }
+  .title p, .hint { display: none; }
+  .fig-label b { font-size: 12px; }
+  .fig-label span { font-size: 10.5px; }
+  .palette { gap: 5px; }
+  .palette i { width: 12px; height: 12px; }
+  .controls { left: 12px; right: 12px; bottom: 12px; transform: none; flex-wrap: wrap; justify-content: center; }
+  .group + .group { border-left: 0; padding-left: 10px; }
+  .controls { gap: 2px; padding: 4px; }
+  .group { padding: 0 2px 0 6px; gap: 6px; }
+  .group-name { display: none; }
+  .seg button { min-height: 36px; min-width: 40px; padding: 0 9px; font-size: 13px; }
+  .seg.plain button { min-height: 40px; padding: 0 12px; }
+  .seg { flex-wrap: wrap; justify-content: center; }
+}

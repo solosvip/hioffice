@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>hioffice 工作楼层</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="figures.css">
+  <link rel="stylesheet" href="office.css">
+  <link rel="stylesheet" href="panels.css">
+  <link rel="stylesheet" href="ask.css">
+  <link rel="stylesheet" href="plan.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
+  </script>
+</head>
+<body>
+  <div id="stage" class="stage grab"></div>
+
+  <header class="hud-top" id="hudTop">
+    <div class="title">
+      <span class="eyebrow">hioffice 实时看板 · 示例数据</span>
+      <h1 id="floorTitle">hioffice · 12F</h1>
+    </div>
+    <div class="stats" id="stats" aria-label="所有楼层的总数"></div>
+    <div class="live">
+      <span class="live-pill"><i></i>实时 <time id="clock"></time></span>
+      <button class="ghost" id="btnDebug" aria-pressed="false">调试</button>
+    </div>
+  </header>
+
+  <div class="panels" id="panels">
+    <div class="sheet-bar">
+      <button class="grip" id="sheetGrip" aria-label="展开或收起面板"><i></i></button>
+      <div class="tabs" id="sheetTabs" role="tablist"></div>
+    </div>
+    <div class="col col-left">
+      <section class="card-p" data-sec="floors"><header><h2>楼层</h2></header><div class="body"></div></section>
+      <section class="card-p fold" data-sec="finished"><header><button class="fold-h" data-fold aria-expanded="false"><h2>已完成</h2><span class="count"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button></header><div class="body"></div></section>
+      <section class="card-p fold" data-sec="locks"><header><button class="fold-h" data-fold aria-expanded="false"><h2>占用白板</h2><span class="count"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button></header><div class="body"></div></section>
+      <section class="card-p log-card" data-sec="activity"><header><h2>活动流水</h2></header><div class="body"></div></section>
+    </div>
+    <div class="col col-right">
+      <section class="card-p" data-sec="need"><header><h2>需要你</h2><span class="count"></span></header><div class="body"></div></section>
+      <section class="card-p floor-card" data-sec="floor">
+        <header class="fl-head"><span class="fl-name"></span><div class="fl-big"></div><div class="fl-sub"></div></header>
+        <div class="body"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="plan" id="plan" aria-label="总计划"></section>
+  <aside class="bubble" id="bubble" hidden aria-live="polite"></aside>
+  <div class="notice" id="notice" hidden role="status"></div>
+  <section class="ask" id="ask" hidden role="dialog" aria-label="它在问你什么"></section>
+
+  <nav class="controls" id="controls" aria-label="调试控制" hidden>
+    <p class="hint">拖动转着看 · 滚轮缩放 · 点小人看详情</p>
+    <div class="group">
+      <span class="group-name">视角</span>
+      <div class="seg" id="segView">
+        <button data-v="all" aria-pressed="true">全景</button>
+        <button data-v="table" aria-pressed="false">长桌</button>
+        <button data-v="lead" aria-pressed="false">组长桌</button>
+        <button data-v="lounge" aria-pressed="false">休息区</button>
+        <button data-v="core" aria-pressed="false">电梯厅</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="group-name">主题色</span>
+      <div class="seg accent" id="segAccent"></div>
+    </div>
+    <div class="group">
+      <span class="group-name">人数</span>
+      <div class="seg" id="segCount"></div>
+    </div>
+    <div class="group light">
+      <span class="group-name">光照</span>
+      <div class="seg" id="segLight">
+        <button data-v="live" aria-pressed="true">实时</button>
+        <button data-v="scrub" aria-pressed="false">拖动看</button>
+        <button data-v="fixed" aria-pressed="false">固定白天</button>
+      </div>
+      <div class="light-row">
+        <input type="range" id="lightTime" min="0" max="1439" step="5" aria-label="一天里的时间">
+        <output id="lightClock">--:--</output>
+        <button class="ghost-s" id="btnDay">快进一天</button>
+      </div>
+      <div class="light-row">
+        <label>地点 <select id="lightPlace"></select></label>
+        <label>窗朝 <select id="lightFacing"></select></label>
+      </div>
+      <p class="light-info" id="lightInfo"></p>
+    </div>
+    <div class="group">
+      <div class="seg plain">
+        <button id="btnDemo">自动演示</button>
+        <button id="btnNames">名字</button>
+        <button id="btnMarkers" aria-pressed="false">座位</button>
+      </div>
+    </div>
+  </nav>
+
+  <script type="module" src="office-main.js"></script>
+</body>
+</html>

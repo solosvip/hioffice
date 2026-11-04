@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>导出卡住的项目</title>
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="kind" data-kind="task">请你做一件事</span>
+    <h1>把卡住的那个项目导出来，交给 codex-2 查</h1>
+    <p class="lede">「复制到公众号」每次都卡在第 8 项。要拿到那个项目的原样数据，才能查出第 8 项到底是什么。</p>
+    <div class="facts">
+      <div class="fact"><span>要花</span><b>大约 1 分钟</b></div>
+      <div class="fact"><span>卡在</span><b>复制的第 8 项</b></div>
+      <div class="fact"><span>你的文章</span><b>只在本机用</b></div>
+    </div>
+  </header>
+
+  <section class="block">
+    <h2 class="label">为什么要你来做</h2>
+    <div class="chat">
+      <p class="msg you">我刷新后又复制了一次，还是卡在那个位置。</p>
+      <p class="msg ai"><small>主控</small>每次都卡在同一处，说明不是网络偶尔丢包，而是这篇文章里有个东西每次都会触发。codex-2 在测试里已经能复现「一直卡住」，但要知道是哪一项触发的，得拿到当时那个项目。</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="label">怎么做</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><b>打开卡住的那个项目</b><span>EnConvo 那篇</span></li>
+        <li><b>点右边的「导出项目」</b></li>
+        <li><b>等它下载完</b><span>在「下载」文件夹，文件名大概是 <code>项目名.zip</code></span></li>
+        <li><b>回来点下面的「下载好了」</b></li>
+      </ol>
+    </div>
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <p><b>你的文章不会外传</b>项目包里有两篇文章（EnConvo 和那篇 Skill 文章）。只在本机读，放在测试材料文件夹，不进代码仓库，修完就删。</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="label">告诉它</h2>
+    <div class="options">
+      <div class="opt pick">
+        <h3>下载好了</h3>
+        <ul><li class="pro">它马上去「下载」文件夹里找</li></ul>
+        <div class="act"><button data-reply="项目包下载好了，在「下载」文件夹里，你去找一下。">下载好了</button></div>
+      </div>
+      <div class="opt">
+        <h3>找不到按钮</h3>
+        <ul><li class="pro">它告诉你「导出项目」在哪</li></ul>
+        <div class="act"><button data-reply="我在那个项目里没找到「导出项目」按钮，它在哪？">问它在哪</button></div>
+      </div>
+      <div class="opt">
+        <h3>先不导出</h3>
+        <ul><li class="con">只能靠测试里造的文章猜，可能多绕几轮</li></ul>
+        <div class="act"><button data-reply="先不导出，你们先在隔离环境里继续复现。">先不导</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="after">
+    <h2 class="label">等的时候你可以</h2>
+    <ol>
+      <li>换一篇<b>不带视频、图片少</b>的文章，接着测复制的其他部分</li>
+      <li>那篇要是能正常复制，也能帮着缩小范围</li>
+    </ol>
+  </section>
+</main>
+<script src="page.js"></script>
+</body>
+</html>
