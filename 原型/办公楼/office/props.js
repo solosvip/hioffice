@@ -98,8 +98,16 @@ export function deskLamp(parent, x, y, z, ry = 0) {
   rod(JOINT, HEAD);
   ball(g, 0.02, brass, ...JOINT, 0);
   // 灯罩：顶端正好接在上臂末端
-  put(g, latheGeo('shade', [[0.01, 0.1], [0.05, 0.095], [0.09, 0.04], [0.1, 0]]), mat(C.white, { rough: 0.5, side: THREE.DoubleSide }), HEAD[0], HEAD[1] - 0.1, 0);
+  // 灯罩：白色，夜里开灯后微微透出暖光（发光的部分夜里自动调亮）
+  put(g, latheGeo('shade', [[0.01, 0.1], [0.05, 0.095], [0.09, 0.04], [0.1, 0]]), mat(C.white, { rough: 0.5, side: THREE.DoubleSide, emissive: 0xffd9a8, emissiveIntensity: 0.12 }), HEAD[0], HEAD[1] - 0.1, 0);
   put(g, cylGeo(0.07, 0.07, 0.005), glow(0xfff1d6, 1.2), HEAD[0], HEAD[1] - 0.095, 0, { cast: false });
+  // 灯光：从灯罩里往下打到桌面。userData.k 是夜里的亮度，白天关着，由 daylight.js 统一开关
+  // 光圈开得很大、边缘全柔化，衰减放缓：像真台灯那样铺开一大片，不是一个亮点
+  const light = new THREE.SpotLight(0xffd6a0, 0, 3.2, 1.25, 1, 1.2);
+  light.position.set(HEAD[0], HEAD[1] - 0.1, 0);
+  light.target.position.set(HEAD[0] + 0.08, -y, 0);
+  light.userData.k = 0.9;
+  g.add(light, light.target);
   return g;
 }
 

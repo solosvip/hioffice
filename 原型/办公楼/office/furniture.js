@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { C, mat, metal, glow, put, box, cyl, ball, group, rboxGeo, cylGeo, capGeo, torGeo, slabGeo, latheGeo, canvasTex, hex, roundRect } from './kit.js';
 import { mug, notebook, books, deskLamp, succulent, leafyPlant, snakePlant } from './props.js';
 import { proDisplay, macMini, magicKeyboard, magicTrackpad } from './apple.js';
-import { ZONES, SEATS, LEAD_SEAT, DESK_H, SEAT_H, STOOL_TOP } from './layout.js';
+import { ZONES, SEATS, LEAD_SEAT, DESK_H, SEAT_H, STOOL_TOP, RUG_TOP } from './layout.js';
 
 // —— 办公椅：软坐垫、包边靠背、气压杆、五爪脚和五个小轮子 ——
 export function chair(parent, x, z, ry, { color, big = false } = {}) {
   const k = big ? 1.18 : 1;
-  const g = group(parent, x, 0, z, ry);
+  const g = group(parent, x, RUG_TOP, z, ry); // 办公椅都摆在地毯上
   const frame = mat(C.graphite, { rough: 0.45 });
   const chrome = metal(0xd5d8dc, 0.25);
   const seatMat = mat(color, { rough: 0.85 });
@@ -55,7 +55,7 @@ function caster(leg, L) {
 export function longTable(root, accent) {
   const T = ZONES.table;
   put(root, slabGeo(T.len + 1.6, T.wid + 3.4, 0.3, 0.018), mat(0xbdb8b0, { rough: 1 }), T.x, 0, T.z, { cast: false });
-  put(root, slabGeo(T.len + 1.44, T.wid + 3.24, 0.24, 0.02), mat(0xd6d1c9, { rough: 1 }), T.x, 0.006, T.z, { cast: false });
+  put(root, slabGeo(T.len + 1.44, T.wid + 3.24, 0.24, 0.02), mat(0xd6d1c9, { rough: 1 }), T.x, RUG_TOP - 0.028, T.z, { cast: false });
   const g = group(root, T.x, 0, T.z);
   const top = mat(C.oak, { rough: 0.55 });
   const leg = mat(C.white, { rough: 0.5, metal: 0.1 });
@@ -112,7 +112,7 @@ export function leadArea(root, accent) {
   const L = ZONES.lead;
   // 地毯：圆角大方毯，压住这块区域
   put(root, slabGeo(4.6, 3.9, 0.3, 0.02), mat(accent.main, { rough: 1 }), L.x, 0, L.z + 0.55, { cast: false });
-  put(root, slabGeo(4.5, 3.8, 0.26, 0.022), mat(accent.soft, { rough: 1 }), L.x, 0.006, L.z + 0.55, { cast: false });
+  put(root, slabGeo(4.5, 3.8, 0.26, 0.02), mat(accent.soft, { rough: 1 }), L.x, RUG_TOP - 0.028, L.z + 0.55, { cast: false });
 
   const g = group(root, L.x, 0, L.z);
   const w = 2.5, d = 1.05, top = DESK_H + 0.04;
@@ -167,7 +167,7 @@ export function leadArea(root, accent) {
 
 // 小扶手椅 / 沙发单元：一整块软坐垫 + 包圆的靠背和扶手
 function armchair(parent, x, z, ry, color, k = 1) {
-  const g = group(parent, x, 0, z, ry);
+  const g = group(parent, x, RUG_TOP, z, ry); // 访客椅和休息区的扶手椅都摆在地毯上
   const fabric = mat(color, { rough: 0.92 });
   const w = 0.82 * k, d = 0.76 * k;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, 0.02, 0.016, 0.1, mat(C.walnut, { rough: 0.5 }), sx * (w / 2 - 0.08), 0, sz * (d / 2 - 0.08));
@@ -181,9 +181,9 @@ function armchair(parent, x, z, ry, color, k = 1) {
 // —— 休息区：三人沙发、圆茶几、一把扶手椅、落地弧形灯、地毯、大叶绿植 ——
 export function lounge(root, accent) {
   const Z = ZONES.lounge;
-  put(root, slabGeo(4.6, 3.0, 1.2, 0.02), mat(C.fabric, { rough: 1 }), Z.x, 0, Z.z, { cast: false });
+  put(root, slabGeo(4.6, 3.0, 1.2, 0.02), mat(C.fabric, { rough: 1 }), Z.x, RUG_TOP - 0.028, Z.z, { cast: false });
   // 沙发：靠后摆，面朝前（朝镜头），两边各一把扶手椅围出一个小圈
-  const s = group(root, Z.x, 0, Z.z - 0.85, 0);
+  const s = group(root, Z.x, RUG_TOP, Z.z - 0.85, 0);
   const fab = mat(C.warmWhite, { rough: 0.95 });
   const w = 2.5, d = 0.92;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(s, 0.025, 0.02, 0.1, mat(C.walnut, { rough: 0.5 }), sx * (w / 2 - 0.12), 0, sz * (d / 2 - 0.12));
@@ -195,7 +195,7 @@ export function lounge(root, accent) {
   box(s, 0.34, 0.3, 0.1, mat(accent.main, { rough: 0.95 }), -0.72, 0.4, -0.22, 0.05, { rx: -0.25, rz: 0.12 });
   box(s, 0.3, 0.28, 0.1, mat(C.oakLight, { rough: 0.95 }), 0.75, 0.4, -0.22, 0.05, { rx: -0.25, rz: -0.1 });
   // 圆茶几：两层，上层摆杂志和一个托盘
-  const t = group(root, Z.x, 0, Z.z + 0.55);
+  const t = group(root, Z.x, RUG_TOP, Z.z + 0.55);
   put(t, latheGeo('ctable', [[0, 0], [0.5, 0], [0.52, 0.02], [0.52, 0.04], [0, 0.04]], 48), mat(C.oak, { rough: 0.55 }), 0, 0.3, 0);
   put(t, cylGeo(0.05, 0.08, 0.3), mat(C.white, { rough: 0.5 }), 0, 0.15, 0);
   put(t, cylGeo(0.28, 0.3, 0.02), mat(C.white, { rough: 0.5 }), 0, 0.01, 0);
@@ -211,7 +211,7 @@ export function lounge(root, accent) {
 }
 
 function floorLamp(parent, x, z) {
-  const g = group(parent, x, 0, z);
+  const g = group(parent, x, RUG_TOP, z); // 立在休息区地毯上
   put(g, cylGeo(0.16, 0.18, 0.04), mat(C.charcoal, { rough: 0.4 }), 0, 0.02, 0);
   // 灯杆：先直上，再用一段圆弧弯过去，灯罩垂在弧的末端
   const brass = metal(C.brass, 0.3);
@@ -295,7 +295,7 @@ export function pantry(root, accent, X0) {
 // —— 电话间：写字楼里给人单独打电话、开小会的玻璃小亭子。四面玻璃，顶上一块发光的顶板，里面一张高凳和一条小台面 ——
 export function phoneBooth(root, accent, x, z, ry = 0) {
   const g = group(root, x, 0, z, ry);
-  const w = 1.25, d = 1.15, h = 2.15;
+  const w = 1.25, d = 1.15, h = ZONES.booths.h;
   const frame = mat(C.graphite, { rough: 0.45 });
   box(g, w, 0.08, d, frame, 0, 0, 0, 0.03);                 // 底座
   box(g, w, 0.1, d, mat(C.white, { rough: 0.5 }), 0, h - 0.1, 0, 0.03); // 顶盖
@@ -338,39 +338,51 @@ export function standTable(root, accent) {
   const R = S.top;
   put(g, latheGeo('stable', [[0, 0], [R - 0.02, 0], [R, 0.02], [R, 0.045], [0, 0.045]], 48), mat(C.white, { rough: 0.4 }), 0, 0.97, 0);
   mug(g, 0.1, 1.015, -0.08, accent.main);
-  S.angles.forEach((a, i) => stool(g, Math.cos(a) * S.r, Math.sin(a) * S.r, i === 1 ? C.oakLight : accent.main));
+  S.angles.forEach((a) => {
+    const x = Math.cos(a) * S.r, z = Math.sin(a) * S.r;
+    stool(g, x, z, accent.main, Math.atan2(-x, -z)); // 面朝桌子
+  });
 }
 
-// 高脚凳：圆底座、细立杆、搁脚圈、软坐垫，坐垫顶面在 STOOL_TOP
-export function stool(parent, x, z, color) {
-  const st = group(parent, x, 0, z);
-  const chrome = metal(0xd5d8dc, 0.25);
-  put(st, cylGeo(0.15, 0.17, 0.02), mat(C.charcoal), 0, 0.01, 0);
-  cyl(st, 0.018, 0.018, STOOL_TOP - 0.08, chrome, 0, 0.02, 0);
-  put(st, torGeo(0.13, 0.01), chrome, 0, 0.28, 0, { rx: Math.PI / 2 });
-  put(st, latheGeo('stool', [[0, 0], [0.18, 0], [0.2, 0.03], [0.19, 0.07], [0, 0.08]]), mat(color, { rough: 0.85 }), 0, STOOL_TOP - 0.08, 0);
+// 高脚凳：浅碗形软座、后面一圈矮靠背，四根往外微斜的橡木细腿，腿间一圈木横档；坐垫顶面在 STOOL_TOP。
+// ry 是坐的人面朝的方向，靠背在身后
+const LEG_WOOD = mat(C.oak, { rough: 0.55 }); // 和员工长桌桌面同一种木头
+export function stool(parent, x, z, color, ry = 0) {
+  const st = group(parent, x, 0, z, ry);
+  const seatMat = mat(color, { rough: 0.88 });
+  const under = STOOL_TOP - 0.085;               // 座壳底面
+  // 四根腿：上端收在座下（离中心 0.11），下端张开到 0.19
+  const rIn = 0.11, rOut = 0.19, tilt = Math.atan2(rOut - rIn, under), len = Math.hypot(rOut - rIn, under);
+  for (let i = 0; i < 4; i++) {
+    const leg = group(st, 0, 0, 0, Math.PI / 4 + (i * Math.PI) / 2);
+    put(leg, cylGeo(0.016, 0.012, len, 10), LEG_WOOD, 0, under / 2, (rIn + rOut) / 2, { rx: -tilt }); // 上端往里收
+  }
+  // 腿间横档：离地 0.24 一圈方框，正好搭在四根腿上
+  const hy = 0.24, rr = rOut - (rOut - rIn) * (hy / under), side = rr * Math.SQRT2, off = rr / Math.SQRT2;
+  for (const [bx, bz, w, d] of [[0, off, side, 0.016], [0, -off, side, 0.016], [off, 0, 0.016, side], [-off, 0, 0.016, side]]) box(st, w, 0.016, d, LEG_WOOD, bx, hy, bz, 0.006);
+  // 座壳和软垫
+  put(st, cylGeo(0.17, 0.15, 0.025, 32), LEG_WOOD, 0, under + 0.012, 0);
+  put(st, latheGeo('stoolSeat', [[0, 0], [0.18, 0], [0.205, 0.025], [0.2, 0.06], [0.17, 0.062], [0, 0.055]]), seatMat, 0, under + 0.022, 0);
+  // 矮靠背：沿座垫后沿一段包圆的软边，绕身后大半圈。转角是算过的：圆环弧放平后弧中点朝 +z，再转 A/2+90° 正好落到人身后（-z）
+  const A = Math.PI * 0.95, back = group(st, 0, STOOL_TOP + 0.03, 0, A / 2 + Math.PI / 2);
+  put(back, torGeo(0.175, 0.03, A), seatMat, 0, 0, 0, { rx: Math.PI / 2, s: [1, 1, 1.9] });
   return st;
 }
 
-// —— 窗边观景吧台：贴着落地窗一条长台面，底下三副黑钢支架和一根搁脚杆，四张高脚凳面朝窗外 ——
+// —— 窗边观景吧台：一整块厚橡木台面（和员工长桌同一种木头），两头木板直接折到地面，中间一块往里缩的木板撑着；
+//      夜里吊顶有三盏射灯往下打（灯光在 daylight.js，不画灯具）；四张高脚凳面朝窗外 ——
 export function windowBar(root, accent) {
   const B = ZONES.bar;
   const len = B.x1 - B.x0, cx = (B.x0 + B.x1) / 2, d = B.z1 - B.z0, cz = (B.z0 + B.z1) / 2;
-  const top = 0.98;
-  const frame = mat(C.graphite, { rough: 0.45 });
-  box(root, len, 0.05, d, mat(C.oak, { rough: 0.55 }), cx, top, cz, 0.018);
-  for (const t of [0.04, 0.5, 0.96]) {
-    const x = B.x0 + len * t;
-    box(root, 0.05, top, 0.05, frame, x, 0, B.z1 - 0.06, 0.01);   // 前腿
-    box(root, 0.05, top, 0.05, frame, x, 0, B.z0 + 0.04, 0.01);   // 后腿
-    box(root, 0.05, 0.04, d - 0.06, frame, x, 0.02, cz, 0.01);   // 落地横档
-  }
-  // 搁脚杆：台面下方一根通长的黄铜管
-  put(root, cylGeo(0.016, 0.016, len - 0.1, 12), metal(C.brass, 0.35), cx, 0.26, B.z1 - 0.02, { rz: Math.PI / 2 });
-  // 台面上：两个杯子、一盆小多肉、一本摊开的书
-  mug(root, B.x0 + 0.55, top + 0.05, cz + 0.05, accent.main);
-  mug(root, B.x1 - 1.3, top + 0.05, cz - 0.02, C.white, 0.8);
-  succulent(root, cx + 0.2, top + 0.05, cz - 0.05, 7);
-  notebook(root, B.x1 - 0.5, top + 0.05, cz + 0.02, accent.soft, -0.25);
-  B.seats.forEach((x, i) => stool(root, x, B.seatZ, i % 2 ? C.oakLight : accent.main));
+  const top = 1.02, th = 0.06;                                    // 台面顶面高度、台面厚度
+  const wood = mat(C.oak, { rough: 0.55 });
+  box(root, len, th, d, wood, cx, top - th, cz, 0.015);
+  for (const sx of [-1, 1]) box(root, th, top - th, d, wood, cx + sx * (len / 2 - th / 2), 0, cz, 0.012); // 两头折下来的侧板
+  box(root, 0.05, top - th, d * 0.45, wood, cx, 0, B.z0 + d * 0.25, 0.01);                                // 中间往里缩的撑板
+  // 台面上：两个杯子、一盆小多肉、一本摊开的本子
+  mug(root, B.x0 + 0.55, top, cz + 0.05, accent.main);
+  mug(root, B.x1 - 1.3, top, cz - 0.02, C.white, 0.8);
+  succulent(root, cx + 0.2, top, cz - 0.05, 7);
+  notebook(root, B.x1 - 0.5, top, cz + 0.02, accent.soft, -0.25);
+  B.seats.forEach((x) => stool(root, x, B.seatZ, accent.main, Math.PI)); // 面朝窗外
 }

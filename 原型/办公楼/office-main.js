@@ -124,9 +124,7 @@ function build() {
   lounge(floor, accent);
   bigScreen(floor);
   pantry(floor, accent, X0);
-  // 两个电话间靠玻璃，门朝屋里
-  phoneBooth(floor, accent, -5.55, Z0 + 0.95, 0);
-  phoneBooth(floor, accent, -4.2, Z0 + 0.95, 0);
+  for (const x of ZONES.booths.xs) phoneBooth(floor, accent, x, ZONES.booths.z, 0); // 两个电话间靠玻璃，门朝屋里
   standTable(floor, accent);
   windowBar(floor, accent);
   decor(floor, accent);

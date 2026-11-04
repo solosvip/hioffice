@@ -83,7 +83,7 @@ export function setupDaylight({ scene, renderer }) {
   fill.position.set(8, 9, 14);
   scene.add(fill);
 
-  // 夜里的灯：长桌上方两盏、组长桌、沙发边的落地灯、茶水台、电梯厅；不投影，白天关着
+  // 夜里的灯：长桌上方两盏、组长桌、沙发边的落地灯、茶水台、电梯厅，还有下面的几盏射灯；不投影，白天关着
   const T = ZONES.table, L = ZONES.lead, S = ZONES.lounge;
   const lamps = [
     [T.x - 1.5, 2.5, T.z, 9], [T.x + 1.5, 2.5, T.z, 9], [L.x, 2.4, L.z + 0.2, 8],
@@ -95,12 +95,33 @@ export function setupDaylight({ scene, renderer }) {
     scene.add(p);
     return p;
   });
+  // 射灯：只有光、不画灯具，往下打，边缘柔和散开；不投影，白天关着。
+  // 窗边吧台三盏、站立圆桌一盏、休息区茶几一盏（都从吊顶打下来），两个电话间各一盏（装在亭子里面的顶上）
+  const spot = ([x, y, z], [tx, ty, tz], k, angle = 0.55, range = 6) => {
+    const s = new THREE.SpotLight(0xffd6a0, 0, range, angle, 0.85, 2);
+    s.position.set(x, y, z);
+    s.target.position.set(tx, ty, tz);
+    s.userData.k = k;
+    scene.add(s, s.target);
+    lamps.push(s);
+  };
+  const B = ZONES.bar, bz = (B.z0 + B.z1) / 2, ST = ZONES.stand, BO = ZONES.booths;
+  for (const t of [1 / 6, 1 / 2, 5 / 6]) {
+    const x = B.x0 + (B.x1 - B.x0) * t;
+    spot([x, 2.95, bz + 0.35], [x, 0.6, bz], 7);
+  }
+  spot([ST.x, 2.95, ST.z], [ST.x, 0, ST.z], 7, 0.5);
+  spot([S.x, 2.95, S.z + 0.55], [S.x, 0, S.z + 0.55], 7, 0.5);
+  for (const x of BO.xs) spot([x, BO.h - 0.16, BO.z], [x, 0, BO.z], 2.5, 0.55, 3);
 
   // 楼层里会发光的灯罩、灯带（不含屏幕）：夜里调亮。楼层换主题色重建后重新收一遍
-  let glows = [];
+  // 家具自己带的灯（比如组长桌的台灯）：灯上标了 userData.k，跟着家具走，也一起收进来夜里开
+  let glows = [], ownLamps = [];
   function collect(root) {
     const seen = new Set();
+    ownLamps = [];
     root.traverse((o) => {
+      if (o.isLight && o.userData.k) { ownLamps.push(o); return; }
       const m = o.material;
       if (!o.isMesh || !m?.emissive || m.emissiveMap || !(m.emissiveIntensity > 0) || seen.has(m)) return;
       seen.add(m);
@@ -130,6 +151,7 @@ export function setupDaylight({ scene, renderer }) {
     fill.intensity = lerp(0.2, 0.42, L.day);
     scene.environmentIntensity = lerp(0.14, 0.3, L.day);
     for (const p of lamps) p.intensity = p.userData.k * night;
+    for (const p of ownLamps) p.intensity = p.userData.k * night;
     for (const m of glows) m.emissiveIntensity = m.userData.base * (1 + 1.4 * night);
     const sky = when.fixed ? SKY[SKY.length - 1][1] : skyAt(alt);
     const page = pageStops(sky, L.day);

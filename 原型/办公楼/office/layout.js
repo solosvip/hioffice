@@ -25,6 +25,8 @@ export const ZONES = {
   stand: { x: -4.6, z: 4.1, top: 0.38, r: 0.87, angles: [Math.PI / 6, (5 * Math.PI) / 6, (3 * Math.PI) / 2] },
   // 窗边观景吧台：贴着落地窗，四张高脚凳面朝窗外；seatZ 是凳子的位置，离台面前沿留出一个小人的身子
   bar: { x0: -2.0, x1: 1.7, z0: Z0 + 0.15, z1: Z0 + 0.6, seats: [-1.55, -0.6, 0.35, 1.3], seatZ: Z0 + 1.1 },
+  // 两个电话间：靠后玻璃，门朝屋里；xs 是两间的中心，h 是亭子高度（顶上里面装一盏灯）
+  booths: { xs: [-5.55, -4.2], z: Z0 + 0.95, h: 2.15 },
   lobby: { w: 1.9 },                                        // 核心筒前的石材地面宽度
 };
 
@@ -34,14 +36,16 @@ export const SEAT_H = 0.34;
 const SEAT_TOP = 0.38;   // 椅子坐垫顶面高度，小人坐在这上面
 export const DESK_H = 0.64;
 export const STOOL_TOP = 0.7; // 高脚凳坐垫顶面高度（站立圆桌和窗边吧台共用）
+// 地毯顶面高度：长桌、组长桌、休息区三块地毯的上层都铺到这么高；站在地毯上的椅子、沙发和坐上去的小人都抬高这么多
+export const RUG_TOP = 0.036;
 const step = 1.85;
 export const SEATS = [];
 for (const side of [-1, 1]) {
   for (let i = 0; i < 3; i++) {
     // 椅子离桌子中线 1.3：小人坐下后身子正好不碰桌沿
-    SEATS.push({ x: T.x + (i - 1) * step, y: SEAT_TOP, z: T.z + side * 1.3, ry: side < 0 ? 0 : Math.PI });
+    SEATS.push({ x: T.x + (i - 1) * step, y: SEAT_TOP + RUG_TOP, z: T.z + side * 1.3, ry: side < 0 ? 0 : Math.PI });
   }
 }
-export const LEAD_SEAT = { x: ZONES.lead.x, y: 0.44, z: ZONES.lead.z - 0.98, ry: 0 };
+export const LEAD_SEAT = { x: ZONES.lead.x, y: 0.44 + RUG_TOP, z: ZONES.lead.z - 0.98, ry: 0 };
 // 员工来汇报时站的位置：组长桌正前方
-export const REPORT_SPOT = { x: ZONES.report.x, y: 0, z: -0.1, ry: Math.PI };
+export const REPORT_SPOT = { x: ZONES.report.x, y: RUG_TOP, z: -0.1, ry: Math.PI };
