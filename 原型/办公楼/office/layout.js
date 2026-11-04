@@ -20,6 +20,11 @@ export const ZONES = {
   feature: { z0: -1.22, z1: 0.98 },                         // 木格栅标识墙
   lifts: [2.0, 3.85],                                      // 两部电梯门中心的 z
   bigScreen: { x: -4.9, z: 0.3, ry: Math.PI / 2 },              // 智慧大屏（原来白板的位置）
+  // 站立小圆桌：靠楼板前沿，三张凳子（两张在前、一张在后）。凳子离桌心 r：最胖的小人（半径约 0.44）坐上去不碰桌边；
+  // 后面那张凳子上的人也不挡前面过道
+  stand: { x: -4.6, z: 4.1, top: 0.38, r: 0.87, angles: [Math.PI / 6, (5 * Math.PI) / 6, (3 * Math.PI) / 2] },
+  // 窗边观景吧台：贴着落地窗，四张高脚凳面朝窗外；seatZ 是凳子的位置，离台面前沿留出一个小人的身子
+  bar: { x0: -2.0, x1: 1.7, z0: Z0 + 0.15, z1: Z0 + 0.6, seats: [-1.55, -0.6, 0.35, 1.3], seatZ: Z0 + 1.1 },
   lobby: { w: 1.9 },                                        // 核心筒前的石材地面宽度
 };
 
@@ -28,6 +33,7 @@ const T = ZONES.table;
 export const SEAT_H = 0.34;
 const SEAT_TOP = 0.38;   // 椅子坐垫顶面高度，小人坐在这上面
 export const DESK_H = 0.64;
+export const STOOL_TOP = 0.7; // 高脚凳坐垫顶面高度（站立圆桌和窗边吧台共用）
 const step = 1.85;
 export const SEATS = [];
 for (const side of [-1, 1]) {

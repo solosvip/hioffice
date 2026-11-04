@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { C, mat, metal, glow, put, box, cyl, ball, group, rboxGeo, cylGeo, capGeo, torGeo, slabGeo, latheGeo, canvasTex, hex, roundRect } from './kit.js';
 import { mug, notebook, books, deskLamp, succulent, leafyPlant, snakePlant } from './props.js';
 import { proDisplay, macMini, magicKeyboard, magicTrackpad } from './apple.js';
-import { ZONES, SEATS, LEAD_SEAT, DESK_H, SEAT_H } from './layout.js';
+import { ZONES, SEATS, LEAD_SEAT, DESK_H, SEAT_H, STOOL_TOP } from './layout.js';
 
 // —— 办公椅：软坐垫、包边靠背、气压杆、五爪脚和五个小轮子 ——
 export function chair(parent, x, z, ry, { color, big = false } = {}) {
@@ -12,16 +12,19 @@ export function chair(parent, x, z, ry, { color, big = false } = {}) {
   const frame = mat(C.graphite, { rough: 0.45 });
   const chrome = metal(0xd5d8dc, 0.25);
   const seatMat = mat(color, { rough: 0.85 });
-  // 五爪脚
+  // 五爪脚：从中间的底座往外逐渐变细的扁脚，末端各一只双轮脚轮
+  const L = 0.27 * k, legY = 0.085;
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 + 0.3;
-    const leg = group(g, 0, 0.06, 0, a);
-    box(leg, 0.04, 0.03, 0.26 * k, frame, 0, -0.005, 0.13 * k, 0.012);
-    put(leg, torGeo(0.022, 0.012), frame, 0, 0.0, 0.26 * k, { ry: Math.PI / 2, s: [1, 1, 1] });
-    ball(leg, 0.028, mat(0x1d1f23, { rough: 0.5 }), 0, -0.032, 0.26 * k);
+    const leg = group(g, 0, 0, 0, a);
+    put(leg, cylGeo(0.013, 0.024, L, 8), frame, 0, legY, L / 2, { rx: Math.PI / 2, s: [1.35, 1, 0.7] });
+    ball(leg, 1, frame, 0, legY, L, { s: [0.019, 0.011, 0.02] }); // 脚尖圆头
+    caster(leg, L);
   }
-  cyl(g, 0.045, 0.05, 0.05, frame, 0, 0.045, 0);
-  cyl(g, 0.022, 0.022, (SEAT_H - 0.12) * k, chrome, 0, 0.08, 0);
+  cyl(g, 0.05, 0.068, 0.05, frame, 0, legY - 0.025, 0);               // 底座
+  cyl(g, 0.031, 0.034, 0.12 * k, frame, 0, legY + 0.02, 0);            // 气压杆的伸缩护套
+  cyl(g, 0.02, 0.02, (SEAT_H - 0.2) * k, chrome, 0, legY + 0.12 * k, 0); // 露出来的一截气压杆
+  box(g, 0.2, 0.04, 0.18, frame, 0, SEAT_H * k - 0.11, 0.02, 0.012);   // 坐垫下面的底盘
   // 坐垫：两层，下面一层是壳，上面一层软垫
   const sy = SEAT_H * k - 0.07;
   box(g, 0.5 * k, 0.05, 0.48 * k, frame, 0, sy, 0, 0.022);
@@ -37,6 +40,15 @@ export function chair(parent, x, z, ry, { color, big = false } = {}) {
     for (let i = 0; i < 3; i++) box(back, 0.54, 0.22, 0.08, seatMat, 0, 0.1 + i * 0.235, -0.01, 0.04);
   }
   return g;
+}
+
+// 双轮脚轮：脚尖下一根转轴，一个圆壳罩住两只小轮子
+const CASTER = mat(0x1d1f23, { rough: 0.5 });
+const WHEEL = mat(0x2c2f35, { rough: 0.35 });
+function caster(leg, L) {
+  cyl(leg, 0.007, 0.007, 0.03, CASTER, 0, 0.055, L);
+  put(leg, rboxGeo(0.034, 0.03, 0.05, 0.012), CASTER, 0, 0.045, L + 0.012);
+  for (const sx of [-1, 1]) put(leg, cylGeo(0.026, 0.026, 0.013, 16), WHEEL, sx * 0.022, 0.026, L + 0.014, { rz: Math.PI / 2 });
 }
 
 // —— 员工长桌：一整块橡木桌面，两头是包圆的 C 形桌腿；中间一道毛毡隔板，隔板顶上一条种着小植物的长花槽 ——
@@ -318,18 +330,47 @@ export function phoneBooth(root, accent, x, z, ry = 0) {
 }
 
 // —— 站立小圆桌：一根细腿的高桌，三把高凳，给小人站着聊两句 ——
-export function standTable(root, accent, x, z) {
-  const g = group(root, x, 0, z);
-  put(g, cylGeo(0.26, 0.28, 0.025), mat(C.charcoal, { rough: 0.5 }), 0, 0.012, 0);
+export function standTable(root, accent) {
+  const S = ZONES.stand;
+  const g = group(root, S.x, 0, S.z);
+  put(g, cylGeo(0.24, 0.26, 0.025), mat(C.charcoal, { rough: 0.5 }), 0, 0.012, 0);
   cyl(g, 0.03, 0.03, 0.95, metal(0xd5d8dc, 0.25), 0, 0.02, 0);
-  put(g, latheGeo('stable', [[0, 0], [0.46, 0], [0.48, 0.02], [0.48, 0.045], [0, 0.045]], 48), mat(C.white, { rough: 0.4 }), 0, 0.97, 0);
-  mug(g, 0.12, 1.015, -0.1, accent.main);
-  for (let i = 0; i < 3; i++) {
-    const a = i * (Math.PI * 2 / 3) + 0.5;
-    const st = group(g, Math.cos(a) * 0.72, 0, Math.sin(a) * 0.72);
-    put(st, cylGeo(0.15, 0.17, 0.02), mat(C.charcoal), 0, 0.01, 0);
-    cyl(st, 0.018, 0.018, 0.62, metal(0xd5d8dc, 0.25), 0, 0.02, 0);
-    put(st, torGeo(0.13, 0.01), metal(0xd5d8dc, 0.25), 0, 0.28, 0, { rx: Math.PI / 2 });
-    put(st, latheGeo('stool', [[0, 0], [0.18, 0], [0.2, 0.03], [0.19, 0.07], [0, 0.08]]), mat(i === 1 ? C.oakLight : accent.main, { rough: 0.85 }), 0, 0.62, 0);
+  const R = S.top;
+  put(g, latheGeo('stable', [[0, 0], [R - 0.02, 0], [R, 0.02], [R, 0.045], [0, 0.045]], 48), mat(C.white, { rough: 0.4 }), 0, 0.97, 0);
+  mug(g, 0.1, 1.015, -0.08, accent.main);
+  S.angles.forEach((a, i) => stool(g, Math.cos(a) * S.r, Math.sin(a) * S.r, i === 1 ? C.oakLight : accent.main));
+}
+
+// 高脚凳：圆底座、细立杆、搁脚圈、软坐垫，坐垫顶面在 STOOL_TOP
+export function stool(parent, x, z, color) {
+  const st = group(parent, x, 0, z);
+  const chrome = metal(0xd5d8dc, 0.25);
+  put(st, cylGeo(0.15, 0.17, 0.02), mat(C.charcoal), 0, 0.01, 0);
+  cyl(st, 0.018, 0.018, STOOL_TOP - 0.08, chrome, 0, 0.02, 0);
+  put(st, torGeo(0.13, 0.01), chrome, 0, 0.28, 0, { rx: Math.PI / 2 });
+  put(st, latheGeo('stool', [[0, 0], [0.18, 0], [0.2, 0.03], [0.19, 0.07], [0, 0.08]]), mat(color, { rough: 0.85 }), 0, STOOL_TOP - 0.08, 0);
+  return st;
+}
+
+// —— 窗边观景吧台：贴着落地窗一条长台面，底下三副黑钢支架和一根搁脚杆，四张高脚凳面朝窗外 ——
+export function windowBar(root, accent) {
+  const B = ZONES.bar;
+  const len = B.x1 - B.x0, cx = (B.x0 + B.x1) / 2, d = B.z1 - B.z0, cz = (B.z0 + B.z1) / 2;
+  const top = 0.98;
+  const frame = mat(C.graphite, { rough: 0.45 });
+  box(root, len, 0.05, d, mat(C.oak, { rough: 0.55 }), cx, top, cz, 0.018);
+  for (const t of [0.04, 0.5, 0.96]) {
+    const x = B.x0 + len * t;
+    box(root, 0.05, top, 0.05, frame, x, 0, B.z1 - 0.06, 0.01);   // 前腿
+    box(root, 0.05, top, 0.05, frame, x, 0, B.z0 + 0.04, 0.01);   // 后腿
+    box(root, 0.05, 0.04, d - 0.06, frame, x, 0.02, cz, 0.01);   // 落地横档
   }
+  // 搁脚杆：台面下方一根通长的黄铜管
+  put(root, cylGeo(0.016, 0.016, len - 0.1, 12), metal(C.brass, 0.35), cx, 0.26, B.z1 - 0.02, { rz: Math.PI / 2 });
+  // 台面上：两个杯子、一盆小多肉、一本摊开的书
+  mug(root, B.x0 + 0.55, top + 0.05, cz + 0.05, accent.main);
+  mug(root, B.x1 - 1.3, top + 0.05, cz - 0.02, C.white, 0.8);
+  succulent(root, cx + 0.2, top + 0.05, cz - 0.05, 7);
+  notebook(root, B.x1 - 0.5, top + 0.05, cz + 0.02, accent.soft, -0.25);
+  B.seats.forEach((x, i) => stool(root, x, B.seatZ, i % 2 ? C.oakLight : accent.main));
 }

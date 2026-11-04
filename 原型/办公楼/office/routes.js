@@ -1,6 +1,6 @@
 // 走位：过道路网和小人能去的地方。小人只沿过道走（不穿桌椅），到了目的地附近再一跳坐上去。
 // 所有坐标都是地面上的 x、z；“坐上去”的点带高度 y。
-import { SEATS, ZONES } from './layout.js';
+import { SEATS, ZONES, STOOL_TOP } from './layout.js';
 
 const BZ = -2.0;   // 背面过道（靠玻璃那排椅子后面）
 const FZ = 2.5;    // 前面过道（靠镜头那排椅子后面）
@@ -17,7 +17,7 @@ const seatSide = (i) => [SEATS[i].x + SIDE, SEATS[i].z];
 
 // —— 路网：点 + 相邻关系 ——
 const nodes = {
-  LB: [LX, BZ], RB: [RX, BZ], RM: [RX, 0.9], RF: [RX, FZ], LF: [LX, FZ], S2: [-4.92, FZ],
+  LB: [LX, BZ], RB: [RX, BZ], RM: [RX, 0.9], RF: [RX, FZ], LF: [LX, FZ], S2: [ZONES.stand.x, FZ],
   LIFT: [-7.45, 2.2], LIFT2: [-7.45, 3.65], // 两部电梯门口：靠里那部下楼，靠外那部上来
 };
 SEATS.forEach((s, i) => { nodes['seat' + i] = [s.x + SIDE, s.z < ZONES.table.z ? BZ : FZ]; });
@@ -50,13 +50,18 @@ function shortest(from, to) {
 
 // —— 能去的地方：从哪个路口进、沿途经过哪些点、最后落在哪、朝哪 ——
 const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
-const ST = { x: -4.9, z: 3.9 }; // 站立小圆桌
+const ST = ZONES.stand; // 站立小圆桌
+const BAR = ZONES.bar;  // 窗边吧台
 const SOFA_X = ZONES.lounge.x;     // 休息区的横向位置：沙发、扶手椅的落座点都跟着它走
 const stool = (i) => {
-  const a = i * (Math.PI * 2 / 3) + 0.5;
-  const x = ST.x + Math.cos(a) * 0.72, z = ST.z + Math.sin(a) * 0.72;
-  return { x, y: 0.7, z, ry: facing(x, z, ST.x, ST.z) };
+  const a = ST.angles[i];
+  const x = ST.x + Math.cos(a) * ST.r, z = ST.z + Math.sin(a) * ST.r;
+  return { x, y: STOOL_TOP, z, ry: facing(x, z, ST.x, ST.z) };
 };
+// 吧台凳：从背面过道离它最近的路口进，走到凳子正后方，往前一跳坐上去，面朝窗外
+const BACK_ROW = SEATS.map((s, i) => i).filter((i) => SEATS[i].z < ZONES.table.z); // 背对窗、坐在背面过道边的那排
+const barNode = (x) => 'seat' + BACK_ROW.reduce((b, i) => (Math.abs(SEATS[i].x + SIDE - x) < Math.abs(SEATS[b].x + SIDE - x) ? i : b));
+const barSpot = (x) => ({ node: barNode(x), via: [[x, BAR.seatZ + 0.75]], at: { x, y: STOOL_TOP, z: BAR.seatZ, ry: Math.PI }, kind: 'idle' });
 export const SPOTS = {
   report: { node: 'RM', via: [[5.2, 0.9]], at: { x: ZONES.report.x, y: 0, z: -0.1, ry: Math.PI }, kind: 'stand' },
   // 沙发和扶手椅有靠背和扶手：走到座位正前方，转身背对座位，往后一跳坐上去（backIn）
@@ -65,9 +70,11 @@ export const SPOTS = {
   sofaR: { node: 'RF', via: [[2.55, 4.55], [SOFA_X + 2.4, 4.55], [SOFA_X + 2.4, 2.88], [SOFA_X + 0.73, 2.88]], at: { x: SOFA_X + 0.73, y: 0.39, z: 2.21, ry: 0 }, kind: 'idle', backIn: true },
   armL: { node: 'RF', via: [[2.55, 4.55], [SOFA_X - 1.0, 4.45], [SOFA_X - 1.0, 3.55]], at: { x: SOFA_X - 1.65, y: 0.35, z: 3.55, ry: Math.PI / 2 }, kind: 'idle', backIn: true },
   armR: { node: 'RF', via: [[2.55, 4.55], [SOFA_X + 1.0, 4.45], [SOFA_X + 1.0, 3.55]], at: { x: SOFA_X + 1.65, y: 0.35, z: 3.55, ry: -Math.PI / 2 }, kind: 'idle', backIn: true },
-  stool0: { node: 'seat1', via: [[-3.5, 2.9], [-3.5, 4.35]], at: stool(0), kind: 'idle' },
-  stool1: { node: 'LF', via: [[-6.3, 4.4]], at: stool(1), kind: 'idle' },
+  // 站立圆桌：右前那张从桌子右边绕过去，左前那张从电梯厅那条竖过道上去，后面那张从前面过道直接上
+  stool0: { node: 'seat1', via: [[ST.x + 1.6, 2.9], [ST.x + 1.6, stool(0).z]], at: stool(0), kind: 'idle' },
+  stool1: { node: 'LF', via: [[LX, stool(1).z]], at: stool(1), kind: 'idle' },
   stool2: { node: 'S2', via: [], at: stool(2), kind: 'idle' },
+  ...Object.fromEntries(BAR.seats.map((x, i) => ['bar' + i, barSpot(x)])),
   pantry: { node: 'LB', via: [], at: { x: -7.3, y: 0, z: -3.2, ry: -Math.PI / 2 }, kind: 'idle' },
   // 进出各用一部电梯，进的人和出的人不在门口撞上
   lift: { node: 'LIFT', via: [], at: { x: -8.05, y: 0, z: 2.0, ry: -Math.PI / 2 }, kind: 'lift' },
