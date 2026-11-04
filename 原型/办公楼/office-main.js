@@ -11,11 +11,13 @@ import { FLOOR, X0, Z0, ZONES, SEATS, LEAD_SEAT, REPORT_SPOT } from './office/la
 import { buildShell } from './office/shell.js';
 import { longTable, leadArea, lounge, pantry, phoneBooth, standTable } from './office/furniture.js';
 import { bigScreen, showPlan, wireBigScreen } from './office/bigscreen.js';
+import { mergeStatic } from './office/merge.js';
+import { releaseOld } from './office/release.js';
 import { leafyPlant, puffTree, snakePlant, bins, robotVacuum } from './office/props.js';
 
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // 视网膜屏按 1.5 倍画：看不出差别，要画的像素少了四成
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -111,7 +113,8 @@ function focusOn(p) {
 let floor = null;
 let accentKey = 'sage';
 function build() {
-  if (floor) scene.remove(floor);
+  const old = floor;
+  if (old) scene.remove(old);
   const accent = ACCENTS[accentKey];
   floor = group(scene);
   buildShell(floor, accent);
@@ -126,7 +129,9 @@ function build() {
   standTable(floor, accent, -4.9, 3.9);
   decor(floor, accent);
   markers(floor);
+  mergeStatic(floor); // 不动的零件按材质拼起来，少画几次
   daylight.collect(floor);
+  if (old) releaseOld(old, floor); // 旧楼层用的显卡内存还回去
 }
 
 function decor(root) {
@@ -154,6 +159,7 @@ function decor(root) {
 let markerGroup = null;
 function markers(root) {
   markerGroup = group(root);
+  markerGroup.userData.keep = true; // 能开关，不合并
   markerGroup.visible = showMarkers;
   const ring = (p, color, label) => {
     const g = group(markerGroup, p.x, 0.05, p.z);
@@ -231,9 +237,17 @@ hud = setupHud({
 });
 wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.figures.map((f) => f.body), onOpen: () => hud.openPlan() });
 
+// 每秒最多画 30 帧：小人的动作慢，30 帧看着一样顺，电脑的活少一半。
+// 页面切到后台时浏览器自己会停掉这个循环
+const FRAME = 1 / 30;
 const clock = new THREE.Clock();
+let wait = 0, drawn = 0;
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  wait += clock.getDelta();
+  if (wait < FRAME - 0.002) return;
+  const dt = Math.min(wait, 0.05);
+  wait = 0;
+  drawn++;
   if (tween) {
     tween.t = Math.min(1, tween.t + dt / 0.9);
     const k = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2;
@@ -249,4 +263,7 @@ renderer.setAnimationLoop(() => {
 });
 
 // 自动检查用
-window.__office = { camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, get board() { return hud.board; } };
+// fps()：从上次调用到现在实际画了几帧每秒
+let fpsAt = performance.now(), fpsDrawn = 0;
+const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / (t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
+window.__office = { fps, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, get board() { return hud.board; } };

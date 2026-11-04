@@ -72,7 +72,7 @@ export function setupDaylight({ scene, renderer }) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0dc, 2.2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.set(2048, 2048); // 4096 看不出更清楚，显卡的活是 4 倍
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 50 });
   sun.shadow.radius = 6;
   sun.shadow.blurSamples = 16;

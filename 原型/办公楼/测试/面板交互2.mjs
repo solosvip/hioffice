@@ -3,13 +3,13 @@ const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/
 const require = createRequire(`${S}/pw/package.json`);
 const { chromium } = require('playwright-core');
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const URL = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
+const PAGE = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
 const errs = [];
 const shot = (p, n) => p.screenshot({ path: `${S}/截图/面板2-${n}.png` });
 const q = (p, f) => p.evaluate(f);
 let p = await browser.newPage({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1.5 });
 p.on('pageerror', (e) => errs.push(e.message));
-await p.goto(URL, { timeout: 90000 }); await p.waitForTimeout(3000);
+await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3000);
 await q(p, () => { window.__office.crew.demo = false; });
 await shot(p, '开场');
 // 点「需要你」里的 Codex 1：镜头飞过去，气泡跟着它
@@ -39,7 +39,7 @@ await shot(p, '8F');
 await p.close();
 p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 p.on('pageerror', (e) => errs.push(e.message));
-await p.goto(URL, { timeout: 90000 }); await p.waitForTimeout(3000);
+await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3000);
 await shot(p, '手机');
 await p.tap('#sheetTabs [data-tab="floor"]'); await p.waitForTimeout(800);
 await shot(p, '手机-本层');

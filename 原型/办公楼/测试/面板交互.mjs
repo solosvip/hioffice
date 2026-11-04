@@ -3,12 +3,12 @@ const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/
 const require = createRequire(`${S}/pw/package.json`);
 const { chromium } = require('playwright-core');
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const URL = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
+const PAGE = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
 const errs = [];
 // 电脑：点等我处理里的 Codex 1
 let p = await browser.newPage({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1.5 });
 p.on('pageerror', (e) => errs.push(e.message));
-await p.goto(URL, { timeout: 90000 }); await p.waitForTimeout(2500);
+await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(2500);
 await p.evaluate(() => { window.__office.crew.demo = false; });
 await p.click('[data-sec="waiting"] [data-name="Codex 1"]');
 await p.waitForTimeout(6000);
@@ -32,7 +32,7 @@ await p.close();
 // 手机
 p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 p.on('pageerror', (e) => errs.push(e.message));
-await p.goto(URL, { timeout: 90000 }); await p.waitForTimeout(3000);
+await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3000);
 await p.screenshot({ path: `${S}/截图/面板-手机.png` });
 await p.tap('#sheetTabs [data-tab="members"]'); await p.waitForTimeout(800);
 await p.screenshot({ path: `${S}/截图/面板-手机-展开.png` });

@@ -3,11 +3,11 @@ const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/
 const require = createRequire(`${S}/pw/package.json`);
 const { chromium } = require('playwright-core');
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const URL = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
+const PAGE = 'http://127.0.0.1:8794/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html';
 const only = process.argv[2];
 const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-await p.goto(URL, { timeout: 90000 }); await p.waitForTimeout(3500);
+await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3500);
 await p.evaluate(() => { window.__office.crew.demo = false; });
 for (const n of (only ? [only] : ['histyle-next-10', 'histyle-next-codex-2', 'Codex 1', 'Claude 3'])) {
   await p.evaluate((n) => [...document.querySelectorAll('[data-sec="need"] .need')].find((r) => r.querySelector('b').textContent === n).querySelector('.go').click(), n);
