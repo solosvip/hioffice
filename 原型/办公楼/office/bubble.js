@@ -1,8 +1,9 @@
 // 点到某个 AI 时冒出来的小气泡：名字、哪层、状态和多久了、在做什么、「切过去」。
 // 本层的人：气泡跟着小人走（每帧按小人头顶的位置摆）；别的楼层的人：气泡贴在点的那一行旁边。
-// 本层的人气泡底部多一排小圆点，调试时用来换状态
+// 本层的人气泡底部多一排小圆点，调试时用来换状态；只在打开「调试」时显示（panels.css 的 .debug-on）
 import { STATUS_NAME } from '../badge.js';
 import { ago, needsYou, waitsLead, statusText } from './board.js';
+import { shapeVars } from './bubble-shape.js';
 
 const STATUSES = ['working', 'waiting', 'done', 'idle', 'error'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -24,12 +25,13 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
     const f = board.floor(cur.floor);
     const since = ago(m.since);
     el.dataset.status = m.status;
+    // 三组：是谁（名字、哪层用什么）/ 现在怎样（状态、在做什么）/ 按钮；所有内容靠同一条左边线
     el.innerHTML = `
-      <header><i class="dot" data-status="${m.status}"></i><b>${esc(m.name)}</b>${m.lead ? '<em class="tag lead">组长</em>' : ''}
+      <header><div class="who"><p class="name"><b>${esc(m.name)}</b>${m.lead ? '<em class="tag lead">组长</em>' : ''}</p>
+        <p class="sub">${esc(f.label)} ${esc(f.name)} · ${esc(m.tool)}</p></div>
         <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-      <p class="sub">${esc(f.label)} ${esc(f.name)} · ${esc(m.tool)}</p>
-      <p class="state" data-status="${waitsLead(m) ? 'lead' : m.status}">${statusText(m)} · ${since === '刚刚' ? '刚刚开始' : `已经 ${since}`}</p>
-      <p class="doing">${esc(m.doing)}</p>
+      <div class="now"><p class="state" data-status="${waitsLead(m) ? 'lead' : m.status}"><i class="dot"></i>${statusText(m)} · ${since === '刚刚' ? '刚刚开始' : `已经 ${since}`}</p>
+        <p class="doing">${esc(m.doing)}</p></div>
       ${needsYou(m)
     ? '<div class="acts"><button class="go" data-look>查看它在问什么</button><button class="ghost-s" data-go>切过去</button></div>'
     : '<button class="go" data-go>切过去</button>'}
@@ -58,8 +60,20 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
 
   // 摆位置：跟着小人时放在头顶状态牌上方（头顶上面放不下就放脚下），人走出画面气泡跟着出去；
   // 贴着行时放在那一行旁边，不出画面中间那块
+  // 外形：大小或尖角方向变了才重新算轮廓
+  let shapeKey = '';
+  function reshape(tail) {
+    const w = el.offsetWidth, h = el.offsetHeight, key = `${w}x${h}${tail}`;
+    if (key === shapeKey) return;
+    shapeKey = key;
+    const css = getComputedStyle(el);
+    const vars = shapeVars(w, h, tail, parseFloat(css.getPropertyValue('--r-l')), css.getPropertyValue('--glass-rim').trim());
+    for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+  }
+
   function place() {
-    if (!cur || matchMedia('(max-width: 760px)').matches) { el.style.left = el.style.top = ''; return; }
+    if (!cur) return;
+    if (matchMedia('(max-width: 760px)').matches) { el.style.left = el.style.top = ''; el.classList.remove('tail'); reshape(null); return; }
     const w = el.offsetWidth, h = el.offsetHeight, B = bounds();
     let x, y, below = false;
     const p = cur.locate?.();
@@ -78,6 +92,7 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
     el.style.top = `${y}px`;
     el.classList.toggle('below', below);
     el.classList.toggle('tail', !!p);
+    reshape(p ? (below ? 'up' : 'down') : null);
   }
 
   el.addEventListener('click', (e) => {

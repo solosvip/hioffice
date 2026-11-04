@@ -143,29 +143,38 @@
 .lock .queue { --st: var(--st-waiting); color: color-mix(in srgb, var(--st) 50%, var(--ink)); font-weight: 600; }
 
 /* —— 小人气泡：跟着小人头顶走，带一个小尾巴指向它 —— */
-.bubble {
-  position: fixed; z-index: 4; left: 0; top: 0; width: 248px; display: grid; gap: 6px; padding: 12px 12px 10px;
-  border-radius: var(--r-l); background: var(--glass-bg-strong); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
+/* 卡片和指向小人的尖角是同一个轮廓（bubble-shape.js 算）：玻璃画在 ::before，按轮廓裁出来；
+   阴影和白色亮边画成一张图放在 ::after，阴影只在轮廓外面，所以尖角和卡片之间没有接缝和色差 */
+.bubble { position: fixed; z-index: 4; left: 0; top: 0; width: 248px; display: grid; gap: 12px; padding: 14px; isolation: isolate; }
+.bubble::before, .bubble::after { content: ""; position: absolute; pointer-events: none; }
+.bubble::before {
+  z-index: -1; left: 0; right: 0; top: var(--layer-top, 0); height: var(--layer-h, 100%); clip-path: var(--shape, inset(0 round var(--r-l)));
+  background: var(--glass-bg-strong); backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
+}
+.bubble::after {
+  z-index: -1; left: calc(-1 * var(--rim-pad, 0px)); right: calc(-1 * var(--rim-pad, 0px));
+  top: calc(var(--layer-top, 0px) - var(--rim-pad, 0px)); height: calc(var(--layer-h, 100%) + 2 * var(--rim-pad, 0px));
+  background: var(--rim, none) no-repeat;
 }
 .bubble.in { animation: pop-in 0.26s cubic-bezier(0.2, 1.3, 0.4, 1); }
 @keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
-.bubble.tail::after {
-  content: ""; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px;
-  background: var(--glass-bg-strong); border-right: 1px solid var(--glass-rim); border-bottom: 1px solid var(--glass-rim); transform: rotate(45deg);
-}
-.bubble.tail.below::after { bottom: auto; top: -7px; transform: rotate(225deg); }
 /* 跟着小人的气泡：人走到两栏或顶栏后面时，气泡也从卡片底下过去 */
 .bubble.tail { z-index: 1; }
-.bubble header { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.bubble header b { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bubble .sub { margin: -4px 0 0 15px; font-size: 11.5px; color: var(--ink-3); }
-.bubble .state { justify-self: start; margin: 2px 0 0; padding: 0 9px; line-height: 24px; border-radius: 99px; font-size: 12px; font-weight: 650; background: color-mix(in srgb, var(--st) 16%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
-.bubble .doing { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
-.bubble .go { min-height: 40px; margin-top: 2px; border-radius: var(--r-m); font-size: 13px; }
-.x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -8px -6px -8px auto; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
+/* 卡片里三组：是谁 / 现在怎样 / 按钮。组内行距 2～4，组与组之间 12（.bubble 的 gap），四边留白都是 14 */
+.bubble header { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.bubble .who { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bubble .name { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; line-height: 20px; }
+.bubble .name b { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bubble .sub { margin: 0; font-size: 11.5px; line-height: 16px; color: var(--ink-3); }
+.bubble .now { display: grid; gap: 4px; }
+.bubble .state { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 18px; font-weight: 650; color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
+.bubble .doing { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); text-spacing-trim: trim-start; } /* 开头的「」括号不留半格空，贴齐左边线 */
+.bubble .go { min-height: 40px; border-radius: var(--r-m); font-size: 13px; }
+.x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -8px -8px -8px auto; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
 .x:hover { background: var(--fill-hover); color: var(--ink); }
 .x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+/* 换状态的小圆点只给调试用：打开右上角「调试」时才显示 */
+body:not(.debug-on) .dbg { display: none; }
 .dbg { display: flex; justify-content: center; gap: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
 .dbg button { display: grid; place-items: center; width: 36px; height: 30px; border: 0; border-radius: var(--r-s); background: transparent; cursor: pointer; }
 .dbg button:hover { background: var(--fill-hover); }
@@ -246,7 +255,6 @@
 
   /* 气泡顶替抽屉的位置，抽屉先藏起来 */
   .bubble { left: var(--gap) !important; right: var(--gap); top: auto !important; bottom: calc(var(--gap) + env(safe-area-inset-bottom)); width: auto; }
-  .bubble.tail::after { display: none; }
   body.bubble-open .panels { visibility: hidden; }
   .notice { left: 50%; top: calc(var(--top-h) + 4px); max-width: calc(100vw - 2 * var(--gap)); width: max-content; }
   #controls { left: var(--gap); right: var(--gap); max-width: none; max-height: calc(100vh - var(--top-h) - var(--sheet-h) - 20px); }

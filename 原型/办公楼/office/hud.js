@@ -149,6 +149,7 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
   dbg.addEventListener('click', () => {
     controls.hidden = !controls.hidden;
     dbg.setAttribute('aria-pressed', String(!controls.hidden));
+    document.body.classList.toggle('debug-on', !controls.hidden); // 气泡里换状态的小圆点跟着显示
   });
 
   return {
