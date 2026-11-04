@@ -1,15 +1,19 @@
 // 把一层楼里不动的东西合并起来少画几次：材质相同、投影设置相同的零件拼成一个网格。
 // 原来一层要画九百多次（每张桌子、每个杯子各一次），合并后按材质算只要一两百次，看起来完全一样。
-// 不合并的：半透明的（玻璃要按远近排序）、看不见的、标了 userData.keep 的（要点击或要开关的，整棵子树都留着）。
-// 对外：mergeStatic(root) → 合并后剩下多少个网格
+// 不合并的：半透明的（玻璃要按远近排序）、看不见的、标了 userData.noMerge 的（要点击、要开关或以后要动的，整棵子树都留着）。
+// 以后楼层里加会动、会被点的东西，记得标 noMerge，不然它会被拼进大网格里，动不了也点不到。
+// 对外：mergeStatic(root)
 import * as THREE from 'three';
 
 const _m = new THREE.Matrix4();
 
+// 只拼普通的：单一不透明材质、几何体全是普通的浮点数组（交错存放或整数格式的拼起来会错）
+const plainAttrs = (g) => Object.values(g.attributes).every((a) => a.isBufferAttribute && a.array instanceof Float32Array && !a.normalized)
+  && Object.keys(g.morphAttributes).length === 0;
 function mergeable(o) {
   const m = o.material;
   return o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && m && !Array.isArray(m)
-    && !m.transparent && o.renderOrder === 0;
+    && !m.transparent && o.renderOrder === 0 && o.layers.mask === 1 && plainAttrs(o.geometry);
 }
 
 // 一组零件的几何体拼成一个：位置按各自在楼层里的摆放换算好
@@ -57,7 +61,7 @@ export function mergeStatic(root) {
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const groups = new Map();
   const walk = (o) => {
-    if (!o.visible || o.userData.keep) return;
+    if (!o.visible || o.userData.noMerge) return;
     if (o !== root && mergeable(o)) {
       const g = o.geometry.attributes;
       const key = [o.material.uuid, o.castShadow, o.receiveShadow, ...Object.keys(g).map((n) => n + g[n].itemSize)].join('|');
@@ -79,7 +83,4 @@ export function mergeStatic(root) {
     }
     root.add(mesh);
   }
-  let left = 0;
-  root.traverse((o) => { if (o.isMesh) left++; });
-  return left;
 }

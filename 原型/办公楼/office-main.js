@@ -159,7 +159,7 @@ function decor(root) {
 let markerGroup = null;
 function markers(root) {
   markerGroup = group(root);
-  markerGroup.userData.keep = true; // 能开关，不合并
+  markerGroup.userData.noMerge = true; // 能开关，不合并
   markerGroup.visible = showMarkers;
   const ring = (p, color, label) => {
     const g = group(markerGroup, p.x, 0.05, p.z);
@@ -244,7 +244,8 @@ const clock = new THREE.Clock();
 let wait = 0, drawn = 0;
 renderer.setAnimationLoop(() => {
   wait += clock.getDelta();
-  if (wait < FRAME - 0.002) return;
+  // 不画的这一帧也算一下镜头惯性，拖动后的手感和不限帧时一样（只改镜头位置，很便宜）
+  if (wait < FRAME - 0.002) { controls.update(); return; }
   const dt = Math.min(wait, 0.05);
   wait = 0;
   drawn++;
@@ -265,5 +266,5 @@ renderer.setAnimationLoop(() => {
 // 自动检查用
 // fps()：从上次调用到现在实际画了几帧每秒
 let fpsAt = performance.now(), fpsDrawn = 0;
-const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / (t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
-window.__office = { fps, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, get board() { return hud.board; } };
+const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / Math.max(1, t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
+window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, get board() { return hud.board; } };
