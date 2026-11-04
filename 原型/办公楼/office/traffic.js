@@ -4,7 +4,7 @@
 //   3. 让路：两个人互相堵住，后进门的那个往右边让一步；挡路的人站着不动，就从旁边绕过去
 // 堵太久（GIVE_UP 秒）就不等了直接走，保证不会卡死
 import * as THREE from 'three';
-import { X0, X1, Z0, Z1 } from './layout.js';
+import { X0, X1, Z0, Z1, SEATS, ZONES } from './layout.js';
 
 const LANE = 0.3;        // 靠右偏出路线中线多远
 const GAP = 0.55;        // 两个小人中心至少隔多远
@@ -14,6 +14,10 @@ const MARGIN = 0.4;      // 离墙和玻璃至少多远
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const clampFloor = (x, z) => [Math.min(X1 - MARGIN, Math.max(X0 + MARGIN, x)), Math.min(Z1 - MARGIN, Math.max(Z0 + MARGIN, z))];
+// 让路时不能让到桌椅上：长桌连同两排椅子（到椅背后面一点）围起来的那一块不能站。
+// 两条过道靠桌子那一侧的走线刚好在这块外面，往桌子那边让一步就会进去，这时改往另一边让
+const T = ZONES.table, SEAT_OUT = Math.max(...SEATS.map((s) => Math.abs(s.z - T.z))) + 0.42;
+const onFurniture = (x, z) => Math.abs(x - T.x) < T.len / 2 + 0.3 && Math.abs(z - T.z) < SEAT_OUT;
 // 朝 (dx, dz) 走时右手边的单位方向
 const right = (dx, dz) => { const l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
 
@@ -51,7 +55,7 @@ const walking = (o) => o.leg?.type === 'walk';
 export function advance(crew, m, L, dt) {
   const f = m.f;
   const P = L.queue[0];
-  const o = blocker(crew, m, P);
+  const o = L.free ? null : blocker(crew, m, P); // free：进出电梯轿厢这一小段，里面的人站得近，不用互相避让
   if (!o || (m.stuck ?? 0) > GIVE_UP) {
     f.path = [L.queue.shift()];
     m.stuck = 0; m.blockedBy = null;
@@ -63,13 +67,13 @@ export function advance(crew, m, L, dt) {
   const standing = !walking(o);
   const deadlock = o.blockedBy === m && crew.members.indexOf(m) > crew.members.indexOf(o);
   if (!standing && !deadlock) return;
-  // 往右边让一步（让的那个先站到旁边，等对方过去再回到路线上）
+  // 往右边让一步（让的那个先站到旁边，等对方过去再回到路线上）；右边是桌椅就往左让
   const p = f.root.position;
   const [rx, rz] = right(P.x - p.x, P.z - p.z);
   for (const side of [1, -1]) {
     const [sx, sz] = clampFloor(p.x + rx * side * GAP, p.z + rz * side * GAP);
     const S = new THREE.Vector3(sx, 0, sz);
-    if (blocker(crew, m, S)) continue;
+    if (blocker(crew, m, S) || onFurniture(sx, sz)) continue;
     f.path = [S];
     m.stuck = YIELD_AFTER * 0.5; m.blockedBy = null;
     // 挡路的站着不动：绕过它，把挨着它的那几跳去掉（最后一跳要留着，它紧挨着目的地）

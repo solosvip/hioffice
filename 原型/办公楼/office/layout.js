@@ -30,6 +30,11 @@ export const ZONES = {
   lobby: { w: 1.9 },                                        // 核心筒前的石材地面宽度
 };
 
+// 电梯：轿厢藏在核心筒墙后面的楼芯里，门开在墙上（两部门中心的 z 见 ZONES.lifts）。
+// 楼芯从核心筒墙往外一直到 CORE_OUT，是一整条实心的块，两个轿厢是从里面挖出来的；轿厢按四个最胖的小人站得下来定尺寸
+export const LIFT = { door: 0.95, doorH: 2.25, width: 1.75, back: X0 - 2.05, carH: 2.45 };
+export const CORE_OUT = X0 - 2.15;
+
 // 工位：长桌两边各三个；小人以后直接坐到这些点上（y 是坐垫面高度）
 const T = ZONES.table;
 export const SEAT_H = 0.34;

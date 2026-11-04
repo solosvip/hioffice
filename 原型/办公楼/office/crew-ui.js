@@ -28,15 +28,20 @@ export function setupCrew({ scene, camera, dom, onPick }) {
     seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     setCount(Number(b.dataset.v));
   });
+  // 要几个人：少了让最后来的先走；多了先把正往电梯走的人叫回来，还不够再让名单里的人坐电梯上来。
+  // 已经进了下楼电梯的人叫不回来：记住要的人数，等他们走了再补（每帧看一眼）
+  let want = ROSTER.length;
+  const count = () => crew.members.filter((m) => !m.leaving).length;
   function setCount(n) {
+    want = n;
     const active = crew.members.filter((m) => !m.leaving);
-    // 少了：最后来的先走
     for (let i = active.length - 1; i >= n; i--) crew.remove(active[i]);
-    // 多了：正往电梯走的人先叫回来，还不够再让名单里的人从电梯出来
-    const count = () => crew.members.filter((m) => !m.leaving).length;
     for (const m of crew.members) if (m.leaving && !m.gone && count() < n) crew.recall(m);
+    fill();
+  }
+  function fill() {
     for (const d of ROSTER) {
-      if (count() >= n) break;
+      if (count() >= want) break;
       if (!crew.members.some((m) => m.name === d.name)) crew.add({ ...d, status: 'working' }, { fromLift: true });
     }
   }
@@ -75,6 +80,7 @@ export function setupCrew({ scene, camera, dom, onPick }) {
     crew,
     update(dt) {
       crew.update(dt, camera);
+      if (count() < want) fill();
       if (pointerIn) { raycaster.setFromCamera(ndc, camera); ctx.pointerRay = raycaster.ray; } else ctx.pointerRay = null;
       for (const f of crew.figures) f.update(dt, ctx);
     },

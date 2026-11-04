@@ -41,7 +41,7 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
   // 气泡跟着小人走：横向对准小人中线；平时摆在状态牌上边的上方，翻到下面时摆在脚下
   const locator = (name) => () => {
     const m = crew.byName(name);
-    if (!m || m.inLift) return null;
+    if (!m || m.inLift || !m.f.root.visible) return null; // 还没上来、在关着门的轿厢里：不跟
     m.tag.getWorldPosition(_v);
     const p = project(_v);
     const feet = project(m.f.root.position); // 头顶上面放不下时，气泡改放到脚下

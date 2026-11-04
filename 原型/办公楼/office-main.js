@@ -112,14 +112,14 @@ function focusOn(p) {
 }
 
 // —— 场景内容：楼体 + 家具 + 绿植；换主题色时整层重建 ——
-let floor = null;
+let floor = null, liftDoors = [];
 let accentKey = 'sage';
 function build() {
   const old = floor;
   if (old) scene.remove(old);
   const accent = ACCENTS[accentKey];
   floor = group(scene);
-  buildShell(floor, accent);
+  liftDoors = buildShell(floor, accent).doors; // 两部电梯的门，每帧照着电梯的开关状态摆
   longTable(floor, accent);
   leadArea(floor, accent);
   lounge(floor, accent);
@@ -260,6 +260,8 @@ renderer.setAnimationLoop(() => {
   } else recenter();
   controls.update();
   people.update(dt);
+  const { down, up } = people.crew.lifts;
+  liftDoors[0]?.set(down.open); liftDoors[1]?.set(up.open);
   renderer.render(scene, camera);
   labels.render(scene, camera);
   hud.frame(); // 状态牌这一帧摆好了再摆气泡
@@ -270,4 +272,4 @@ renderer.setAnimationLoop(() => {
 // fps()：从上次调用到现在实际画了几帧每秒
 let fpsAt = performance.now(), fpsDrawn = 0;
 const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / Math.max(1, t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
-window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, get board() { return hud.board; } };
+window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => people.update(dt), get board() { return hud.board; } };

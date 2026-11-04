@@ -1,8 +1,9 @@
 // 楼体：楼板、地面铺装、落地玻璃幕墙（带窗帘）、核心筒墙、下面一层的外立面。家具不在这里
 import * as THREE from 'three';
 import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, hex, FONT, roundRect } from './kit.js';
-import { FLOOR, X0, X1, Z0, Z1, ZONES } from './layout.js';
+import { FLOOR, X0, X1, Z0, Z1, ZONES, CORE_OUT } from './layout.js';
 import { floorSign } from './floor-sign.js';
+import { liftCore } from './lift-shaft.js';
 
 const MULLION = 0x80848b;
 
@@ -11,17 +12,18 @@ export function buildShell(scene, accent) {
   slab(root);
   floors(root, accent);
   curtainWall(root);
-  coreWall(root);
+  const doors = coreWall(root);
   lowerFacade(root);
-  return root;
+  return { root, doors };
 }
 
 // —— 楼板：一块厚板，前沿和右沿露出断面；前沿贴楼层号 ——
 function slab(root) {
   const { w, d, slab: t } = FLOOR;
-  box(root, w + 0.5, t, d + 0.5, mat(C.white, { rough: 0.85 }), 0, -t, -0.25 + 0.25, 0.05);
+  const core = X0 - CORE_OUT; // 左边楼芯伸出楼面的那一截，楼板也托住它
+  box(root, w + 0.5 + core, t, d + 0.5, mat(C.white, { rough: 0.85 }), -core / 2, -t, 0, 0.05);
   // 楼板和下层玻璃之间一道暗缝，让楼板显得“浮”起来、轮廓清楚
-  box(root, w + 0.36, 0.05, d + 0.36, mat(0x9b9ea4, { rough: 0.9 }), 0, -t - 0.05, 0, 0.01, { cast: false });
+  box(root, w + 0.36 + core, 0.05, d + 0.36, mat(0x9b9ea4, { rough: 0.9 }), -core / 2, -t - 0.05, 0, 0.01, { cast: false });
   // 楼层号：前沿右侧的发光字（楼层号从看板数据来，见 floor-sign.js）
   floorSign(root, X1 - 0.9, -t / 2, Z1 + 0.251);
 }
@@ -142,28 +144,16 @@ function curtainWall(root) {
   root.add(gr);
 }
 
-// —— 核心筒：左面一整面墙；从后往前依次是茶水台背墙、冰箱、木格栅标识墙、两部电梯 ——
+// —— 核心筒：左面一整面墙；从后往前依次是茶水台背墙、冰箱、木格栅标识墙、两部电梯（墙和电梯井见 lift-shaft.js） ——
 function coreWall(root) {
-  const { h, d, core } = FLOOR;
-  const x = X0 - core / 2;
-  const plaster = mat(C.warmWhite, { rough: 0.9 });
-  box(root, core, h, d, plaster, x, 0, 0, 0.02);
-  // 墙顶断面：浅灰，像建筑模型的剖切面
-  box(root, core + 0.02, 0.02, d + 0.02, mat(C.putty, { rough: 1 }), x, h, 0, 0.005, { cast: false });
-  // 踢脚线
-  box(root, 0.025, 0.08, d, mat(C.putty), X0 + 0.012, 0, 0, 0.006, { cast: false });
-
+  const { h, d } = FLOOR;
   featureWall(root);
-  for (const zc of ZONES.lifts) lift(root, zc);
-  liftButtons(root, (ZONES.lifts[0] + ZONES.lifts[1]) / 2);
+  const doors = liftCore(root);
   // 电梯口的地垫
-  const L0 = ZONES.lifts;
-  for (const zc of L0) box(root, 0.75, 0.012, 1.25, mat(0xb3ada4, { rough: 1 }), X0 + 0.6, 0.004, zc, 0.04, { cast: false });
-  // 电梯厅墙面：两部电梯所在那段换成浅石材
-  const L = ZONES.lifts;
-  box(root, 0.04, h, L[1] - L[0] + 1.9, mat(0xe4dacb, { rough: 0.55 }), X0 + 0.02, 0, (L[0] + L[1]) / 2, 0.01);
+  for (const zc of ZONES.lifts) box(root, 0.75, 0.012, 1.25, mat(0xb3ada4, { rough: 1 }), X0 + 0.6, 0.004, zc, 0.04, { cast: false });
   // 顶棚线：沿墙顶一条暖光灯槽
   box(root, 0.06, 0.03, d - 0.2, glow(0xfff3dc, 0.6), X0 + 0.05, h - 0.06, 0, 0.01, { cast: false });
+  return doors;
 }
 
 function featureWall(root) {
@@ -192,34 +182,6 @@ function featureWall(root) {
   sign.add(face);
 }
 
-function lift(root, zc) {
-  const w = 1.15, hh = 2.25;
-  const frame = mat(0xd9d6d0, { metal: 0.2, rough: 0.32 });
-  const leaf = mat(0xe6e3de, { metal: 0.15, rough: 0.3 });
-  const g = group(root, X0 + 0.05, 0, zc, Math.PI / 2);
-  box(g, w + 0.16, hh + 0.1, 0.06, frame, 0, 0, 0, 0.01);
-  box(g, w / 2 - 0.006, hh, 0.04, leaf, -w / 4, 0, 0.03, 0.006);
-  box(g, w / 2 - 0.006, hh, 0.04, leaf, w / 4, 0, 0.03, 0.006);
-  // 门上方的楼层显示
-  const tex = canvasTex(256, 96, (c, W, H) => {
-    c.fillStyle = '#16181c'; roundRect(c, 0, 0, W, H, 18); c.fill();
-    c.fillStyle = '#f5f7fa'; c.font = `600 56px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'center';
-    c.fillText('12', W / 2 + 14, H / 2 + 2);
-    c.fillStyle = '#5fd39a';
-    c.beginPath(); c.moveTo(60, 30); c.lineTo(74, 56); c.lineTo(46, 56); c.closePath(); c.fill();
-  });
-  const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), new THREE.MeshBasicMaterial({ map: tex }));
-  disp.position.set(0, hh + 0.3, 0.035);
-  g.add(disp);
-}
-
-function liftButtons(root, zc) {
-  const g = group(root, X0 + 0.05, 1.05, zc, Math.PI / 2);
-  box(g, 0.16, 0.34, 0.025, metal(0xc6c9ce, 0.3), 0, 0, 0, 0.012);
-  put(g, rboxGeo(0.07, 0.07, 0.02, 0.035), glow(0xffffff, 0.9), 0, 0.24, 0.025);
-  put(g, rboxGeo(0.07, 0.07, 0.02, 0.035), mat(0xe4e6ea, { metal: 0.3, rough: 0.4 }), 0, 0.1, 0.025);
-}
-
 let facadeMat = null, facadeColor = 0xd3e1e6;
 export function paintFacade(color) {
   facadeColor = color;
@@ -240,8 +202,9 @@ function lowerFacade(root) {
   facadeMat = new THREE.MeshBasicMaterial({ color: facadeColor, alphaMap: fadeTex, transparent: true, depthWrite: false });
   const glassMat = facadeMat;
   const mullMat = new THREE.MeshStandardMaterial({ color: MULLION, roughness: 0.45, metalness: 0.3, alphaMap: fadeTex, transparent: true, depthWrite: false });
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(w, H), glassMat);
-  front.position.set(0, top - H / 2, Z1 + 0.1);
+  const core = X0 - CORE_OUT; // 前面这片玻璃往左一直铺到楼芯外皮
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(w + core, H), glassMat);
+  front.position.set(-core / 2, top - H / 2, Z1 + 0.1);
   root.add(front);
   const right = new THREE.Mesh(new THREE.PlaneGeometry(d, H), glassMat);
   right.position.set(X1 + 0.1, top - H / 2, 0);
