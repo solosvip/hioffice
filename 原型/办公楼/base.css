@@ -3,12 +3,21 @@
   --paper: #f6f5f2;
   --paper-deep: #e9e7e2;
   --ink: #1b1d22;
-  --ink-2: #5d626b;
-  --ink-3: #979ca5;
+  --ink-2: #50555e;
+  --ink-3: #6f747d; /* 最浅的字也要在玻璃上看得清（对比度约 4.5:1） */
   --line: rgba(24, 26, 32, 0.08);
   --fill: rgba(24, 26, 32, 0.05);
   --fill-hover: rgba(24, 26, 32, 0.08);
-  --surface: rgba(255, 255, 255, 0.82);
+  /* 玻璃：所有浮在 3D 画面上的面板只用这一套，改这里就全改。
+     --day 由光照写到页面最外层（0 夜里 ~ 1 白天），底色在白天和夜里两种之间渐变：
+     白天是半透的暖白；夜里稍厚一点、带一点夜空的蓝，不发灰 */
+  --glass-day: rgba(246, 245, 242, 0.62);
+  --glass-night: rgba(222, 230, 246, 0.72);
+  --glass-bg: color-mix(in srgb, var(--glass-day) calc(var(--day, 1) * 100%), var(--glass-night));
+  --glass-bg-strong: color-mix(in srgb, var(--glass-bg) 50%, var(--white)); /* 悬停、气泡、小名字牌：更实一点 */
+  --glass-filter: blur(30px) saturate(1.6);
+  --glass-rim: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 0 0 1px rgba(24, 26, 32, 0.05), 0 2px 6px rgba(24, 26, 32, 0.08), 0 14px 40px rgba(24, 26, 32, 0.12);
   --white: #ffffff;
   --shadow-1: 0 1px 2px rgba(24, 26, 32, 0.05), 0 6px 20px rgba(24, 26, 32, 0.07);
   --shadow-2: 0 2px 6px rgba(24, 26, 32, 0.08), 0 14px 40px rgba(24, 26, 32, 0.1);

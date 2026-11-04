@@ -34,7 +34,7 @@ export function setupLightUI({ daylight }) {
     const r = daylight.apply(mode === 'fixed' ? { fixed: true } : { date, lat: p.lat, lng: p.lng, facing: selFacing.value });
     // 页面背景跟着天色渐变（颜色在 daylight.js 里算）
     ['--sky-top', '--sky-mid', '--sky-bot'].forEach((k, i) => document.body.style.setProperty(k, r.page[i]));
-    document.body.classList.toggle('dusk', r.day < 0.7); // 背景变深时，面板底色调实一点，字才看得清
+    document.documentElement.style.setProperty('--day', r.day.toFixed(3)); // 玻璃面板的底色跟着白天/夜里渐变（base.css）
     const min = localMinutes(date, p.tz);
     if (mode !== 'scrub') range.value = String(min);
     clock.textContent = mode === 'fixed' ? '固定' : hhmm(mode === 'scrub' ? scrub : min);

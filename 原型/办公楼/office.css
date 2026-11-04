@@ -11,7 +11,7 @@
   display: inline-block; transform: translateX(calc(50% + 20px));
   padding: 0 8px; line-height: 22px; border-radius: 99px; white-space: nowrap;
   font-size: 12px; font-weight: 600; color: var(--ink);
-  background: var(--surface); box-shadow: var(--shadow-1);
+  background: var(--glass-bg-strong); box-shadow: var(--shadow-1);
 }
 
 #segCount button { min-width: 38px; padding: 0 8px; }
@@ -32,5 +32,3 @@ body {
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bot) 100%);
   transition: --sky-top 1.2s ease, --sky-mid 1.2s ease, --sky-bot 1.2s ease;
 }
-/* 天色变深时：所有毛玻璃面板一起少透一点背景（仍保留玻璃感），面板里的浅灰字也看得清 */
-body.dusk { --surface: rgba(255, 255, 255, 0.87); --surface-strong: rgba(255, 255, 255, 0.95); }

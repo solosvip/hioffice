@@ -13,6 +13,7 @@ import { longTable, leadArea, lounge, pantry, phoneBooth, standTable } from './o
 import { bigScreen, showPlan, wireBigScreen } from './office/bigscreen.js';
 import { mergeStatic } from './office/merge.js';
 import { releaseOld } from './office/release.js';
+import { tickLoops } from './office/loops.js';
 import { leafyPlant, puffTree, snakePlant, bins, robotVacuum } from './office/props.js';
 
 const stage = document.getElementById('stage');
@@ -261,6 +262,7 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   labels.render(scene, camera);
   hud.frame(); // 状态牌这一帧摆好了再摆气泡
+  tickLoops(performance.now()); // 循环的小动画也在这一帧走一步
 });
 
 // 自动检查用
