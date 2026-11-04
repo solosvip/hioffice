@@ -9,7 +9,7 @@ import { setupLightUI } from './office/light-ui.js';
 import { ACCENTS, C, mat, put, group, box, cylGeo, torGeo, canvasTex, FONT } from './office/kit.js';
 import { FLOOR, X0, Z0, ZONES, SEATS, LEAD_SEAT, REPORT_SPOT } from './office/layout.js';
 import { buildShell } from './office/shell.js';
-import { longTable, leadArea, lounge, pantry, phoneBooth, standTable } from './office/furniture.js';
+import { longTable, leadArea, lounge, pantry, phoneBooth, standTable, windowBar } from './office/furniture.js';
 import { bigScreen, showPlan, wireBigScreen } from './office/bigscreen.js';
 import { mergeStatic } from './office/merge.js';
 import { releaseOld } from './office/release.js';
@@ -127,7 +127,8 @@ function build() {
   // 两个电话间靠玻璃，门朝屋里
   phoneBooth(floor, accent, -5.55, Z0 + 0.95, 0);
   phoneBooth(floor, accent, -4.2, Z0 + 0.95, 0);
-  standTable(floor, accent, -4.9, 3.9);
+  standTable(floor, accent);
+  windowBar(floor, accent);
   decor(floor, accent);
   markers(floor);
   mergeStatic(floor); // 不动的零件按材质拼起来，少画几次
