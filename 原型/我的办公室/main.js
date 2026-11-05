@@ -1,81 +1,82 @@
-// 我的办公室（先只有背景）：上帝视角正俯视，各组的办公室平铺在一块地上，屋顶揭掉看得到里面的人。
-// 镜头在正上方直直往下看，慢慢漂一点；阳光斜着照，墙和人都有影子。信息面板以后一块一块加在上面。
-import * as THREE from 'three';
-import { sample } from './data.js';
-import { layout } from './campus.js';
-import { buildRoom } from './room.js';
-import { buildOutdoors } from './outdoors.js';
-import { mergeStatic } from '../办公楼/office/merge.js';
+// 我的办公室：一墙玻璃卡片，在这里处理问题、看进度。「等你拍板」是主角（小人排队，decide.js），其余每块只讲一件事（widgets.js）。
+// 数据只在这里改，改完重画受影响的卡片
+import { sample, demoFeed } from './data.js';
+import { mountDecide } from './decide.js';
+import { drawProblems, drawQuota, drawToday, drawRoutines, drawProgress, drawAccepts, drawFeed } from './widgets.js';
+import { hm } from './fmt.js';
+import { PALETTE } from '../办公楼/figure.js';
 
-const FOV = 18;          // 视角窄一点：从正上方看接近平面图，边上的墙只露一点点厚
-const MARGIN = 2.4;      // 园区四周多露一圈
-const DRIFT = [0.7, 0.45, 47, 61]; // 镜头漂移：左右、上下多远，各多少秒一个来回
+const FLOOR_PAGE = '../办公楼/office.html'; // 现在只有一个示例楼层，哪组都先进这一页
+const ARRIVE_EVERY = 25000;                 // 演示：每隔多久又有人来找你拍板
+const s = { ...sample(), now: Date.now(), decidedToday: 3, passedToday: 2 };
 
-const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 0.95;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.VSMShadowMap;
-stage.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xb8c4b1);
-const plan = layout(sample().floors);
-const { box } = plan;
-
-// 光：天光打底，太阳从左上斜照下来，影子往右下落
-scene.add(new THREE.HemisphereLight(0xfffaf2, 0xd2d8c8, 1.15));
-const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
-sun.position.set(-9, 26, -7);
-sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
-const S = Math.max(box.x1 - box.x0, box.z1 - box.z0) / 2 + 8;
-Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 80 });
-sun.shadow.radius = 5; sun.shadow.blurSamples = 10; sun.shadow.bias = -0.0005;
-scene.add(sun, sun.target);
-
-const world = new THREE.Group(); scene.add(world);
-const rooms = plan.rooms.map((r, i) => buildRoom(world, r, i));
-const outdoors = buildOutdoors(world, plan);
-mergeStatic(world); // 不动的墙、桌子、树按材质拼起来，少画几次
-
-// —— 镜头：正上方往下看，屏幕的上方是北（-z）——
-const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 400);
-camera.up.set(0, 0, -1);
-let height = 40;
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-  const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  height = Math.max((box.z1 - box.z0 + MARGIN * 2) / (2 * t), (box.x1 - box.x0 + MARGIN * 2) / (2 * t * camera.aspect));
-}
-addEventListener('resize', resize);
-resize();
-const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2;
-function place(t) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dx = still ? 0 : Math.sin((t * 2 * Math.PI) / DRIFT[2]) * DRIFT[0];
-  const dz = still ? 0 : Math.sin((t * 2 * Math.PI) / DRIFT[3]) * DRIFT[1];
-  camera.position.set(cx + dx, height, cz + dz);
-  camera.lookAt(cx + dx, 0, cz + dz);
+// 每个来找你的人长什么样（楼层页里有的人用楼层页的样子）
+const LOOK = { 'Claude 3': ['sphere', 'ocean'], 'histyle-10': ['egg', 'grape'], '主控': ['dango', 'coral'], '馆长': ['marshmallow', 'matcha'],
+  'Grok 调研': ['pill', 'lemon'], 'xiaohu-79': ['cube', 'teal'], 'codex-3': ['dango', 'peach'] };
+const looks = {};
+for (const n of [...s.needs, ...s.arrivals]) {
+  const [shape, color] = LOOK[n.who] ?? ['dango', 'cloud'];
+  looks[n.id] = { shape, color, hex: '#' + PALETTE[color].hex.toString(16).padStart(6, '0') };
 }
 
-const clock = new THREE.Clock();
-let t = 0; // 画面里的时间：每推一步加 dt（测试手动推画面时也会往前走）
-function step(dt) {
-  t += dt;
-  for (const r of rooms) r.tick(dt, t);
-  outdoors.tick(dt, t);
-  place(t);
+const card = (k) => document.querySelector(`[data-sec="${k}"]`);
+const DRAW = { problems: drawProblems, quota: drawQuota, today: drawToday, routines: drawRoutines, progress: drawProgress, accepts: drawAccepts, feed: drawFeed };
+function draw(...keys) { for (const k of keys.length ? keys : Object.keys(DRAW)) DRAW[k](card(k), s); top(); }
+function top() {
+  const d = new Date(s.now), h = d.getHours();
+  const hi = h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+  document.getElementById('hello').textContent = `${hi} · ${d.getMonth() + 1}月${d.getDate()}日 周${'日一二三四五六'[d.getDay()]} ${hm(s.now)}`;
+  const working = s.floors.flatMap((f) => f.members).filter((m) => m.status === 'working').length;
+  document.getElementById('sub').textContent = `${s.floors.length} 个组 · ${working} 个 AI 在干活`;
 }
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(0.05, clock.getDelta());
-  step(dt);
-  renderer.render(scene, camera);
+const feed = (e) => { s.feed.unshift({ at: Date.now(), fresh: true, ...e }); draw('feed'); };
+const go = (floor) => { if (floor) location.href = `${FLOOR_PAGE}?from=office&floor=${encodeURIComponent(floor)}`; };
+
+// 等你拍板
+const decide = mountDecide(card('decide'), {
+  floors: s.floors, needs: s.needs, looks, onGo: go,
+  onDecided(n, opt) {
+    s.decidedToday++;
+    feed({ floor: n.floor, who: '你', me: true, status: 'done', text: `定了「${n.title}」→ ${opt}` });
+    draw('today');
+  },
+});
+let next = 0;
+setInterval(() => { if (next < s.arrivals.length) decide.arrive(s.arrivals[next++]); }, ARRIVE_EVERY);
+
+// 其余卡片上的按钮：按建议办、验收通过、去某组
+const leave = (el) => new Promise((ok) => { if (!el) return ok(); el.classList.add('gone'); setTimeout(ok, 400); });
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.closest('[data-sec="decide"]')) return;
+  const { act, id, floor } = b.dataset;
+  if (act === 'fix') {
+    const p = s.problems.find((x) => x.id === id);
+    await leave(b.closest('.pb'));
+    s.problems = s.problems.filter((x) => x !== p);
+    feed({ floor: p.floor, who: '总控', status: 'working', text: `按建议办：${p.fix}` });
+    draw('problems');
+  } else if (act === 'pass') {
+    const a = s.accepts.find((x) => x.id === id);
+    await leave(b.closest('.ac'));
+    s.accepts = s.accepts.filter((x) => x !== a);
+    s.passedToday++; s.week[s.week.length - 1]++;
+    feed({ floor: a.floor, who: '你', me: true, status: 'done', text: `验收通过：${a.title}` });
+    draw('accepts', 'today');
+  } else if (act === 'go') go(floor);
 });
 
-window.__room = { plan, rooms, outdoors, camera, renderer, scene, step };
+// 跟总控说一句
+document.getElementById('askBoss').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('askInput'), text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  feed({ floor: null, who: '你', me: true, status: 'done', text: `对总控说：${text}` });
+  setTimeout(() => feed({ floor: null, who: '总控', status: 'working', text: '收到，我来安排，有结果放进「等你验收」' }), 1200);
+});
+
+draw();
+demoFeed(feed);
+setInterval(() => { s.now = Date.now(); draw('problems', 'routines', 'accepts'); top(); }, 30000);
+window.__room = { s, decide, draw };
