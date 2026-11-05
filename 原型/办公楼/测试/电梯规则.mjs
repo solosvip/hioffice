@@ -1,5 +1,5 @@
 // 核对电梯的开关门规则（只算电梯自己，不用开预览）：node 原型/办公楼/测试/电梯规则.mjs
-import { Lift, CAP, HOLD, TRIP, DOOR_T } from '../office/lift.js';
+import { Lift, CAP, HOLD, TRIP, DOOR_T, MOVE, DROP, carFade } from '../office/lift.js';
 
 let bad = 0;
 const check = (ok, what, extra = '') => { if (!ok) bad++; console.log(ok ? '通过' : '不对', what, extra); };
@@ -77,16 +77,38 @@ const until = (L, cond, ctx, max = 30) => { let t = 0; while (!cond() && t < max
   until(L, () => L.state === 'idle', { want: false });
   check(L.state === 'idle' && L.open === 0, '空着关门就停在这层');
 }
-// 9. 从楼下叫上来：call(delay) 后 delay 秒到；只在停着关门时才算数
+// 9. 从楼下叫上来：call(delay) 后 delay 秒到，但轿厢得先下去再上来，最快 2×MOVE 秒；只在停着关门时才算数
 {
   const L = new Lift();
   let arrived = 0;
   L.onArrive = () => { arrived++; };
   L.call(1.2);
   const t = until(L, () => L.state !== 'away', { want: false });
-  check(Math.abs(t - 1.2) < 0.1 && arrived === 1, '从楼下叫上来', `用了 ${t.toFixed(2)} 秒`);
+  check(Math.abs(t - 2 * MOVE) < 0.1 && arrived === 1, '从楼下叫上来：轿厢先下去再上来', `用了 ${t.toFixed(2)} 秒`);
   until(L, () => L.state === 'open', { want: true });
   L.call(1.2);
   check(L.state === 'open', '门开着时叫电梯不会把它叫走');
+}
+// 10. 轿厢看得见（玻璃电梯）：门在动时轿厢停在这层；关上门先往下走出视野才算走了，回来前先从下面升上来，停稳了才开门
+{
+  const L = new Lift();
+  let left = -1, rose = -1, t = 0, movedWithDoor = 0, openBelow = 0, lowest = 0;
+  L.onClosed = () => true;
+  L.onLeft = () => { left = t; };
+  L.onRise = () => { rose = t; };
+  until(L, () => L.state === 'open', { want: true });
+  const watch = () => {
+    if (L.state !== 'away' && L.y !== 0) movedWithDoor++;
+    if (L.open > 0 && L.y < 0) openBelow++;
+    lowest = Math.min(lowest, L.y);
+  };
+  until(L, () => L.state === 'away', { want: false });
+  for (; L.state === 'away' && t < 30; t += dt) { L.update(dt, { want: true }); watch(); }
+  run(L, 2, { want: true }); watch();
+  check(movedWithDoor === 0, '门开着、开门中、关门中轿厢都停在这层', `${movedWithDoor} 帧`);
+  check(Math.abs(left - MOVE) < 0.1 && Math.abs(lowest + DROP) < 0.01, '关上门先往下走出视野才算走了', `第 ${left.toFixed(2)} 秒，最低 ${lowest.toFixed(2)}`);
+  check(Math.abs(rose - (TRIP - MOVE)) < 0.1, '回来前先从下面升上来', `第 ${rose.toFixed(2)} 秒开始升`);
+  check(openBelow === 0 && L.state === 'open', '停稳了才开门');
+  check(carFade(0) === 1 && carFade(-DROP) === 0 && carFade(-DROP / 2) > 0 && carFade(-DROP / 2) < 1, '轿厢在这层看得清，走到楼下看不见，中间渐渐淡');
 }
 process.exit(bad ? 1 : 0);

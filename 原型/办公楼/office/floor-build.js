@@ -1,5 +1,5 @@
 // 建一层楼：楼体、家具、绿植摆进 root（root 的原点就是这层的地面）。换主题色时整层重建
-// 对外：buildFloor(root, accent) → { doors }（两部电梯的门，每帧照着电梯的开关状态摆）
+// 对外：buildFloor(root, accent) → { lifts }（两部电梯的门和轿厢，每帧 show(电梯) 照着电梯的状态摆）
 import { C, mat, put, group, box, cylGeo, torGeo } from './kit.js';
 import { X0, Z0, ZONES } from './layout.js';
 import { buildShell } from './shell.js';
@@ -8,7 +8,7 @@ import { bigScreen } from './bigscreen.js';
 import { leafyPlant, puffTree, snakePlant, bins, robotVacuum } from './props.js';
 
 export function buildFloor(root, accent) {
-  const { doors } = buildShell(root, accent);
+  const { lifts } = buildShell(root, accent);
   longTable(root, accent);
   leadArea(root, accent);
   lounge(root, accent);
@@ -18,7 +18,7 @@ export function buildFloor(root, accent) {
   standTable(root, accent);
   windowBar(root, accent);
   decor(root);
-  return { doors };
+  return { lifts };
 }
 
 function decor(root) {

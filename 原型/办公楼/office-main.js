@@ -111,13 +111,13 @@ function focusOn(p) {
 }
 
 // —— 场景内容：一层楼（见 floor-build.js）；换主题色时整层重建 ——
-let floor = null, liftDoors = [];
+let floor = null, lifts = [];
 let accentKey = 'sage';
 function build() {
   const old = floor;
   if (old) scene.remove(old);
   floor = group(scene);
-  liftDoors = buildFloor(floor, ACCENTS[accentKey]).doors; // 两部电梯的门，每帧照着电梯的开关状态摆
+  lifts = buildFloor(floor, ACCENTS[accentKey]).lifts; // 两部电梯的门和轿厢，每帧照着电梯的状态摆
   markers(floor);
   mergeStatic(floor); // 不动的零件按材质拼起来，少画几次
   daylight.collect(floor);
@@ -207,6 +207,9 @@ build();
 setupLightUI({ daylight });
 wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.figures.map((f) => f.body), onOpen: () => hud.openPlan() });
 
+// 两部电梯的门和轿厢照着电梯的状态摆
+const showLifts = () => { lifts[0]?.show(people.crew.lifts.down); lifts[1]?.show(people.crew.lifts.up); };
+
 // 每秒最多画 30 帧：小人的动作慢，30 帧看着一样顺，电脑的活少一半。
 // 页面切到后台时浏览器自己会停掉这个循环
 const FRAME = 1 / 30;
@@ -228,8 +231,7 @@ renderer.setAnimationLoop(() => {
   } else recenter();
   controls.update();
   people.update(dt);
-  liftDoors[0]?.set(people.crew.lifts.down.open);
-  liftDoors[1]?.set(people.crew.lifts.up.open);
+  showLifts();
   renderer.render(scene, camera);
   labels.render(scene, camera);
   hud.frame(); // 状态牌这一帧摆好了再摆气泡
@@ -240,4 +242,4 @@ renderer.setAnimationLoop(() => {
 // fps()：从上次调用到现在实际画了几帧每秒
 let fpsAt = performance.now(), fpsDrawn = 0;
 const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / Math.max(1, t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
-window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => people.update(dt), get board() { return hud.board; } };
+window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => { people.update(dt); showLifts(); }, get board() { return hud.board; } };
