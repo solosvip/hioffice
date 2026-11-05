@@ -8,6 +8,7 @@
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function mountPolish(page, groups) {
+  if (!groups.length) return; // 没有要挑的就不显示面板
   const KEY = `打磨:${page}`;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }

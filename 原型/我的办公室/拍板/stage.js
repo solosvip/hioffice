@@ -101,12 +101,8 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     f.path = pts;
   }
   // 沿一串途经点跳着走（转圈用）：每段按 step 切成一跳一跳
-  // hops：最多跳几下（路长的人步子迈大一点，和大家差不多同时到）
-  function walkVia(f, via, { step = 0.9, face = 0, hops = Infinity } = {}) {
+  function walkVia(f, via, { step = 0.9, face = 0 } = {}) {
     let from = (f.jump?.to ?? f.root.position).clone();
-    let len = 0, a = from;
-    for (const to of via) { len += Math.hypot(to.x - a.x, to.z - a.z); a = to; }
-    step = Math.max(step, len / hops);
     const pts = f.jump?.to ? [f.jump.to.clone()] : [];
     for (const to of via) {
       const d = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.ceil(d / step));

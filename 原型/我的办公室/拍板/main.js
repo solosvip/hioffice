@@ -20,14 +20,20 @@ const panel = document.getElementById('panel');
 const figs = new Map();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let busy = false, lastRound = q.round, incoming = [...INCOMING];
-// 队伍是一圈：舞台 → 队首 … 队尾 → 从问题面板后面绕回舞台（BACK 是背后那段路的拐点）
-const loop = createLoop(THREE, { HERO, ROW, BACK: [[-2.2, -1.6], [0.9, -2.0], [2.9, 0.3], [2.3, 3.9]] });
+// 站位：舞台是第 0 格，队首到队尾一排；ASIDE 是换人时舞台上的人让路站的地方（舞台左边，不挡走上来的人）
+const loop = createLoop(THREE, { HERO, ROW });
+const ASIDE = new THREE.Vector3(HERO.x - 1.8, 0, HERO.z);
 const leave = createLeave(stage);
 // 正在打磨的两样（「调一调」里挑）：走路一跳多远、拍完怎么离开
-const tune = { step: 1.0, leave: 'back' };
+const STEP = 1.4; // 走路一步多远（用户挑的「快」）
 // 每个人的大小只看他离舞台多远；far 是走远了的大小（排队的、搁置的不一样大）
 stage.onFrame((dt) => {
-  for (const f of figs.values()) if (f.far) f.size += (loop.sizeAt(f.root.position, f.far) - f.size) * Math.min(1, dt * 8);
+  for (const f of figs.values()) {
+    if (!f.far) continue;
+    // 让路的人：按两倍远算、只缩不长——一下舞台就变小，从舞台边上走过也不再变大
+    const want = f.leaving ? Math.min(f.size, loop.sizeAt(f.root.position.clone().sub(loop.slot(0)).multiplyScalar(2).add(loop.slot(0)), f.far)) : loop.sizeAt(f.root.position, f.far);
+    f.size += (want - f.size) * Math.min(1, dt * 8);
+  }
 });
 
 // —— 光圈：第一个人站的地方，颜色跟着这个人 ——
@@ -73,30 +79,29 @@ function figFor(it) {
 }
 
 // 排队顺序 → 每个人该站在哪。每次队伍有变化都调一次，人会自己跳过去
-//   rotate { k, dir }：整圈转 k 格（待定、点队里的人）：所有人同时出发、沿圈走、一样快，谁也不穿过谁
-//   不转圈（定了、搁置、新来的）：各自直接跳到新位置，离得远的晚一点出发，像一个接一个往前挪
-function layout({ stagger = 70, rotate = null } = {}) {
-  const N = q.line.length;
-  // 转圈时大家差不多同时到：最多跳「从队首走上舞台」那么多下
-  const hops = rotate ? Math.ceil((loop.slot(0).distanceTo(loop.slot(1)) + (rotate.k - 1) * ROW.gap) / tune.step) : Infinity;
+//   各自直接跳到新位置，离得远的晚一点出发，像一个接一个往前挪
+//   out：换人时从舞台上下来的那个人（待定、点队里的人），他给走上来的人让路，见 giveWay()
+function layout({ stagger = 70, out = null } = {}) {
+  const me = ++swapping; // 有新动作，上一次还没走完的让路就作废
   q.line.forEach((it, i) => {
     const f = figFor(it);
-    const to = loop.slot(i), from = f.slot;
+    const to = loop.slot(i);
     const tag = f.labelObj.element;
     tag.className = 'tag' + (i === 0 ? ' hero' : '');
     tag.innerHTML = `<i>${i + 1}</i>${esc(it.who)}${it.later ? '<span class="later">待定</span>' : ''}<span class="peek">${esc(it.q)}</span>`;
-    f.far = ROW.size; f.slot = i;
+    f.far = ROW.size; f.slot = i; f.leaving = f === out;
     if (f.fresh) { f.fresh = false; f.placeAt(to.x, to.z, 0); f.size = loop.sizeAt(to, ROW.size); return; }
-    if (rotate && from != null) { stage.walkVia(f, loop.route(from, rotate.k, rotate.dir, N), { step: tune.step, hops }); return; }
-    setTimeout(() => stage.walkVia(f, [to], { step: tune.step }), Math.min(i, 6) * stagger);
+    if (f === out) return giveWay(f, figs.get(q.line[0].id), to, me);
+    if (i === 0 && out) return stage.walkVia(f, [to], { step: STEP }); // 被挑中的直接上舞台
+    setTimeout(() => stage.walkVia(f, [to], { step: STEP }), Math.min(i, 6) * stagger);
   });
   q.shelf.forEach((it, k) => {
     const f = figFor(it);
     const x = SHELF.x + (k % 3) * SHELF.gap, z = SHELF.z + Math.floor(k / 3) * 0.42;
     f.labelObj.element.className = 'tag shelf';
     f.labelObj.element.innerHTML = esc(it.who);
-    f.far = SHELF.size; f.slot = null;
-    stage.walkVia(f, [new THREE.Vector3(x, 0, z)], { step: tune.step });
+    f.far = SHELF.size; f.slot = null; f.leaving = false;
+    stage.walkVia(f, [new THREE.Vector3(x, 0, z)], { step: STEP });
   });
   shelfLabelEl.innerHTML = q.shelf.length ? `搁置 <b>${q.shelf.length}</b> · 点一下放回队尾` : '搁置（空）';
   if (q.current) discTarget.set(PALETTE[q.current.look[1]].hex);
@@ -138,7 +143,7 @@ async function choose(i) {
   await wait(220); // 让你看清点中了哪一项
   q.decide(d.id);
   figs.delete(d.id);
-  leave(tune.leave, f, d.options[i].label);
+  leave(f, d.options[i].label);
   layout();
   await swapPanel();
   busy = false;
@@ -149,7 +154,7 @@ async function defer() {
   busy = true;
   q.defer(d.id);
   toast(q.size > 1 ? `待定：${d.who} 排到这一轮最后` : '只剩这一件了，还是它');
-  layout({ rotate: { k: 1, dir: 1 } }); // 待定 = 整圈往前转一格：他走背后的路到队尾
+  layout({ out: figs.get(d.id) }); // 待定：他让开舞台、走到队尾，队首走上来
   await swapPanel();
   busy = false;
 }
@@ -181,10 +186,10 @@ stage.onPick = async (f) => {
   }
   if (q.current?.id === id) { f.react(); return; }
   busy = true;
-  // 整圈转到他上舞台，往近的那边转
-  const N = q.size, k = q.line.findIndex((x) => x.id === id), dir = k <= N / 2 ? 1 : -1;
+  // 他直接上舞台；舞台上的让开，去队首或队尾（规则见 queue.js 的 pick）
+  const out = figs.get(q.current.id);
   q.pick(id);
-  layout({ rotate: { k: dir > 0 ? k : N - k, dir } });
+  layout({ out });
   await swapPanel();
   busy = false;
 };
@@ -192,6 +197,17 @@ stage.onHover = (f) => {
   document.querySelectorAll('.tag.hover').forEach((t) => t.classList.remove('hover'));
   if (f && f.itemId !== q.current?.id) f.labelObj.element.classList.add('hover');
 };
+
+// 让路：舞台上下来的人先往舞台左边让一步，等走上来的人快到舞台了再走——
+// 去队首：直接走下去；去后面：沿左边走下去，再从这排人后面走到自己的位置（不从舞台前面过、不挡人）
+let swapping = 0;
+async function giveWay(f, up, to, me) {
+  stage.walkVia(f, [ASIDE], { step: STEP });
+  while (up && up.root.position.distanceTo(loop.slot(0)) > 2.2) { await wait(60); if (me !== swapping) return; }
+  const lane = ROW.z - 1; // 这排人后面一条道
+  const via = to.x - loop.slot(1).x < 0.1 ? [to] : [new THREE.Vector3(ASIDE.x, 0, lane), new THREE.Vector3(to.x, 0, lane), to];
+  stage.walkVia(f, via, { step: STEP });
+}
 
 // 新来的：从天上落进队伍里它该站的位置
 const arriveBtn = document.getElementById('arrive');
@@ -223,4 +239,4 @@ for (const [k, it] of q.line.entries()) {
 }
 window.__q = q; window.__figs = figs; // 测试脚本用
 window.__where = (id) => figs.has(id) && stage.screenOf(figs.get(id));
-polish(tune); // 右上角「调一调」：正在打磨的细节让你挑
+polish(); // 右上角「调一调」：正在打磨的细节让你挑（现在没有，不显示）

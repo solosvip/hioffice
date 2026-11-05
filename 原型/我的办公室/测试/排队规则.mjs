@@ -48,11 +48,14 @@ const mk = (...names) => names.map((id) => ({ id }));
 {
   const q = new DecisionQueue(mk('s', 'a', 'b', 'c', 'd'));
   q.pick('a');
-  check(ids(q) === 'a b c d s', '队伍是一圈：挑排第二的，原来第一个转到最后', ids(q));
+  check(ids(q) === 'a b c d s', '挑队首：原来第一个去队尾', ids(q));
   q.pick('s');
-  check(ids(q) === 's a b c d', '挑最后一个，原来第一个转到第二', ids(q));
+  check(ids(q) === 's a b c d', '挑队尾：原来第一个去队首', ids(q));
   q.pick('c');
-  check(ids(q) === 'c d s a b', '挑中间的：整圈转过去，前后顺序不变', ids(q));
+  check(ids(q) === 'c s a b d', '挑靠后半的：它直接排第一，原来第一个去队首，别人顺序不变', ids(q));
+  const q2 = new DecisionQueue(mk('s', 'a', 'b', 'c', 'd'));
+  q2.pick('b');
+  check(ids(q2) === 'b a c d s', '挑靠前半的：它直接排第一，原来第一个去队尾，别人顺序不变', ids(q2));
 }
 
 const bad = res.filter((r) => !r[0]);
