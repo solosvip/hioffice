@@ -6,6 +6,8 @@ import { panelHTML, wirePanel, esc } from './panel.js';
 import { PALETTE } from '../../办公楼/figure.js';
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { polish } from './打磨.js';
+import { createLoop } from './路线.js';
+import { createLeave } from './离场.js';
 
 const HERO = { x: -3.3, z: 0.2, size: 1.6 };
 const ROW = { x: -3.15, z: 5.6, gap: 0.88, size: 0.56 };
@@ -18,6 +20,15 @@ const panel = document.getElementById('panel');
 const figs = new Map();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let busy = false, lastRound = q.round, incoming = [...INCOMING];
+// 队伍是一圈：舞台 → 队首 … 队尾 → 从问题面板后面绕回舞台（BACK 是背后那段路的拐点）
+const loop = createLoop(THREE, { HERO, ROW, BACK: [[-2.2, -1.6], [0.9, -2.0], [2.9, 0.3], [2.3, 3.9]] });
+const leave = createLeave(stage);
+// 正在打磨的两样（「调一调」里挑）：走路一跳多远、拍完怎么离开
+const tune = { step: 1.0, leave: 'back' };
+// 每个人的大小只看他离舞台多远；far 是走远了的大小（排队的、搁置的不一样大）
+stage.onFrame((dt) => {
+  for (const f of figs.values()) if (f.far) f.size += (loop.sizeAt(f.root.position, f.far) - f.size) * Math.min(1, dt * 8);
+});
 
 // —— 光圈：第一个人站的地方，颜色跟着这个人 ——
 const disc = new THREE.Mesh(new THREE.CircleGeometry(0.75, 64), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false }));
@@ -61,30 +72,31 @@ function figFor(it) {
   return f;
 }
 
-// 排队顺序 → 每个人该站在哪、多大。每次队伍有变化都调一次，人会自己跳过去
-function layout({ stagger = 70 } = {}) {
+// 排队顺序 → 每个人该站在哪。每次队伍有变化都调一次，人会自己跳过去
+//   rotate { k, dir }：整圈转 k 格（待定、点队里的人）：所有人同时出发、沿圈走、一样快，谁也不穿过谁
+//   不转圈（定了、搁置、新来的）：各自直接跳到新位置，离得远的晚一点出发，像一个接一个往前挪
+function layout({ stagger = 70, rotate = null } = {}) {
+  const N = q.line.length;
+  // 转圈时大家差不多同时到：最多跳「从队首走上舞台」那么多下
+  const hops = rotate ? Math.ceil((loop.slot(0).distanceTo(loop.slot(1)) + (rotate.k - 1) * ROW.gap) / tune.step) : Infinity;
   q.line.forEach((it, i) => {
     const f = figFor(it);
-    const hero = i === 0;
-    const x = hero ? HERO.x : ROW.x + (i - 1) * ROW.gap, z = hero ? HERO.z : ROW.z;
+    const to = loop.slot(i), from = f.slot;
     const tag = f.labelObj.element;
-    tag.className = 'tag' + (hero ? ' hero' : '');
+    tag.className = 'tag' + (i === 0 ? ' hero' : '');
     tag.innerHTML = `<i>${i + 1}</i>${esc(it.who)}${it.later ? '<span class="later">待定</span>' : ''}<span class="peek">${esc(it.q)}</span>`;
-    if (f.fresh) { f.fresh = false; f.placeAt(x, z, 0); f.size = hero ? HERO.size : ROW.size; return; }
-    setTimeout(() => {
-      const d = Math.hypot(x - f.root.position.x, z - f.root.position.z);
-      stage.walkTo(f, x, z, { step: Math.max(0.5, d / 6) });
-      stage.grow(f, hero ? HERO.size : ROW.size, 520);
-    }, Math.min(i, 6) * stagger);
+    f.far = ROW.size; f.slot = i;
+    if (f.fresh) { f.fresh = false; f.placeAt(to.x, to.z, 0); f.size = loop.sizeAt(to, ROW.size); return; }
+    if (rotate && from != null) { stage.walkVia(f, loop.route(from, rotate.k, rotate.dir, N), { step: tune.step, hops }); return; }
+    setTimeout(() => stage.walkVia(f, [to], { step: tune.step }), Math.min(i, 6) * stagger);
   });
   q.shelf.forEach((it, k) => {
     const f = figFor(it);
     const x = SHELF.x + (k % 3) * SHELF.gap, z = SHELF.z + Math.floor(k / 3) * 0.42;
     f.labelObj.element.className = 'tag shelf';
     f.labelObj.element.innerHTML = esc(it.who);
-    const d = Math.hypot(x - f.root.position.x, z - f.root.position.z);
-    stage.walkTo(f, x, z, { step: Math.max(0.5, d / 6) });
-    stage.grow(f, SHELF.size, 600);
+    f.far = SHELF.size; f.slot = null;
+    stage.walkVia(f, [new THREE.Vector3(x, 0, z)], { step: tune.step });
   });
   shelfLabelEl.innerHTML = q.shelf.length ? `搁置 <b>${q.shelf.length}</b> · 点一下放回队尾` : '搁置（空）';
   if (q.current) discTarget.set(PALETTE[q.current.look[1]].hex);
@@ -122,17 +134,11 @@ async function choose(i) {
   busy = true;
   panel.querySelector(`.p-opt[data-i="${i}"]`)?.classList.add('chosen');
   const f = figs.get(d.id);
-  f.react();
   toast(`定了：${d.options[i].label}`);
-  await wait(520);
+  await wait(220); // 让你看清点中了哪一项
   q.decide(d.id);
   figs.delete(d.id);
-  // 开心地一跳，跳出光圈、越跳越小，不见了
-  f.labelObj.element.style.opacity = 0;
-  const away = new THREE.Vector3(f.root.position.x - 1.7, 0, f.root.position.z - 1.6);
-  f.path = null; f.jump = null;
-  f.hop({ height: 1.1, to: away });
-  stage.grow(f, 0.01, 700).then(() => stage.remove(f));
+  leave(tune.leave, f, d.options[i].label);
   layout();
   await swapPanel();
   busy = false;
@@ -143,7 +149,7 @@ async function defer() {
   busy = true;
   q.defer(d.id);
   toast(q.size > 1 ? `待定：${d.who} 排到这一轮最后` : '只剩这一件了，还是它');
-  layout();
+  layout({ rotate: { k: 1, dir: 1 } }); // 待定 = 整圈往前转一格：他走背后的路到队尾
   await swapPanel();
   busy = false;
 }
@@ -175,8 +181,10 @@ stage.onPick = async (f) => {
   }
   if (q.current?.id === id) { f.react(); return; }
   busy = true;
+  // 整圈转到他上舞台，往近的那边转
+  const N = q.size, k = q.line.findIndex((x) => x.id === id), dir = k <= N / 2 ? 1 : -1;
   q.pick(id);
-  layout({ stagger: 40 });
+  layout({ rotate: { k: dir > 0 ? k : N - k, dir } });
   await swapPanel();
   busy = false;
 };
@@ -213,6 +221,6 @@ for (const [k, it] of q.line.entries()) {
   f.root.position.y = 6;
   setTimeout(() => stage.drop(f, f.home.x, f.home.z, 6), 200 + k * 110);
 }
-window.__q = q; // 测试脚本用
+window.__q = q; window.__figs = figs; // 测试脚本用
 window.__where = (id) => figs.has(id) && stage.screenOf(figs.get(id));
-polish(stage); // 右上角「调一调」：正在打磨的细节让你挑
+polish(tune); // 右上角「调一调」：正在打磨的细节让你挑
