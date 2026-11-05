@@ -11,6 +11,10 @@
   <link rel="stylesheet" href="panels.css">
   <link rel="stylesheet" href="ask.css">
   <link rel="stylesheet" href="plan.css">
+  <script>
+    // 跨页淡入淡出被浏览器中止时（比如新页面第一帧来得太慢）会抛一个没人接的错；接住它，只是不淡，页面照常
+    addEventListener('pagereveal', (e) => { const v = e.viewTransition; if (v) for (const k of ['ready', 'updateCallbackDone', 'finished']) v[k].catch(() => {}); });
+  </script>
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
   </script>
@@ -26,6 +30,7 @@
     <div class="stats" id="stats" aria-label="所有楼层的总数"></div>
     <div class="live">
       <span class="live-pill"><i></i>实时 <time id="clock"></time></span>
+      <a class="ghost" id="toRoom" href="../我的办公室/index.html?from=">← 我的办公室</a>
       <button class="ghost" id="btnDebug" aria-pressed="false">调试</button>
     </div>
   </header>
@@ -103,5 +108,9 @@
   </nav>
 
   <script type="module" src="office-main.js"></script>
+  <script>
+    // 回我的办公室：带上从哪层回去的，办公室那边让镜头从这层飞出来（放在页面最后：要等按钮先有；不能写在 importmap 前面）
+    document.getElementById('toRoom').href += encodeURIComponent(new URLSearchParams(location.search).get('floor') || 'hioffice');
+  </script>
 </body>
 </html>

@@ -32,3 +32,7 @@ body {
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bot) 100%);
   transition: --sky-top 1.2s ease, --sky-mid 1.2s ease, --sky-bot 1.2s ease;
 }
+
+/* 和我的办公室之间来回切换时整页淡入淡出（浏览器自带的跨页过渡） */
+@view-transition { navigation: auto; }
+#toRoom { text-decoration: none; }
