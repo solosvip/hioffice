@@ -7,7 +7,6 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../办公楼/base.css">
   <link rel="stylesheet" href="room.css">
-  <link rel="stylesheet" href="cards.css">
   <script>
     // 跨页淡入淡出被浏览器中止时（比如新页面第一帧来得太慢）会抛一个没人接的错；接住它，只是不淡，页面照常
     addEventListener('pagereveal', (e) => { const v = e.viewTransition; if (v) for (const k of ['ready', 'updateCallbackDone', 'finished']) v[k].catch(() => {}); });
@@ -17,43 +16,8 @@
   </script>
 </head>
 <body>
-  <header class="top">
-    <div class="hello">
-      <h1 id="hello"></h1>
-      <p id="sub"></p>
-    </div>
-    <div class="stats" id="stats" aria-label="全楼总数"></div>
-    <div class="quota" id="quota" aria-label="AI 用量"></div>
-  </header>
-
-  <main class="room">
-    <aside class="col col-l">
-      <section class="card need" data-sec="needs"><header><h2>需要你拍板</h2><span class="count"></span><span class="hint">越急越靠前，直接点选项就定了</span></header><div class="body"></div></section>
-      <section class="card" data-sec="problems"><header><h2>出问题</h2><span class="count"></span></header><div class="body"></div></section>
-    </aside>
-
-    <section class="sand" aria-label="办公楼沙盘">
-      <div id="stage" class="stage"></div>
-      <p class="sand-tip">点一层楼进去看 · 拖动转一转</p>
-      <form class="ask-boss" id="askBoss" autocomplete="off">
-        <input id="askInput" placeholder="跟总控说一句：派新活、问进度、改计划……" aria-label="跟总控说">
-        <button type="submit">发给总控</button>
-      </form>
-    </section>
-
-    <aside class="col col-r">
-      <section class="card" data-sec="accepts"><header><h2>等你验收</h2><span class="count"></span></header><div class="body"></div></section>
-      <section class="card" data-sec="lines"><header><h2>各条线进度</h2></header><div class="body"></div></section>
-    </aside>
-
-    <div class="bottom">
-    <section class="card strip" data-sec="routines"><header><h2>今天的定时任务</h2><span class="count"></span></header><div class="body"></div></section>
-    <section class="card strip" data-sec="feed"><header><h2>动态</h2><span class="live"><i></i>实时</span></header><div class="body"></div></section>
-    <section class="card strip diary" data-sec="diary"><header><h2>今日日记</h2><span class="count">总控替你记</span></header><div class="body"></div></section>
-    </div>
-  </main>
-
-  <div class="veil" id="veil" aria-hidden="true"></div>
+  <!-- 背景：上帝视角俯视各组的办公室。信息面板以后一块一块加在上面 -->
+  <div id="stage" class="stage" aria-label="各组办公室的俯视图"></div>
   <script type="module" src="main.js"></script>
 </body>
 </html>
