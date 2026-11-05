@@ -14,12 +14,17 @@
 </script>
 </head>
 <body>
-<div id="stage"></div>
 <div class="demo">
   <span class="ttl">拍板（选自方案 D）</span><a class="back" href="../index.html">← 零件目录</a>
   <button id="arrive">来一个新的</button>
 </div>
-<section id="panel" class="glass" aria-live="polite"></section>
+<!-- room：能放这一块的地方；board：分给拍板的那一格，里面是选人区和内容区 -->
+<div id="room">
+  <div id="board" data-layout="lr">
+    <div id="people"></div>
+    <div id="content" aria-live="polite"></div>
+  </div>
+</div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

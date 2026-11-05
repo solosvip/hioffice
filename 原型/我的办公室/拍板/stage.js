@@ -54,13 +54,48 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   camera.position.set(...eye);
   const target = new THREE.Vector3(...look);
   camera.lookAt(target);
+  const viewDir = new THREE.Vector3(...eye).sub(target).normalize(); // 镜头从哪个方向看，取景时只改远近和对准哪
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
     renderer.setSize(w, h, false);
     renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     labels.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    refit();
+  }
+
+  // 取景：镜头只看这一块盒子（host）多大，不看整个窗口——让 pts 这些点都落进画面、四周留 margin。
+  // room < 1：只用左边那一截取景（右边留给浮在上面的卡片），画面照样铺满整块
+  // glide：镜头慢慢挪过去（队伍变长变短时）；格子大小变了就直接到位
+  let framing = null, glide = null;
+  const _p = new THREE.Vector3(), _c = new THREE.Vector3();
+  function frame(pts, { room = 1, margin = 0.07, smooth = false } = {}) {
+    framing = { pts, room, margin };
+    const from = smooth && { pos: camera.position.clone(), look: target.clone() };
+    refit();
+    if (from) { glide = { pos: camera.position.clone(), look: target.clone() }; camera.position.copy(from.pos); target.copy(from.look); camera.lookAt(target); }
+  }
+  function refit() {
+    glide = null;
+    const w = host.clientWidth, h = host.clientHeight;
+    camera.clearViewOffset();
+    if (!framing || !w || !h) { camera.aspect = w / h || 1; camera.updateProjectionMatrix(); return; }
+    const { pts, room, margin } = framing;
+    camera.aspect = (w * room) / h;
+    const box = new THREE.Box3().setFromPoints(pts);
+    box.getCenter(_c);
+    const fits = (d) => {
+      camera.position.copy(_c).addScaledVector(viewDir, d);
+      camera.lookAt(_c);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      return pts.every((p) => { _p.copy(p).project(camera); return Math.abs(_p.x) <= 1 - margin && Math.abs(_p.y) <= 1 - margin; });
+    };
+    let lo = 1, hi = 120;
+    for (let i = 0; i < 28; i++) { const d = (lo + hi) / 2; if (fits(d)) hi = d; else lo = d; }
+    fits(hi);
+    target.copy(_c);
+    if (room < 1) { camera.setViewOffset(w * room, h, 0, 0, w, h); camera.updateProjectionMatrix(); }
   }
   new ResizeObserver(resize).observe(host);
   resize();
@@ -170,6 +205,11 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     }
     ctx.pointerRay = pointer;
     for (const h of hooks) h(dt, t / 1000);
+    if (glide) {
+      const k = 1 - Math.exp(-5 * dt);
+      camera.position.lerp(glide.pos, k); target.lerp(glide.look, k); camera.lookAt(target);
+      if (camera.position.distanceTo(glide.pos) < 0.002) glide = null;
+    }
     for (const f of figs) {
       f.update(dt, ctx);
       f.root.scale.setScalar((f.lead ? 1.16 : 1) * f.size);
@@ -180,7 +220,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   requestAnimationFrame(loop);
 
   return {
-    THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf,
+    THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf, frame,
     onFrame: (fn) => hooks.add(fn),
     set onPick(fn) { onPick = fn; }, set onHover(fn) { onHover = fn; },
     get figures() { return [...figs]; },
