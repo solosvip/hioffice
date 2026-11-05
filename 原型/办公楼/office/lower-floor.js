@@ -1,8 +1,8 @@
 // 下面那层：看板里楼层号紧挨着的下一层（看 12F，下面就是 8F；已经是最底下一层，下面是一间空着的办公室）。
 // 里面的人和上面这层一样会走动、坐电梯，规则全用 crew.js 那一套；不同的只有：
 //   人从看板里那一层来，状态跟着看板变（看板里有人进来、走了，下层也有人坐电梯上来、离开）
-//   不显示名字，只显示头顶的状态牌；被上面这层的楼板挡住的人，状态牌也藏起来（牌子是浮在画面最上面的网页元素，
-//   不藏会飘在上层的地板上）；只有隔着玻璃看得见的人才能点
+//   头顶不显示名字和状态牌（牌子是浮在画面最上面的网页元素，下层的人离上层楼板太近，牌子会压到楼板上）；
+//   想看状态就点他，气泡里有。被上面这层的楼板挡住的人点不到，只有隔着玻璃看得见的人才能点
 // 对外：LOWER_Y 下层地面的高度；floorBelow(board, 楼层 id) → 看板里的下一层或 null；
 //      setupLowerFloor({ scene, board, below }) → { crew, update(dt, camera) }
 import * as THREE from 'three';
@@ -75,12 +75,12 @@ export function setupLowerFloor({ scene, board, below }) {
       crew.update(dt, camera);
       ctx.camera = camera;
       for (const f of crew.figures) f.update(dt, ctx);
-      // 按身子中间那一点算：身子露出来了就显示牌子（牌子顶多压在上层楼板的前沿上，不会飘进上层屋里）
+      // 按身子中间那一点算挡没挡着：挡着的点不到；状态牌一直藏着（新上来的人也藏）
       for (const m of all()) {
         m.f.root.getWorldPosition(v);
         v.y += BODY_MID;
-        const hide = underSlab(camera.position, v);
-        if (m.occluded !== hide) { m.occluded = hide; m.f.badgeEl.style.visibility = hide ? 'hidden' : ''; }
+        m.occluded = underSlab(camera.position, v);
+        if (m.f.badgeEl.style.visibility !== 'hidden') m.f.badgeEl.style.visibility = 'hidden';
       }
     },
   };
