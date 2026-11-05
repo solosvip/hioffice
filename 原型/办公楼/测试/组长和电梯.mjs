@@ -1,5 +1,5 @@
 // 组长走动和坐电梯：不渲染、快进模拟，逐条核对规则。先开预览，再 node 原型/办公楼/测试/组长和电梯.mjs
-//   离开：一趟最多 4 人；附近有人排队就不关门；门关着时没人站在门洞里、轿厢里的人看不见；人都走完
+//   离开：一趟最多 4 人；附近有人排队就不关门；门关着时没人站在门洞里；轿厢里的人跟着玻璃轿厢走，轿厢走出视野才算走了；人都走完
 //   新来：一趟最多 4 人；一次只出来一个；最后都坐到自己的工位上；电梯里叫不回来的人走了以后会补上
 //   组长：进出座位走桌子左边的近路；等你、工作中不下桌；闲 8 秒后起身巡视，在有人坐着的工位后面停下看；巡视完去休息；来活了回桌
 //   汇报：组长在桌前 → 去汇报位；组长不在桌前 → 走到组长跟前面对面（隔约 0.95），不去组长桌；说完回工位
@@ -40,9 +40,14 @@ const r = await page.evaluate(async () => {
 
   // —— 离开：6 → 1，五个人坐电梯走 ——
   const down = crew.lifts.down;
-  let maxRiders = 0, trips = 0, badClose = 0, inDoorway = 0, seenInside = 0, prev = down.state;
+  let maxRiders = 0, trips = 0, badClose = 0, inDoorway = 0, offCar = 0, goneEarly = 0, prev = down.state;
+  const { DROP } = await import('./office/lift.js');
+  let wasRiding = [];
   const doorway = (p, zc) => p.x < X0 + 0.05 && p.x > X0 - FLOOR.core && Math.abs(p.z - zc) < LIFT.door / 2; // 站在门洞里
   const watchDown = () => {
+    // 上一帧还在轿厢里、这一帧不在名单里了：这时轿厢应该已经往下走出视野
+    for (const m of wasRiding) if (!crew.members.includes(m) && !(down.state === 'away' && down.y <= -DROP + 0.05)) goneEarly++;
+    wasRiding = [...down.riders];
     maxRiders = Math.max(maxRiders, down.riders.length);
     if (prev !== 'closing' && down.state === 'closing') {
       // 开始关门：要么满了，要么排队的人都不在（附近没人）
@@ -54,7 +59,7 @@ const r = await page.evaluate(async () => {
     for (const m of crew.members) {
       const p = m.f.root.position;
       if (down.open === 0 && doorway(p, down.zc)) inDoorway++;
-      if (down.open < 0.2 && m.riding === down && m.f.root.visible) seenInside++;
+      if (m.riding === down && Math.abs(m.f.root.position.y - down.y) > 1e-6) offCar++;
     }
   };
   count(1);
@@ -64,7 +69,8 @@ const r = await page.evaluate(async () => {
   check(trips >= 2, '人多时分两趟走', `走了 ${trips} 趟`);
   check(badClose === 0, '还有人在门口排队、没满时不关门', `${badClose} 次`);
   check(inDoorway === 0, '门关着时没人站在门洞里', `${inDoorway} 帧`);
-  check(seenInside === 0, '门关着时轿厢里的人看不见', `${seenInside} 帧`);
+  check(offCar === 0, '轿厢里的人跟着轿厢上下', `${offCar} 帧没跟上`);
+  check(goneEarly === 0, '轿厢走出视野才算人走了', `${goneEarly} 次`);
 
   // —— 新来：1 → 6，五个人坐电梯上来 ——
   const up = crew.lifts.up;

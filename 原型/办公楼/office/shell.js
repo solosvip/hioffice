@@ -2,29 +2,29 @@
 // 只画一层：前面和右面是切开的（能直接看进去），下面不画别的楼层（2026-11-04 用户定：两层增加显示负担、没有实际意义）
 import * as THREE from 'three';
 import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, hex, FONT, roundRect } from './kit.js';
-import { FLOOR, X0, X1, Z0, Z1, ZONES, CORE_OUT } from './layout.js';
+import { FLOOR, X0, X1, Z0, Z1, ZONES } from './layout.js';
 import { floorSign } from './floor-sign.js';
 import { liftCore } from './lift-shaft.js';
-
-const MULLION = 0x80848b;
 
 export function buildShell(scene, accent) {
   const root = group(scene);
   slab(root);
   floors(root, accent);
   curtainWall(root);
-  const doors = coreWall(root);
+  const lifts = coreWall(root);
   lowerFacade(root);
-  return { root, doors };
+  return { root, lifts };
 }
 
 // —— 楼板：一块厚板，前沿和右沿露出断面；前沿贴楼层号 ——
 function slab(root) {
   const { w, d, slab: t } = FLOOR;
-  const core = X0 - CORE_OUT; // 左边楼芯伸出楼面的那一截，楼板也托住它
-  box(root, w + 0.5 + core, t, d + 0.5, mat(C.white, { rough: 0.85 }), -core / 2, -t, 0, 0.05);
-  // 楼板和下层玻璃之间一道暗缝，让楼板显得“浮”起来、轮廓清楚
-  box(root, w + 0.36 + core, 0.05, d + 0.36, mat(0x9b9ea4, { rough: 0.9 }), -core / 2, -t - 0.05, 0, 0.01, { cast: false });
+  // 前、后、右三边伸出楼面 0.25；左边和核心筒墙外皮齐平（玻璃电梯贴着墙外面上下，楼板不能挡着它）
+  const xl = X0 - FLOOR.core, xr = X1 + 0.25;
+  box(root, xr - xl, t, d + 0.5, mat(C.white, { rough: 0.85 }), (xl + xr) / 2, -t, 0, 0.05);
+  // 楼板和下面玻璃之间一道暗缝，让楼板显得“浮”起来、轮廓清楚
+  const sr = xr - 0.07; // 暗缝比楼板往里收一点
+  box(root, sr - xl, 0.05, d + 0.36, mat(0x9b9ea4, { rough: 0.9 }), (xl + sr) / 2, -t - 0.05, 0, 0.01, { cast: false });
   // 楼层号：前沿右侧的发光字（楼层号从看板数据来，见 floor-sign.js）
   floorSign(root, X1 - 0.9, -t / 2, Z1 + 0.251);
 }
@@ -112,7 +112,7 @@ function curtainWall(root) {
   glass.position.set(0, h / 2, z - 0.02);
   root.add(glass);
 
-  const mm = mat(MULLION, { metal: 0.45, rough: 0.42 });
+  const mm = mat(C.mullion, { metal: 0.45, rough: 0.42 });
   const n = Math.round(w / bay);
   for (let i = 0; i <= n; i++) {
     const x = X0 + i * bay;
@@ -149,12 +149,12 @@ function curtainWall(root) {
 function coreWall(root) {
   const { h, d } = FLOOR;
   featureWall(root);
-  const doors = liftCore(root);
+  const lifts = liftCore(root);
   // 电梯口的地垫
   for (const zc of ZONES.lifts) box(root, 0.75, 0.012, 1.25, mat(0xb3ada4, { rough: 1 }), X0 + 0.6, 0.004, zc, 0.04, { cast: false });
   // 顶棚线：沿墙顶一条暖光灯槽
   box(root, 0.06, 0.03, d - 0.2, glow(0xfff3dc, 0.6), X0 + 0.05, h - 0.06, 0, 0.01, { cast: false });
-  return doors;
+  return lifts;
 }
 
 function featureWall(root) {
@@ -203,11 +203,11 @@ function lowerFacade(root) {
   // 玻璃映着天色：不受屋里灯光影响，颜色由 paintFacade 跟着时间换，往下淡出到页面背景
   facadeMat = new THREE.MeshBasicMaterial({ color: facadeColor, alphaMap: fadeTex, transparent: true, depthWrite: false });
   const glassMat = facadeMat;
-  const mullMat = new THREE.MeshStandardMaterial({ color: MULLION, roughness: 0.45, metalness: 0.3, alphaMap: fadeTex, transparent: true, depthWrite: false });
-  const core = X0 - CORE_OUT; // 前面这片玻璃往左一直铺到楼芯外皮
+  const mullMat = new THREE.MeshStandardMaterial({ color: C.mullion, roughness: 0.45, metalness: 0.3, alphaMap: fadeTex, transparent: true, depthWrite: false });
   const G = 0.1; // 玻璃离楼面边缘多远
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(w + core + G, H), glassMat);
-  front.position.set((G - core) / 2, top - H / 2, Z1 + G);
+  const xl = X0 - FLOOR.core; // 前面这片玻璃往左铺到核心筒墙外皮
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(X1 + G - xl, H), glassMat);
+  front.position.set((xl + X1 + G) / 2, top - H / 2, Z1 + G);
   root.add(front);
   const right = new THREE.Mesh(new THREE.PlaneGeometry(d + G, H), glassMat);
   right.position.set(X1 + G, top - H / 2, G / 2);

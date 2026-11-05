@@ -1,9 +1,11 @@
-// 电梯井：核心筒墙（开两个门洞）、墙后面实心的楼芯和挖在里面的两个轿厢、门框、会开关的门、门上的楼层显示和按钮。
-// 门是两扇从中间往两边滑的，开的时候滑进墙里藏起来。
-// 对外：liftCore(root) → 两部电梯的门 [{ set(开多大 0~1) }]，顺序同 ZONES.lifts
+// 电梯：核心筒墙（开两个门洞）、墙外面贴着的玻璃电梯井、井里上下走的玻璃轿厢（见 lift-car.js）、门框、会开关的门、
+// 门上的楼层显示和按钮。门是两扇从中间往两边滑的，开的时候滑进墙里藏起来。
+// 对外：liftCore(root) → 两部电梯 [{ show(lift) }]，顺序同 ZONES.lifts；每帧照着那部电梯（lift.js）摆门和轿厢
 import * as THREE from 'three';
 import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, FONT, roundRect } from './kit.js';
-import { FLOOR, X0, Z0, Z1, ZONES, LIFT, CORE_OUT } from './layout.js';
+import { FLOOR, X0, Z0, Z1, ZONES, LIFT, SHAFT_OUT } from './layout.js';
+import { liftCar } from './lift-car.js';
+import { carFade } from './lift.js';
 
 // [a, b] 去掉 cuts 里那几段（cuts 从小到大、都在 [a, b] 里），剩下的每一段交给 fn
 function spans(a, b, cuts, fn) {
@@ -14,10 +16,9 @@ function spans(a, b, cuts, fn) {
 
 export function liftCore(root) {
   const { h, core } = FLOOR;
-  const L = ZONES.lifts, { door: DW, doorH: DH, width: CW, back, carH } = LIFT;
+  const L = ZONES.lifts, { door: DW, doorH: DH } = LIFT;
   const plaster = mat(C.warmWhite, { rough: 0.9 });
   const doorCuts = L.map((zc) => [zc - DW / 2, zc + DW / 2]);
-  const carCuts = L.map((zc) => [zc - CW / 2, zc + CW / 2]);
   const slab = (w, hh, z0, z1, m, x, y, r = 0.005, o) => box(root, w, hh, z1 - z0, m, x, y, (z0 + z1) / 2, r, o);
 
   // 核心筒墙：门洞两边到顶，门洞上面一段过梁
@@ -26,37 +27,60 @@ export function liftCore(root) {
   for (const [z0, z1] of doorCuts) slab(core, h - DH, z0, z1, plaster, wx, DH);
   // 踢脚线（门洞处断开）
   spans(Z0, Z1, doorCuts, (z0, z1) => slab(0.025, 0.08, z0, z1, mat(C.putty), X0 + 0.012, 0, 0.006, { cast: false }));
+  // 墙顶断面：浅灰，像建筑模型的剖切面
+  box(root, core + 0.02, 0.02, FLOOR.d + 0.02, mat(C.putty, { rough: 1 }), wx, h, 0, 0.005, { cast: false });
 
-  // 楼芯：墙后面一整条实心，轿厢的顶上、后面和两部之间都是实心的
-  const mw = X0 - core - CORE_OUT, mx = (CORE_OUT + X0 - core) / 2;
-  spans(Z0, Z1, carCuts, (z0, z1) => slab(mw, h, z0, z1, plaster, mx, 0));
-  for (const [z0, z1] of carCuts) {
-    slab(mw, h - carH, z0, z1, plaster, mx, carH);
-    slab(back - CORE_OUT, carH, z0, z1, plaster, (back + CORE_OUT) / 2, 0);
-  }
-  // 墙顶断面：浅灰，像建筑模型的剖切面（盖住核心筒墙和楼芯）
-  box(root, X0 - CORE_OUT + 0.02, 0.02, FLOOR.d + 0.02, mat(C.putty, { rough: 1 }), (X0 + CORE_OUT) / 2, h, 0, 0.005, { cast: false });
-
-  for (const zc of L) car(root, zc);
+  shaft(root);
 
   // 电梯厅墙面：两部电梯所在那段贴浅石材（门洞处断开）
   const stone = mat(0xe4dacb, { rough: 0.55 });
   spans(L[0] - 0.95, L[L.length - 1] + 0.95, doorCuts, (z0, z1) => slab(0.04, h, z0, z1, stone, X0 + 0.02, 0, 0.01));
   for (const [z0, z1] of doorCuts) slab(0.04, h - DH, z0, z1, stone, X0 + 0.02, DH);
   buttons(root, (L[0] + L[1]) / 2);
-  return L.map((zc) => doorway(root, zc));
+  return L.map((zc) => {
+    const doors = doorway(root, zc), car = liftCar(root, zc);
+    return { show(lift) { doors.set(lift.open); const y = lift.y; car.move(y, carFade(y)); } };
+  });
 }
 
-// 轿厢里面：浅色壁板、扶手、顶灯（夜里跟着屋里的灯一起亮）
-function car(root, zc) {
-  const { width: CW, back, carH } = LIFT;
-  const x0 = X0 - FLOOR.core, depth = x0 - back, cx = (x0 + back) / 2;
-  const panel = mat(0xe9e1d4, { rough: 0.5, emissive: 0xfff1dc, emissiveIntensity: 0.08 });
-  box(root, depth, 0.02, CW, mat(0xcfc8bd, { rough: 0.6 }), cx, 0, zc, 0.005, { cast: false });
-  box(root, 0.02, carH, CW - 0.02, panel, back + 0.011, 0, zc, 0.005);
-  for (const s of [-1, 1]) box(root, depth, carH, 0.02, panel, cx, 0, zc + s * (CW / 2 - 0.011), 0.005);
-  box(root, 0.03, 0.03, CW - 0.3, metal(C.steel, 0.3), back + 0.06, 0.82, zc, 0.012);
-  box(root, depth - 0.3, 0.02, CW - 0.4, glow(0xfff4e0, 0.9), cx, carH - 0.021, zc, 0.005, { cast: false });
+// 电梯井：贴在墙外面的玻璃井，两部并排。框架和幕墙一样是深灰竖梃，玻璃和幕墙一样；
+// 楼板那一圈接着绕过井外面（米白），顶上一道深灰横梁；井往下穿过楼板，跟楼板下面的外立面一样越往下越淡。
+// 顶上敞着（这栋楼是切开看的，没有顶），从上面能看见轿厢顶
+function shaft(root) {
+  const { h, core, slab: t } = FLOOR;
+  const L = ZONES.lifts, CW = LIFT.width;
+  const za = L[0] - CW / 2 - 0.1, zb = L[L.length - 1] + CW / 2 + 0.1, zm = (L[0] + L[1]) / 2;
+  const xo = SHAFT_OUT, xi = X0 - core; // 玻璃外皮、贴墙那边
+  const yb = -t - 2.7, H = h - yb;      // 往下淡出到哪、井一共多高
+  // 淡出：楼板底面以上一样清楚，往下渐渐看不见（贴图从上往下对应井从顶到底）
+  const k0 = (h + t) / H;
+  const fade = canvasTex(4, 128, (g, W, Hh) => {
+    const gr = g.createLinearGradient(0, 0, 0, Hh);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(k0, '#fff'); gr.addColorStop(k0 + (1 - k0) * 0.6, '#3a3a3a'); gr.addColorStop(1, '#000');
+    g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+  }, { srgb: false });
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: C.glass, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16,
+    envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide, alphaMap: fade,
+  });
+  const pane = (w, x, z, ry) => put(root, new THREE.PlaneGeometry(w, H), glass, x, yb + H / 2, z, { ry, cast: false, receive: false });
+  pane(zb - za, xo, (za + zb) / 2, Math.PI / 2);
+  for (const z of [za, zm, zb]) pane(xi - xo, (xo + xi) / 2, z, 0);
+  // 竖梃：外面三根、贴墙三根；一起往下淡出，合成一次画完（半透明的不会被 mergeStatic 拼起来）
+  const postMat = new THREE.MeshStandardMaterial({ color: C.mullion, metalness: 0.45, roughness: 0.42, alphaMap: fade, transparent: true });
+  const at = [xo, xi].flatMap((x) => [za, zm, zb].map((z) => [x, z]));
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, H, 0.06), postMat, at.length);
+  const o = new THREE.Object3D();
+  at.forEach(([x, z], i) => { o.position.set(x, yb + H / 2, z); o.updateMatrix(); posts.setMatrixAt(i, o.matrix); });
+  posts.computeBoundingSphere();
+  root.add(posts);
+  // 横梁：楼板那一圈（和楼板同一种米白、一样厚），顶上一道深灰
+  const slabMat = mat(C.white, { rough: 0.85 }), beam = mat(C.mullion, { metal: 0.45, rough: 0.42 });
+  for (const [y, hh, m] of [[-t, t, slabMat], [h - 0.06, 0.06, beam]]) {
+    box(root, 0.08, hh, zb - za + 0.08, m, xo, y, (za + zb) / 2, 0.01);
+    for (const z of [za, zb]) box(root, xi - xo, hh, 0.08, m, (xo + xi) / 2, y, z, 0.01);
+  }
+  box(root, xi - xo, 0.06, 0.06, beam, (xo + xi) / 2, h - 0.06, zm, 0.01); // 两部之间顶上一道
 }
 
 // 门洞：门框、门槛、门上的楼层显示，和两扇会动的门

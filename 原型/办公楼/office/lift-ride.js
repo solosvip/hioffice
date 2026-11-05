@@ -2,13 +2,15 @@
 //   离开的人：走到下楼那部电梯门口排队（第一个站门口，后面的往标识墙方向排）；门开着又没满，门口那个就走进去站好，
 //            后面的人往前挪一个位置；门关上，里面的人就走了
 //   新来的人：坐上来那部电梯到这层（一趟最多 4 个），门开了，靠门的先出来，门口空了下一个再出来，出来后去自己的工位
+//   轿厢是玻璃的：里面的人跟着轿厢上下、隔着玻璃看得见；走的人等轿厢往下走出视野才算走了，来的人在轿厢升上来时就站在里面
 // 对外：setupLifts(crew) → { down, up }；rideUp(crew, m) 新来的人上电梯；leaveByLift(crew, m) 离开的人去排队；
 //      unqueue(crew, m) 被叫回来的人出队；tickLifts(crew, dt) 每帧推进
 //   被叫回来的几个人从队尾开始一个一个离开，隔 OUT_GAP 秒走一个，免得一起挤向过道
 import * as THREE from 'three';
 import { X0, FLOOR, ZONES } from './layout.js';
 import { SPOTS, QUEUE, fixed } from './routes.js';
-import { Lift, CAP, NEAR } from './lift.js';
+import { Lift, CAP, NEAR, carFade } from './lift.js';
+import { fadeFigure } from './fade.js';
 import { liftClear } from './traffic.js';
 
 const SILL = X0 - FLOOR.core / 2;  // 门洞正中（墙厚的一半）
@@ -23,16 +25,15 @@ const OUT_GAP = 0.8; // 被叫回来的人隔多久走一个
 export function setupLifts(crew) {
   const down = Object.assign(new Lift(), { zc: ZONES.lifts[0], queue: [], boarding: null, out: [], outGap: 0, seq: 0 });
   const up = Object.assign(new Lift(), { zc: ZONES.lifts[1], pending: [], exiting: null });
-  // 下楼那部关上门：里面的人就走了；里面有人才算走一趟
-  down.onClosed = (L) => {
-    const n = L.riders.length;
-    for (const m of L.riders) m.gone = true;
+  // 下楼那部关上门：里面有人就走一趟；轿厢往下走出视野，里面的人就走了
+  down.onClosed = (L) => L.riders.length > 0;
+  down.onLeft = (L) => {
+    for (const m of L.riders) { fadeFigure(m.f, 1); m.gone = true; }
     L.riders = [];
-    return n > 0;
   };
-  // 上来那部关上门：楼下还有人等着上来，就下去接
+  // 上来那部关上门：楼下还有人等着上来，就下去接；接上的人从楼下开始往上升时就站在轿厢里
   up.onClosed = (L) => L.pending.length > 0;
-  up.onArrive = (L) => load(crew, L);
+  up.onRise = (L) => load(crew, L);
   return { down, up };
 }
 
@@ -57,8 +58,7 @@ function load(crew, L) {
     const [x, z] = S[L.riders.length];
     m.inLift = false; m.riding = L; m.place = { riding: true };
     m.f.placeAt(x, z, INSIDE);
-    m.f.root.position.y = 0;
-    m.f.root.visible = false;
+    m.f.root.position.y = L.y;
     crew.scene.add(m.f.root);
     L.riders.push(m);
   }
@@ -146,8 +146,11 @@ export function tickLifts(crew, dt) {
   up.update(dt, { want: up.riders.length > 0, busy: !!up.exiting });
   if (up.state === 'idle' && !up.riders.length && up.pending.length) up.call(1.2);
 
-  // 门关着时轿厢里的人看不见，也点不到
-  for (const L of [down, up]) for (const m of L.riders) m.f.root.visible = L.open > 0.2;
+  // 轿厢里的人跟着轿厢上下；轿厢走到楼下淡出去时人也一起淡
+  for (const L of [down, up]) {
+    const y = L.y, k = carFade(y);
+    for (const m of L.riders) { m.f.root.position.y = y; m.f.root.visible = k > 0.01; fadeFigure(m.f, k); }
+  }
   // 头顶的状态牌和名字是网页元素，会透过墙显示：人走进门洞以里就收起来
   for (const m of crew.members) {
     const inside = m.f.root.position.x < X0 - 0.15;
