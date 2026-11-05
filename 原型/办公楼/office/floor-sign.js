@@ -52,7 +52,11 @@ export function floorSign(root, x, y, z, text) {
   }));
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(PW * HALO, PH * HALO), new THREE.MeshStandardMaterial({
     color: 0x000000, emissive: 0xffd9a8, emissiveMap: halo, emissiveIntensity: 2.2,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false,
+    // 只往画面上加光、不动透明度：画布是透明的（底下是网页背景），普通的叠加光会把透明度也写满，
+    // 光晕板伸出楼板的那截就成了一块黑（白天光是 0，加上去还是黑）
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   }));
   for (const m of [plate, ring]) { m.material.userData.night = true; m.userData.noMerge = true; }
   // 往外离楼板面几毫米：贴得太近远看时会和楼板面抢着显示，光晕被盖住
