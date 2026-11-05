@@ -1,12 +1,36 @@
-/* D：像游戏里选角色。下面一排是排队的人，第一个跳上光圈、放大；问题面板就在他旁边 */
-#stage { position: fixed; inset: 0; }
-#panel {
-  position: fixed; left: 37%; top: 50%; transform: translateY(-70%);
-  width: min(460px, 52vw); padding: 22px 24px 20px; z-index: 5;
-}
-#panel.empty { text-align: center; padding: 36px 28px; }
-#panel.empty h2 { margin: 0 0 6px; font-size: 22px; }
-#panel.empty p { margin: 0; color: var(--ink-2); }
+/* 拍板这一块的摆法：board 是分给它的一格，里面两块——选人区 #people、内容区 #content。
+   data-layout：lr 人左内容右、rl 内容左人右、tb 内容上人下、bt 人上内容下、over 人铺满、内容浮在右边 */
+#room { position: fixed; inset: 64px 16px 16px; display: grid; place-items: center; }
+body:has(.polish:not(.closed)) #room { right: 352px; } /* 「调一调」开着时让开它 */
+#board { position: relative; display: grid; min-width: 0; min-height: 0; border-radius: var(--r-l); }
+#board.boxed { outline: 1.5px dashed color-mix(in srgb, var(--ink) 22%, transparent); outline-offset: 4px; }
+/* 内容区按卡片要多大就占多大（最多占一大半），剩下的都给小人 */
+#board[data-layout="lr"] { grid-template: "people content" 1fr / minmax(0, 1fr) fit-content(62%); }
+#board[data-layout="rl"] { grid-template: "content people" 1fr / fit-content(62%) minmax(0, 1fr); }
+#board[data-layout="tb"] { grid-template: "content" fit-content(66%) "people" minmax(180px, 1fr) / 1fr; }
+#board[data-layout="bt"] { grid-template: "people" minmax(180px, 1fr) "content" fit-content(66%) / 1fr; }
+#board[data-layout="over"] { grid-template: "all" 1fr / 1fr; }
+#people { grid-area: people; position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+#content { grid-area: content; position: relative; z-index: 2; min-width: 0; min-height: 0; display: grid; place-items: center; padding: 12px; overflow: auto; }
+#board[data-layout="over"] #people { grid-area: all; }
+#board[data-layout="over"] #content { grid-area: all; justify-self: end; width: 44%; }
+
+/* 卡片和查看页在内容区里怎么占地方 */
+#content .card { width: min(460px, 100%); max-height: 100%; overflow: auto; padding: 22px 24px 20px; }
+#content .view { width: min(900px, 100%); height: 100%; }
+/* 查看页原地放大时，内容区占大头，小人留窄窄一条（还能点着换人） */
+#board[data-layout="lr"]:has(#content .view) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+#board[data-layout="rl"]:has(#content .view) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+#board[data-layout="tb"]:has(#content .view) { grid-template-rows: minmax(0, 2.4fr) minmax(150px, 1fr); }
+#board[data-layout="bt"]:has(#content .view) { grid-template-rows: minmax(150px, 1fr) minmax(0, 2.4fr); }
+#content .card.empty { text-align: center; padding: 36px 28px; }
+#content .card.empty h2 { margin: 0 0 6px; font-size: 22px; }
+#content .card.empty p { margin: 0; color: var(--ink-2); }
+/* 盖住整块、右边抽屉：浮在整个拍板上面 */
+.sheet { position: absolute; z-index: 8; }
+.sheet.cover { inset: 0; }
+.sheet.drawer { top: 0; right: 0; bottom: 0; width: min(720px, 76%); animation: drawer-in 0.36s cubic-bezier(0.3, 1.2, 0.5, 1); }
+@keyframes drawer-in { from { transform: translateX(40px); opacity: 0; } }
 
 /* 脚下的名字牌 */
 .tag {
@@ -21,11 +45,6 @@
 .tag.hover .peek { display: inline; }
 .tag.hero { opacity: 0; transform: scale(0.8); }
 
-
-@media (max-width: 760px) {
-  #panel { left: 16px; right: 16px; width: auto; top: auto; bottom: 16px; transform: none; padding: 16px; }
-  .p-q { font-size: 19px; margin-top: 10px; }
-}
 .demo .back { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
 .demo .back:hover { color: var(--ink); }
 
@@ -33,3 +52,4 @@
 .done-bubble { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 13px; font-weight: 650; white-space: nowrap; pointer-events: none;
   animation: done-up 1.7s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
 @keyframes done-up { 0% { opacity: 0; transform: translateY(10px) scale(0.7); } 18% { opacity: 1; transform: translateY(0) scale(1); } 70% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-26px); } }
+@media (prefers-reduced-motion: reduce) { .sheet.drawer { animation: none; } }

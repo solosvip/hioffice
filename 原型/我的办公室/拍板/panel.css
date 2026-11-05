@@ -38,7 +38,22 @@
 .p-opt em { flex: none; font-style: normal; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--ink); color: var(--white); }
 .p-opt.chosen { background: var(--ink); color: var(--white); transform: scale(1.02); }
 .p-opt.chosen small, .p-opt.chosen kbd { color: color-mix(in srgb, var(--white) 75%, transparent); }
-.p-hint { margin: 14px 0 0; text-align: right; font-size: 12px; color: var(--ink-3); }
+.p-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.p-detail { min-height: var(--tap); padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; background: var(--fill); font-weight: 650; transition: background 0.15s, transform 0.15s; }
+.p-detail::after { content: " →"; }
+.p-detail:hover { background: var(--fill-hover); }
+.p-detail:active { transform: scale(0.96); }
+.p-detail:focus-visible, .v-close:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+.p-hint { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.p-from { color: var(--ink-2); font-weight: 600; }
+
+/* 查看页：顶上一条写着谁问的，下面是隔离框里的查看页 */
+.view, .sheet { display: flex; flex-direction: column; overflow: hidden; }
+.v-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+.v-head > div { flex: 1; min-width: 0; }
+.v-close { flex: none; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; background: var(--fill); font-weight: 650; }
+.v-close:hover { background: var(--fill-hover); }
+.view iframe, .sheet iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; }
 
 /* 飘字：定了 / 新来了 */
 .toast {
