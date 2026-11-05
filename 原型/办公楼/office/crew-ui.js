@@ -13,8 +13,7 @@ const ROSTER = [
   { name: '测试', shape: 'marshmallow', color: 'teal', status: 'idle' },
 ];
 
-// others：别的楼层（下面那层）的小人，也能点；被楼板挡着的（occluded）不算
-export function setupCrew({ scene, camera, dom, onPick, others = [] }) {
+export function setupCrew({ scene, camera, dom, onPick }) {
   const crew = new Crew(scene);
   crew.setLead(LEAD);
   ROSTER.forEach((d) => crew.add({ ...d }));
@@ -54,16 +53,12 @@ export function setupCrew({ scene, camera, dom, onPick, others = [] }) {
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   let pointerIn = false, downAt = null;
-  // 点中了谁：{ m, crew }；本层的人优先
   const pick = (e) => {
     ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    for (const c of [crew, ...others]) {
-      const figs = c.figures.filter((f) => !c.memberOf(f).occluded), bodies = figs.map((f) => f.body);
-      const hit = raycaster.intersectObjects(bodies, false)[0];
-      if (hit) return { m: c.memberOf(figs[bodies.indexOf(hit.object)]), crew: c };
-    }
-    return null;
+    const bodies = crew.figures.map((f) => f.body);
+    const hit = raycaster.intersectObjects(bodies, false)[0];
+    return hit ? crew.memberOf(crew.figures[bodies.indexOf(hit.object)]) : null;
   };
   dom.addEventListener('pointermove', (e) => {
     pointerIn = true;
@@ -76,8 +71,8 @@ export function setupCrew({ scene, camera, dom, onPick, others = [] }) {
     const moved = downAt ? Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) : 99;
     downAt = null;
     if (moved > 6) return;
-    const hit = pick(e);
-    if (hit) { hit.m.f.react(); onPick?.(hit.m, hit.crew); }
+    const m = pick(e);
+    if (m) { m.f.react(); onPick?.(m); }
   });
 
   const ctx = { camera, pointerRay: null };

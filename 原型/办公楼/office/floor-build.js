@@ -1,8 +1,5 @@
-// 建一层楼：楼体、家具、绿植摆进 root（root 的原点就是这层的地面）。上面这层和下面那层都用它，布局一样，只换主题色和楼层号。
-// 下面那层（lower）多两样：前面和右面是落地玻璃（隔着玻璃看进去），楼板下面再露一截往下淡出的外立面；
-// 它的大屏只是一块亮着的屏（能点、会画计划的只有上面这层那块）；夜里屋里另外点几盏灯。
-// 对外：buildFloor(root, accent, { lower, label }) → { doors }（两部电梯的门，每帧照着电梯的开关状态摆）
-import * as THREE from 'three';
+// 建一层楼：楼体、家具、绿植摆进 root（root 的原点就是这层的地面）。换主题色时整层重建
+// 对外：buildFloor(root, accent) → { doors }（两部电梯的门，每帧照着电梯的开关状态摆）
 import { C, mat, put, group, box, cylGeo, torGeo } from './kit.js';
 import { X0, Z0, ZONES } from './layout.js';
 import { buildShell } from './shell.js';
@@ -10,18 +7,17 @@ import { longTable, leadArea, lounge, pantry, phoneBooth, standTable, windowBar 
 import { bigScreen } from './bigscreen.js';
 import { leafyPlant, puffTree, snakePlant, bins, robotVacuum } from './props.js';
 
-export function buildFloor(root, accent, { lower = false, label } = {}) {
-  const { doors } = buildShell(root, accent, { lower, label });
+export function buildFloor(root, accent) {
+  const { doors } = buildShell(root, accent);
   longTable(root, accent);
   leadArea(root, accent);
   lounge(root, accent);
-  bigScreen(root, { live: !lower });
+  bigScreen(root);
   pantry(root, accent, X0);
   for (const x of ZONES.booths.xs) phoneBooth(root, accent, x, ZONES.booths.z, 0); // 两个电话间靠玻璃，门朝屋里
   standTable(root, accent);
   windowBar(root, accent);
   decor(root);
-  if (lower) nightLamps(root);
   return { doors };
 }
 
@@ -42,17 +38,5 @@ function decor(root) {
     const h = group(clock, 0, 0, 0.05);
     h.rotation.z = a;
     box(h, w, l, 0.008, mat(C.charcoal), 0, 0, 0, 0.004, { cast: false });
-  }
-}
-
-// 下面那层夜里的灯：长桌、组长桌、休息区各一盏，白天关着（亮度由 daylight.js 按 userData.k 调）。
-// 上面这层的灯装在 daylight.js 里；下层只放三盏，隔着玻璃看是亮着的就够，灯多了整栋楼都要多算
-function nightLamps(root) {
-  const T = ZONES.table, L = ZONES.lead, S = ZONES.lounge;
-  for (const [x, y, z, k] of [[T.x, 2.5, T.z, 10], [L.x, 2.4, L.z + 0.4, 7], [S.x, 2.4, S.z - 0.4, 7]]) {
-    const p = new THREE.PointLight(0xffd6a0, 0, 7, 2);
-    p.position.set(x, y, z);
-    p.userData.k = k;
-    root.add(p);
   }
 }

@@ -57,7 +57,7 @@ const haloEdge = () => p.evaluate(async () => {
 const results = [];
 await setTime(12 * 60); await p.waitForTimeout(600);
 const dayEdge = await haloEdge();
-results.push(['白天两层楼板外面没有光晕板的黑块', dayEdge.字牌 === 2 && dayEdge.点 > 0 && dayEdge.颜色最多差 <= 2 && dayEdge.透明度最多差 <= 2, JSON.stringify(dayEdge)]);
+results.push(['白天楼板外面没有光晕板的黑块', dayEdge.字牌 === 1 && dayEdge.点 > 0 && dayEdge.颜色最多差 <= 2 && dayEdge.透明度最多差 <= 2, JSON.stringify(dayEdge)]);
 const day = await glow();
 results.push(['白天发光字不亮', day.length === 2 && day.every((v) => v < 0.05), JSON.stringify(day)]);
 await look(); await p.waitForTimeout(700); await p.screenshot({ path: `${S}/截图/楼层牌-白天.png` });
