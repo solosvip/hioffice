@@ -9,7 +9,7 @@ export const C = {
   carpet: 0xc3beb6,
   graphite: 0x3a3d44, charcoal: 0x2b2e34, steel: 0xb9bdc3, brass: 0xc9a46a,
   screen: 0x1f2329, glass: 0xdfeef0, sky: 0xe4f0f6,
-  mullion: 0x80848b, // 幕墙竖梃的深灰：楼体和玻璃电梯的框架都用它
+  mullion: 0x80848b, // 幕墙竖梃的深灰
   leaf: 0x7fae5f, leafDark: 0x5f9150, leafLight: 0x9cc475, terracotta: 0xd58d6a, pot: 0xf2efe9,
   fabric: 0xd9d3c8, felt: 0xb8c4b1,
 };

@@ -43,8 +43,8 @@ export function liftCore(root) {
   });
 }
 
-// 电梯井：贴在墙外面的玻璃井，两部并排。框架和幕墙一样是深灰竖梃，玻璃和幕墙一样；
-// 楼板那一圈接着绕过井外面（米白），顶上一道深灰横梁；井往下穿过楼板，跟楼板下面的外立面一样越往下越淡。
+// 电梯井：贴在墙外面的玻璃井，两部并排。框架和核心筒墙同一种暖白（和墙连成一体，不用深色框），玻璃和幕墙一样；
+// 楼板那一圈接着绕过井外面（米白），顶上一道暖白横梁；井往下穿过楼板，跟楼板下面的外立面一样越往下越淡。
 // 顶上敞着（这栋楼是切开看的，没有顶），从上面能看见轿厢顶
 function shaft(root) {
   const { h, core, slab: t } = FLOOR;
@@ -67,15 +67,15 @@ function shaft(root) {
   pane(zb - za, xo, (za + zb) / 2, Math.PI / 2);
   for (const z of [za, zm, zb]) pane(xi - xo, (xo + xi) / 2, z, 0);
   // 竖梃：外面三根、贴墙三根；一起往下淡出，合成一次画完（半透明的不会被 mergeStatic 拼起来）
-  const postMat = new THREE.MeshStandardMaterial({ color: C.mullion, metalness: 0.45, roughness: 0.42, alphaMap: fade, transparent: true });
+  const postMat = new THREE.MeshStandardMaterial({ color: C.warmWhite, roughness: 0.9, alphaMap: fade, transparent: true });
   const at = [xo, xi].flatMap((x) => [za, zm, zb].map((z) => [x, z]));
   const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, H, 0.06), postMat, at.length);
   const o = new THREE.Object3D();
   at.forEach(([x, z], i) => { o.position.set(x, yb + H / 2, z); o.updateMatrix(); posts.setMatrixAt(i, o.matrix); });
   posts.computeBoundingSphere();
   root.add(posts);
-  // 横梁：楼板那一圈（和楼板同一种米白、一样厚），顶上一道深灰
-  const slabMat = mat(C.white, { rough: 0.85 }), beam = mat(C.mullion, { metal: 0.45, rough: 0.42 });
+  // 横梁：楼板那一圈（和楼板同一种米白、一样厚），顶上一道和墙一样的暖白
+  const slabMat = mat(C.white, { rough: 0.85 }), beam = mat(C.warmWhite, { rough: 0.9 });
   for (const [y, hh, m] of [[-t, t, slabMat], [h - 0.06, 0.06, beam]]) {
     box(root, 0.08, hh, zb - za + 0.08, m, xo, y, (za + zb) / 2, 0.01);
     for (const z of [za, zb]) box(root, xi - xo, hh, 0.08, m, (xo + xi) / 2, y, z, 0.01);
