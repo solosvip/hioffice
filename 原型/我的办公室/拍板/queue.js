@@ -48,12 +48,15 @@ export class DecisionQueue {
     return it;
   }
 
-  // 队伍是首尾相连的一圈：挑一件，整圈转到它排第一，前后顺序不变（排在它前面的依次接到队尾）
+  // 挑一件先处理：它直接排第一；原来第一的那件，挑的在前半就去队尾、在后半就去队首（挑队首=它去队尾，挑队尾=它去队首）；别的顺序不变
   pick(id) {
     const k = this.line.findIndex((x) => x.id === id);
     if (k < 0) return null;
-    this.line = [...this.line.slice(k), ...this.line.slice(0, k)];
-    const it = this.line[0];
+    const it = this.line[k];
+    if (k > 0) {
+      const [top, ...rest] = this.line.filter((x) => x !== it);
+      this.line = k <= this.line.length / 2 ? [it, ...rest, top] : [it, top, ...rest];
+    }
     it.later = false; // 你挑它先处理，它就不算「排到最后」的那件了
     return it;
   }
