@@ -145,15 +145,6 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   }
   let onPick = null, onHover = null;
   renderer.domElement.addEventListener('click', (e) => { toNdc(e); ray.setFromCamera(ndc, camera); const f = hit(); if (f) onPick?.(f); });
-  // 屏幕上某个点落在地面的哪里（把搁置的人放到屏幕角落用）
-  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), tmp = new THREE.Vector3();
-  function groundAt(px, py) {
-    const r = renderer.domElement.getBoundingClientRect();
-    ndc.set(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    return ray.ray.intersectPlane(plane, tmp)?.clone() ?? new THREE.Vector3();
-  }
-
   // 小人身体中心在屏幕上的位置（测试脚本拿来真点）
   const _s = new THREE.Vector3();
   function screenOf(f) {
@@ -189,7 +180,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   requestAnimationFrame(loop);
 
   return {
-    THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, groundAt, screenOf,
+    THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf,
     onFrame: (fn) => hooks.add(fn),
     set onPick(fn) { onPick = fn; }, set onHover(fn) { onHover = fn; },
     get figures() { return [...figs]; },
