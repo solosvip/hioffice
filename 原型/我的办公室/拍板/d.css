@@ -1,0 +1,35 @@
+/* D：像游戏里选角色。下面一排是排队的人，第一个跳上光圈、放大；问题面板就在他旁边 */
+#stage { position: fixed; inset: 0; }
+#panel {
+  position: fixed; left: 37%; top: 50%; transform: translateY(-70%);
+  width: min(460px, 52vw); padding: 22px 24px 20px; z-index: 5;
+}
+#panel.empty { text-align: center; padding: 36px 28px; }
+#panel.empty h2 { margin: 0 0 6px; font-size: 22px; }
+#panel.empty p { margin: 0; color: var(--ink-2); }
+
+/* 脚下的名字牌 */
+.tag {
+  display: flex; align-items: center; gap: 5px; white-space: nowrap; pointer-events: none;
+  padding: 3px 9px 3px 3px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--glass-bg-strong); box-shadow: var(--shadow-1); color: var(--ink-2);
+  transition: opacity 0.25s, transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.tag i { font-style: normal; display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 11px; }
+.tag .later { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--st-waiting) 25%, transparent); color: #7a4a00; }
+.tag .peek { display: none; max-width: 180px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--ink-3); }
+.tag.hover { transform: scale(1.06); }
+.tag.hover .peek { display: inline; }
+.tag.hero { opacity: 0; transform: scale(0.8); }
+.tag.shelf { padding: 2px 7px; font-size: 11px; }
+.tag.shelf i { display: none; }
+
+.shelf-label { font-size: 12px; font-weight: 600; color: var(--ink-3); white-space: nowrap; pointer-events: none; padding-top: 6px; }
+.shelf-label b { color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  #panel { left: 16px; right: 16px; width: auto; top: auto; bottom: 16px; transform: none; padding: 16px; }
+  .p-q { font-size: 19px; margin-top: 10px; }
+}
+.demo .back { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.demo .back:hover { color: var(--ink); }

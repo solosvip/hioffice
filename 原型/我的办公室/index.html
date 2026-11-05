@@ -2,40 +2,57 @@
 <html lang="zh">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>我的办公室</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的办公室 · 零件目录</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../办公楼/base.css">
-  <link rel="stylesheet" href="room.css">
-  <link rel="stylesheet" href="decide.css">
-  <link rel="stylesheet" href="widgets.css">
-  <script>
-    // 跨页淡入淡出被浏览器中止时（比如新页面第一帧来得太慢）会抛一个没人接的错；接住它，只是不淡，页面照常
-    addEventListener('pagereveal', (e) => { const v = e.viewTransition; if (v) for (const k of ['ready', 'updateCallbackDone', 'finished']) v[k].catch(() => {}); });
-  </script>
-  <script type="importmap">
-    { "imports": { "three": "../办公楼/vendor/three.module.js", "three/addons/": "../办公楼/vendor/" } }
-  </script>
+  <style>
+    /* 零件目录：「我的办公室」一块一块做，每块选定一个方案后放进这个文件夹打磨；最后只用这里登记过的零件拼成完整的办公室 */
+    html, body { overflow: auto; }
+    main { max-width: 720px; margin: 0 auto; padding: 40px 16px 60px; }
+    h1 { margin: 0; font-size: 24px; }
+    .lead { margin: 6px 0 24px; color: var(--ink-2); }
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-l);
+      background: var(--glass-bg); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim); }
+    li.todo { background: var(--fill); box-shadow: none; color: var(--ink-3); }
+    li b { font-size: 16px; }
+    li .from { font-size: 13px; color: var(--ink-3); }
+    .st { margin-left: auto; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+    .st.polish { background: color-mix(in srgb, var(--st-waiting) 22%, transparent); }
+    .st.done { background: color-mix(in srgb, var(--st-working) 22%, transparent); }
+    .st.todo { background: var(--fill); }
+    a.go { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: 99px; background: var(--ink); color: var(--white); font-weight: 650; text-decoration: none; }
+    .back { display: inline-block; margin-top: 28px; color: var(--ink-2); font-size: 13px; }
+  </style>
 </head>
 <body>
-  <header class="top">
-    <div class="hello"><h1 id="hello"></h1><p id="sub"></p></div>
-    <form class="ask-boss" id="askBoss" autocomplete="off">
-      <input id="askInput" placeholder="跟总控说一句：派新活、问进度、改计划……" aria-label="跟总控说">
-      <button type="submit">发给总控</button>
-    </form>
-  </header>
-
-  <main class="wall">
-    <section class="card hero" data-sec="decide" style="--i:0"></section>
-    <section class="card" data-sec="problems" style="--i:1"><header><h2>出问题</h2><span class="count"></span></header><div class="body"></div></section>
-    <section class="card" data-sec="quota" style="--i:2"><header><h2>AI 用量</h2></header><div class="body"></div></section>
-    <section class="card" data-sec="today" style="--i:3"><header><h2>今天</h2></header><div class="body"></div></section>
-    <section class="card" data-sec="routines" style="--i:4"><header><h2>定时任务</h2><span class="count"></span></header><div class="body"></div></section>
-    <section class="card" data-sec="progress" style="--i:5"><header><h2>各组进度</h2></header><div class="body"></div></section>
-    <section class="card" data-sec="accepts" style="--i:6"><header><h2>等你验收</h2><span class="count"></span></header><div class="body"></div></section>
-    <section class="card" data-sec="feed" style="--i:7"><header><h2>动态</h2><span class="live"><i></i>实时</span></header><div class="body"></div></section>
+  <main>
+    <h1>我的办公室 · 零件目录</h1>
+    <p class="lead">一块一块做：每块先出几个方案，你挑中一个放进这里打磨（页面右上角「调一调」里挑细节），定稿后再拼成完整的办公室。</p>
+    <ol id="list"></ol>
+    <a class="back" href="../办公楼/office.html">← 回楼层页</a>
   </main>
-  <script type="module" src="main.js"></script>
+  <script type="module">
+    // 零件登记：只有这里登记了、状态是「定稿」的零件才拼进最后的办公室
+    const PARTS = [
+      { name: '拍板', from: '方案 D 横排选角（hioffice-claude-2 做，2026-11-05 选中）', state: 'polish', href: '拍板/index.html' },
+      { name: '出问题', state: 'todo' },
+      { name: '等你验收', state: 'todo' },
+      { name: '各组进度', state: 'todo' },
+      { name: '定时任务', state: 'todo' },
+      { name: '动态', state: 'todo' },
+      { name: '日记', state: 'todo' },
+      { name: 'AI 用量', state: 'todo' },
+      { name: '跟总控说', state: 'todo' },
+    ];
+    const ST = { polish: '打磨中', done: '定稿', todo: '还没开始' };
+    document.getElementById('list').innerHTML = PARTS.map((p) => `
+      <li class="${p.state === 'todo' ? 'todo' : ''}">
+        <div><b>${p.name}</b>${p.from ? `<div class="from">选自 ${p.from}</div>` : ''}</div>
+        <span class="st ${p.state}">${ST[p.state]}</span>
+        ${p.href ? `<a class="go" href="${p.href}">打开</a>` : ''}
+      </li>`).join('');
+  </script>
 </body>
 </html>
