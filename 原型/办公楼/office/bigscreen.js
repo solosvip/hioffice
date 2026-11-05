@@ -22,8 +22,7 @@ function screenTex() {
   return tex;
 }
 
-// live：会画计划、能点的那块（上面这层）；别的楼层的大屏只是一块亮着的屏
-export function bigScreen(root, { live = true } = {}) {
+export function bigScreen(root) {
   const W = ZONES.bigScreen;
   const g = group(root, W.x, 0, W.z, W.ry);
   // 支架：两根立柱藏在屏后，底下两条前后伸出的脚，各带两个轮子，中间一根横梁
@@ -44,12 +43,12 @@ export function bigScreen(root, { live = true } = {}) {
   ball(g, 0.011, BEZEL, 0, CY + SH / 2 + 0.015, 0.03, { cast: false });
   // 发光的画面
   const t = screenTex();
-  const shown = new THREE.Mesh(new THREE.PlaneGeometry(SW - 0.07, SH - 0.07), live ? new THREE.MeshStandardMaterial({
+  face = new THREE.Mesh(new THREE.PlaneGeometry(SW - 0.07, SH - 0.07), new THREE.MeshStandardMaterial({
     map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.6, roughness: 0.3,
-  }) : mat(0x1b1f26, { rough: 0.3 }));
-  shown.position.set(0, CY, 0.0335);
-  if (live) { shown.userData.noMerge = true; face = shown; } // 要能点，不和别的合并
-  g.add(shown);
+  }));
+  face.position.set(0, CY, 0.0335);
+  face.userData.noMerge = true; // 要能点，不和别的合并
+  g.add(face);
   return g;
 }
 

@@ -1,4 +1,4 @@
-// 工作楼层场景：一层切开的写字楼和里面的小人，下面隔着玻璃能看见下一层（也有人在里面走动），四周是信息面板。
+// 工作楼层场景：一层切开的写字楼和里面的小人，四周是信息面板。只画一层（楼板下面只露一截外立面）。
 // 调试控制条切换视角、主题色、人数、自动演示
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
@@ -11,7 +11,6 @@ import { ACCENTS, put, group, torGeo, canvasTex, FONT } from './office/kit.js';
 import { X0, ZONES, SEATS, LEAD_SEAT, REPORT_SPOT } from './office/layout.js';
 import { setFloorLabel } from './office/floor-sign.js';
 import { buildFloor } from './office/floor-build.js';
-import { LOWER_Y, floorBelow, setupLowerFloor } from './office/lower-floor.js';
 import { showPlan, wireBigScreen } from './office/bigscreen.js';
 import { mergeStatic } from './office/merge.js';
 import { releaseOld } from './office/release.js';
@@ -111,25 +110,18 @@ function focusOn(p) {
   anchor = { target: target.clone(), dist };
 }
 
-// —— 场景内容：上面这层 + 下面那层，布局一样（见 floor-build.js）；换主题色时两层一起重建 ——
-let building = null, floor = null, liftDoors = [], lowerDoors = [];
+// —— 场景内容：一层楼（见 floor-build.js）；换主题色时整层重建 ——
+let floor = null, liftDoors = [];
 let accentKey = 'sage';
-let below = null; // 看板里的下一层（没有就是 null，下面画一间空着的办公室）
-// 下面那层的主题色：看板里那层自己定的；没定就挑一个和上面不一样的
-const lowerAccent = () => (ACCENTS[below?.accent] ? below.accent : Object.keys(ACCENTS).find((k) => k !== accentKey));
 function build() {
-  const old = building;
+  const old = floor;
   if (old) scene.remove(old);
-  building = group(scene);
-  floor = group(building);
+  floor = group(scene);
   liftDoors = buildFloor(floor, ACCENTS[accentKey]).doors; // 两部电梯的门，每帧照着电梯的开关状态摆
   markers(floor);
-  const low = group(building, 0, LOWER_Y, 0);
-  lowerDoors = buildFloor(low, ACCENTS[lowerAccent()], { lower: true, label: below?.label ?? '' }).doors;
-  // 不动的零件按材质拼起来，少画几次。两层一起拼：上下两层同一种材质的零件拼成一块，只多三角形、不多画的次数
-  mergeStatic(building);
-  daylight.collect(building);
-  if (old) releaseOld(old, building); // 旧楼层用的显卡内存还回去
+  mergeStatic(floor); // 不动的零件按材质拼起来，少画几次
+  daylight.collect(floor);
+  if (old) releaseOld(old, floor); // 旧楼层用的显卡内存还回去
 }
 
 // 以后小人要待的位置：六个工位、组长座、汇报位。默认隐藏，控制条打开
@@ -193,8 +185,7 @@ addEventListener('resize', () => { resize(); goView(currentView(), true); refit 
 resize();
 goView('all', true);
 let hud = null;
-const others = []; // 别的楼层画在场景里的小人（下面那层），也能点
-const people = setupCrew({ scene, camera, dom: renderer.domElement, others, onPick: (m, c) => hud?.pick(m, c.floorId) });
+const people = setupCrew({ scene, camera, dom: renderer.domElement, onPick: (m) => hud?.pick(m) });
 let firstInsets = true;
 // 世界坐标 → 屏幕像素（气泡跟着小人走要用）
 const _p = new THREE.Vector3();
@@ -212,10 +203,6 @@ hud = setupHud({
   onPlan: showPlan,
 });
 setFloorLabel(hud.board.floor(hud.board.current)?.label); // 楼板上的发光楼层号用看板里这一层的楼层号
-below = floorBelow(hud.board, hud.board.current);
-const lower = setupLowerFloor({ scene, board: hud.board, below });
-others.push(lower.crew);
-if (below) hud.attach(below.id, lower.crew);
 build();
 setupLightUI({ daylight });
 wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.figures.map((f) => f.body), onOpen: () => hud.openPlan() });
@@ -241,10 +228,8 @@ renderer.setAnimationLoop(() => {
   } else recenter();
   controls.update();
   people.update(dt);
-  lower.update(dt, camera);
-  for (const [doors, c] of [[liftDoors, people.crew], [lowerDoors, lower.crew]]) {
-    doors[0]?.set(c.lifts.down.open); doors[1]?.set(c.lifts.up.open);
-  }
+  liftDoors[0]?.set(people.crew.lifts.down.open);
+  liftDoors[1]?.set(people.crew.lifts.up.open);
   renderer.render(scene, camera);
   labels.render(scene, camera);
   hud.frame(); // 状态牌这一帧摆好了再摆气泡
@@ -255,4 +240,4 @@ renderer.setAnimationLoop(() => {
 // fps()：从上次调用到现在实际画了几帧每秒
 let fpsAt = performance.now(), fpsDrawn = 0;
 const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / Math.max(1, t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
-window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, get lower() { return lower; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => { people.update(dt); lower.update(dt, camera); }, get board() { return hud.board; } };
+window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => people.update(dt), get board() { return hud.board; } };
