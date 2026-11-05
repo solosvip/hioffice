@@ -1,7 +1,7 @@
 // 下面那层：不渲染、快进模拟，逐条核对。先开预览，再 node 原型/办公楼/测试/下层.mjs
 //   下层是看板里紧挨着的下一层（12F 下面是 8F），人从看板那层来，不显示名字
 //   看板里那层的人换状态、进来、离开 → 下层的小人跟着动（坐电梯上来、走回电梯离开）
-//   下层先坐靠玻璃那排；被上层楼板挡着的人藏起状态牌、点不到；镜头压低看得见的人能点，点了冒出他的气泡
+//   下层头顶不显示名字和状态牌；先坐靠玻璃那排；被上层楼板挡着的人点不到；镜头压低看得见的人能点，点了冒出他的气泡
 //   上下两层的电梯各管各的
 import { createRequire } from 'node:module';
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
@@ -38,6 +38,7 @@ const r = await page.evaluate(async () => {
   check(names === F.members.map((m) => m.name).sort().join(','), '下层的人就是看板里 8F 的人', names);
   check(low.lead?.name === F.members.find((m) => m.lead)?.name, '8F 的组长坐组长桌', low.lead?.name);
   check(all().every((m) => m.tag.element.hidden), '下层不显示名字');
+  const noBadge = () => all().every((m) => m.f.badgeEl.style.visibility === 'hidden');
   check(low.members.every((m) => [3, 4, 5].includes(m.seat)), '下层先坐靠玻璃那排', low.members.map((m) => m.seat).join(','));
   check(all().every((m) => m.status === F.members.find((d) => d.name === m.name).status), '下层的人状态和看板一样');
 
@@ -68,14 +69,14 @@ const r = await page.evaluate(async () => {
   // —— 被楼板挡着的藏牌子；镜头压低看得见的能点 ——
   O.goView('all', true);
   step(0.2);
-  const hiddenOk = all().every((m) => (m.f.badgeEl.style.visibility === 'hidden') === !!m.occluded);
-  check(hiddenOk && low.lead.occluded, '被上层楼板挡着的人：状态牌藏起来（组长桌在最里面，一直挡着）');
+  check(noBadge(), '下层头顶不显示状态牌（新上来、走过的人也不显示）');
+  check(low.lead.occluded, '被上层楼板挡着的人算作看不见（组长桌在最里面，一直挡着）');
   const c = O.controls;
   c.minPolarAngle = c.maxPolarAngle = 1.2;
   c.update();
   step(0.2);
   const seen = low.members.find((m) => !m.occluded && seated(m));
-  check(!!seen && seen.f.badgeEl.style.visibility === '', '镜头压低：靠玻璃那排的人露出来，状态牌也显示', seen?.name);
+  check(!!seen && noBadge(), '镜头压低：靠玻璃那排的人露出来，状态牌照样不显示', seen?.name);
   // 算出他在画面上的位置，交给外面用真鼠标点
   let at = null;
   if (seen) {
