@@ -20,9 +20,8 @@ const panel = document.getElementById('panel');
 const figs = new Map();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let busy = false, lastRound = q.round, incoming = [...INCOMING];
-// 站位：舞台是第 0 格，队首到队尾一排；ASIDE 是换人时舞台上的人让路站的地方（舞台左边，不挡走上来的人）
+// 站位：舞台是第 0 格，队首到队尾一排
 const loop = createLoop(THREE, { HERO, ROW });
-const ASIDE = new THREE.Vector3(HERO.x - 1.8, 0, HERO.z);
 const leave = createLeave(stage);
 // 正在打磨的两样（「调一调」里挑）：走路一跳多远、拍完怎么离开
 const STEP = 1.4; // 走路一步多远（用户挑的「快」）
@@ -80,7 +79,7 @@ function figFor(it) {
 
 // 排队顺序 → 每个人该站在哪。每次队伍有变化都调一次，人会自己跳过去
 //   各自直接跳到新位置，离得远的晚一点出发，像一个接一个往前挪
-//   out：换人时从舞台上下来的那个人（待定、点队里的人），他给走上来的人让路，见 giveWay()
+//   out：换人时从舞台上下来的那个人（待定、点队里的人），直线走开、必要时让行，见 giveWay()
 function layout({ stagger = 70, out = null } = {}) {
   const me = ++swapping; // 有新动作，上一次还没走完的让路就作废
   q.line.forEach((it, i) => {
@@ -198,15 +197,19 @@ stage.onHover = (f) => {
   if (f && f.itemId !== q.current?.id) f.labelObj.element.classList.add('hover');
 };
 
-// 让路：舞台上下来的人先往舞台左边让一步，等走上来的人快到舞台了再走——
-// 去队首：直接走下去；去后面：沿左边走下去，再从这排人后面走到自己的位置（不从舞台前面过、不挡人）
+// 换人：舞台、队首、队尾是个三角形，舞台上的人沿边直线走去队首或队尾，挑中的人从他的位置直线走上舞台。
+// 这几条线只在舞台那一点碰头，一般撞不上；万一走得太近，下台的人原地停下让行，等上来的人过去再走
 let swapping = 0;
 async function giveWay(f, up, to, me) {
-  stage.walkVia(f, [ASIDE], { step: STEP });
-  while (up && up.root.position.distanceTo(loop.slot(0)) > 2.2) { await wait(60); if (me !== swapping) return; }
-  const lane = ROW.z - 1; // 这排人后面一条道
-  const via = to.x - loop.slot(1).x < 0.1 ? [to] : [new THREE.Vector3(ASIDE.x, 0, lane), new THREE.Vector3(to.x, 0, lane), to];
-  stage.walkVia(f, via, { step: STEP });
+  stage.walkVia(f, [to], { step: STEP });
+  let held = []; // 停下让行时还没走的路
+  while (me === swapping && (f.path || held.length)) {
+    const tooClose = up && (up.path || up.jump) && f.root.position.distanceTo(up.root.position) < (f.size + up.size) * 0.6;
+    // 停：只留正在跳的这一步（跳到一半不能把路清空），落地就站住
+    if (tooClose && !held.length && f.path?.length > 1) { held = f.path.slice(1); f.path = f.path.slice(0, 1); }
+    else if (!tooClose && held.length) { f.path = [...(f.path || []), ...held]; held = []; }
+    await wait(60);
+  }
 }
 
 // 新来的：从天上落进队伍里它该站的位置
