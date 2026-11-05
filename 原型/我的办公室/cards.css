@@ -1,0 +1,118 @@
+/* 我的办公室：各块信息卡片里面的样子。状态色统一走 --st（由 data-status 决定） */
+.card {
+  display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto;
+  border-radius: var(--r-l); background: var(--glass-bg-strong); border: 1px solid var(--glass-rim); box-shadow: var(--shadow-1);
+}
+.card.need { flex: 1 1 auto; }
+.card > header { display: flex; align-items: baseline; gap: 8px; padding: 12px 14px 6px; }
+.card h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--ink); }
+.count { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hint { margin-left: auto; font-size: 11px; color: var(--ink-3); }
+.body { min-height: 0; overflow: auto; padding: 0 8px 8px; scrollbar-width: thin; }
+.empty { margin: 4px 8px 10px; font-size: 12.5px; color: var(--ink-3); }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st, var(--st-idle)); }
+.tag { font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 17px; padding: 0 6px; border-radius: 99px; background: var(--fill); color: var(--ink-2); white-space: nowrap; }
+.fl { font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 16px; padding: 0 5px; border-radius: 6px; background: var(--ink); color: var(--white); white-space: nowrap; }
+.who { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+time { font-variant-numeric: tabular-nums; }
+.row-hl { background: var(--fill-hover) !important; }
+
+/* 按钮：选项、通过、去看看 */
+.btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--white); font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.btn:hover { background: var(--paper); }
+.btn.rec { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.btn.rec:hover { opacity: 0.88; }
+.btn.rec small { font-size: 10px; font-weight: 600; opacity: 0.7; }
+.btn.go { border-color: transparent; background: transparent; color: var(--ink-2); }
+.btn.go:hover { background: var(--fill); }
+.btn:focus-visible, .tagf:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+
+/* —— 需要你拍板 —— */
+.nd { position: relative; margin: 0 0 6px; padding: 10px 12px 11px 14px; border-radius: var(--r-m); background: var(--white); box-shadow: 0 0 0 1px var(--line); }
+.nd::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--st-waiting); }
+.nd.urgent::before { background: var(--st-error); }
+.nd-top { display: flex; align-items: center; gap: 6px; }
+.nd-top time { margin-left: auto; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.nd.urgent .nd-top time { color: var(--st-error); font-weight: 600; }
+.nd h3 { margin: 6px 0 2px; font-size: 14px; font-weight: 650; line-height: 1.35; }
+.nd p { margin: 0; font-size: 12px; color: var(--ink-2); }
+:is(.nd, .pb, .ac).gone { animation: gone 0.4s ease-in forwards; }
+@keyframes gone { to { opacity: 0; transform: translateX(-24px); } }
+
+/* —— 出问题 —— */
+.pb { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; padding: 9px 8px; border-radius: var(--r-m); }
+.pb + .pb { border-top: 1px solid var(--line); }
+.pb .ic { grid-row: span 3; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 13px; font-weight: 800;
+  background: color-mix(in srgb, var(--st) 16%, transparent); color: color-mix(in srgb, var(--st) 70%, var(--ink)); }
+.pb h3 { margin: 0; font-size: 13px; font-weight: 650; display: flex; gap: 6px; align-items: baseline; }
+.pb h3 time { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--ink-3); }
+.pb p { margin: 1px 0 0; font-size: 12px; color: var(--ink-2); }
+.pb .fix { color: var(--ink); }
+.pb .btns { margin-top: 6px; }
+
+/* —— 等你验收 —— */
+.ac { padding: 8px 8px; border-radius: var(--r-m); }
+.ac + .ac { border-top: 1px solid var(--line); }
+.ac h3 { margin: 0; font-size: 13px; font-weight: 650; display: flex; gap: 6px; align-items: center; }
+.ac h3 span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac p { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-3); display: flex; gap: 6px; }
+.ac .btns { margin-top: 5px; }
+.ac .btn { min-height: 28px; padding: 0 10px; font-size: 12px; }
+
+/* —— 各条线进度 —— */
+.ln-g + .ln-g { margin-top: 6px; }
+.ln-g h4 { margin: 2px 8px 4px; font-size: 11.5px; font-weight: 650; color: var(--ink-3); letter-spacing: 0.04em; }
+.ln { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 5px 8px; border-radius: var(--r-s); cursor: pointer; }
+.ln:hover { background: var(--fill); }
+.ln b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln em { font-style: normal; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ln .bar { display: block; grid-column: 1 / -1; height: 5px; border-radius: 99px; background: var(--fill); overflow: hidden; }
+.ln .bar i { display: block; height: 100%; border-radius: inherit; background: var(--st-done); }
+.ln[data-full="true"] .bar i { background: var(--st-working); }
+.ln small { grid-column: 1 / -1; font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* —— 定时任务时间轴：一行一个任务，横轴是今天 0 点到 24 点 —— */
+.tl { position: relative; padding: 0 6px 0 0; }
+.tl-row, .tl-head { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 8px; height: 24px; }
+.tl-head { height: 16px; }
+.tl-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 6px; }
+.tl-name small { font-weight: 400; color: var(--ink-3); margin-left: 4px; }
+.tl-track { position: relative; height: 100%; }
+.tl-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--line); }
+.tl-head .tl-track::before { display: none; }
+.tl-h { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.run { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--st); }
+.run[data-r="next"] { background: var(--white); box-shadow: inset 0 0 0 1.5px var(--st-idle); }
+.run[data-r="fail"] { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-error) 25%, transparent); }
+.tl-now { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--st-error); pointer-events: none; }
+.tl-now span { position: absolute; bottom: -15px; left: 3px; font-size: 10px; font-weight: 700; color: var(--st-error); font-variant-numeric: tabular-nums; }
+.tl-next { margin: 6px 6px 0; font-size: 11.5px; color: var(--ink-2); }
+
+/* —— 动态 —— */
+.live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-3); }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--st-working); animation: live 2.4s ease-out infinite; }
+@keyframes live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-working) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+.fd { display: grid; grid-template-columns: 38px auto 1fr; align-items: baseline; gap: 6px; padding: 4px 6px; border-radius: var(--r-s); font-size: 12px; }
+.fd time { font-size: 11px; color: var(--ink-3); }
+.fd .dot { align-self: center; }
+.fd span { min-width: 0; color: var(--ink-2); }
+.fd span b { font-weight: 600; color: var(--ink); }
+.fd.new { animation: fd-in 0.6s ease-out; }
+.fd.me span b { color: var(--st-done); }
+@keyframes fd-in { from { background: color-mix(in srgb, var(--st-done) 16%, transparent); transform: translateY(-6px); opacity: 0; } }
+
+/* —— 今日日记：像一页便签 —— */
+.diary .body { padding: 0 14px 10px; }
+.dy { margin: 0 0 6px; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+.dy b { color: var(--ink); margin-right: 4px; }
+.dy-h { margin: 8px 0 4px; font-size: 11.5px; font-weight: 650; color: var(--ink-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 11.5px; line-height: 20px; padding: 0 8px; border-radius: 99px; background: var(--fill); color: var(--ink); }
+.chip.new { animation: fd-in 0.6s ease-out; background: color-mix(in srgb, var(--st-done) 14%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .live i, .fd.new, .chip.new, :is(.nd, .pb, .ac).gone { animation: none; }
+}
+.tl-over { position: absolute; inset: 0 6px 0 0; height: auto; pointer-events: none; }
