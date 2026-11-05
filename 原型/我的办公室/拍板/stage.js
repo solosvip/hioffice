@@ -12,7 +12,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 0.95;
+  renderer.toneMappingExposure = 0.86;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement);
@@ -23,22 +23,22 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   const scene = new THREE.Scene();
   // 环境反射光：小人表面亮亮的、有光泽，主要靠它（楼层页同一套）；少了它颜色又深又闷
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.12;
+  scene.environmentIntensity = 0.3;
   if (fog) scene.fog = new THREE.Fog(fog[0], fog[1], fog[2]);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xd9cfbf, 1.45);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xd9cfbf, 0.72);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0dc, 2.3);
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.2);
   sun.position.set(-4, 9, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 30 });
   sun.shadow.radius = 6;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xf3f6ff, 0); // 镜头这边的补光，默认关着
+  const fill = new THREE.DirectionalLight(0xf3f6ff, 0.42); // 镜头这边的补光
   fill.position.set(8, 9, 14);
   scene.add(fill);
   // 光照的几样数：env 环境反射、hemi 天光、sun 主光、fill 补光、exp 曝光、emi 小人自己发一点本色的光
-  const light = { env: 0.12, hemi: 1.45, sun: 2.3, fill: 0, exp: 0.95, emi: 0.08 };
+  const light = { env: 0.3, hemi: 0.72, sun: 2.2, fill: 0.42, exp: 0.86, emi: 0.1 }; // 2026-11-05 用户在「调一调」里挑的：楼层页那套光
   function setLight(p) {
     Object.assign(light, p);
     scene.environmentIntensity = light.env; hemi.intensity = light.hemi; sun.intensity = light.sun;
@@ -99,6 +99,23 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     const n = Math.max(1, Math.ceil(d / step));
     for (let i = 1; i <= n; i++) pts.push(new THREE.Vector3(from.x + ((x - from.x) * i) / n, 0, from.z + ((z - from.z) * i) / n));
     f.path = pts;
+  }
+  // 沿一串途经点跳着走（转圈用）：每段按 step 切成一跳一跳
+  // hops：最多跳几下（路长的人步子迈大一点，和大家差不多同时到）
+  function walkVia(f, via, { step = 0.9, face = 0, hops = Infinity } = {}) {
+    let from = (f.jump?.to ?? f.root.position).clone();
+    let len = 0, a = from;
+    for (const to of via) { len += Math.hypot(to.x - a.x, to.z - a.z); a = to; }
+    step = Math.max(step, len / hops);
+    const pts = f.jump?.to ? [f.jump.to.clone()] : [];
+    for (const to of via) {
+      const d = Math.hypot(to.x - from.x, to.z - from.z), n = Math.max(1, Math.ceil(d / step));
+      if (d > 0.02) for (let i = 1; i <= n; i++) pts.push(from.clone().lerp(to, i / n).setY(0));
+      from = to;
+    }
+    f.baseYaw = face;
+    f.home.copy(from).setY(0);
+    f.path = pts.length ? pts : null;
   }
   // 直接滑过去（不跳），用在转盘这类整体移动上
   const tweens = new Set();
@@ -176,7 +193,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   requestAnimationFrame(loop);
 
   return {
-    THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, drop, grow, tween, groundAt, screenOf,
+    THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, groundAt, screenOf,
     onFrame: (fn) => hooks.add(fn),
     set onPick(fn) { onPick = fn; }, set onHover(fn) { onHover = fn; },
     get figures() { return [...figs]; },

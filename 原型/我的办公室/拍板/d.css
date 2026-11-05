@@ -33,3 +33,8 @@
 }
 .demo .back { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
 .demo .back:hover { color: var(--ink); }
+
+/* 拍完时头顶冒出的「✓ 你选的」：往上飘、淡掉 */
+.done-bubble { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 13px; font-weight: 650; white-space: nowrap; pointer-events: none;
+  animation: done-up 1.7s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
+@keyframes done-up { 0% { opacity: 0; transform: translateY(10px) scale(0.7); } 18% { opacity: 1; transform: translateY(0) scale(1); } 70% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-26px); } }

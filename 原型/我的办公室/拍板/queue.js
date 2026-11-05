@@ -3,7 +3,7 @@
 //   定了：这件离开队伍，轮到下一件。
 //   待定：这件排到这一轮最后；这一轮别的都处理完、又轮到它时，算进入下一轮（第几轮 +1）。
 //   搁置：这件离开队伍进搁置栏，不再轮到；放回时排到队尾。
-//   挑一件：这件直接排到第一个。
+//   挑一件：队伍是首尾相连的一圈，整圈转到这件排第一，前后顺序不变。
 //   新来的：排在这一轮待定的那几件前面（待定的本来就说好了排最后）。
 export class DecisionQueue {
   constructor(items = []) {
@@ -48,11 +48,13 @@ export class DecisionQueue {
     return it;
   }
 
+  // 队伍是首尾相连的一圈：挑一件，整圈转到它排第一，前后顺序不变（排在它前面的依次接到队尾）
   pick(id) {
-    const it = this.take(id);
-    if (!it) return null;
+    const k = this.line.findIndex((x) => x.id === id);
+    if (k < 0) return null;
+    this.line = [...this.line.slice(k), ...this.line.slice(0, k)];
+    const it = this.line[0];
     it.later = false; // 你挑它先处理，它就不算「排到最后」的那件了
-    this.line.unshift(it);
     return it;
   }
 

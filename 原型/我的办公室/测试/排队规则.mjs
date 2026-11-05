@@ -39,9 +39,20 @@ const mk = (...names) => names.map((id) => ({ id }));
   check(ids(q) === 'a b c', '挑一件先处理：排到第一个，不再算待定', ids(q));
   q.pick('c');
   check(ids(q) === 'c a b', '挑任意一件都行', ids(q));
+
   q.shelve('b'); q.restore('b');
   check(ids(q) === 'c a b', '放回的排在队尾', ids(q));
   check(q.decide('zzz') === null && q.size === 3, '不存在的件：什么也不变');
+}
+
+{
+  const q = new DecisionQueue(mk('s', 'a', 'b', 'c', 'd'));
+  q.pick('a');
+  check(ids(q) === 'a b c d s', '队伍是一圈：挑排第二的，原来第一个转到最后', ids(q));
+  q.pick('s');
+  check(ids(q) === 's a b c d', '挑最后一个，原来第一个转到第二', ids(q));
+  q.pick('c');
+  check(ids(q) === 'c d s a b', '挑中间的：整圈转过去，前后顺序不变', ids(q));
 }
 
 const bad = res.filter((r) => !r[0]);
