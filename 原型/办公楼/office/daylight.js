@@ -115,7 +115,8 @@ export function setupDaylight({ scene, renderer }) {
   for (const x of BO.xs) spot([x, BO.h - 0.16, BO.z], [x, 0, BO.z], 2.5, 0.55, 3);
 
   // 楼层里会发光的灯罩、灯带（不含屏幕）：夜里调亮。楼层换主题色重建后重新收一遍
-  // 家具自己带的灯（比如组长桌的台灯）：灯上标了 userData.k，跟着家具走，也一起收进来夜里开
+  // 家具自己带的灯（比如组长桌的台灯）：灯上标了 userData.k，跟着家具走，也一起收进来夜里开。
+  // 会动的灯（电梯轿厢里那盏）还要按自己的情况再调暗：这里把夜里该有的亮度记在 userData.lit，它乘上自己的 userData.dim
   let glows = [], ownLamps = [];
   function collect(root) {
     const seen = new Set();
@@ -152,7 +153,7 @@ export function setupDaylight({ scene, renderer }) {
     fill.intensity = lerp(0.2, 0.42, L.day);
     scene.environmentIntensity = lerp(0.14, 0.3, L.day);
     for (const p of lamps) p.intensity = p.userData.k * night;
-    for (const p of ownLamps) p.intensity = p.userData.k * night;
+    for (const p of ownLamps) { p.userData.lit = p.userData.k * night; p.intensity = p.userData.lit * (p.userData.dim ?? 1); }
     // 标了 night 的白天全灭、夜里才亮；其余的灯罩白天也微微亮着，夜里更亮
     for (const m of glows) m.emissiveIntensity = m.userData.base * (m.userData.night ? night : 1 + 1.4 * night);
     const sky = when.fixed ? SKY[SKY.length - 1][1] : skyAt(alt);
