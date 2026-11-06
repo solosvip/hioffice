@@ -38,6 +38,11 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.end_headers()
 
+    # 每次都让浏览器拿新文件：嵌在对比页里的方案页，强制刷新外层也不会重新拿它的脚本，改完会一直看到旧版
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
     def log_message(self, *args):  # 不刷屏
         pass
 
