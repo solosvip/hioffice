@@ -31,7 +31,7 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
         return `<section class="col" data-col="${col.id}"><h3 title="${col.hint}"><b>${col.name}</b><span class="n">${gs.length}</span></h3>
           <div class="cards">${gs.map(cardHtml).join('')}</div></section>`;
       }).join('')}</div>
-      <section class="col recent"><h3><b>刚刚</b></h3><ul class="news">${feed.slice(0, FEED_N).map(news).join('')}</ul></section>`;
+      <section class="col recent"><h3><b>刚刚</b></h3><ul class="news">${feed.filter((f) => groups.some((g) => g.id === f.id)).slice(0, FEED_N).map(news).join('')}</ul></section>`;
   }
   // 「刚刚」一条两行（参考用户给的「已完成」列表）：第一行圆点、组名、楼层、多久前；第二行做了什么，放不下就省略，鼠标停上去看全文
   // 圆点颜色按这件事是什么：做完一项蓝、有进展绿、要你定橙

@@ -11,6 +11,7 @@ import { createMeeting } from './会议.js';
 import { createSide } from './侧栏.js';
 import { refresh } from './侧栏数据.js';
 import { createWorkLog } from './工时.js';
+import { mountPolish } from '../调一调.js';
 
 const TURN_MS = 12000;
 const model = createModel();
@@ -81,7 +82,7 @@ function paintSum() {
   model.groups.forEach((g) => s[stateOf(g)]++);
   sum.innerHTML = `<b>早会</b><span class="cnt">${model.groups.length} 个组 · ${onStage() ? `第 ${idx + 1}/${queue.length} 位` : '台上没人'}</span>
     <span class="st need">等你 ${s.need}</span><span class="st stuck">停了 ${s.stuck}</span><span class="st moving">在动 ${s.moving}</span>
-    <span class="lines">${LINES.map((l) => `<span class="ln hd">${l.name} <b>${Math.round(lineStats(model.groups, l.id).p * 100)}%</b></span>`).join('')}</span>`;
+    <span class="lines">${LINES.filter((l) => model.groups.some((g) => g.line === l.id)).map((l) => `<span class="ln hd">${l.name} <b>${Math.round(lineStats(model.groups, l.id).p * 100)}%</b></span>`).join('')}</span>`;
 }
 
 // —— 开会途中有进展：那组的人有反应、侧栏「刚刚」多一条；冒出要你定的事，他举手插到下一个 ——
@@ -93,6 +94,7 @@ const SAY = {
   answer: (g, e) => `你定了「${e.text}」`,
 };
 model.on((e) => {
+  if (e.kind === 'roster') return onRoster();
   const g = model.byId(e.id);
   if (e.kind === 'need' && e.id !== onStage()) {
     queue = queue.filter((x) => x.id !== e.id);
@@ -109,6 +111,25 @@ model.on((e) => {
 });
 // 「几分钟前」「多久没动」随时间走
 setInterval(() => { meeting.syncAll(); redraw(); paintSum(); }, 20000);
+
+// —— 在工作的组变了：会场重新排座位，发言顺序重排；台上那组不在了就请下一位 ——
+function onRoster() {
+  const was = onStage();
+  meeting.syncRoster();
+  queue = agenda(model.groups);
+  idx = Math.max(0, queue.findIndex((g) => g.id === was));
+  redraw();
+  if (was && !model.groups.some((g) => g.id === was)) speak(queue[0]);
+  else { if (was) side.show(was); paintSum(); }
+}
+
+// 「调一调」：演示几个组在工作（1～4 组排一排，5 组以上围成一圈）
+mountPolish('进度', [{
+  key: '组数', title: '今天有几个组在工作', note: '演示用：1～4 组排一排，5 组以上围成一圈；其余的算今天没开工',
+  value: String(model.all.length),
+  choices: model.all.map((_, i) => ({ v: String(i + 1), label: `${i + 1} 组` })),
+  apply: (v) => model.setWorking(Number(v)),
+}]);
 
 speak(queue[0]);
 

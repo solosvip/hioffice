@@ -1,4 +1,4 @@
-// 进度（早会）的摆位检查：铺满格子里，台上有人、没人两种情况，名字牌、人、「!」、线名在屏幕上有没有压到一起。
+// 进度（早会）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、「!」、线名在屏幕上有没有压到一起。
 // 只查铺满格子（用户 11-06：M 只按铺满来做）。先开预览（README），在仓库根目录运行：node 原型/我的办公室/测试/进度摆位.mjs
 // 截图存到 原型/办公楼/测试/截图/（不进 git）
 import { createRequire } from 'node:module';
@@ -8,13 +8,15 @@ const PAGE = 'http://127.0.0.1:8794/%E6%88%91%E7%9A%84%E5%8A%9E%E5%85%AC%E5%AE%A
 // 用本机的 Chrome 和显卡画：软件模拟显卡太慢，小人入场的动画几秒内走不完
 const browser = await chromium.launch({ channel: 'chrome' });
 let bad = 0;
-for (const mode of ['台上有人', '台上没人']) {
+const MODES = [['7 组·台上有人', 7], ['7 组·台上没人', 7, true], ...[1, 2, 3, 4].map((n) => [`${n} 组排一排`, n]), ['5 组围一圈', 5], ['6 组围一圈', 6]];
+for (const [mode, n, empty] of MODES) {
   const p = await browser.newPage({ viewport: { width: 1500, height: 860 }, deviceScaleFactor: 2 });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(PAGE, { timeout: 90000 });
   await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
   await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人，画面定住
-  if (mode === '台上没人') await p.evaluate(() => window.__m.meeting.setSpeaker(null));
+  if (n !== 7) await p.evaluate((n) => window.__m.model.setWorking(n), n);
+  if (empty) await p.evaluate(() => window.__m.meeting.setSpeaker(null));
   await p.waitForTimeout(3500);
   // 等所有小人走到位（地上的位置连着半秒没变；原地蹦不算），再开始量。
   // 判断要写成同步的：waitForFunction 不等 async 函数，会把它返回的 Promise 直接当成「已满足」
@@ -32,7 +34,7 @@ for (const mode of ['台上有人', '台上没人']) {
       return rectOf(c); };
     const dom = (el) => { const q = el.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
     const lns = [...document.querySelectorAll('.ln')].map((e) => ({ name: e.textContent, ...dom(e) }));
-    const seats = meeting.seats.map((s) => {
+    const seats = meeting.seats.filter((s) => s.on).map((s) => { // 今天没开工的组藏着，不量
       const ring = rectOf(Array.from({ length: 48 }, (_, i) => new THREE.Vector3(s.pos.x + Math.cos(i / 48 * 6.283) * 0.46, 0, s.pos.z + Math.sin(i / 48 * 6.283) * 0.46)));
       return { id: s.g.floor, ring, tag: dom(s.el), boss: figRect(s.boss), cx: toS(s.pos).x, home: meeting.speaker !== s.g.id, badge: s.boss.badgeEl.hidden ? null : dom(s.boss.badgeEl), members: s.members.map(figRect) };
     });
@@ -48,6 +50,7 @@ for (const mode of ['台上有人', '台上没人']) {
     if (s.home && Math.abs(tc - s.cx) > 2) issues.push(`${s.id} 名字牌没在组长正下方，偏 ${Math.round(tc - s.cx)}px`);
     if (s.home && s.tag.t < s.ring.b) issues.push(`${s.id} 名字牌压到地上的圈 ${Math.round(s.ring.b - s.tag.t)}px`);
     if (s.badge && s.boss.t - s.badge.b < 3) issues.push(`${s.id}「!」离头顶不到 3px（${Math.round(s.boss.t - s.badge.b)}px）`);
+    if (s.badge) s.members.forEach((m, i) => { if (ov(s.badge, m)) issues.push(`${s.id} 头顶的牌子压住组员${i} ${ov(s.badge, m)}`); });
     s.members.forEach((m, i) => {
       // 组员之间：站在另一个后面被挡住一小块是正常的；挡住超过小的那个的 15% 才算挤
       s.members.forEach((n, j) => { if (j <= i || !ov(m, n)) return; const x = Math.min(m.r, n.r) - Math.max(m.l, n.l), y = Math.min(m.b, n.b) - Math.max(m.t, n.t), small = Math.min((m.r - m.l) * (m.b - m.t), (n.r - n.l) * (n.b - n.t)); if (x * y > 0.15 * small) issues.push(`${s.id} 组员${i}/${j} 挤 ${Math.round((100 * x * y) / small)}%`); });

@@ -1,5 +1,6 @@
 // 进度的数据和规则：每组现在是什么状态、做到百分之几；演示时一条一条往前走。
-// 对外：createModel() → { groups, byId(id), next(), answer(id, text), on(fn) }；以及 stateOf / current / counts / progress / ago / lineStats
+// 对外：createModel() → { groups（在工作的组）, all（所有组）, byId(id), next(), answer(id, text), setWorking(n), on(fn) }；以及 stateOf / current / counts / progress / ago / lineStats
+// 在工作的组（用户 11-06）：今天有动静的组（在动、等你、停了）才进会场；演示时用「调一调」挑几组在工作，其余的算今天没开工
 import { sample, SCRIPT, LINES } from './data.js';
 
 const MIN = 60 * 1000;
@@ -42,20 +43,22 @@ export const lead = (g) => g.people.find((p) => p.lead);
 export function lineStats(groups, lineId) {
   const gs = groups.filter((g) => g.line === lineId);
   const done = gs.reduce((s, g) => s + counts(g).done, 0), total = gs.reduce((s, g) => s + counts(g).total, 0);
-  const p = gs.reduce((s, g) => s + progress(g) * g.plan.length, 0) / total;
+  const p = total ? gs.reduce((s, g) => s + progress(g) * g.plan.length, 0) / total : 0;
   const need = gs.filter((g) => stateOf(g) === 'need').length, stuck = gs.filter((g) => stateOf(g) === 'stuck').length;
   return { groups: gs, done, total, p, need, stuck };
 }
 
 export function createModel() {
-  const groups = sample();
+  const all = sample();
+  let groups = all.slice();
   const subs = [];
   let i = 0;
-  const byId = (id) => groups.find((g) => g.id === id);
+  const byId = (id) => all.find((g) => g.id === id);
+  const emit = (out) => subs.forEach((fn) => fn(out));
 
   function apply(ev) {
     const g = byId(ev.id), c = current(g), now = Date.now();
-    if (!c) return null;
+    if (!c || !groups.includes(g)) return null; // 演示：今天没开工的组不往前走（不然它一动就进会场，组数自己变）
     const out = { id: g.id, kind: ev.do, item: c.t };
     if (ev.do === 'step') c.step = Math.min(c.step + 1, c.steps - 1);
     if (ev.do === 'finish') {
@@ -88,18 +91,24 @@ export function createModel() {
       ev = c.step + 1 >= c.steps ? { id: g.id, do: 'finish', now: `开始做「${g.plan.find((p) => p.st === 'todo')?.t ?? '收尾'}」` } : { id: g.id, do: 'step' };
     }
     const out = apply(ev);
-    if (out) subs.forEach((fn) => fn(out));
+    if (out) emit(out);
     return out;
+  }
+
+  // 演示：前 n 组在工作，其余的今天没开工
+  function setWorking(n) {
+    groups = all.slice(0, Math.max(1, Math.min(all.length, n)));
+    emit({ kind: 'roster' });
   }
 
   // 你在发言台上定了一件事
   function answer(id, text) {
     const out = apply({ id, do: 'answer', text });
-    if (out) subs.forEach((fn) => fn(out));
+    if (out) emit(out);
     return out;
   }
 
-  return { groups, byId, next, answer, on: (fn) => subs.push(fn) };
+  return { get groups() { return groups; }, all, byId, next, answer, setWorking, on: (fn) => subs.push(fn) };
 }
 
 const nextWhy = (p) => `上一项做完了，按总计划顺序轮到「${p.t}」。`;
