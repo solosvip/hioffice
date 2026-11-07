@@ -60,7 +60,8 @@ export class Crew {
   byName(name) { return [this.lead, ...this.members].find((m) => m && m.name === name); }
 
   make(def, lead = false) {
-    const f = new Figure({ shape: def.shape, color: PALETTE[def.color].hex, lead, status: def.status ?? 'working', eyeStyle: 'pill' });
+    // gazeDepth：鼠标靠近时眼睛跟着慢慢转，不一偏就甩到最边上（拉近看时最明显；用户 11-06）
+    const f = new Figure({ shape: def.shape, color: PALETTE[def.color].hex, lead, status: def.status ?? 'working', eyeStyle: 'pill', gazeDepth: 1.5 });
     // 办公室的主光从小人身后的窗户进来，朝镜头这面偏暗；给身体加一点自己颜色的亮度，颜色鲜一点（图鉴页不受影响）
     f.body.material.emissive.set(PALETTE[def.color].hex);
     f.body.material.emissiveIntensity = 0.1;
