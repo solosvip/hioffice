@@ -1,0 +1,119 @@
+/* I · 雷达：你在正中间，离你越近越需要你；三条线各占三分之一；旁边一张「近处名单」，锁定一组时换成它的来龙去脉 */
+#board { display: grid; grid-template: "cell side" minmax(0, 1fr) / minmax(0, 1fr) min(380px, 36%); }
+#board:is([data-shape="square"], [data-shape="tall"]) { grid-template: "cell" minmax(0, 1fr) "side" minmax(0, 38%) / minmax(0, 1fr); }
+#board:is([data-shape="square"], [data-shape="tall"]).detail-open { grid-template-rows: minmax(0, 1fr) minmax(0, 58%); }
+#board.small { grid-template-columns: minmax(0, 1fr) min(300px, 42%); }
+
+/* 雷达本身：在格子里取最大的正方形，左右给光点名字留一点地方 */
+.cell { grid-area: cell; container-type: size; display: grid; place-items: center; min-width: 0; min-height: 0; --room: 92px; }
+#board.small .cell, #board[data-shape="tall"] .cell { --room: 70px; }
+.scope { position: relative; width: min(100cqw - var(--room) * 2, 100cqh - 48px); margin-bottom: 18px; aspect-ratio: 1; --u: 0.4; }
+.scope > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rg { fill: none; stroke: color-mix(in srgb, var(--ink) 12%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rg.r4 { fill: color-mix(in srgb, var(--white) 55%, transparent); stroke: color-mix(in srgb, var(--ink) 18%, transparent); }
+.scope circle.rg:nth-of-type(3) { fill: color-mix(in srgb, var(--st-idle) 7%, transparent); }
+.scope circle.rg:nth-of-type(4) { fill: color-mix(in srgb, var(--st-waiting) 12%, transparent); }
+.sec { stroke: color-mix(in srgb, var(--ink) 14%, transparent); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.rl { font-size: calc(var(--u) * 11px); font-weight: 650; fill: var(--ink-3); text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--paper); stroke-width: calc(var(--u) * 3px); }
+/* 三条线的名字：放在雷达外面空着的角上，各对着自己那三分之一 */
+.sl { position: absolute; font-size: 13px; font-weight: 700; color: var(--ink-2); white-space: nowrap; letter-spacing: 0.04em; pointer-events: none; }
+.sl b { font-weight: 600; color: var(--ink-3); }
+.sl[data-k="0"] { right: 0; top: 0; }
+.sl[data-k="1"] { left: 50%; top: 100%; transform: translate(-50%, 2px); }
+.sl[data-k="2"] { left: 0; top: 0; }
+#board.small .sl { font-size: 12px; }
+.tether { stroke-width: 2; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; opacity: 0.8; animation: reel 1.2s linear infinite; }
+@keyframes reel { to { stroke-dashoffset: -9; } }
+
+/* 扫描线：一直在转 */
+.sweep { position: absolute; inset: 3%; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from var(--sa), transparent 0 300deg, color-mix(in srgb, var(--st-working) 4%, transparent) 320deg, color-mix(in srgb, var(--st-working) 22%, transparent) 360deg);
+  animation: sweep 6s linear infinite; }
+@property --sa { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes sweep { to { --sa: 360deg; } }
+
+/* 你 */
+.you { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
+  background: var(--ink); color: var(--white); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ink) 10%, transparent), var(--shadow-2); }
+.you b { font-size: clamp(13px, 2.4cqmin, 22px); }
+
+/* 光点：一个点（外面一圈弧＝总计划做到几成）＋名字 */
+.blips { position: absolute; inset: 0; }
+.blip { position: absolute; display: flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink);
+  width: max-content; transform: translate(calc(var(--tap) / -2), -50%); transition: left 1s linear, top 1s linear, opacity 0.3s; z-index: 1; }
+.blip.left { flex-direction: row-reverse; transform: translate(calc(100% * -1 + var(--tap) / 2), -50%); }
+.blip:hover, .blip:focus-visible, .blip.locked { z-index: 3; }
+.pt { position: relative; flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; }
+.pt::before { content: ""; position: absolute; width: 30px; height: 30px; border-radius: 50%;
+  background: conic-gradient(var(--g) calc(var(--p) * 1%), color-mix(in srgb, var(--g) 18%, transparent) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 70%, #000 72%); mask: radial-gradient(closest-side, transparent 70%, #000 72%); }
+.pt i { width: 14px; height: 14px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 2px var(--white), var(--shadow-1); }
+.lb { display: grid; transform: translateY(var(--dy, 0px)); transition: transform 0.5s; max-width: 9em; padding: 3px 9px; border-radius: var(--r-s); background: color-mix(in srgb, var(--white) 86%, transparent); box-shadow: var(--shadow-1); text-align: left; line-height: 1.25; }
+.blip.left .lb { text-align: right; }
+.lb b, .lb small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb b { font-size: 13px; }
+.lb small { font-size: 11px; color: var(--ink-3); }
+.blip:hover .lb { background: var(--white); box-shadow: var(--shadow-2); }
+.blip.locked .lb { background: var(--ink); color: var(--white); }
+.blip.locked .lb small { color: color-mix(in srgb, var(--white) 72%, transparent); }
+.blip.locked .pt i { box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--g); }
+
+/* 等你：点在跳、名字是黄底 */
+.blip[data-state="need"] .pt i { animation: beat 1.1s ease-in-out infinite; }
+.blip[data-state="need"] .lb { background: color-mix(in srgb, var(--st-waiting) 26%, var(--white)); }
+.blip[data-state="need"] .lb small { color: var(--ink-need); font-weight: 650; }
+.blip.locked[data-state="need"] .lb { background: var(--ink); }
+@keyframes beat { 50% { transform: scale(1.35); } }
+/* 停了：灰下来，名字后面写停了多久 */
+.blip[data-state="stuck"] .pt i { background: var(--st-idle); }
+.blip[data-state="stuck"] .lb small { color: var(--ink-stuck); font-weight: 650; }
+/* 做完：靠在最外沿，淡一点 */
+.blip[data-state="done"] { opacity: 0.7; }
+/* 有进展：嘀一下，一圈波纹散开 */
+.pt::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--g); opacity: 0; pointer-events: none; }
+.blip.ping .pt::after { animation: ripple 1.1s ease-out 2; }
+@keyframes ripple { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(5); } }
+/* 锁定一组：别的光点淡下去 */
+#board.detail-open .blip:not(.locked) { opacity: 0.45; }
+
+/* 旁边：近处名单 / 来龙去脉 */
+.side { grid-area: side; align-self: start; max-height: calc(100% - 20px); display: flex; flex-direction: column; min-height: 0; margin: 10px 10px 10px 0; overflow: hidden; --g: var(--ink); }
+#board:is([data-shape="square"], [data-shape="tall"]) .side { margin: 0 10px 10px; align-self: stretch; max-height: none; }
+#board.detail-open .side { align-self: stretch; max-height: none; }
+.log { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.log[hidden] { display: none; }
+.log header { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 12px 16px 6px; }
+.log header b { font-size: 15px; }
+.log header span { font-size: 12px; color: var(--ink-3); }
+.log ol { list-style: none; margin: 0; padding: 0 8px 8px; overflow: auto; min-height: 0; }
+.row { width: 100%; min-height: var(--tap); display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 10px; border: 0; border-radius: var(--r-m);
+  background: none; cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+.row:hover { background: var(--fill); }
+.row .d { width: 12px; height: 12px; border-radius: 50%; background: var(--g); }
+.row[data-state="stuck"] .d { background: var(--st-idle); box-shadow: inset 0 0 0 2px var(--g); }
+.rt { display: grid; min-width: 0; line-height: 1.3; }
+.rt b, .rt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt b { font-size: 13px; }
+.rt small { font-size: 12px; color: var(--ink-3); }
+.row[data-state="need"] { background: color-mix(in srgb, var(--st-waiting) 16%, transparent); }
+.row[data-state="need"] small { color: var(--ink-need); }
+.row[data-state="stuck"] small { color: var(--ink-stuck); }
+.km { font-size: 11px; font-weight: 650; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.km::after { content: " 远"; font-weight: 500; }
+#detail { display: flex; flex-direction: column; min-height: 0; flex: 1; animation: sheet-in 0.38s cubic-bezier(0.3, 1.2, 0.5, 1); }
+#detail[hidden] { display: none; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* 小格子 */
+#board.small .side { margin: 6px 6px 6px 0; max-height: calc(100% - 12px); }
+#board.small .log header { padding: 8px 12px 4px; }
+#board.small .row { gap: 8px; padding: 3px 8px; }
+#board.small .km { display: none; }
+#board.small .lb { max-width: 7em; padding: 2px 7px; }
+#board.small .lb b { font-size: 12px; }
+#board.small .lb small { font-size: 10px; }
+#board.small .blip:not([data-state="need"]):not(.locked) .lb small { display: none; }
+#board.small .pt::before { width: 24px; height: 24px; }
+#board.small .pt i { width: 11px; height: 11px; }
+
+@media (prefers-reduced-motion: reduce) { .sweep, .tether, .blip[data-state="need"] .pt i, .blip.ping .pt::after, #detail { animation: none; } .blip { transition: none; } }

@@ -1,0 +1,194 @@
+/* M 的右半边：方案 D 的文字栏（侧栏），样式原样从 D/d.css 和 D/令牌.css 拷来；每条都加了 .side 前缀，只管侧栏里面。
+   宽格子：人左、侧栏右（D 的宽度）；方和竖：人上、侧栏下，各一半；又小又矮：侧栏平时收起，点「概况」或请人上台才浮出来（D 的做法） */
+/* 进度方案自己加的令牌：楼层页 base.css 没有的值都先在这里定，组件只引用令牌 */
+:root {
+  /* 三条线各一个颜色（只用在小圆点、细标签上，不和人的状态色抢） */
+  --line-dev: #5b6ee8;
+  --line-research: #b06ad9;
+  --line-kb: #2aa6b8;
+  /* 一组的状态：等你 / 好久没动 / 在推进 / 全做完 */
+  --gs-you: var(--st-waiting);
+  --gs-stall: #8a8f99;
+  --gs-move: var(--st-working);
+  --gs-done: var(--st-done);
+  --fill-strong: rgba(24, 26, 32, 0.12);
+  --ink-on-dark: var(--white);
+  --focus: var(--st-done);
+  --card: rgba(255, 255, 255, 0.78);
+  --card-solid: var(--white);
+  --r-xl: 26px;
+  --r-pill: 999px;
+  --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --font-num: "SF Pro Display", var(--font);
+}
+
+.side { grid-area: content; position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; padding: 18px 18px 16px; border-radius: var(--r-l);
+  background: var(--glass-bg); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); scrollbar-width: none; }
+.side::-webkit-scrollbar { display: none; } /* 用户 11-06：滚动条藏起来，滚轮照样能滚 */
+#board #content.side { display: block; margin: 8px 12px 12px 0; padding: 18px 18px 16px; }
+#board[data-layout="lr"] { grid-template-columns: minmax(0, 1fr) clamp(360px, 36cqw, 520px); } /* 用户：侧栏可以宽一点 */
+#board[data-layout="tb"] { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+#board[data-layout="tb"] #content.side { margin: 0 12px 12px; }
+.open-side { display: none; }
+#board[data-layout="float"] { grid-template: "sum" auto "people" minmax(0, 1fr) / minmax(0, 1fr); }
+#board[data-layout="float"] #content.side { grid-area: people; justify-self: end; z-index: 5; width: min(320px, 72%); margin: 8px; display: none; }
+#board[data-layout="float"].side-open #content.side { display: block; animation: side-in 0.3s var(--ease-out); }
+#board[data-layout="float"] .open-side { display: block; position: absolute; z-index: 6; top: 8px; right: 8px; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--r-pill);
+  background: var(--card-solid); box-shadow: var(--shadow-1); font: 650 13px var(--font); cursor: pointer; }
+#board[data-layout="float"].side-open .open-side { right: calc(min(320px, 72%) + 16px); }
+@keyframes side-in { from { opacity: 0; transform: translateX(24px); } }
+/* 线的颜色小圆点 */
+.side [data-line="dev"] { --lc: var(--line-dev); }
+.side [data-line="research"] { --lc: var(--line-research); }
+.side [data-line="kb"] { --lc: var(--line-kb); }
+.side .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lc); }
+
+.side h3 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-3); }
+.side ul, .side ol { margin: 0; padding: 0; list-style: none; }
+.side .s-head small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+.side .s-head h2 { margin: 4px 0 4px; font-size: 19px; line-height: 1.3; font-weight: 750; letter-spacing: -0.01em; }
+.side .s-head h2 em { font-style: normal; }
+.side .s-head h2 .you { color: color-mix(in srgb, var(--gs-you) 55%, var(--ink)); }
+.side .s-head h2 .stall { color: var(--ink-2); }
+.side .s-head p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.side .back { min-height: 36px; margin: -6px 0 6px -8px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: transparent; font-weight: 650; color: var(--ink-2); cursor: pointer; }
+.side .back:hover { background: var(--fill-hover); color: var(--ink); }
+.side .st { display: inline-block; vertical-align: 3px; padding: 0 8px; line-height: 20px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 650; letter-spacing: 0;
+  --c: var(--gs-move); background: color-mix(in srgb, var(--c) 18%, var(--white)); color: color-mix(in srgb, var(--c) 40%, var(--ink)); }
+.side .st[data-state="you"] { --c: var(--gs-you); }
+.side .st[data-state="stall"] { --c: var(--gs-stall); }
+.side .st[data-state="done"] { --c: var(--gs-done); }
+
+
+.side .rows { display: grid; gap: 6px; }
+.side .row { display: grid; gap: 2px; width: 100%; min-height: var(--tap); padding: 9px 12px; border: 0; border-radius: var(--r-m); text-align: left; cursor: pointer;
+  --c: var(--gs-you); background: color-mix(in srgb, var(--c) 11%, var(--white)); }
+.side .row[data-state="stall"] { --c: var(--gs-stall); }
+.side .row[data-state="move"], .side .row[data-state="done"] { background: var(--fill); }
+.side .row[data-state="move"]:hover, .side .row[data-state="done"]:hover { background: var(--fill-hover); }
+.side .row[data-state="move"] .pill, .side .row[data-state="done"] .pill { background: transparent; color: var(--ink-3); font-weight: 600; }
+.side .row .cnt { font-size: 11.5px; font-weight: 550; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.side .row:hover { background: color-mix(in srgb, var(--c) 20%, var(--white)); }
+.side .row .r1 { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.side .row .pill { margin-left: auto; padding: 0 7px; line-height: 18px; border-radius: var(--r-pill); font-size: 11px; font-weight: 700; background: var(--c); color: var(--ink); }
+.side .row[data-state="stall"] .pill { color: var(--ink-on-dark); }
+.side .row .r2 { font-size: 12.5px; color: var(--ink); }
+.side .row .r3 { font-size: 12px; color: var(--ink-2); }
+.side .row .r2, .side .row .r3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.side .feed { display: grid; gap: 4px; }
+.side .feed li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.side .feed li:first-child { animation: feed-in 0.5s var(--ease-out); }
+.side .feed time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+@keyframes feed-in { from { opacity: 0; transform: translateY(-6px); } }
+
+.side .need { display: grid; gap: 2px; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-m); background: color-mix(in srgb, var(--gs-you) 14%, var(--white)); font-size: 13px; }
+.side .need b { color: color-mix(in srgb, var(--gs-you) 45%, var(--ink)); font-weight: 700; }
+.side .people { display: grid; gap: 6px; }
+.side .pp { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; align-items: baseline; font-size: 13px; }
+.side .pp > i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); }
+.side .pp[data-st="you"] > i, .side .pp[data-st="lead"] > i { background: var(--st-waiting); }
+.side .pp[data-st="idle"] > i { background: var(--st-idle); }
+.side .pp[data-st="error"] > i { background: var(--st-error); }
+.side .pn { font-weight: 650; }
+.side .pn em { margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); font-style: normal; font-size: 11px; background: var(--ink); color: var(--ink-on-dark); }
+.side .pn small { margin-left: 6px; font-weight: 500; color: var(--ink-3); font-size: 11.5px; }
+.side .pd { grid-column: 2; font-size: 12.5px; color: var(--ink-2); }
+.side .pd b { font-weight: 650; }
+
+.side .plan { display: grid; gap: 2px; }
+.side .it { display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; align-items: center; padding: 6px 8px; border-radius: var(--r-m); font-size: 13.5px; }
+.side .it .mk { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 11.5px; font-weight: 700; color: var(--ink-3); background: var(--fill); }
+.side .it .mk svg { width: 14px; height: 14px; fill: none; stroke: var(--white); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.side .it[data-s="done"] .mk { background: var(--st-working); }
+.side .it[data-s="doing"] .mk { background: var(--white); box-shadow: inset 0 0 0 2px var(--st-working); }
+.side .it[data-s="doing"] .mk i { width: 9px; height: 9px; border-radius: 50%; background: var(--st-working); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(0.6); opacity: 0.6; } }
+.side .it .tt { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.side .it .tt time { flex: none; font-size: 11.5px; color: var(--ink-3); }
+.side .it[data-s="done"] .tt, .side .it[data-s="todo"] .tt { color: var(--ink-2); }
+.side .it[data-s="doing"] { background: var(--card); box-shadow: var(--shadow-1); padding: 9px 8px; }
+.side .it[data-s="doing"] .tt { font-weight: 650; }
+.side .why { grid-column: 2; margin-top: 6px; font-size: 12.5px; color: var(--ink-2); }
+.side .why p { margin: 0 0 4px; }
+.side .why b { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-3); }
+.side .why ul { display: grid; gap: 2px; padding-left: 14px !important; list-style: disc !important; }
+.side .go { display: flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: 18px; border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark); font-weight: 650; text-decoration: none; }
+.side .go:hover { background: var(--ink-2); }
+
+
+@media (prefers-reduced-motion: reduce) { .side .feed li:first-child, .side { animation: none !important; } }
+/* M 自己的 .st（顶上一条的状态小牌）和 .ln（3D 里线名）会带进侧栏：在侧栏里去掉它们多出来的那点样子 */
+.side .st::before { content: none; }
+/* 3D 里的名字牌各自带着很大的层级数（CSS2D 按远近排的），让会场自成一层，侧栏浮在上面时才不会被名字牌穿过 */
+#people { isolation: isolate; }
+
+/* —— 总览里的三栏卡片：从 F/f.css 拷来，用 F 矮格子里那种一行的卡（楼层、名字和正在做的事、进度环）；三栏上下排，卡片一排一张 —— */
+:root { --f-col-empty: rgba(24, 26, 32, 0.025); --ink-good: color-mix(in srgb, var(--st-working) 72%, var(--ink)); --fill-hover-strong: rgba(24, 26, 32, 0.16); --f-col: rgba(24, 26, 32, 0.04); --f-ring-todo: rgba(24, 26, 32, 0.1); --card-press: color-mix(in srgb, var(--card-solid) 96%, var(--ink)); --t-fast: 0.18s; }
+/* 左右对齐（用户 11-06）：「今天」、三栏、「刚刚」里的内容都离外框 20——「今天」内边距 20，三栏和「刚刚」是灰底 8 + 白卡 12，标题缩进 8 + 12
+   用户 11-06 第二轮打磨：栏与栏之间空 20、栏内卡片之间空 8；每栏一块浅灰底（用户：灰底要留着）；
+   卡片压矮一号；楼层块的轻重跟着要不要你管走——在等你橙色实心最醒目，停住了灰色，往前走浅底黑字最轻；
+   卡片能点：鼠标经过浮起一点、阴影变深，按下往下沉一点，键盘选中时一圈描边 */
+.side .cols { display: grid; gap: 20px; margin-top: 20px; }
+.side .col { display: flex; flex-direction: column; padding: 10px 8px 8px; border-radius: var(--r-l); background: var(--f-col); }
+.side .col h3 { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.side .col h3 .n { min-width: 20px; padding: 0 6px; line-height: 18px; text-align: center; border-radius: var(--r-pill); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums;
+  background: var(--fill-strong); color: var(--ink); }
+/* 数字的圆底和这一栏楼层块同色：在等你橙、停住了灰、往前走浅灰；是 0 就淡下去 */
+.side .col[data-col="you"] h3 .n { background: var(--gs-you); }
+.side .col[data-col="stall"] h3 .n { background: var(--gs-stall); color: var(--ink-on-dark); }
+.side .col h3 .n[data-zero] { opacity: 0.45; }
+.side .cards { display: grid; gap: 8px; }
+.side .empty { margin: 0 12px 2px; font-size: 12px; color: var(--ink-3); }
+/* 空着的一栏收成一行：灰底更淡，右边一句话；在等你、停住了空着是好事，绿勾 */
+.side .col[data-empty] { padding-bottom: 10px; background: var(--f-col-empty); }
+.side .col[data-empty] h3 { margin-bottom: 0; }
+.side .col h3 .none { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.side .col h3 .none[data-good] { color: var(--ink-good); }
+.side .col h3 .none svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.side .card { position: relative; display: grid; grid-template: "fl name ring" auto "fl now ring" auto / auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center;
+  padding: 12px; border-radius: var(--r-m); background: var(--card-solid); box-shadow: var(--shadow-1);
+  transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background var(--t-fast); }
+.side .card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--fill-strong), var(--shadow-2); }
+.side .card:active { transform: translateY(1px) scale(0.985); box-shadow: var(--shadow-1); background: var(--card-press); transition-duration: 0.06s; }
+.side .card:has(.c-open:focus-visible) { box-shadow: 0 0 0 2px var(--focus), var(--shadow-2); }
+.side .c-open { position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.side .c-open:focus-visible { outline: none; }
+.side .fl { transition: filter var(--t-fast); }
+.side .card:hover .fl { filter: brightness(1.06) saturate(1.1); }
+.side .card[data-state="move"] .fl, .side .card[data-state="done"] .fl { transition: background var(--t-fast); }
+.side .card[data-state="move"]:hover .fl, .side .card[data-state="done"]:hover .fl { filter: none; background: var(--fill-hover-strong); }
+@media (prefers-reduced-motion: reduce) { .side .card, .side .card:hover, .side .card:active { transform: none; } }
+.side .c-top { display: contents; }
+.side .fl { grid-area: fl; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 6px; border-radius: var(--r-s); background: var(--fill-strong); color: var(--ink); font: 750 13px/1 var(--font-num); font-variant-numeric: tabular-nums; }
+.side .card[data-state="you"] .fl { background: var(--gs-you); }
+.side .card[data-state="stall"] .fl { background: var(--gs-stall); color: var(--ink-on-dark); }
+.side .c-name { grid-area: name; align-self: end; display: grid; min-width: 0; }
+.side .c-name b { font-size: 14px; font-weight: 650; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .c-ring { grid-area: ring; position: relative; display: grid; place-items: center; }
+.side .c-ring svg { width: 40px; height: 40px; }
+.side .ring circle { fill: none; stroke-width: 6; stroke: var(--f-ring-todo); stroke-linecap: round; transition: stroke 0.4s; }
+.side .ring circle[data-s="done"] { stroke: var(--st-working); }
+.side .ring circle[data-s="doing"] { stroke: color-mix(in srgb, var(--st-working) 35%, var(--white)); }
+.side .card[data-state="stall"] .ring circle[data-s="doing"] { stroke: var(--gs-stall); }
+.side .ring-n { position: absolute; font-size: 9px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.side .ring-n b { font-size: 12px; color: var(--ink); }
+.side .c-now { grid-area: now; align-self: start; min-width: 0; }
+.side .c-now b { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .c-why, .side .c-ppl, .side .c-now small, .side .c-name small { display: none; }
+
+
+/* 「刚刚」：和三栏一样一块灰底，里面一张白卡；一条两行（固定 3 条）：圆点、组名和楼层、多久前 / 做了什么 */
+.side .recent { margin-top: 20px; }
+.side .news { display: grid; gap: 12px; padding: 12px; border-radius: var(--r-m); background: var(--card-solid); box-shadow: var(--shadow-1); }
+.side .news li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "dot who time" ". tx tx"; column-gap: 10px; row-gap: 2px; align-items: center; }
+.side .news li:first-child { animation: feed-in 0.5s var(--ease-out); }
+.side .news .dot { grid-area: dot; width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); }
+.side .news li[data-kind="finish"] .dot { background: var(--st-done); }
+.side .news li[data-kind="need"] .dot { background: var(--st-waiting); }
+.side .news b { grid-area: who; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; color: var(--ink); }
+.side .news b small { margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.side .news time { grid-area: time; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.side .news .tx { grid-area: tx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }

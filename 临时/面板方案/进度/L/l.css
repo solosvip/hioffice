@@ -1,0 +1,152 @@
+/* 方案 L「进度日报」：整格一张报纸头版。宽格子三栏（头条占两栏、右边停工和行情、下面简讯），
+   方格子两栏，竖格子一栏往下读，小格子只留报头、头条和一行一条的短讯；点一篇，全文盖在头版上 */
+.l { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--l-paper); color: var(--ink); }
+.page { flex: 1; min-height: 0; overflow: auto; padding: 14px 22px 22px; scrollbar-width: thin; }
+.l.reading .page { visibility: hidden; }
+
+/* —— 报头 —— */
+.mast { border-bottom: 3px double var(--l-rule); padding-bottom: 6px; margin-bottom: 14px; text-align: center; }
+.mast p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin: 0; font-size: 12px; color: var(--ink-2); }
+.m-top { border-bottom: 1px solid var(--l-rule); padding-bottom: 4px; }
+.mast h1 { margin: 4px 0 2px; font: 900 44px/1.1 var(--font-serif); letter-spacing: 0.32em; text-indent: 0.32em; }
+.m-bot { justify-content: center !important; border-top: 1px solid var(--l-rule); padding-top: 4px; }
+.m-bot .you { font-weight: 700; color: var(--l-stamp); }
+
+/* —— 号外条：有新进展时从顶上落下来 —— */
+.extra { display: flex; align-items: center; gap: 10px; height: 0; overflow: hidden; padding: 0 22px; background: var(--ink); color: var(--ink-on-dark); font-size: 13.5px; transition: height 0.35s var(--ease-out); }
+.extra.on { height: 40px; }
+.extra b { flex: none; padding: 1px 8px; background: var(--l-extra); font: 900 14px var(--font-serif); letter-spacing: 0.2em; }
+.extra span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* —— 版面 —— */
+.front { display: grid; grid-template: "lead lead side" auto "brief brief side" 1fr / 1fr 1fr minmax(270px, 0.85fr); gap: 0 24px; }
+.lead { grid-area: lead; padding-bottom: 14px; border-bottom: 1px solid var(--l-rule); }
+.side { grid-area: side; display: grid; align-content: start; gap: 16px; padding-left: 20px; border-left: 1px solid var(--l-hair); }
+.briefs { grid-area: brief; padding-top: 12px; }
+.second { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--l-hair); }
+.front h3 { margin: 0 0 8px; padding-bottom: 3px; border-bottom: 2px solid var(--l-rule); font: 900 15px var(--font-serif); letter-spacing: 0.12em; }
+
+/* —— 一篇稿子 —— */
+.story { position: relative; }
+.kicker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--l-stamp); letter-spacing: 0.06em; }
+.kicker span { font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+.story[data-state="stall"] .kicker, .story[data-state="move"] .kicker { color: var(--ink); }
+.story h2 { margin: 0; font: 900 21px/1.3 var(--font-serif); }
+.s-lead h2 { font-size: 34px; line-height: 1.22; }
+.s-small h2 { font-size: 17px; }
+.hl { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; text-decoration: underline transparent 1px; text-underline-offset: 4px; transition: text-decoration-color 0.2s; }
+.hl:hover { text-decoration-color: currentColor; }
+.by { margin: 6px 0 8px; font-size: 12px; color: var(--ink-3); }
+.txt { font: 15px/1.75 var(--font-serif); text-align: justify; }
+.s-lead .txt { column-count: 2; column-gap: 24px; column-rule: 1px solid var(--l-hair); font-size: 16px; }
+.s-small .txt, .s-mid .txt { font-size: 14px; line-height: 1.7; }
+.txt p { margin: 0 0 8px; text-indent: 2em; }
+.serial { margin: 0 0 8px; padding: 6px 10px; background: var(--fill); font: 13px/1.7 var(--font); }
+.s-small .txt p + p { display: none; }
+.serial b { margin-right: 6px; font-weight: 750; }
+.ep[data-s="done"] { color: var(--ink-3); }
+.ep[data-s="doing"] { font-weight: 750; color: var(--ink); }
+.ep[data-s="todo"] { color: var(--ink-2); }
+.serial .dot { color: var(--ink-3); }
+.more { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 14px; margin-top: 2px; border: 1px solid var(--l-rule); border-radius: 0; background: transparent; font-size: 13px; font-weight: 650; cursor: pointer; }
+.more:hover { background: var(--ink); color: var(--ink-on-dark); }
+.stalls .story + .story { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--l-hair); }
+.stalls .more { min-height: 36px; }
+
+/* 刚刚更新的稿子盖一个红章 */
+.stamp { display: inline-block; vertical-align: 0.35em; margin-left: 10px; padding: 0 6px; border: 2px solid var(--l-stamp); color: var(--l-stamp); font: 800 12px/1.5 var(--font); letter-spacing: 0.1em; transform: rotate(-6deg); animation: stamp 0.5s var(--ease-pop); }
+@keyframes stamp { from { opacity: 0; transform: rotate(-6deg) scale(1.8); } }
+
+/* —— 简讯 —— */
+.briefs ul, .fin ul { margin: 0; padding: 0; list-style: none; }
+.briefs ul { column-count: 3; column-gap: 22px; column-rule: 1px solid var(--l-hair); }
+.briefs li { break-inside: avoid; }
+.br { display: block; width: 100%; min-height: var(--tap); padding: 6px 0 8px; border: 0; border-bottom: 1px dotted var(--l-hair); background: none; text-align: left; font: 14px/1.65 var(--font-serif); cursor: pointer; }
+.br:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.br b { margin-right: 6px; font-weight: 900; }
+.br .stamp { margin-left: 4px; font-size: 10.5px; }
+
+/* —— 行情表 —— */
+.market table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.market th, .market td { padding: 6px 4px; border-bottom: 1px solid var(--l-hair); text-align: right; white-space: nowrap; }
+.market thead th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.market tbody th { text-align: left; font-weight: 700; }
+.market tbody th::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--lc); }
+.market thead th:first-child { text-align: left; }
+.market .chg { font-weight: 750; color: color-mix(in srgb, var(--gs-move) 55%, var(--ink)); }
+.market tr.up td { animation: up 2.4s var(--ease-out); }
+@keyframes up { 0% { background: color-mix(in srgb, var(--gs-move) 26%, transparent); } }
+.market td:last-child { color: var(--ink-2); }
+.note { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-3); }
+[data-line="dev"] { --lc: var(--line-dev); }
+[data-line="research"] { --lc: var(--line-research); }
+[data-line="kb"] { --lc: var(--line-kb); }
+
+/* —— 全文：盖在头版上 —— */
+.full { position: absolute; inset: 0; z-index: 5; overflow: auto; padding: 22px 28px 28px; background: var(--l-paper); scrollbar-width: thin; animation: unfold 0.3s var(--ease-out); }
+.full[hidden] { display: none; }
+@keyframes unfold { from { opacity: 0; transform: translateY(14px); } }
+.full .x { position: sticky; top: 0; float: right; width: var(--tap); height: var(--tap); border: 1px solid var(--l-rule); border-radius: 50%; background: var(--l-paper); font-size: 20px; cursor: pointer; }
+.full .x:hover { background: var(--ink); color: var(--ink-on-dark); }
+.full h2 { margin: 0; padding-right: 56px; font: 900 32px/1.25 var(--font-serif); }
+.full .by { padding-bottom: 10px; border-bottom: 3px double var(--l-rule); }
+.cols { column-width: 300px; column-gap: 28px; column-rule: 1px solid var(--l-hair); font: 15px/1.75 var(--font-serif); }
+.cols p { margin: 0 0 10px; }
+.cols .ask { padding: 6px 10px; border-left: 3px solid var(--l-stamp); background: var(--fill); }
+.dropcap::first-letter { float: left; margin: 4px 8px 0 0; font: 900 46px/1 var(--font-serif); }
+.cols h3 { break-after: avoid; margin: 14px 0 6px; padding-bottom: 2px; border-bottom: 2px solid var(--l-rule); font: 900 15px var(--font-serif); letter-spacing: 0.1em; }
+.cols ol, .cols ul { margin: 0; padding: 0; list-style: none; }
+.plan li { display: grid; grid-template-columns: 24px 1fr auto; column-gap: 6px; padding: 4px 0; border-bottom: 1px dotted var(--l-hair); break-inside: avoid; }
+.plan .n { color: var(--ink-3); }
+.plan .w { font: 12px var(--font); color: var(--ink-3); align-self: center; }
+.plan .y { grid-column: 2 / -1; font: 12.5px/1.5 var(--font); color: var(--ink-2); }
+.plan li[data-s="done"] .t { color: var(--ink-2); }
+.plan li[data-s="doing"] .t { font-weight: 900; }
+.plan li[data-s="doing"] .w { font-weight: 700; color: var(--l-stamp); }
+.ppl li, .rec li { padding: 3px 0; break-inside: avoid; font-size: 14px; }
+.ppl small { margin: 0 6px; font: 12px var(--font); color: var(--ink-3); }
+.rec time { display: inline-block; min-width: 74px; font: 12px var(--font); color: var(--ink-3); }
+.go { display: inline-flex; align-items: center; min-height: var(--tap); margin-top: 16px; padding: 0 22px; background: var(--ink); color: var(--ink-on-dark); font-weight: 650; text-decoration: none; }
+.go:hover { background: var(--ink-2); }
+
+/* —— 方格子：头条和右栏并排，简讯在下面两栏 —— */
+@container cell (aspect-ratio < 1.3), (max-width: 1100px) {
+  .front { grid-template: "lead side" auto "brief brief" auto / minmax(0, 1.65fr) minmax(250px, 1fr); }
+  .s-lead .txt { column-count: 1; }
+  .s-lead h2 { font-size: 28px; }
+  .briefs ul { column-count: 2; }
+}
+/* —— 竖格子：一栏往下读 —— */
+@container cell (aspect-ratio < 0.8) {
+  .page { padding: 12px 16px 18px; }
+  .front { grid-template: "lead" auto "side" auto "brief" auto / minmax(0, 1fr); }
+  .side { padding: 14px 0 0; border-left: 0; }
+  .briefs ul { column-count: 1; }
+  .mast h1 { font-size: 36px; }
+}
+/* —— 小格子：报头压成一行，正文收短，其余一行一条 —— */
+@container cell (max-height: 520px) {
+  .page { padding: 8px 14px 12px; }
+  .mast { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; padding-bottom: 4px; border-bottom-width: 3px; text-align: left; }
+  .mast h1 { flex: none; margin: 0; font-size: 24px; letter-spacing: 0.12em; text-indent: 0; }
+  .m-top { order: 2; border: 0; padding: 0; } .m-top span:first-child { display: none; }
+  .m-bot { order: 1; border: 0 !important; padding: 0 !important; justify-content: flex-start !important; }
+  .front { grid-template: "lead side" auto "brief side" 1fr / minmax(0, 1.5fr) minmax(220px, 1fr); gap: 0 16px; }
+  .side { padding-left: 14px; gap: 10px; }
+  .lead { padding-bottom: 8px; }
+  .s-lead h2 { font-size: 21px; }
+  .story .by, .story .txt p + p, .s-mid .txt, .s-small .txt, .story .serial { display: none; }
+  .s-mid h2 .hl, .s-small h2 .hl { display: block; min-height: var(--tap); padding: 8px 0; }
+  .s-lead .txt { column-count: 1; font-size: 14px; line-height: 1.6; }
+  .second { margin-top: 8px; padding-top: 6px; }
+  .s-mid h2, .s-small h2 { font-size: 15px; }
+  .s-mid .more, .s-small .more { display: none; }
+  .briefs { padding-top: 8px; }
+  .briefs ul { column-count: 1; }
+  .br { font-size: 13px; line-height: 1.5; }
+  .br span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .market .note, .market thead { display: none; }
+  .extra.on { height: 34px; }
+  .full { padding: 14px 18px; } .full h2 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .stamp, .full, .market tr.up td { animation: none !important; } .extra { transition: none; } }

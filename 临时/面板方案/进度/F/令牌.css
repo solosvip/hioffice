@@ -1,0 +1,28 @@
+/* 进度方案自己加的令牌：楼层页 base.css 没有的值都先在这里定，组件只引用令牌 */
+:root {
+  /* 三条线各一个颜色（只用在小圆点、细标签上，不和人的状态色抢） */
+  --line-dev: #5b6ee8;
+  --line-research: #b06ad9;
+  --line-kb: #2aa6b8;
+  /* 一组的状态：等你 / 好久没动 / 在推进 / 全做完 */
+  --gs-you: var(--st-waiting);
+  --gs-stall: #8a8f99;
+  --gs-move: var(--st-working);
+  --gs-done: var(--st-done);
+  --fill-strong: rgba(24, 26, 32, 0.12);
+  --ink-on-dark: var(--white);
+  --focus: var(--st-done);
+  --card: rgba(255, 255, 255, 0.78);
+  --card-solid: var(--white);
+  --r-xl: 26px;
+  --r-pill: 999px;
+  --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --font-num: "SF Pro Display", var(--font);
+}
+/* 方案 F 的卡片：一栏的底、环的粗细 */
+:root {
+  --f-col: rgba(24, 26, 32, 0.035);
+  --f-ring-todo: rgba(24, 26, 32, 0.1);
+  --f-scrim: rgba(24, 26, 32, 0.18);
+}

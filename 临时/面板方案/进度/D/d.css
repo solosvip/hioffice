@@ -1,0 +1,160 @@
+/* 方案 D「路」：格子宽时 3D 在左、文字栏在右；格子方或竖时 3D 在上、文字栏在下；
+   格子又小又矮时只放 3D，文字栏点「概况」或点一条路才浮出来 */
+.d { position: absolute; inset: 0; display: grid; grid-template: "scene side" minmax(0, 1fr) / minmax(0, 1fr) clamp(280px, 30cqw, 380px); gap: 12px; padding: 12px; }
+@container cell (aspect-ratio < 1.2) {
+  .d { grid-template: "scene" minmax(0, 1fr) "side" minmax(0, 1fr) / minmax(0, 1fr); }
+}
+.scene { grid-area: scene; position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--r-l); }
+.scene .labels { position: absolute; inset: 0; pointer-events: none; }
+.side { grid-area: side; position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; padding: 18px 18px 16px; border-radius: var(--r-l);
+  background: var(--glass-bg); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); scrollbar-width: thin; }
+.open-side { display: none; }
+
+/* 小格子：只放 3D，文字栏浮在右边 */
+@container cell (max-height: 520px) and (max-width: 820px) {
+  .d { grid-template: "scene" minmax(0, 1fr) / minmax(0, 1fr); padding: 8px; }
+  .side { grid-area: scene; justify-self: end; z-index: 5; width: min(320px, 72%); display: none; }
+  .d.side-open .side { display: block; animation: side-in 0.3s var(--ease-out); }
+  .open-side { display: block; position: absolute; z-index: 6; top: 8px; right: 8px; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--r-pill);
+    background: var(--card-solid); box-shadow: var(--shadow-1); font-weight: 650; cursor: pointer; }
+  .d.side-open .open-side { right: calc(min(320px, 72%) + 16px); }
+}
+@keyframes side-in { from { opacity: 0; transform: translateX(24px); } }
+
+/* —— 3D 里的网页元素：线的小标题、每条路的名字牌、名字、冒泡 —— */
+.line-ttl { display: flex; align-items: center; gap: 6px; width: calc(var(--pad) - 14px); justify-content: flex-end; white-space: nowrap;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-2); }
+.line-ttl span { font-weight: 550; color: var(--ink-3); letter-spacing: 0; }
+.line-ttl i, .ln i, .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lc); }
+[data-line="dev"] { --lc: var(--line-dev); }
+[data-line="research"] { --lc: var(--line-research); }
+[data-line="kb"] { --lc: var(--line-kb); }
+
+.head { pointer-events: auto; display: grid; gap: 1px; width: calc(var(--pad) - 14px); min-height: var(--tap); padding: 5px 10px; text-align: right; cursor: pointer;
+  border: 1px solid var(--glass-rim); border-radius: var(--r-m); background: var(--glass-bg-strong); box-shadow: var(--shadow-1);
+  transition: opacity 0.25s, background 0.2s, box-shadow 0.2s; }
+.head:hover, .head.hot { background: var(--card-solid); box-shadow: var(--shadow-2); }
+.head[aria-pressed="true"] { background: var(--ink); color: var(--ink-on-dark); border-color: var(--ink); }
+.head.dim { opacity: 0.45; }
+.head .h1 { display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; min-width: 0; font-size: 13px; }
+.head .h1 b { font-weight: 750; font-variant-numeric: tabular-nums; }
+.head .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.head .n { flex: none; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.head .h2 { display: flex; justify-content: flex-end; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--ink-2); }
+.head .now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head .flag { flex: none; font-weight: 650; color: var(--ink-3); }
+.head[data-state="you"] .flag { color: color-mix(in srgb, var(--gs-you) 50%, var(--ink)); }
+.head[data-state="stall"] .flag { color: var(--ink-2); }
+.head[aria-pressed="true"] .n, .head[aria-pressed="true"] .h2, .head[aria-pressed="true"] .flag { color: var(--ink-on-dark); }
+/* 一条路在屏幕上窄了，名字牌只留一行；再窄只留楼层和状态点 */
+.scene[data-density="tight"] .head .h2 { display: none; }
+.scene[data-density="tight"] .head { min-height: 30px; padding: 3px 9px; }
+.scene[data-density="tiny"] .head .h2, .scene[data-density="tiny"] .head .n { display: none; }
+.scene[data-density="tiny"] .head { min-height: 24px; padding: 2px 8px; }
+.scene[data-density="tiny"] .line-ttl span { display: none; }
+.head[data-state="you"] .h1::after, .head[data-state="stall"] .h1::after { content: ""; flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--gs-you); }
+.head[data-state="stall"] .h1::after { background: var(--gs-stall); }
+
+.scene .fig-badge .b-face { width: 22px; height: 22px; border-width: 2px; }
+.scene .fig-badge svg { width: 13px; height: 13px; }
+.scene .b-dots i { width: 3px; height: 3px; }
+.tag { padding: 2px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 650; white-space: nowrap; color: var(--ink-2); background: var(--glass-bg-strong); box-shadow: var(--shadow-1); }
+
+.bubble { pointer-events: none; }
+/* 3D 名字牌的位置靠 transform 摆，所以动画放在里面那一层 */
+.bubble > span { display: block; padding: 4px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 650; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  background: var(--card-solid); color: var(--ink); box-shadow: var(--shadow-2); animation: bubble-up 2.2s var(--ease-pop) forwards; }
+.bubble.done > span { background: var(--gs-move); color: var(--ink-on-dark); }
+.bubble.need > span { background: var(--gs-you); color: var(--ink); }
+@keyframes bubble-up { 0% { opacity: 0; transform: translateY(10px) scale(0.7); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; transform: translateY(-12px); } 100% { opacity: 0; transform: translateY(-22px); } }
+
+/* —— 文字栏 —— */
+.side h3 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-3); }
+.side ul, .side ol { margin: 0; padding: 0; list-style: none; }
+.s-head small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+.s-head h2 { margin: 4px 0 4px; font-size: 19px; line-height: 1.3; font-weight: 750; letter-spacing: -0.01em; }
+.s-head h2 em { font-style: normal; }
+.s-head h2 .you { color: color-mix(in srgb, var(--gs-you) 55%, var(--ink)); }
+.s-head h2 .stall { color: var(--ink-2); }
+.s-head p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.back { min-height: 36px; margin: -6px 0 6px -8px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: transparent; font-weight: 650; color: var(--ink-2); cursor: pointer; }
+.back:hover { background: var(--fill-hover); color: var(--ink); }
+.st { display: inline-block; vertical-align: 3px; padding: 0 8px; line-height: 20px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 650; letter-spacing: 0;
+  --c: var(--gs-move); background: color-mix(in srgb, var(--c) 18%, var(--white)); color: color-mix(in srgb, var(--c) 40%, var(--ink)); }
+.st[data-state="you"] { --c: var(--gs-you); }
+.st[data-state="stall"] { --c: var(--gs-stall); }
+.st[data-state="done"] { --c: var(--gs-done); }
+
+.lines { display: grid; gap: 6px; margin-top: 14px; }
+.ln { display: grid; grid-template-columns: auto auto auto 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.ln span { color: var(--ink-3); font-size: 12px; }
+.ln .num { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.meter { height: 6px; border-radius: var(--r-pill); background: var(--fill-strong); overflow: hidden; }
+.meter span { display: block; height: 100%; width: calc(var(--k) * 100%); border-radius: inherit; background: var(--lc); transition: width 0.6s var(--ease-out); }
+
+.rows { display: grid; gap: 6px; }
+.row { display: grid; gap: 2px; width: 100%; min-height: var(--tap); padding: 9px 12px; border: 0; border-radius: var(--r-m); text-align: left; cursor: pointer;
+  --c: var(--gs-you); background: color-mix(in srgb, var(--c) 11%, var(--white)); }
+.row[data-state="stall"] { --c: var(--gs-stall); }
+.row[data-state="move"], .row[data-state="done"] { background: var(--fill); }
+.row[data-state="move"]:hover, .row[data-state="done"]:hover { background: var(--fill-hover); }
+.row[data-state="move"] .pill, .row[data-state="done"] .pill { background: transparent; color: var(--ink-3); font-weight: 600; }
+.row .cnt { font-size: 11.5px; font-weight: 550; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.row:hover { background: color-mix(in srgb, var(--c) 20%, var(--white)); }
+.row .r1 { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.row .pill { margin-left: auto; padding: 0 7px; line-height: 18px; border-radius: var(--r-pill); font-size: 11px; font-weight: 700; background: var(--c); color: var(--ink); }
+.row[data-state="stall"] .pill { color: var(--ink-on-dark); }
+.row .r2 { font-size: 12.5px; color: var(--ink); }
+.row .r3 { font-size: 12px; color: var(--ink-2); }
+.row .r2, .row .r3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.feed { display: grid; gap: 4px; }
+.feed li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.feed li:first-child { animation: feed-in 0.5s var(--ease-out); }
+.feed time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+@keyframes feed-in { from { opacity: 0; transform: translateY(-6px); } }
+.hint { margin: 16px 0 0; font-size: 12px; color: var(--ink-3); }
+
+.need { display: grid; gap: 2px; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-m); background: color-mix(in srgb, var(--gs-you) 14%, var(--white)); font-size: 13px; }
+.need b { color: color-mix(in srgb, var(--gs-you) 45%, var(--ink)); font-weight: 700; }
+.people { display: grid; gap: 6px; }
+.pp { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; align-items: baseline; font-size: 13px; }
+.pp > i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); }
+.pp[data-st="you"] > i, .pp[data-st="lead"] > i { background: var(--st-waiting); }
+.pp[data-st="idle"] > i { background: var(--st-idle); }
+.pp[data-st="error"] > i { background: var(--st-error); }
+.pn { font-weight: 650; }
+.pn em { margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); font-style: normal; font-size: 11px; background: var(--ink); color: var(--ink-on-dark); }
+.pn small { margin-left: 6px; font-weight: 500; color: var(--ink-3); font-size: 11.5px; }
+.pd { grid-column: 2; font-size: 12.5px; color: var(--ink-2); }
+.pd b { font-weight: 650; }
+
+.plan { display: grid; gap: 2px; }
+.it { display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; align-items: center; padding: 6px 8px; border-radius: var(--r-m); font-size: 13.5px; }
+.it .mk { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 11.5px; font-weight: 700; color: var(--ink-3); background: var(--fill); }
+.it .mk svg { width: 14px; height: 14px; fill: none; stroke: var(--white); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.it[data-s="done"] .mk { background: var(--st-working); }
+.it[data-s="doing"] .mk { background: var(--white); box-shadow: inset 0 0 0 2px var(--st-working); }
+.it[data-s="doing"] .mk i { width: 9px; height: 9px; border-radius: 50%; background: var(--st-working); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(0.6); opacity: 0.6; } }
+.it .tt { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.it .tt time { flex: none; font-size: 11.5px; color: var(--ink-3); }
+.it[data-s="done"] .tt, .it[data-s="todo"] .tt { color: var(--ink-2); }
+.it[data-s="doing"] { background: var(--card); box-shadow: var(--shadow-1); padding: 9px 8px; }
+.it[data-s="doing"] .tt { font-weight: 650; }
+.why { grid-column: 2; margin-top: 6px; font-size: 12.5px; color: var(--ink-2); }
+.why p { margin: 0 0 4px; }
+.why b { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-3); }
+.why ul { display: grid; gap: 2px; padding-left: 14px !important; list-style: disc !important; }
+.go { display: flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: 18px; border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark); font-weight: 650; text-decoration: none; }
+.go:hover { background: var(--ink-2); }
+
+/* 刚发生的事：浮在 3D 画面底部的一条 */
+.toast { position: absolute; z-index: 7; left: 50%; bottom: 20px; max-width: min(520px, calc(100% - 40px)); padding: 8px 16px; border-radius: var(--r-pill);
+  font-size: 13px; font-weight: 600; color: var(--ink); background: var(--card-solid); box-shadow: var(--shadow-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: translate(-50%, 10px); transition: opacity 0.3s, transform 0.3s var(--ease-pop); pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.toast[data-kind="need"] { background: color-mix(in srgb, var(--gs-you) 30%, var(--white)); }
+@media (prefers-reduced-motion: reduce) { .bubble, .feed li:first-child, .side { animation: none !important; } }
+.scene[data-density="tiny"] .tag { display: none; }

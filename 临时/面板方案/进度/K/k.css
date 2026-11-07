@@ -1,0 +1,129 @@
+/* 方案 K「绕着你转」：上面一句话；下面是 3D——你在中间，各组是绕着你的浮岛。
+   格子宽时右边常驻说明栏；其余格子说明栏平时收起，点一座岛才从右边浮出来 */
+.k { position: absolute; inset: 0; display: grid; grid-template: "head panel" auto "scene panel" minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 27cqw, 370px); gap: 8px 14px; padding: 14px; background: var(--paper); }
+@container cell (aspect-ratio < 1.3), (max-width: 900px) {
+  .k { grid-template: "head" auto "scene" minmax(0, 1fr) / minmax(0, 1fr); }
+  .k .panel { position: absolute; z-index: 8; top: 12px; right: 12px; bottom: 12px; width: min(370px, calc(100% - 24px)); display: none; }
+  .k.open .panel { display: block; animation: panel-in 0.3s var(--ease-out); }
+}
+/* 竖长的格子：说明栏不浮，放在 3D 下面 */
+@container cell (aspect-ratio < 0.8) {
+  .k { grid-template: "head" auto "scene" minmax(0, 1.25fr) "panel" minmax(0, 1fr) / minmax(0, 1fr); }
+  .k .panel { position: relative; inset: auto; width: auto; display: block; }
+}
+@keyframes panel-in { from { opacity: 0; transform: translateX(24px); } }
+
+.k-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 13px; color: var(--ink-2); }
+.k-head b { font-size: 17px; font-weight: 750; color: var(--ink); }
+.k-head b.you { color: color-mix(in srgb, var(--gs-you) 50%, var(--ink)); }
+.k-head .stall { font-weight: 650; color: var(--ink); }
+
+[data-line="dev"] { --lc: var(--line-dev); }
+[data-line="research"] { --lc: var(--line-research); }
+[data-line="kb"] { --lc: var(--line-kb); }
+
+.scene { grid-area: scene; position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--r-l); }
+.scene .labels { position: absolute; inset: 0; pointer-events: none; }
+.scene .fig-badge .b-face { width: 18px; height: 18px; border-width: 2px; }
+.scene .fig-badge svg { width: 11px; height: 11px; }
+.scene .b-dots i { width: 3px; height: 3px; }
+
+/* —— 地上的字：三圈的名字、刻度、中间的你 —— */
+.ring-lbl { padding: 1px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; color: var(--ink-3); background: var(--glass-bg-strong); }
+.ring-lbl.you { color: color-mix(in srgb, var(--gs-you) 50%, var(--ink)); }
+.dial { font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--ink-3); }
+.you-lbl { font: 800 20px var(--font); color: var(--ink-on-dark); }
+
+/* —— 每座岛下面的名字牌 —— */
+.tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.isle { position: absolute; left: 0; top: 0; pointer-events: auto; display: grid; gap: 0; width: 176px; min-height: var(--tap); padding: 4px 9px; text-align: left; cursor: pointer;
+  border: 1px solid var(--glass-rim); border-radius: var(--r-m); background: var(--glass-bg-strong); box-shadow: var(--shadow-1); transition: opacity 0.25s, background 0.2s; }
+.isle:hover, .isle.hot { background: var(--card-solid); box-shadow: var(--shadow-2); }
+.isle[aria-pressed="true"] { background: var(--ink); color: var(--ink-on-dark); border-color: var(--ink); }
+.isle.dim { opacity: 0.4; }
+.isle[data-state="you"] { border-color: var(--gs-you); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gs-you) 40%, transparent), var(--shadow-1); }
+.isle[data-state="stall"] { background: color-mix(in srgb, var(--paper-deep) 80%, transparent); }
+.isle span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.i1 { display: flex; align-items: baseline; gap: 5px; font-size: 12.5px; }
+.i1 b { font-weight: 750; font-variant-numeric: tabular-nums; }
+.i1 .nm { font-weight: 600; }
+.i1 .n { flex: none; margin-left: auto; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.i2 { font-size: 11.5px; color: var(--ink-2); }
+.i2 .q { font-weight: 650; color: color-mix(in srgb, var(--gs-you) 45%, var(--ink)); }
+.i3 { font-size: 11px; color: var(--ink-3); }
+.isle[aria-pressed="true"] .n, .isle[aria-pressed="true"] .i2, .isle[aria-pressed="true"] .i2 .q, .isle[aria-pressed="true"] .i3 { color: var(--ink-on-dark); }
+/* 画面小的时候，名字牌只留一行 */
+.scene[data-small="yes"] .isle { width: 132px; min-height: 30px; padding: 2px 7px; }
+.scene[data-small="yes"] .i2, .scene[data-small="yes"] .i3 { display: none; }
+.scene[data-small="yes"] .isle[data-state="you"] .i2 { display: block; }
+.scene[data-small="yes"] .dial, .scene[data-small="yes"] .ring-lbl:not(.you) { display: none; }
+.scene[data-small="yes"] .i1 .nm { max-width: 72px; }
+
+.bubble { pointer-events: none; }
+/* 3D 名字牌的位置靠 transform 摆，所以动画放在里面那一层 */
+.bubble > span { display: block; padding: 4px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 650; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  background: var(--card-solid); color: var(--ink); box-shadow: var(--shadow-2); animation: bubble-up 2.2s var(--ease-pop) forwards; }
+.bubble.done > span { background: var(--gs-move); color: var(--ink-on-dark); }
+.bubble.need > span { background: var(--gs-you); color: var(--ink); }
+@keyframes bubble-up { 0% { opacity: 0; transform: translateY(10px) scale(0.7); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; transform: translateY(-12px); } 100% { opacity: 0; transform: translateY(-22px); } }
+
+/* —— 说明栏 —— */
+.panel { grid-area: panel; position: relative; z-index: 3; min-height: 0; overflow: auto; padding: 18px; border-radius: var(--r-l); background: var(--card-solid); box-shadow: var(--shadow-2); scrollbar-width: thin; font-size: 13px; }
+.panel h2 { margin: 0 0 8px; font-size: 18px; font-weight: 750; }
+.panel h3 { margin: 16px 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); }
+.panel p { margin: 0 0 8px; color: var(--ink-2); line-height: 1.55; }
+.panel p b { color: var(--ink); }
+.panel ul, .panel ol { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.sw { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--lc); }
+.lines { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.lines span { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
+.lines small { color: var(--ink-3); }
+.row { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--r-m); background: var(--fill); text-align: left; font-size: 13px; cursor: pointer; }
+.row:hover { background: var(--fill-hover); }
+.row span { margin-left: auto; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.row[data-state="you"] { background: color-mix(in srgb, var(--gs-you) 16%, var(--white)); }
+.row[data-state="you"] span { font-weight: 700; color: color-mix(in srgb, var(--gs-you) 45%, var(--ink)); }
+.row[data-state="stall"] span { font-weight: 650; color: var(--ink); }
+.x { position: absolute; top: 10px; right: 10px; width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: var(--fill); font-size: 20px; cursor: pointer; }
+.x:hover { background: var(--fill-hover); }
+.kick { display: flex; align-items: center; gap: 6px; padding-right: 48px; font-size: 12px; color: var(--ink-3); }
+.panel[data-mode="group"] h2 { margin-top: 4px; padding-right: 40px; }
+.where { font-weight: 650; }
+.where[data-state="you"] { color: color-mix(in srgb, var(--gs-you) 45%, var(--ink)); }
+.where[data-state="stall"] { color: var(--ink); }
+.now { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--r-m); background: var(--fill); }
+.now small { font-size: 11.5px; color: var(--ink-3); }
+.now > b { font-size: 15px; }
+.now p { margin: 0; }
+.now p span { display: block; font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.now .ask { color: var(--ink); } .now .ask span { color: color-mix(in srgb, var(--gs-you) 50%, var(--ink)); }
+.items li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px; }
+.items i { width: 12px; height: 12px; border-radius: 50%; }
+.items li[data-s="done"] i { background: var(--st-working); }
+.items li[data-s="doing"] i { background: var(--card-solid); box-shadow: inset 0 0 0 2.5px var(--ink); }
+.items li[data-s="todo"] i { background: var(--k-stone-todo); box-shadow: inset 0 0 0 1px var(--k-ring); }
+.items li[data-s="doing"] span { font-weight: 700; }
+.items li[data-s="done"] span, .items li[data-s="todo"] span { color: var(--ink-2); }
+.items small { font-size: 11.5px; color: var(--ink-3); }
+.people li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.people li > i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); }
+.people li[data-st="you"] > i, .people li[data-st="lead"] > i { background: var(--st-waiting); }
+.people li[data-st="idle"] > i { background: var(--st-idle); }
+.people li[data-st="error"] > i { background: var(--st-error); }
+.people em { padding: 0 6px; border-radius: var(--r-pill); font-style: normal; font-size: 11px; background: var(--ink); color: var(--ink-on-dark); }
+.people small { color: var(--ink-3); }
+.people span { flex-basis: 100%; padding-left: 14px; color: var(--ink-2); }
+.recent li { display: grid; grid-template-columns: 70px 1fr; gap: 6px; color: var(--ink-2); }
+.recent time { color: var(--ink-3); }
+.go { display: flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: 16px; border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark); font-weight: 650; text-decoration: none; }
+.go:hover { background: var(--ink-2); }
+
+.toast { position: absolute; z-index: 12; left: 50%; bottom: 14px; max-width: min(560px, calc(100% - 32px)); padding: 8px 16px; border-radius: var(--r-pill);
+  font-size: 13px; font-weight: 600; background: var(--ink); color: var(--ink-on-dark); box-shadow: var(--shadow-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: translate(-50%, 10px); transition: opacity 0.3s, transform 0.3s var(--ease-pop); pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+@container cell (max-height: 520px) {
+  .k { padding: 8px 10px; gap: 4px; }
+  .k-head { font-size: 12px; } .k-head b { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .bubble > span, .panel { animation: none !important; } }

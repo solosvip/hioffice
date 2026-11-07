@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>方案 C · 纵深排队</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../../原型/办公楼/base.css">
+  <link rel="stylesheet" href="../共用/desk.css">
+  <style>
+    .ask { left: 24px; top: 64px; }
+    .shelf { right: 20px; top: 16px; }
+    @media (max-width: 760px) { .ask { left: 16px; top: auto; bottom: 16px; } }
+  </style>
+  <script type="importmap">{ "imports": { "three": "../../../原型/办公楼/vendor/three.module.js", "three/addons/": "../../../原型/办公楼/vendor/" } }</script>
+</head>
+<body>
+  <div class="stage" id="stage"></div>
+  <h1 class="title">等你拍板<span id="info"></span></h1>
+  <article class="ask glass" id="ask" aria-live="polite"></article>
+  <aside class="shelf glass" id="shelf"></aside>
+  <p class="hint">方案 C · 纵深排队　按 1/2/3 选，D 待定，S 搁置；点队里的人先处理他</p>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

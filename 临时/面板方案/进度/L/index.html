@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>进度 · 方案 L 进度日报</title>
+<link rel="stylesheet" href="../../../../原型/办公楼/base.css">
+<link rel="stylesheet" href="令牌.css">
+<link rel="stylesheet" href="格子.css">
+<link rel="stylesheet" href="l.css">
+</head>
+<body>
+<!-- cell：分给「进度」的那一格。整格是一张报纸头版：等你的上头条，停住的进停工栏，在推进的写成简讯；点一篇看全文 -->
+<div id="room">
+  <div id="cell">
+    <div class="l" id="l">
+      <div class="extra" id="extra" role="status" aria-live="polite"></div>
+      <main class="page" id="page"></main>
+      <article class="full" id="full" role="dialog" aria-modal="true" aria-labelledby="full-h" hidden></article>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
