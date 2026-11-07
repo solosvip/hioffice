@@ -53,6 +53,8 @@
 .side .s-head h2 .you { color: color-mix(in srgb, var(--gs-you) 55%, var(--ink)); }
 .side .s-head h2 .stall { color: var(--ink-2); }
 .side .s-head p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.side .s-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.side .s-top .turn { margin: -6px 0 6px; font-size: 12px; font-weight: 650; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .side .back { min-height: 36px; margin: -6px 0 6px -8px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: transparent; font-weight: 650; color: var(--ink-2); cursor: pointer; }
 .side .back:hover { background: var(--fill-hover); color: var(--ink); }
 .side .st { display: inline-block; vertical-align: 3px; padding: 0 8px; line-height: 20px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 650; letter-spacing: 0;

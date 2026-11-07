@@ -2,29 +2,24 @@
    发言区里轮流出现：发言（字幕＋要你定的拍板卡片）、会议记录、查看页，都在原地打开。
    名字牌、字幕和卡片的样式从 G（g.css）和拍板（panel.css）拷来。 */
 #board { display: grid; gap: 0; }
-#board[data-layout="lr"] { grid-template: "sum sum" auto "people content" minmax(0, 1fr) / minmax(0, 1fr) min(440px, 46%); }
-#board[data-layout="tb"] { grid-template: "sum" auto "people" minmax(150px, 1fr) "content" fit-content(56%) / minmax(0, 1fr); }
+/* 顶上原来有一条全局一句话（几组、等你几个、各分类几成），和侧栏、圆牌重复，11-07 用户同意去掉；「第几位」挪进侧栏标题 */
+#board[data-layout="lr"] { grid-template: "people content" minmax(0, 1fr) / minmax(0, 1fr) min(440px, 46%); }
+#board[data-layout="tb"] { grid-template: "people" minmax(150px, 1fr) "content" fit-content(56%) / minmax(0, 1fr); }
 #board[data-layout="tb"] .talk .say { max-height: calc(1.6em * 2); }
 /* 竖格子里卡片放不下每个选项底下那行说明：只留选项名（说明在查看页里） */
 @container (max-height: 1000px) { #board[data-layout="tb"] .p-opt small { display: none; } #board[data-layout="tb"] .p-opt { min-height: var(--tap); padding: 6px 12px; } }
 #board[data-layout="tb"] .p-why b { display: none; }
 /* 开着会议记录或查看页：发言区要多占一点 */
 #board[data-layout="lr"]:has(#content .view, #content .rec) { grid-template-columns: minmax(0, 1fr) min(620px, 60%); }
-#board[data-layout="tb"]:has(#content .view, #content .rec) { grid-template-rows: auto minmax(120px, 0.7fr) minmax(0, 1.6fr); }
+#board[data-layout="tb"]:has(#content .view, #content .rec) { grid-template-rows: minmax(120px, 0.7fr) minmax(0, 1.6fr); }
 
-.sum { grid-area: sum; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px 4px; font-size: 13px; z-index: 3; }
-.sum b { font-size: 15px; }
-.sum .cnt { color: var(--ink-2); margin-right: 4px; }
-.sum .lines { display: flex; gap: 6px; margin-left: 4px; } /* 紧跟在状态后面：右边会被侧栏盖住 */
-#board.small .sum { padding: 8px 10px 0; gap: 6px; font-size: 12px; }
-#board.small .sum .st.moving { display: none; }
 
 #people { grid-area: people; position: relative; min-height: 0; overflow: hidden; }
 #people .labels > * { pointer-events: none; }
 #people .labels .seat { pointer-events: auto; }
 #content { grid-area: content; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px 12px 0; z-index: 3; }
 #board[data-layout="tb"] #content { padding: 0 12px 12px; }
-#board .toast { bottom: auto; top: 44px; }
+#board .toast { bottom: auto; top: 12px; }
 
 /* 发言 */
 .talk > * { flex: none; }
@@ -84,10 +79,12 @@
 #board.small .seat i { height: 20px; margin-right: -6px; padding: 0 5px; font-size: 10px; }
 
 /* 分区中线上的分类圆牌画在 3D 里（圆牌.js：人走过时挡住它）。这里只是同一个地方一块看不见的网页块，给读屏和测试用 */
-#people .ln { width: 70px; height: 70px; border-radius: 50%; opacity: 0; }
+#people .ln { width: 84px; height: 84px; border-radius: 50%; color: transparent; }
+/* 鼠标指着圆牌（没被人挡着时）：圆牌下面冒一个小胶囊，写分类名和精确的几成 */
+#people .ln .tip { display: none; position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); padding: 3px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--white); font-size: 12px; font-weight: 650; white-space: nowrap; box-shadow: var(--shadow-1); }
+#people .ln.on .tip { display: block; }
 #board.small .labels .ln { display: none; }
-.ln.hd { font-size: 11px; font-weight: 700; color: var(--ink-2); white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: var(--fill); }
-.ln.hd b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .who { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; --g: var(--ink); }
 .who .fl { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--g) 32%, var(--white)); }

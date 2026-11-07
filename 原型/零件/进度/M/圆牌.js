@@ -7,7 +7,10 @@
 const SIZE = 256; // 贴图边长（像素）：比屏幕上的大几倍，高清屏也清楚
 const PAD = 0.1; // 四周留给阴影的空（占边长的几成）
 
+const TEXT_PX = 12.5, RING_PX = 7; // 屏幕上字多大、外圈多粗（像素）：圆牌加大时字不跟着变大（用户 11-07：字和外圈别太挤）
+
 export function createBadge(THREE, scene, name, { px, colors }) {
+  const k = SIZE * (1 - 2 * PAD) / px; // 屏幕上 1 像素 = 贴图上几像素
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
@@ -22,7 +25,7 @@ export function createBadge(THREE, scene, name, { px, colors }) {
   let shown = [-1, -1];
 
   function draw(dn, p) {
-    const c = SIZE / 2, R = SIZE * (0.5 - PAD), ringR = R * 0.875, ringW = R * 0.19;
+    const c = SIZE / 2, R = SIZE * (0.5 - PAD), ringW = RING_PX * k, ringR = R - ringW / 2 - 2.5 * k;
     ctx.clearRect(0, 0, SIZE, SIZE);
     // 底：一点阴影 + 上白下淡绿的填色
     ctx.save();
@@ -37,7 +40,7 @@ export function createBadge(THREE, scene, name, { px, colors }) {
     arc(1, C.track); arc(p, C.part); arc(dn, colors.go);
     // 分类名
     ctx.fillStyle = colors.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `750 ${Math.round(SIZE * 0.145)}px ${colors.font}`;
+    ctx.font = `750 ${Math.round(TEXT_PX * k)}px ${colors.font}`;
     ctx.fillText(name, c, c + SIZE * 0.005);
     tex.needsUpdate = true;
   }

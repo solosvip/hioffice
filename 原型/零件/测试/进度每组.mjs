@@ -26,8 +26,9 @@ const r = await p.evaluate(async () => {
         lit: s.ring.front.geometry.parameters.thetaLength / (Math.PI * 2), p: progress(s.g),
       };
     }),
-    floor: [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => e.textContent),
-    top: [...document.querySelectorAll('.sum .ln')].map((e) => e.textContent),
+    floor: [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => e.firstChild.textContent),
+    noTop: !document.querySelector('.sum'),
+    turn: document.querySelector('.side .turn')?.textContent ?? '', turnWant: meeting.speaker ? `早会 · 第 ${window.__m.idx + 1}/${window.__m.queue.length} 位` : '',
     names: LINES.map((l) => l.name),
     mid: meeting.layout.kind !== 'arc' ? [] : meeting.layout.lines.map((x) => { const a = Math.atan2(x.labelAt.x, -x.labelAt.z); return Math.abs(a - (x.a0 + x.a1) / 2); }),
     rings: meeting.badges().map((b) => { const st = lineStats(model.groups, LINES.find((l) => l.name === b.name).id); const doing = st.groups.filter((g) => current(g)).length; return { want: st.total ? st.done / st.total : 0, got: b.shown[0], wantP: st.total ? (st.done + doing) / st.total : 0, gotP: b.shown[1] }; }),
@@ -45,7 +46,6 @@ const r = await p.evaluate(async () => {
       return a.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.5); })(),
     pulse: await (async () => { meeting.setSpeaker(null); const halo = meeting.stage.scene.children.find((o) => o.geometry?.parameters?.innerRadius === 0.77); let m = 0;
       for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 120)); m = Math.max(m, halo.material.opacity); } return m; })(),
-    topWant: LINES.filter((l) => model.groups.some((g) => g.line === l.id)).map((l) => `${l.name} ${Math.round(lineStats(model.groups, l.id).p * 100)}%`),
   };
 });
 const checks = [];
@@ -58,7 +58,8 @@ ok('台上的人不挂牌子', on.every((s) => !s.shown), on.map((s) => s.id).jo
 ok('名字牌写着「做完几项/一共几项」', r.seats.every((s) => s.tag.endsWith(s.count)), r.seats.map((s) => s.tag).join('，'));
 ok('脚下进度环亮的那段 = 这组做到几成', r.seats.every((s) => Math.abs(s.lit - s.p) < 0.02), r.seats.map((s) => `${s.id} ${Math.round(s.lit * 100)}/${Math.round(s.p * 100)}`).join('，'));
 ok('地上的分类名不写几成', r.floor.length > 0 && r.floor.every((t) => !/%/.test(t)), r.floor.join('、'));
-ok('顶上那条写着每个分类做到几成', r.top.join() === r.topWant.join(), r.top.join('、'));
+ok('顶上那条去掉了（和侧栏、圆牌重复）', r.noTop);
+ok('侧栏标题旁写着早会轮到第几位', !!r.turn && r.turn === r.turnWant, r.turn);
 ok('分类名都不超过 4 个字', r.names.every((n) => [...n].length <= 4), r.names.join('、'));
 ok('圆牌圆心在分区中线上', r.mid.length > 0 && r.mid.every((d) => d < 1e-6), r.mid.map((d) => d.toFixed(4)).join('，'));
 ok('圆牌外圈和侧栏的环一样算：实心 = 做完的项、淡色 = 再加上每组正在做的那一项', r.rings.length > 0 && r.rings.every((x) => Math.abs(x.got - x.want) < 0.01 && Math.abs(x.gotP - x.wantP) < 0.01), r.rings.map((x) => `${Math.round(x.got * 100)}/${Math.round(x.want * 100)}`).join('，'));
@@ -67,6 +68,14 @@ ok('圆牌在屏幕上正好落在它地上那一点', r.layer.onSpot);
 ok('圆牌外圈做完的那段是侧栏环的绿', r.layer.green.length > 0 && r.layer.green.every((d) => d <= 6), `和 --st-working 差 ${r.layer.green.join('、')}`);
 ok('人蹦、换人上台时圆牌一动不动', r.still);
 ok('台上空着时光圈照样一圈圈闪', r.pulse > 0.05, `最亮 ${r.pulse.toFixed(2)}`);
+// 鼠标指着圆牌：冒出分类名和精确的几成（挑离发言台最远的那块，免得指到人身上）
+const spots = await p.evaluate(() => { const { meeting } = window.__m, { camera, renderer } = meeting.stage, cr = renderer.domElement.getBoundingClientRect(), st = meeting.layout.stage;
+  return meeting.badges().map((b) => { const q = b.at.clone().project(camera); return { name: b.name, x: cr.left + (q.x + 1) / 2 * cr.width, y: cr.top + (1 - q.y) / 2 * cr.height, far: b.at.distanceTo(st) }; }).sort((a, c) => c.far - a.far); });
+await p.mouse.move(spots[0].x, spots[0].y); await p.waitForTimeout(200);
+const tip = await p.evaluate(() => [...document.querySelectorAll('#people .ln.on .tip')].map((e) => e.textContent));
+ok('鼠标指着圆牌：冒出分类名和精确的几成', tip.length === 1 && tip[0].startsWith(spots[0].name) && /\d+%/.test(tip[0]), tip.join('；'));
+await p.mouse.move(5, 5); await p.waitForTimeout(100);
+ok('鼠标移开：提示收起', await p.evaluate(() => !document.querySelector('#people .ln.on')));
 ok('页面没有报错', !errs.length, errs.join('；'));
 await browser.close();
 for (const [n, pass, info] of checks) console.log(`${pass ? '✓' : '✗'} ${n}${info ? `  · ${info}` : ''}`);

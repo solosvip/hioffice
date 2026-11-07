@@ -22,7 +22,7 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
   let id = null, hoverId = null;
   // 「调一调」打磨用（11-07）：empty 演示哪几块空着（you / stall / move / recent / done 详情里的最近做完）；
   // move、recent 是「往前走」「刚刚」空着时的那句话（row：「刚刚」收成一行还是留着白卡）。定稿后写死、删掉 tune
-  let empty = new Set(), moveNone = COLS[2].none, recentNone = { text: '今天还没有动静', row: true };
+  let turn = null, empty = new Set(), moveNone = COLS[2].none, recentNone = { text: '今天还没有动静', row: true };
   tickToday(el);
 
   function overview() {
@@ -71,7 +71,7 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
   function detail(g) {
     const s = state(g), n = doneCount(g);
     return `<header class="s-head">
-        <button class="back" data-back>← 全部 ${groups.length} 组</button>
+        <div class="s-top"><button class="back" data-back>← 全部 ${groups.length} 组</button>${turn ? `<span class="turn">早会 · ${turn}</span>` : ''}</div>
         <small><span class="dot" data-line="${g.line}"></span>${g.floor} · ${LINES.find((l) => l.id === g.line).name}</small>
         <h2>${esc(g.name)} <span class="st" data-state="${s}">${STATE_NAME[s]}</span></h2>
         <p>${esc(g.goal)} · 做完 ${n}/${g.plan.length} 项 · ${ago(g.last)}推进</p>
@@ -119,6 +119,8 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
     push(gid, text, kind = 'step') { feed.unshift({ at: Date.now(), id: gid, kind, text }); feed.length = Math.min(feed.length, FEED_N); },
     render,
     // 「调一调」用：{ empty: [...], move: { text, warn }, recent: { text, row } }，给了哪个改哪个，改完重画
+    // 早会轮到第几位（「第 2/7 位」，台上没人时为空），写在详情标题旁
+    turn(t) { if (t !== turn) { turn = t; render(); } },
     tune(t) { if (t.empty) empty = new Set(t.empty); if (t.move) moveNone = t.move; if (t.recent) recentNone = t.recent; render(); },
   };
 }
