@@ -52,26 +52,33 @@ const st = await p.evaluate((href) => fetch(new URL(href, location.href)).then((
 check(st === 200, '「查看」链的那一页打得开', String(st));
 check(b.people.every((x) => !x.tx.includes(b.wantQ)) && !b.people.some((x) => x.st === '在干活'), '谁在做：不重复问的内容；在等你时没人写「在干活」', b.people.map((x) => `${x.st}·${x.tx}`).join('；'));
 
-// 版式：左边两条线（记号和标题一条、正文一条）、右边一条线；字号只有 20 / 15 / 13 / 12；块与块之间一样远
+// 版式：最外一条线是摘要和各块的边，块里缩进 20 再有两条线（记号和标题、正文），右边同样；字号只有 20 / 15 / 13 / 12；块与块之间一样远
 const L = await p.evaluate(() => {
   const side = document.querySelector('.side'), R = (e) => e.getBoundingClientRect();
   const firstText = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects()[0] ?? R(e); };
   const inner = R(side).left + parseFloat(getComputedStyle(side).paddingLeft), right = R(side).right - parseFloat(getComputedStyle(side).paddingRight);
-  const lefts0 = [...side.querySelectorAll('.pb-head small, .pb-head h2, .pb-prog, .pb-track, .pb-sec h3, .pb-mk, .pb-go')].map((e) => R(e).left);
+  // 最外一条线：摘要的字、各块灰底和等你那张卡的边、底下的按钮；块里缩进 20：记号和块标题一条、正文一条；右边同样两条
+  const lefts0 = [...side.querySelectorAll('.pb-head small, .pb-head h2, .pb-prog, .pb-track, .pb-need, .pb-sec, .pb-go')].map((e) => R(e).left);
+  const leftsIn = [...side.querySelectorAll('.pb-sec h3, .pb-mk, .pb-none')].map((e) => R(e).left);
   const lefts1 = [...side.querySelectorAll('.pb-tx')].map((e) => R(e).left);
-  const rights = [...side.querySelectorAll('.pb-prog > span:last-child, .pb-r, .pb-look, .pb-track, .pb-go, .pb-sec h3')].map((e) => R(e).right);
+  const rights = [...side.querySelectorAll('.pb-prog > span:last-child, .pb-track, .pb-need, .pb-sec, .pb-go')].map((e) => R(e).right);
+  const rightsIn = [...side.querySelectorAll('.pb-r, .pb-look, .pb-sec h3')].map((e) => R(e).right);
+  const heads = [...side.querySelectorAll('.pb-sec h3')].map((h) => ({ name: h.querySelector('b').textContent, n: h.querySelector('.n')?.textContent, bg: getComputedStyle(h.parentElement).backgroundColor }));
   const back = firstText(side.querySelector('.back')).left;
   const sizes = new Set();
   const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType === 3 && c.textContent.trim()) sizes.add(parseFloat(getComputedStyle(n).fontSize)); else if (c.nodeType === 1) walk(c); } };
   walk(side);
   const blocks = [...side.children].filter((e) => !e.matches('.pb-nav'));
   const gaps = blocks.slice(1).map((e, i) => Math.round(R(e).top - R(blocks[i]).bottom));
-  return { inner, right, lefts0, lefts1, rights, back, sizes: [...sizes].sort((a, c) => a - c), gaps };
+  return { inner, right, lefts0, leftsIn, lefts1, rights, rightsIn, heads, back, sizes: [...sizes].sort((a, c) => a - c), gaps };
 });
-const x1 = L.inner + 24 + 12;
-check(near([L.inner, ...L.lefts0]), '左边第一条线：楼层、项目名、进度条、各块标题、每行的记号、底下的按钮都对齐', [...new Set(L.lefts0.map(Math.round))].join('、'));
-check(near([x1, ...L.lefts1]), '左边第二条线：总计划每项、等你的事、谁在做、最近进展的正文都对齐', [...new Set(L.lefts1.map(Math.round))].join('、'));
-check(near([L.right, ...L.rights]), '右边一条线：几项做完、每行右边的小字、「查看」、进度条、按钮都对齐', [...new Set(L.rights.map(Math.round))].join('、'));
+const IN = 20, x1 = L.inner + IN, x2 = x1 + 24 + 12;
+check(near([L.inner, ...L.lefts0]), '最外一条线：楼层、项目名、进度条、等你那张卡、三块灰底、底下的按钮都对齐', [...new Set(L.lefts0.map(Math.round))].join('、'));
+check(near([x1, ...L.leftsIn]), '块里第一条线：各块标题、每行的记号、等你那张卡的「!」都对齐', [...new Set(L.leftsIn.map(Math.round))].join('、'));
+check(near([x2, ...L.lefts1]), '块里第二条线：总计划每项、等你的事、谁在做、最近进展的正文都对齐', [...new Set(L.lefts1.map(Math.round))].join('、'));
+check(near([L.right, ...L.rights]), '右边最外一条线：几项做完、进度条、等你那张卡、三块灰底、按钮都对齐', [...new Set(L.rights.map(Math.round))].join('、'));
+check(near([L.right - IN, ...L.rightsIn]), '右边块里一条线：每行右边的小字、「查看」、块标题右边都对齐', [...new Set(L.rightsIn.map(Math.round))].join('、'));
+check(L.heads.length === 3 && L.heads.every((h) => h.n !== undefined && h.bg !== 'rgba(0, 0, 0, 0)'), '总计划、谁在做、最近进展各一块灰底，标题旁写着几条（用户 11-07：原来三块混在一起）', L.heads.map((h) => `${h.name} ${h.n}`).join('、'));
 check(Math.abs(L.back - L.inner) <= 2, '「← 全部」的字也在左边第一条线上', `${Math.round(L.back)} / ${Math.round(L.inner)}`);
 check(L.sizes.every((s) => [20, 15, 13, 12].includes(s)), '字号只有 20 / 15 / 13 / 12 四级', L.sizes.join('、'));
 check(L.gaps.length >= 4 && L.gaps.every((g) => g === 24), '块与块之间都空 24', L.gaps.join('、'));

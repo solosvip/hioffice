@@ -33,7 +33,7 @@ for (const [mode, t] of [['都不空', { empty: [] }], ['全都空·刚刚收成
 }
 // 项目看板里「最近进展」空着：有一句话
 await p.evaluate(() => { window.__m.side.tune({ empty: ['done'] }); window.__m.side.show(window.__m.model.groups[0].id); });
-const done = await p.evaluate(() => { const h = [...document.querySelectorAll('.side section h3')].find((x) => x.textContent === '最近进展'); return h?.nextElementSibling?.textContent.trim() ?? ''; });
+const done = await p.evaluate(() => { const h = [...document.querySelectorAll('.side section h3')].find((x) => x.querySelector('b')?.textContent === '最近进展'); return h?.nextElementSibling?.textContent.trim() ?? ''; });
 check(done === '还没有进展', '项目看板：「最近进展」空着时写「还没有进展」', done);
 check(!errs.length, '页面没有报错', errs.join('；'));
 await browser.close();
