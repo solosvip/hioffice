@@ -16,8 +16,10 @@ for (const mode of ['台上有人', '台上没人']) {
   await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人，画面定住
   if (mode === '台上没人') await p.evaluate(() => window.__m.meeting.setSpeaker(null));
   await p.waitForTimeout(3500);
-  // 等所有小人走到位（半秒内地上的位置不再变；原地蹦不算），再开始量
-  await p.waitForFunction(async () => { const m = window.__m.meeting, at = () => m.seats.flatMap((s) => [s.boss, ...s.members]).map((f) => `${f.root.position.x.toFixed(3)},${f.root.position.z.toFixed(3)}`).join(); const a = at(); await new Promise((r) => setTimeout(r, 500)); return at() === a; }, null, { timeout: 60000, polling: 600 });
+  // 等所有小人走到位（地上的位置连着半秒没变；原地蹦不算），再开始量。
+  // 判断要写成同步的：waitForFunction 不等 async 函数，会把它返回的 Promise 直接当成「已满足」
+  await p.evaluate(() => { window.__still = null; });
+  await p.waitForFunction(() => { const m = window.__m.meeting, a = m.seats.flatMap((s) => [s.boss, ...s.members]).map((f) => `${f.root.position.x.toFixed(3)},${f.root.position.z.toFixed(3)}`).join(), w = window.__still, now = performance.now(); if (!w || w.a !== a) { window.__still = { a, t: now }; return false; } return now - w.t > 500; }, null, { timeout: 60000, polling: 100 });
   const r = await p.evaluate(async () => {
     const THREE = await import('three');
     const { meeting } = window.__m, { camera, renderer } = meeting.stage;
