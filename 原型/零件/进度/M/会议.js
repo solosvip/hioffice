@@ -54,11 +54,11 @@ export function createMeeting(host, model, { onPick }) {
 
   // —— 每个工作分类一片分区：地上一块很淡的底 + 中线上一块圆牌（圆牌.js；位置摆法.js 给，定死不动：不躲人，人蹦它也不跟着跳） ——
   // 圆牌画在 3D 里（人走过时挡住它）；同一个地方再放一块看不见的网页块，只给读屏和测试用（写着名字和几成）
-  const BADGE_PX = 70;
+  const BADGE_PX = 84; // 圆牌直径（用户 11-07 加大：字和外圈之间宽松点）
   const badgeColors = { white: tok('--white'), ink: tok('--ink'), go: tok('--st-working'), font: tok('--font') }; // 绿：和侧栏卡片的环一样
   const zones = LINES.map((l) => {
     const el = document.createElement('div'); el.className = 'ln'; el.setAttribute('role', 'img');
-    el.textContent = l.name;
+    el.innerHTML = `${esc(l.name)}<span class="tip"></span>`;
     const label = new CSS2DObject(el);
     scene.add(label);
     const badge = createBadge(THREE, scene, l.name, { px: BADGE_PX, colors: badgeColors });
@@ -114,6 +114,7 @@ export function createMeeting(host, model, { onPick }) {
   };
   // 名字牌按屏幕摆：左右对准座位中心，上边缘在脚下那圈最低点下面一点（镜头斜着看，在地上往前挪会被透视带歪）
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(V(0, 1, 0), 0), _q = V(0, 0, 0), _n = new THREE.Vector2();
+  const px = (v) => { _q.copy(v).project(stage.camera); return [((_q.x + 1) / 2) * host.clientWidth, ((1 - _q.y) / 2) * host.clientHeight]; }; // 地上一点在这块画面里的像素位置
   const RIM = Array.from({ length: 24 }, (_, i) => [Math.cos((i / 24) * Math.PI * 2), Math.sin((i / 24) * Math.PI * 2)]); // 单位圆，乘上这个座位的 rim
   function placeTags() {
     const h = host.clientHeight || 1;
@@ -211,6 +212,7 @@ export function createMeeting(host, model, { onPick }) {
       a.want = [dn, on];
       a.el.dataset.done = dn; a.el.dataset.p = p;
       a.el.setAttribute('aria-label', `${a.l.name}：做完 ${done}/${total} 项，${Math.round(p * 100)}%`);
+      a.el.querySelector('.tip').textContent = `${a.l.name} ${Math.round(p * 100)}% · 做完 ${done}/${total} 项`;
     }
   }
 
@@ -312,7 +314,18 @@ export function createMeeting(host, model, { onPick }) {
   }
 
   stage.onPick = (f) => onPick(f.groupId);
-  stage.onHover = (f) => seats.forEach((s) => s.el.classList.toggle('hover', !!f && s.g.id === f.groupId));
+  let overFig = null;
+  stage.onHover = (f) => { overFig = f; seats.forEach((s) => s.el.classList.toggle('hover', !!f && s.g.id === f.groupId)); };
+  // 鼠标指着圆牌（没被人挡着时）：冒出分类名和精确的几成（网页块不接鼠标，免得挡住点人，所以自己算离圆心多远）
+  host.addEventListener('pointermove', (e) => {
+    const r = host.getBoundingClientRect();
+    for (const a of zones) {
+      let on = false;
+      if (a.shape && !overFig) { const [x, y] = px(a.shape.labelAt); on = Math.hypot(e.clientX - r.left - x, e.clientY - r.top - y) <= BADGE_PX / 2; }
+      a.el.classList.toggle('on', on);
+    }
+  });
+  host.addEventListener('pointerleave', () => zones.forEach((a) => a.el.classList.remove('on')));
   host.addEventListener('click', (e) => { const b = e.target.closest('.seat'); if (b) onPick(b.dataset.id); });
 
   syncRoster(true);

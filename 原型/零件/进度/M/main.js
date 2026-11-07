@@ -5,7 +5,7 @@
 // 有人在台上时会议自己往下轮（每位约 12 秒）；鼠标停在侧栏上读的时候不换人。
 // 2026-11-06 用户：左边先不动，右边先原样换成 D 的侧栏，再提优化意见（原来的字幕和拍板卡片先拿掉了，旧版在 临时/面板方案/进度/M-备份/）。
 import { mountShell } from './shell.js';
-import { createModel, stateOf, LINES, lineStats } from './model.js';
+import { createModel } from './model.js';
 import { agenda } from './speech.js';
 import { createMeeting } from './会议.js';
 import { createSide } from './侧栏.js';
@@ -16,8 +16,8 @@ import { mountPolish } from '../../调一调.js';
 const TURN_MS = 12000;
 const model = createModel();
 const { board, toast } = mountShell({ title: 'M · 早会上拍板', model, onSize: (s) => layout(s) });
-board.innerHTML = `<header class="sum"></header><div id="people"></div><aside id="content" class="side" aria-live="polite"></aside><button class="open-side">概况</button>`;
-const sum = board.querySelector('.sum'), sideEl = board.querySelector('#content');
+board.innerHTML = `<div id="people"></div><aside id="content" class="side" aria-live="polite"></aside><button class="open-side">概况</button>`;
+const sideEl = board.querySelector('#content');
 
 const meeting = createMeeting(board.querySelector('#people'), model, { onPick: callOn });
 const views = refresh([], model.groups);
@@ -41,7 +41,7 @@ function speak(g) {
   refresh(views, model.groups);
   side.show(g.id);
   board.classList.add('side-open');
-  paintSum();
+  paintTurn();
   schedule();
 }
 function schedule(ms = TURN_MS) {
@@ -66,7 +66,7 @@ function dismiss() {
   clearTimeout(advance);
   meeting.setSpeaker(null);
   side.show(null);
-  paintSum();
+  paintTurn();
 }
 // 鼠标停在侧栏上读的时候不换人
 sideEl.addEventListener('pointerenter', () => { reading = true; });
@@ -76,14 +76,8 @@ addEventListener('keydown', (e) => {
   if (onStage()) dismiss(); else board.classList.remove('side-open');
 });
 
-// —— 顶上一条：全局一句话 ——
-function paintSum() {
-  const s = { need: 0, stuck: 0, moving: 0, done: 0 };
-  model.groups.forEach((g) => s[stateOf(g)]++);
-  sum.innerHTML = `<b>早会</b><span class="cnt">${model.groups.length} 个组 · ${onStage() ? `第 ${idx + 1}/${queue.length} 位` : '台上没人'}</span>
-    <span class="st need">等你 ${s.need}</span><span class="st stuck">停了 ${s.stuck}</span><span class="st moving">在动 ${s.moving}</span>
-    <span class="lines">${LINES.filter((l) => model.groups.some((g) => g.line === l.id)).map((l) => `<span class="ln hd">${l.name} <b>${Math.round(lineStats(model.groups, l.id).p * 100)}%</b></span>`).join('')}</span>`;
-}
+// —— 侧栏标题旁写这一轮早会轮到第几位（原来写在顶上那条，11-07 去掉了） ——
+const paintTurn = () => side.turn(onStage() ? `第 ${idx + 1}/${queue.length} 位` : null);
 
 // —— 开会途中有进展：那组的人有反应、侧栏「刚刚」多一条；冒出要你定的事，他举手插到下一个 ——
 // 只写这组做了什么；侧栏「刚刚」自己摆楼层和组名，飘字前面加上
@@ -106,11 +100,11 @@ model.on((e) => {
   const said = SAY[e.kind](g, e);
   side.push(g.id, said, e.kind);
   redraw();
-  paintSum();
+  paintTurn();
   toast(`${g.floor} ${g.name}：${said}`);
 });
 // 「几分钟前」「多久没动」随时间走
-setInterval(() => { meeting.syncAll(); redraw(); paintSum(); }, 20000);
+setInterval(() => { meeting.syncAll(); redraw(); paintTurn(); }, 20000);
 
 // —— 在工作的组变了：会场重新排座位，发言顺序重排；台上那组不在了就请下一位 ——
 function onRoster() {
@@ -120,7 +114,7 @@ function onRoster() {
   idx = Math.max(0, queue.findIndex((g) => g.id === was));
   redraw();
   if (was && !model.groups.some((g) => g.id === was)) speak(queue[0]);
-  else { if (was) side.show(was); paintSum(); }
+  else { if (was) side.show(was); paintTurn(); }
 }
 
 // 「调一调」：演示几个组在工作（1～4 组排一排，5 组以上围成一圈）

@@ -33,7 +33,7 @@ for (const [mode, n, empty] of MODES) {
       f.root.traverse((o) => { if (!o.isMesh || !o.visible || o.material?.transparent) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) c.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); });
       return rectOf(c); };
     const dom = (el) => { const q = el.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
-    const lns = [...document.querySelectorAll('#people .ln')].map((e) => ({ name: e.textContent, ...dom(e) }));
+    const lns = [...document.querySelectorAll('#people .ln')].map((e) => ({ name: e.firstChild.textContent, ...dom(e) }));
     const seats = meeting.seats.map((s) => {
       const ring = rectOf(Array.from({ length: 48 }, (_, i) => new THREE.Vector3(s.pos.x + Math.cos(i / 48 * 6.283) * 0.46, 0, s.pos.z + Math.sin(i / 48 * 6.283) * 0.46)));
       return { id: s.g.floor, ring, tag: dom(s.el), boss: figRect(s.boss), cx: toS(s.pos).x, home: meeting.speaker !== s.g.id, badge: s.boss.badgeEl.hidden ? null : dom(s.boss.badgeEl), members: s.members.map(figRect) };
