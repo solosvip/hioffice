@@ -57,16 +57,33 @@ for (const [mode, n, empty] of MODES) {
         walks.push({ id: s.g.floor, ...worst });
       }
     }
-    return { seats, lns, walks };
+    // 马蹄形：每块圆牌离台边多远（屏幕上，从台边到圆牌中心）
+    const { ZONE_IN } = await import('./摆法.js');
+    const reach = meeting.layout.kind !== 'arc' ? [] : meeting.badges().map((b) => {
+      const phi = Math.atan2(b.at.x, -b.at.z), e = toS(new THREE.Vector3(ZONE_IN * Math.sin(phi), 0, -ZONE_IN * Math.cos(phi))), c = toS(b.at);
+      return { name: b.name, len: Math.hypot(c.x - e.x, c.y - e.y) };
+    });
+    return { seats, lns, walks, reach };
   });
   // 两块重叠超过 1 像素才算
   const ov = (a, b) => { const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); return x >= 1 && y >= 1 ? `${Math.round(x)}x${Math.round(y)}` : null; };
-  const { seats: rs, lns, walks } = r, issues = [];
+  const { seats: rs, lns, walks, reach } = r, issues = [];
+  // 马蹄形里几块圆牌看起来离台边一样远（用户 11-07：台后那块贴着台边，和两边的不协调）；
+  // 台后空地窄、往外放会碰名字牌时可以近一点，但离名字牌得在 16px 以内（说明是让名字牌，不是贴台边）
+  if (reach.length > 1) {
+    const most = Math.max(...reach.map((x) => x.len));
+    for (const x of reach) {
+      const l = lns.find((e) => e.name === x.name), near = l && Math.min(...rs.map((s) => { const cx = (l.l + l.r) / 2, cy = (l.t + l.b) / 2; return Math.hypot(Math.max(s.tag.l - cx, 0, cx - s.tag.r), Math.max(s.tag.t - cy, 0, cy - s.tag.b)) - (l.r - l.l) / 2; }));
+      if (x.len < most * 0.85 && !(near < 16)) issues.push(`圆牌「${x.name}」离台边 ${Math.round(x.len)}px（离名字牌 ${Math.round(near)}px），比最远的那块（${Math.round(most)}px）近得多`);
+    }
+  }
   // 顶上「在等你」那一叠不查：它压住人、圆牌都没关系（用户 11-07：提醒是这页的主角，人和舞台是配角）
   for (const w of walks) if (w.gap < 0) issues.push(`${w.id} 组长上台的路上碰到 ${w.who}（差 ${(-w.gap).toFixed(2)}）`);
   for (const a of rs) for (const c of rs) if (a.id < c.id && ov(a.tag, c.tag)) issues.push(`名字牌 ${a.id}/${c.id} 重叠 ${ov(a.tag, c.tag)}`);
   // 圆牌在人底下（人走过挡住它），台上的人挡住台后那块的一角是正常的（用户 11-07）；坐着的人和名字牌不许压
-  for (const l of lns) for (const s of rs) for (const x of [s.tag, ...(s.home ? [s.boss] : []), ...s.members]) if (ov(l, x)) issues.push(`圆牌「${l.name}」和 ${s.id} ${x === s.tag ? '名字牌' : '人'}叠在一起 ${ov(l, x)}`);
+  // 圆牌是圆的：按圆量（方框的四个角是空的，斜角挨着名字牌不算压）
+  const ovRound = (l, x) => { const cx = (l.l + l.r) / 2, cy = (l.t + l.b) / 2, rr = (l.r - l.l) / 2, dx = Math.max(x.l - cx, 0, cx - x.r), dy = Math.max(x.t - cy, 0, cy - x.b), d = rr - Math.hypot(dx, dy); return d > 1 ? `${Math.round(d)}px` : ''; };
+  for (const l of lns) for (const s of rs) for (const x of [s.tag, ...(s.home ? [s.boss] : []), ...s.members]) if (ovRound(l, x)) issues.push(`圆牌「${l.name}」和 ${s.id} ${x === s.tag ? '名字牌' : '人'}叠在一起 ${ovRound(l, x)}`);
   for (const s of rs) {
     const tc = (s.tag.l + s.tag.r) / 2;
     if (s.home && Math.abs(tc - s.cx) > 2) issues.push(`${s.id} 名字牌没在组长正下方，偏 ${Math.round(tc - s.cx)}px`);
