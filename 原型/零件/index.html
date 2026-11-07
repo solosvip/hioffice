@@ -31,7 +31,7 @@
     li .note { font-size: 13px; color: var(--ink-3); }
     .st { margin-left: auto; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 650; white-space: nowrap; background: var(--fill); }
     .st[data-st="pick"] { background: color-mix(in srgb, var(--st-waiting) 22%, transparent); }
-    .st[data-st="used"] { background: color-mix(in srgb, var(--st-working) 22%, transparent); }
+    .st[data-st="used"], .st[data-st="done"] { background: color-mix(in srgb, var(--st-working) 22%, transparent); }
     @media (max-width: 560px) { li { flex-wrap: wrap; } .st { margin-left: 0; } }
   </style>
 </head>
@@ -44,14 +44,14 @@
   </main>
   <script type="module">
     // 零件登记：新做一个方案，就在它那个零件下面加一行；选中了改 st。
-    // st：used 在用（最终页面正用着）、pick 选中·打磨中、try 没选中、cmp 对比页、nopage 没有能打开的页面、todo 还没开始
+    // st：done 定稿（用户确认过）、used 在用（最终页面正用着、还没定稿）、pick 选中·打磨中、try 没选中、cmp 对比页、nopage 没有能打开的页面、todo 还没开始
     // href 相对本页（原型/零件/）
     const PARTS = [
       { id: '小人', note: '楼层页和我的办公室共用的小人：身体形状、配色、头顶的牌子（代码在 办公楼/figure.js、shapes.js、badge.js）', items: [
         { name: '小人形状样品', st: 'used', href: '../办公楼/figures.html' },
       ] },
       { id: '楼层页', note: '一组占一层楼：组长、组员、电梯、大屏、面板', items: [
-        { name: '楼层页', st: 'used', href: '../办公楼/office.html' },
+        { name: '楼层页', note: '2026-11-07 用户定稿（暂定，以后要改照常改）', st: 'done', href: '../办公楼/office.html' },
         { name: '设计方向原型', note: '早期的 3D 办公楼试验：当前楼层显示室内，下面的只显示外立面；只留了几个代码文件', st: 'nopage' },
       ] },
       { id: '查看页', note: '点「查看详情」打开的那一页：一件事的前因后果、选项', items: [
@@ -85,14 +85,14 @@
       ] },
       ...['出问题', '等你验收', '定时任务', '动态', '日记', 'AI 用量', '跟总控说'].map((id) => ({ id, items: [{ name: '还没开始', st: 'todo' }] })),
     ];
-    const ST = { used: '在用', pick: '选中 · 打磨中', try: '没选中', cmp: '对比页', nopage: '没有页面', todo: '还没开始' };
+    const ST = { done: '定稿', used: '在用', pick: '选中 · 打磨中', try: '没选中', cmp: '对比页', nopage: '没有页面', todo: '还没开始' };
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     document.getElementById('parts').innerHTML = PARTS.map((p) => `
       <section id="${esc(p.id)}"><h2>${esc(p.id)}</h2>${p.note ? `<p>${esc(p.note)}</p>` : ''}
         <ol>${p.items.map((x) => `<li data-st="${x.st}">
           <div class="tx"><b>${esc(x.name)}</b>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}</div>
           ${x.st === 'todo' ? '' : `<span class="st" data-st="${x.st}">${ST[x.st]}</span>`}
-          ${x.href ? `<a class="go${x.st === 'pick' || x.st === 'used' ? '' : ' lite'}" href="${esc(x.href)}">打开</a>` : ''}
+          ${x.href ? `<a class="go${['pick', 'used', 'done'].includes(x.st) ? '' : ' lite'}" href="${esc(x.href)}">打开</a>` : ''}
         </li>`).join('')}</ol></section>`).join('');
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   </script>
