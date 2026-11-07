@@ -15,7 +15,9 @@ export function viewOf(g) {
   const person = (p) => {
     const onIt = !!c?.who.includes(p.name);
     let status = 'idle', doing = '这一项没轮到他';
-    if (p.lead && st === 'need') { status = 'you'; doing = `等你定：${g.need.q}`; }
+    // 在等你时：组长等你回复（问的是什么写在看板最上面，这里不重复），这一项的组员也停下来等你定
+    if (p.lead && st === 'need') { status = 'you'; doing = '等你回复'; }
+    else if (st === 'need') { status = onIt ? 'you' : 'idle'; doing = onIt ? '等你定了再接着做' : '这一项没轮到他'; }
     else if (st === 'done') doing = '总计划都做完了';
     else if (st === 'stuck') doing = p.lead || onIt ? g.now : '这一项没轮到他';
     else if (onIt) { status = 'working'; doing = g.now; }
@@ -26,10 +28,10 @@ export function viewOf(g) {
   const prevDone = (i) => g.plan.slice(0, i).reverse().find((x) => x.st === 'done')?.at ?? g.lastMove;
   return {
     id: g.id, floor: g.floor, name: g.name, line: g.line, goal: g.title, last: g.lastMove,
-    need: st === 'need' ? { who: L.name, what: g.need.q } : null,
+    need: st === 'need' ? { who: L.name, what: g.need.q, since: g.need.since, page: g.need.page } : null,
     people: g.people.map(person),
-    plan: g.plan.map((it, i) => ({ t: it.t, s: it.st, at: it.at, since: it.st === 'doing' ? prevDone(i) : undefined, why: it.why, before: it.decided?.map((d) => d.text) })),
-    recent: g.recent.map((r) => ({ at: r.at, who: L.name, t: r.t })),
+    plan: g.plan.map((it, i) => ({ t: it.t, s: it.st, at: it.at, since: it.st === 'doing' ? prevDone(i) : undefined, who: it.who ?? [], why: it.why, before: it.decided ?? [] })),
+    recent: g.recent.map((r) => ({ at: r.at, t: r.t })),
   };
 }
 export function refresh(views, groups) { views.splice(0, views.length, ...groups.map(viewOf)); return views; }
@@ -63,4 +65,6 @@ export function dur(t, now = Date.now()) {
 }
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // 去那一层楼：楼层页还不能直接跳到某一层，先带上楼层号打开
+// 等你的事的查看页（楼层页那几页手工做好的）
+export const askUrl = (need) => (need?.page ? `../../../办公楼/asks/${encodeURIComponent(need.page)}.html` : null);
 export const floorUrl = (g) => `../../../办公楼/office.html#${encodeURIComponent(g.floor)}`;

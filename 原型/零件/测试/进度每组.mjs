@@ -1,4 +1,4 @@
-// 进度（早会）每组的进度和牌子（用户 11-07）：组长头上和楼层一样四种牌子都挂（台上的不挂）、名字牌写「做完几项/一共几项」、
+// 进度（围坐看进度）每组的进度和牌子（用户 11-07）：组长头上和楼层一样四种牌子都挂（台上的不挂）、名字牌写「做完几项/一共几项」、
 // 脚下的进度环亮的那段等于这组做到几成；每个分类一块圆牌（名字最多 4 个字），圆心在分区中线上，人蹦、换人上台都不动，外圈和侧栏卡片的环同色同算法（做完实心绿、正在做的淡绿）；台上空着时光圈照样闪。
 // 先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度每组.mjs
 import { createRequire } from 'node:module';
@@ -10,7 +10,8 @@ const p = await browser.newPage({ viewport: { width: 1500, height: 860 } });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(PAGE, { timeout: 90000 });
 await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
-await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人
+await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉演示的进展，画面定住
+await p.evaluate(() => { const { model, open } = window.__m; open((model.groups.find((g) => g.need) ?? model.groups[0]).id); }); // 点开一组：他上台
 await p.waitForTimeout(4000); // 等进度环慢慢填到位
 const r = await p.evaluate(async () => {
   const { stateOf, counts, progress, lineStats, current, LINES } = await import('./model.js');
@@ -28,7 +29,7 @@ const r = await p.evaluate(async () => {
     }),
     floor: [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => e.firstChild.textContent),
     noTop: !document.querySelector('.sum'),
-    turn: document.querySelector('.side .turn')?.textContent ?? '', turnWant: meeting.speaker ? `早会 · 第 ${window.__m.idx + 1}/${window.__m.queue.length} 位` : '',
+    board: { mode: document.querySelector('.side').dataset.mode, name: document.querySelector('.side .pb-head h2')?.firstChild?.textContent ?? '', want: model.byId(meeting.speaker)?.name ?? '' },
     names: LINES.map((l) => l.name),
     mid: meeting.layout.kind !== 'arc' ? [] : meeting.layout.lines.map((x) => { const a = Math.atan2(x.labelAt.x, -x.labelAt.z); return Math.abs(a - (x.a0 + x.a1) / 2); }),
     rings: meeting.badges().map((b) => { const st = lineStats(model.groups, LINES.find((l) => l.name === b.name).id); const doing = st.groups.filter((g) => current(g)).length; return { want: st.total ? st.done / st.total : 0, got: b.shown[0], wantP: st.total ? (st.done + doing) / st.total : 0, gotP: b.shown[1] }; }),
@@ -59,7 +60,7 @@ ok('名字牌写着「做完几项/一共几项」', r.seats.every((s) => s.tag.
 ok('脚下进度环亮的那段 = 这组做到几成', r.seats.every((s) => Math.abs(s.lit - s.p) < 0.02), r.seats.map((s) => `${s.id} ${Math.round(s.lit * 100)}/${Math.round(s.p * 100)}`).join('，'));
 ok('地上的分类名不写几成', r.floor.length > 0 && r.floor.every((t) => !/%/.test(t)), r.floor.join('、'));
 ok('顶上那条去掉了（和侧栏、圆牌重复）', r.noTop);
-ok('侧栏标题旁写着早会轮到第几位', !!r.turn && r.turn === r.turnWant, r.turn);
+ok('台上那组的项目看板开在侧栏里', on.length === 1 && r.board.mode === 'group' && r.board.name === r.board.want, `${r.board.mode} ${r.board.name}`);
 ok('分类名都不超过 4 个字', r.names.every((n) => [...n].length <= 4), r.names.join('、'));
 ok('圆牌圆心在分区中线上', r.mid.length > 0 && r.mid.every((d) => d < 1e-6), r.mid.map((d) => d.toFixed(4)).join('，'));
 ok('圆牌外圈和侧栏的环一样算：实心 = 做完的项、淡色 = 再加上每组正在做的那一项', r.rings.length > 0 && r.rings.every((x) => Math.abs(x.got - x.want) < 0.01 && Math.abs(x.gotP - x.wantP) < 0.01), r.rings.map((x) => `${Math.round(x.got * 100)}/${Math.round(x.want * 100)}`).join('，'));

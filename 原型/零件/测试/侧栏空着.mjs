@@ -9,7 +9,7 @@ const p = await browser.newPage({ viewport: { width: 1500, height: 900 } });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(PAGE, { timeout: 90000 });
 await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
-await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人
+await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉演示的进展，画面定住
 const res = [];
 const check = (ok, what, extra = '') => res.push([!!ok, what, extra]);
 // 总览里每一块：有卡片 / 有「刚刚」的条目，或者有一句话
@@ -31,10 +31,10 @@ for (const [mode, t] of [['都不空', { empty: [] }], ['全都空·刚刚收成
   }
   if (t.move?.warn) check(await p.evaluate(() => !!document.querySelector('.col[data-col="move"] .none[data-warn] svg')), `${mode}：「往前走」那句是橙色带「!」`);
 }
-// 详情里「最近做完」空着：有一句话
+// 项目看板里「最近进展」空着：有一句话
 await p.evaluate(() => { window.__m.side.tune({ empty: ['done'] }); window.__m.side.show(window.__m.model.groups[0].id); });
-const done = await p.evaluate(() => { const h = [...document.querySelectorAll('.side section h3')].find((x) => x.textContent === '最近做完'); return h?.nextElementSibling?.textContent.trim() ?? ''; });
-check(done === '还没做完过一项', '详情：「最近做完」空着时写「还没做完过一项」', done);
+const done = await p.evaluate(() => { const h = [...document.querySelectorAll('.side section h3')].find((x) => x.textContent === '最近进展'); return h?.nextElementSibling?.textContent.trim() ?? ''; });
+check(done === '还没有进展', '项目看板：「最近进展」空着时写「还没有进展」', done);
 check(!errs.length, '页面没有报错', errs.join('；'));
 await browser.close();
 for (const [ok, what, extra] of res) console.log(`${ok ? '✓' : '✗'} ${what}${extra ? `  · ${extra}` : ''}`);

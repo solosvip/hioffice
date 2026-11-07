@@ -1,4 +1,4 @@
-// 进度（早会）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、头顶的牌子、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
+// 进度（围坐看进度）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、头顶的牌子、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
 // 只查铺满格子（用户 11-06：M 只按铺满来做）。先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度摆位.mjs
 // 截图存到 原型/办公楼/测试/截图/（不进 git）
 import { createRequire } from 'node:module';
@@ -14,9 +14,10 @@ for (const [mode, n, empty] of MODES) {
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(PAGE, { timeout: 90000 });
   await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
-  await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人，画面定住
+  await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉演示的进展，画面定住
   if (n !== 7) await p.evaluate((n) => window.__m.model.setWorking(n), n);
-  if (empty) await p.evaluate(() => window.__m.meeting.setSpeaker(null));
+  // 台上有人：点开一组（先挑在等你的，和以前开会时第一个上台的一样）；台上没人就不点
+  if (!empty) await p.evaluate(() => { const { model, open } = window.__m; open((model.groups.find((g) => g.need) ?? model.groups[0]).id); });
   await p.waitForTimeout(3500);
   // 等所有小人走到位（地上的位置连着半秒没变；原地蹦不算），再开始量。
   // 判断要写成同步的：waitForFunction 不等 async 函数，会把它返回的 Promise 直接当成「已满足」

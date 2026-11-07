@@ -1,4 +1,4 @@
-// 进度（早会）里小人的眼睛跟鼠标：跟着走、慢慢转不乱跳、鼠标移出 3D 区就不跟了。
+// 进度（围坐看进度）里小人的眼睛跟鼠标：跟着走、慢慢转不乱跳、鼠标移出 3D 区就不跟了。
 // 先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度眼睛.mjs
 import { createRequire } from 'node:module';
 const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
