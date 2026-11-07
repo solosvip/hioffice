@@ -307,6 +307,7 @@ export function createMeeting(host, model, { onPick }) {
   return {
     setSpeaker, happy, raise, cheer, eager, syncAll, syncRoster, frame,
     get speaker() { return speaker; },
+    get layout() { return L; }, // 现在的摆法（测试用）
     seats, stage, // stage 只给测试用
     where: (id) => { const s = seatOf(id); return s && stage.screenOf(s.boss); },
   };

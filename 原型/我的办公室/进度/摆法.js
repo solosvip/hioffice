@@ -25,7 +25,12 @@ const SLOT = 2.1, ROW_GAP = 0.5, STAGE_Z = -2.7; // 两组隔多远；两个工�
 const BAR_Z = 1.45, BAR_W = 0.2; // 进度条在这排前面多远、多宽（名字牌下面）
 const BAR_LN = -0.25; // 线名贴着直条下面写：会议.js 给的 inset 是按弧算的（离弧往里 0.45），直条用不了那么远
 const HERO_K = 1.05 / 0.6; // 只有一组时他就站在台上，组员跟着放大
-// 组员站在组长背后时的角度（0 是正后方，正数往右）：正后方的人会被头顶的「!」挡住，所以让到右后方，右边那个再往外让一点
+// 一排时组员让出组长上台的路（用户 11-06）：组长到发言台走直线，组员不站在任何一条路的 CLEAR 以内（自己组长的、从旁边经过的别组组长的）。
+// 组员都站到背向那条路的一侧（左边的组站左边，右边的组站右边，正中间的分站两边），从斜后方排到侧边；
+// 想站的地方挡路，就往外挪到最近的不挡路、也不挨着别的组员的地方
+const CLEAR = 0.66, ASIDE_R = 0.72, ASIDE_MAX = 125, ASIDE_GAP = 45; // CLEAR：组长半宽约 0.38（走近台时还会变大一点）、组员约 0.22，再留一点空；角度都用度，0 是正后方、正数往右
+const ASIDE = { 1: [30], 2: [40, 90], 3: [30, 70, 110] }, ASIDE_MID = { 1: [80], 2: [-80, 80], 3: [-50, 50, 100] };
+// 围一圈时组员站在组长背后的角度（0 是正后方，正数往右）：正后方的人会被头顶的「!」挡住，所以让到右后方，右边那个再往外让一点
 const BEHIND = { 1: [30], 2: [-55, 55], 3: [-55, 22, 80] };
 
 // φ=0 在圈的最里面（离你最远），往两边张开
@@ -46,6 +51,30 @@ function behind(pos, n) {
     return V(pos.x + Math.sin(a) * r, 0, pos.z - Math.cos(a) * r);
   });
 }
+// 点 p 离线段 a→b 多远（地面上）
+function toSeg(p, a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z, t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+}
+// 一排时的组员站法：all 是这一排所有组长的座位（每个都有一条上台的路）
+function aside(pos, n, stage, all) {
+  // 斜后方的站远一点，从头顶的「!」旁边露出来；侧边的站近一点，不挤到隔壁组
+  const spot = (d) => { const a = (d * Math.PI) / 180, r = Math.abs(d) < 60 ? CREW_BACK : ASIDE_R; return V(pos.x + Math.sin(a) * r, 0, pos.z - Math.cos(a) * r); };
+  const room = (d) => Math.min(...all.map((q) => toSeg(spot(d), q, stage)));
+  const ok = (d, taken) => Math.abs(d) >= 20 && Math.abs(d) <= ASIDE_MAX && room(d) >= CLEAR && taken.every((t) => Math.abs(d - t) >= ASIDE_GAP);
+  const side = stage.x - pos.x > 0.3 ? -1 : stage.x - pos.x < -0.3 ? 1 : 0; // 路往右去就站左边
+  const want = side ? ASIDE[n].map((d) => d * side) : ASIDE_MID[n];
+  const taken = [];
+  for (const d0 of want ?? []) {
+    const out = side || Math.sign(d0); // 先往外挪
+    let got = null;
+    for (let k = 0; k <= 2 * ASIDE_MAX && got === null; k++) for (const d of k ? [d0 + out * k, d0 - out * k] : [d0]) if (ok(d, taken)) { got = d; break; }
+    // 实在没地方（组太挤）：站在离路最远的地方
+    if (got === null) got = Array.from({ length: 2 * ASIDE_MAX + 1 }, (_, i) => i - ASIDE_MAX).sort((a, b) => room(b) - room(a))[0];
+    taken.push(got);
+  }
+  return taken.map(spot);
+}
 const crewCount = (g) => Math.min(3, g.people.filter((p) => !p.lead).length);
 const byLine = (order) => [...new Set(order.map((g) => g.line))].map((line) => ({ line, groups: order.filter((g) => g.line === line) }));
 
@@ -65,11 +94,15 @@ function row(order) {
   } else {
     const width = (order.length - 1) * SLOT + (byLine(order).length - 1) * ROW_GAP;
     let x = -width / 2;
-    order.forEach((g, i) => {
+    const at = order.map((g, i) => {
       if (i && order[i - 1].line !== g.line) x += ROW_GAP;
       const pos = V(x, 0, 0);
-      seats.set(g.id, { pos, yaw: Math.atan2(-pos.x, -STAGE_Z) * 0.3, crew: behind(pos, crewCount(g)), crewK: 1, ring: true, rim: SPOT_R });
       x += SLOT;
+      return pos;
+    });
+    order.forEach((g, i) => {
+      const pos = at[i];
+      seats.set(g.id, { pos, yaw: Math.atan2(-pos.x, -STAGE_Z) * 0.3, crew: aside(pos, crewCount(g), stage, at), crewK: 1, ring: true, rim: SPOT_R });
     });
     for (const { line, groups } of byLine(order)) {
       const xs = groups.map((g) => seats.get(g.id).pos.x);

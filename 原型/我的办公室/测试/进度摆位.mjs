@@ -1,4 +1,4 @@
-// 进度（早会）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、「!」、线名在屏幕上有没有压到一起。
+// 进度（早会）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、「!」、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
 // 只查铺满格子（用户 11-06：M 只按铺满来做）。先开预览（README），在仓库根目录运行：node 原型/我的办公室/测试/进度摆位.mjs
 // 截图存到 原型/办公楼/测试/截图/（不进 git）
 import { createRequire } from 'node:module';
@@ -38,11 +38,30 @@ for (const [mode, n, empty] of MODES) {
       const ring = rectOf(Array.from({ length: 48 }, (_, i) => new THREE.Vector3(s.pos.x + Math.cos(i / 48 * 6.283) * 0.46, 0, s.pos.z + Math.sin(i / 48 * 6.283) * 0.46)));
       return { id: s.g.floor, ring, tag: dom(s.el), boss: figRect(s.boss), cx: toS(s.pos).x, home: meeting.speaker !== s.g.id, badge: s.boss.badgeEl.hidden ? null : dom(s.boss.badgeEl), members: s.members.map(figRect) };
     });
-    return { seats, lns };
+    // 一排时组长上台、下台走直线：这一路上（组长越走越大）离每个组员都要比两人身子半宽加起来远
+    const L = meeting.layout, walks = [];
+    if (L.kind === 'row' && L.seats.size > 1) {
+      const halfOf = (f) => { let m = 0; const v = new THREE.Vector3(); f.root.updateMatrixWorld(true);
+        f.root.traverse((o) => { if (!o.isMesh || !o.visible || o.material?.transparent) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); m = Math.max(m, Math.hypot(v.x - f.root.position.x, v.z - f.root.position.z)); } });
+        return m / (f.root.scale.x || 1); }; // 大小为 1 时身子的半宽
+      const sizeAt = (x, z) => { const k = Math.min(1, Math.max(0, 1 - Math.hypot(x - L.stage.x, z - L.stage.z) / L.reach)); return 0.6 + 0.45 * k * k * (3 - 2 * k); };
+      const on = meeting.seats.filter((s) => s.on);
+      for (const s of on) {
+        const bh = halfOf(s.boss);
+        let worst = null;
+        for (let i = 0; i <= 60; i++) {
+          const x = s.pos.x + (L.stage.x - s.pos.x) * i / 60, z = s.pos.z + (L.stage.z - s.pos.z) * i / 60, need = bh * sizeAt(x, z) * 1.16;
+          for (const t of on) t.members.forEach((m, j) => { const gap = Math.hypot(m.home.x - x, m.home.z - z) - need - halfOf(m) * m.root.scale.x; if (!worst || gap < worst.gap) worst = { gap, who: `${t.g.floor} 组员${j}` }; });
+        }
+        walks.push({ id: s.g.floor, ...worst });
+      }
+    }
+    return { seats, lns, walks };
   });
   // 两块重叠超过 1 像素才算
   const ov = (a, b) => { const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); return x >= 1 && y >= 1 ? `${Math.round(x)}x${Math.round(y)}` : null; };
-  const { seats: rs, lns } = r, issues = [];
+  const { seats: rs, lns, walks } = r, issues = [];
+  for (const w of walks) if (w.gap < 0) issues.push(`${w.id} 组长上台的路上碰到 ${w.who}（差 ${(-w.gap).toFixed(2)}）`);
   for (const a of rs) for (const c of rs) if (a.id < c.id && ov(a.tag, c.tag)) issues.push(`名字牌 ${a.id}/${c.id} 重叠 ${ov(a.tag, c.tag)}`);
   for (const l of lns) for (const s of rs) for (const x of [s.tag, s.boss, ...s.members]) if (ov(l, x)) issues.push(`线名「${l.name}」压 ${s.id} ${x === s.tag ? '名字牌' : '人'} ${ov(l, x)}`);
   for (const s of rs) {
