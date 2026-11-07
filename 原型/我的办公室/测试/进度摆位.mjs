@@ -34,7 +34,7 @@ for (const [mode, n, empty] of MODES) {
       return rectOf(c); };
     const dom = (el) => { const q = el.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
     const lns = [...document.querySelectorAll('.ln')].map((e) => ({ name: e.textContent, ...dom(e) }));
-    const seats = meeting.seats.filter((s) => s.on).map((s) => { // 今天没开工的组藏着，不量
+    const seats = meeting.seats.map((s) => {
       const ring = rectOf(Array.from({ length: 48 }, (_, i) => new THREE.Vector3(s.pos.x + Math.cos(i / 48 * 6.283) * 0.46, 0, s.pos.z + Math.sin(i / 48 * 6.283) * 0.46)));
       return { id: s.g.floor, ring, tag: dom(s.el), boss: figRect(s.boss), cx: toS(s.pos).x, home: meeting.speaker !== s.g.id, badge: s.boss.badgeEl.hidden ? null : dom(s.boss.badgeEl), members: s.members.map(figRect) };
     });
@@ -45,7 +45,7 @@ for (const [mode, n, empty] of MODES) {
         f.root.traverse((o) => { if (!o.isMesh || !o.visible || o.material?.transparent) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); m = Math.max(m, Math.hypot(v.x - f.root.position.x, v.z - f.root.position.z)); } });
         return m / (f.root.scale.x || 1); }; // 大小为 1 时身子的半宽
       const sizeAt = (x, z) => { const k = Math.min(1, Math.max(0, 1 - Math.hypot(x - L.stage.x, z - L.stage.z) / L.reach)); return 0.6 + 0.45 * k * k * (3 - 2 * k); };
-      const on = meeting.seats.filter((s) => s.on);
+      const on = meeting.seats;
       for (const s of on) {
         const bh = halfOf(s.boss);
         let worst = null;
