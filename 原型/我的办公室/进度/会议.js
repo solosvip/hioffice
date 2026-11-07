@@ -56,8 +56,10 @@ export function createMeeting(host, model, { onPick }) {
     return { l, el, label, shape: null, vis: null, p: 0, target: 0, drawn: -1 };
   });
 
-  // —— 座位：每个组都备好（地上一圈这组的颜色、组长、组员、名字牌按钮），不在工作的藏起来 ——
-  const seats = model.all.map((g) => {
+  // —— 座位：只给在工作的组建（地上一圈这组的颜色、组长、组员、名字牌按钮）。
+  //     今天没开工的组整个拿走、回来时重新建（用户 11-07）：场上不留看不见的人——藏起来的人照样挡鼠标、每帧照样在动 ——
+  const seats = [];
+  function makeSeat(g) {
     const color = tok(`--c-${g.color}`);
     const spot = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false }));
     spot.rotation.x = -Math.PI / 2; spot.position.y = 0.005;
@@ -76,8 +78,15 @@ export function createMeeting(host, model, { onPick }) {
     const label = new CSS2DObject(el);
     label.center.set(0.5, 0); // 每一帧按屏幕摆到组长正下方（placeTags）
     scene.add(label);
-    return { g, pos: V(0, 0, 0), yaw: 0, crewK: 1, rim: SPOT_R, boss, members, spot, el, label, on: false };
-  });
+    return { g, pos: V(0, 0, 0), yaw: 0, crewK: 1, rim: SPOT_R, boss, members, spot, el, label };
+  }
+  function dropSeat(s) {
+    for (const f of [s.boss, ...s.members]) { stage.remove(f); tops.delete(f); }
+    scene.remove(s.spot, s.label);
+    s.spot.geometry.dispose(); s.spot.material.dispose();
+    s.el.remove();
+    seats.splice(seats.indexOf(s), 1);
+  }
   const seatOf = (id) => seats.find((s) => s.g.id === id);
 
   // —— 大小：只看离发言台多远（越近越大，台上最大）。走回座位的人按两倍远算、只缩不长，一离台就变小 ——
@@ -91,7 +100,6 @@ export function createMeeting(host, model, { onPick }) {
   function placeTags() {
     const h = host.clientHeight || 1;
     for (const s of seats) {
-      if (!s.on) continue;
       _q.copy(s.pos).project(stage.camera);
       const cx = _q.x;
       let low = 1;
@@ -105,11 +113,10 @@ export function createMeeting(host, model, { onPick }) {
   const ALONG = [0.5, 0.36, 0.64, 0.22, 0.78, 0.1, 0.9], LN_RS = [LN_IN, LN_IN + 0.35];
   const px = (v) => { _q.copy(v).project(stage.camera); return [((_q.x + 1) / 2) * host.clientWidth, ((1 - _q.y) / 2) * host.clientHeight]; };
   function fitLines() {
-    const on = seats.filter((s) => s.on);
-    const tags = on.map((s) => { const [x, y] = px(s.label.position), w = s.el.offsetWidth, h = s.el.offsetHeight; return [x - w / 2, y, x + w / 2, y + h]; });
+    const tags = seats.map((s) => { const [x, y] = px(s.label.position), w = s.el.offsetWidth, h = s.el.offsetHeight; return [x - w / 2, y, x + w / 2, y + h]; });
     // 人也要让开：每个人按他现在的位置和大小估一个框（台上的人也在里面）
     const _r = V(0, 0, 0);
-    for (const s of on) for (const f of [s.boss, ...s.members]) {
+    for (const s of seats) for (const f of [s.boss, ...s.members]) {
       const p = f.root.position, k = f.root.scale.x || 1;
       const ps = [_r.set(p.x - 0.65 * k, 0, p.z), _r.clone().set(p.x + 0.65 * k, 0, p.z), _r.clone().set(p.x, 1.5 * k, p.z - 0.3 * k), _r.clone().set(p.x, 0, p.z + 0.4 * k)].map(px);
       tags.push([Math.min(...ps.map((q) => q[0])), Math.min(...ps.map((q) => q[1])), Math.max(...ps.map((q) => q[0])), Math.max(...ps.map((q) => q[1]))]);
@@ -157,7 +164,7 @@ export function createMeeting(host, model, { onPick }) {
     clock = t;
     placeTags();
     fitLines();
-    for (const s of seats) if (s.on && s.boss.badge.visible) placeBadge(s);
+    for (const s of seats) if (s.boss.badge.visible) placeBadge(s);
     const ef = eagerId && seatOf(eagerId)?.boss;
     if (ef && !ef.jump && !ef.path && t >= eagerNext) ef.hop({ height: EAGER_HOP, onLand: () => { eagerNext = clock + EAGER_REST; } });
     for (const s of seats) {
@@ -183,7 +190,7 @@ export function createMeeting(host, model, { onPick }) {
   function sync(s) {
     const g = s.g, st = stateOf(g), c = current(g), { done, total } = counts(g);
     s.boss.setStatus(STATUS[st]);
-    const showBadge = s.on && (st === 'need' || st === 'stuck') && speaker !== g.id; // 台上的人不挂牌子：发言区里写着
+    const showBadge = (st === 'need' || st === 'stuck') && speaker !== g.id; // 台上的人不挂牌子：发言区里写着
     s.boss.badge.visible = showBadge; s.boss.badgeEl.hidden = !showBadge;
     s.members.forEach((f) => f.setStatus(st === 'moving' && c && !c.who.includes(f.person.name) ? 'idle' : STATUS[st]));
     s.el.dataset.state = st;
@@ -257,7 +264,6 @@ export function createMeeting(host, model, { onPick }) {
     for (const a of arcs) if (a.shape) pts.push(a.shape.pointAt(0.5, LN_IN + 0.3)); // 线名
     for (const a of arcs) if (a.shape?.kind === 'bar') pts.push(V(a.shape.x0, 0, a.shape.z), V(a.shape.x1, 0, a.shape.z)); // 直条两头
     for (const s of seats) {
-      if (!s.on) continue;
       pts.push(s.pos.clone().add(V(0, 0, s.rim + 0.9))); // 名字牌挂在圈下面，多留一截
       pts.push(s.pos.clone().add(V(0, 1.0, 0)));          // 组长头顶和「!」
       for (const f of s.members) pts.push(f.home.clone(), f.home.clone().add(V(0, 0.6, 0)));
@@ -266,18 +272,17 @@ export function createMeeting(host, model, { onPick }) {
   }
 
   // —— 在工作的组变了：重新排座位、重画进度条。first：刚打开页面，人直接站到位 ——
-  // 新来的从天上落进座位；走了的藏起来；其余的人（连台上的）走到新位置；镜头慢慢跟过去
+  // 新来的从天上落进座位；走了的整个拿走；其余的人（连台上的）走到新位置；镜头慢慢跟过去
   function syncRoster(first = false) {
     L = layoutFor(order(), { eye: stage.camera.position, elev: ELEV0 });
     swapping++; // 正在让行的人作废让行（不然他让完会接着走回老座位），下面直接走去新座位
     if (speaker && !L.seats.has(speaker)) speaker = null; // 台上那组今天不在工作了
     disc.position.set(L.stage.x, 0.004, L.stage.z); halo.position.set(L.stage.x, 0.006, L.stage.z);
+    for (const s of [...seats]) if (!L.seats.has(s.g.id)) dropSeat(s);
+    const fresh = new Set();
+    for (const id of L.seats.keys()) if (!seatOf(id)) { const s = makeSeat(model.byId(id)); seats.push(s); fresh.add(s); }
     for (const s of seats) {
-      const at = L.seats.get(s.g.id), was = s.on;
-      s.on = !!at;
-      for (const o of [s.boss.root, ...s.members.map((f) => f.root), s.spot, s.label]) o.visible = s.on;
-      // 藏起来的人不再走；正在半空的那一跳落地时会取走 path 的第一个点，留一个占位
-      if (!at) { for (const f of [s.boss, ...s.members]) f.path = f.jump?.to ? [f.jump.to.clone()] : null; continue; }
+      const at = L.seats.get(s.g.id), was = !fresh.has(s);
       s.pos.copy(at.pos); s.yaw = at.yaw; s.rim = at.rim;
       s.spot.visible = at.ring;
       s.spot.position.set(at.pos.x, 0.005, at.pos.z);
@@ -299,7 +304,7 @@ export function createMeeting(host, model, { onPick }) {
     frame({ smooth: !first });
   }
 
-  stage.onPick = (f) => { if (seatOf(f.groupId)?.on) onPick(f.groupId); }; // 藏起来的人点不到
+  stage.onPick = (f) => onPick(f.groupId);
   stage.onHover = (f) => seats.forEach((s) => s.el.classList.toggle('hover', !!f && s.g.id === f.groupId));
   host.addEventListener('click', (e) => { const b = e.target.closest('.seat'); if (b) onPick(b.dataset.id); });
 

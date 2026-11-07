@@ -148,6 +148,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     f.badgeEl.remove();
     f.body.material.dispose();
     figs.delete(f);
+    if (hovered === f) { hovered = null; host.style.cursor = ''; onHover?.(null); } // 鼠标正指着他时被拿走
   }
 
   // 跳着走到某处：每跳一步不超过 step，先转身再跳
