@@ -73,7 +73,7 @@ export class Board {
   // 在等你：所有楼层里只有你能处理的，等得最久的排最前（组员等组长审的不算，见 needsYou）
   get attention() { return this.all.filter(needsYou).sort((a, b) => a.since - b.since); }
 
-  // 你回复了：记进总计划对应那一项「你定过的事」
+  // 你回复了：记进总计划对应那一项「定过的事」
   decide(floorId, item, text, to, now = Date.now()) {
     const it = this.floor(floorId)?.plan?.items[item];
     if (it) it.decisions.push({ at: now, text, to });

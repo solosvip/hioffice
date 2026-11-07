@@ -111,7 +111,7 @@
 .side .pb-sec h3 small { margin-left: auto; font-size: var(--pb-fs-label); font-weight: 500; color: var(--ink-3); }
 .side .pb-none { margin: 0; padding: var(--pb-sp-1) var(--pb-sp-3) var(--pb-sp-1); font-size: var(--pb-fs-body); line-height: 20px; color: var(--ink-3); }
 
-/* 总计划：做完的打勾、正在做的一张白卡（展开写为什么做、你定过的事）、没做的写第几项 */
+/* 总计划：做完的打勾、正在做的一张白卡（展开写为什么做、定过的事）、没做的写第几项 */
 .side .pb-it .pb-mk { border-radius: 50%; background: var(--fill); font-size: var(--pb-fs-label); font-weight: 700; color: var(--ink-3); }
 .side .pb-it .pb-mk svg { width: 14px; height: 14px; fill: none; stroke: var(--white); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .side .pb-it[data-s="done"] .pb-mk { background: var(--st-working); }
@@ -121,12 +121,14 @@
 .side .pb-it[data-s="doing"] .pb-mk i { width: 9px; height: 9px; border-radius: 50%; background: var(--st-working); animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(0.6); opacity: 0.6; } }
 .side .pb-it[data-s="doing"] b { font-weight: 650; }
-/* 正在做那项展开的两段（为什么做、你定过的事）：各一块浅灰底，小标题在块顶上（用户 11-07：原来藏在一团字里看不出来） */
+/* 正在做那项展开的两段（为什么做、定过的事）：各一块浅灰底，小标题在块顶上（用户 11-07：原来藏在一团字里看不出来）；
+   小标题用和「总计划 8」那个计数一样的灰胶囊（用户 11-07：胶囊按颜色分意思，橙色是在等你，灰色是这块讲什么） */
 .side .pb-more { grid-column: 2 / -1; display: grid; gap: var(--pb-sp-2); margin-top: var(--pb-sp-2); }
 .side .pb-more > div { padding: var(--pb-sp-2) var(--pb-sp-3) var(--pb-sp-3); border-radius: var(--r-m); background: var(--f-col); }
-.side .pb-more h4 { margin: 0 0 var(--pb-sp-1); font-size: var(--pb-fs-label); line-height: 16px; font-weight: 650; color: var(--ink-2); }
+.side .pb-more h4 { justify-self: start; display: inline-block; margin: 0 0 var(--pb-sp-2); padding: 0 var(--pb-sp-2); line-height: 18px; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650; color: var(--ink); background: var(--fill-strong); }
 .side .pb-more p { margin: 0; font-size: var(--pb-fs-body); line-height: 20px; color: var(--ink); }
-.side .pb-pip { justify-self: start; padding: 0 var(--pb-sp-2); line-height: 20px; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650;
+/* 正在等你：后面带上等的什么，一行放不下就省略（全文在上面那块橙卡里） */
+.side .pb-pip { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--pb-sp-2); line-height: 20px; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650;
   background: color-mix(in srgb, var(--gs-you) 22%, var(--white)); color: var(--ink-heed); }
 .side .pb-dec { display: grid; gap: var(--pb-sp-1); }
 .side .pb-dec li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--pb-sp-2); align-items: baseline; font-size: var(--pb-fs-body); line-height: 20px; }

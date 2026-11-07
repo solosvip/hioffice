@@ -59,7 +59,7 @@ export function createSide(el, groups, { onSelect, onLook, onHover = () => {}, l
   // —— 项目看板 ——
   // 每一行都是同一个三列格子：左边 24 宽的记号列、中间正文、右边一列小字；总计划、谁在做、最近进展各一块浅灰底（用户 11-07：三块原来混在一起）
   const MARK = { done: CHECK, doing: '<i></i>' };
-  // 你定过的事是哪天定的：今天写几点，更早写昨天、几天前（时间那一列一样宽）
+  // 定过的事是哪天定的：今天写几点，更早写昨天、几天前（时间那一列一样宽）
   const when = (t, now = new Date()) => {
     const d = new Date(t), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
     const n = Math.round((day(now) - day(d)) / 864e5);
@@ -71,9 +71,9 @@ export function createSide(el, groups, { onSelect, onLook, onHover = () => {}, l
     const right = now ? it.who.join('、') : it.s === 'done' && it.at ? ago(it.at) : '';
     const label = `第 ${i + 1} 项${now ? ` · 已做 ${dur(it.since)}` : ''}`;
     const more = now ? `<div class="pb-more">
-        ${g.need ? '<span class="pb-pip">1 件等你</span>' : ''}
+        ${g.need ? `<span class="pb-pip">正在等你：${esc(g.need.what)}</span>` : ''}
         ${it.why ? `<div><h4>为什么做</h4><p>${esc(it.why)}</p></div>` : ''}
-        ${it.before.length ? `<div><h4>你定过的事</h4><ul class="pb-dec">${it.before.map((d) => `<li><time>${when(d.at)}</time><span>${esc(d.text)}</span></li>`).join('')}</ul></div>` : ''}
+        ${it.before.length ? `<div><h4>定过的事</h4><ul class="pb-dec">${it.before.map((d) => `<li><time>${when(d.at)}</time><span>${esc(d.text)}</span></li>`).join('')}</ul></div>` : ''}
       </div>` : '';
     return `<li class="pb-row pb-it" data-s="${it.s}"><span class="pb-mk">${MARK[it.s] ?? i + 1}</span>
       <span class="pb-tx"><small>${label}</small><b>${esc(it.t)}</b></span>${right ? `<span class="pb-r">${esc(right)}</span>` : ''}${more}</li>`;

@@ -39,17 +39,18 @@ const b = await p.evaluate((id) => {
     look: side.querySelector('.pb-need .pb-look')?.textContent ?? '', page: g.need.page,
     q: side.querySelector('.pb-need b')?.textContent, wantQ: g.need.q,
     items: side.querySelectorAll('.pb-it').length,
-    doingHas: doing ? ['为什么做', '你定过的事'].filter((t) => doing.textContent.includes(t)) : [], pip: doing?.querySelector('.pb-pip')?.textContent ?? '',
+    doingHas: doing ? ['为什么做', '定过的事'].filter((t) => doing.textContent.includes(t)) : [], pip: doing?.querySelector('.pb-pip')?.textContent ?? '',
     // 正在做那项的两段：各一块底色（和卡片不一样），小标题在块里最上面
-    blocks: doing ? [...doing.querySelectorAll('.pb-more > div')].map((d) => ({ h: d.firstElementChild?.tagName, t: d.firstElementChild?.textContent, bg: getComputedStyle(d).backgroundColor, card: getComputedStyle(doing).backgroundColor })) : [],
+    blocks: doing ? [...doing.querySelectorAll('.pb-more > div')].map((d) => ({ h: d.firstElementChild?.tagName, t: d.firstElementChild?.textContent, pill: getComputedStyle(d.firstElementChild).backgroundColor, bg: getComputedStyle(d).backgroundColor, card: getComputedStyle(doing).backgroundColor })) : [],
+    chip: getComputedStyle(side.querySelector('.pb-sec h3 .n')).backgroundColor,
     people: [...side.querySelectorAll('.pb-pp')].map((e) => ({ st: e.querySelector('.pb-r').textContent, tx: e.querySelector('small').textContent })),
   };
 }, id);
 check(b.kids.join(' ') === 'pb-nav pb-head pb-need plan people recent pb-go', '从上往下：返回、项目名和进度条、在等你、总计划、谁在做、最近进展、去那一层', b.kids.join(' '));
 check(b.track.join() === b.plan.join() && b.count === b.done, '分段进度条一项一段、颜色对得上，「几项做完」数对', `${b.track.join()} / ${b.count}`);
 check(b.items === b.plan.length, '总计划每一项都列出来', `${b.items}/${b.plan.length}`);
-check(b.doingHas.length === 2 && b.pip === '1 件等你', '正在做的那项：写着为什么做、你定过的事，挂着「1 件等你」', `${b.doingHas.join('、')} ${b.pip}`);
-check(b.blocks.length === 2 && b.blocks.every((x) => x.h === 'H4' && x.bg !== x.card && !/rgba\(0, 0, 0, 0\)/.test(x.bg)) && b.blocks.map((x) => x.t).join() === '为什么做,你定过的事', '正在做的那项：为什么做、你定过的事各一块底色，小标题在块顶上（用户 11-07：原来混在一团字里）', JSON.stringify(b.blocks.map((x) => x.t + ' ' + x.bg)));
+check(b.doingHas.length === 2 && b.pip === `正在等你：${b.wantQ}`, '正在做的那项：写着为什么做、定过的事，挂着「正在等你：等的什么」', `${b.doingHas.join('、')} ${b.pip}`);
+check(b.blocks.length === 2 && b.blocks.every((x) => x.h === 'H4' && x.bg !== x.card && !/rgba\(0, 0, 0, 0\)/.test(x.bg)) && b.blocks.map((x) => x.t).join() === '为什么做,定过的事' && b.blocks.every((x) => x.pill === b.chip), '正在做的那项：为什么做、定过的事各一块底色，小标题是和「总计划 8」同色的灰胶囊、在块顶上（用户 11-07）', JSON.stringify(b.blocks.map((x) => x.t + ' ' + x.bg)));
 check(b.q === b.wantQ && b.look === '查看', '在等你那块写着问的什么，右边有「查看」（点了在会场那块打开查看面板，见 在等你.mjs）', b.look);
 const st = await p.evaluate((page) => fetch(new URL(`../../../办公楼/asks/${page}.html`, location.href)).then((r) => r.status), b.page);
 check(st === 200, '这件事的查看页打得开', String(st));
