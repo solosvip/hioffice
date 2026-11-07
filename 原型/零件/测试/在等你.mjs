@@ -1,6 +1,6 @@
 // 进度（围坐看进度）顶上「在等你」那一叠（用户 11-07）：几件就叠几张、最前一张最大、后面的从上沿露出一条边一张比一张小；
 // 点它打开查看面板（在叠的下面），这组组长同时上台、侧栏换成这组的看板；「下一个」只有一件以上才有；回复了这张飞走、接着开下一件；
-// 侧栏看板里的「查看」打开同一个面板。先开预览（README），在仓库根目录运行：node 原型/零件/测试/在等你.mjs
+// 侧栏看板里的「查看」打开同一个面板；圆点和名字同一行，查看页放不下时有滚动条。先开预览（README），在仓库根目录运行：node 原型/零件/测试/在等你.mjs
 import { createRequire } from 'node:module';
 const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
 const { chromium } = createRequire(`${T}/pw/package.json`)('playwright-core');
@@ -40,6 +40,10 @@ s = await state();
 check(s.open === first && s.sp === first && s.side === s.names[first], '点它：打开这件的查看面板，这组组长上台，侧栏换成这组的看板', `${s.open} ${s.sp} ${s.side}`);
 check(s.ask && s.ask.top >= s.stack.bottom && s.ask.left >= s.people.left && s.ask.right <= s.people.right + 1, '面板在叠的下面、会场那块里面', s.ask ? `${Math.round(s.ask.top)} ≥ ${Math.round(s.stack.bottom)}` : '没开');
 check(s.cards.find((c) => c.front).next && !s.cards.find((c) => c.front).go, '面板开着：最前那张写「下一个」');
+// 圆点和名字在同一行（用户 11-07：原来圆点在两行中间）：一叠最前那张、面板顶上那行
+const dots = await p.evaluate(() => [['.w-card[data-front] .dot', '.w-card[data-front] .w-tx b'], ['#ask .ask-h > .dot', '#ask .who b']].map(([d, n]) => {
+  const a = document.querySelector(d).getBoundingClientRect(), b = document.querySelector(n).getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); }));
+check(dots.every((d) => d < 2), '橙色圆点和名字在同一行（一叠最前那张、面板顶上）', dots.map((d) => d.toFixed(1)).join('、'));
 
 // 下一个：这件挪到最后，开下一件
 await p.click('.w-card[data-front] [data-next]'); await p.waitForTimeout(400);
@@ -72,6 +76,16 @@ check(s6.open === s5.order[0], '侧栏看板里的「查看」：在会场那块
 await p.fill('#ask textarea', '好'); await p.keyboard.press('Enter'); await p.click('#ask [data-now]'); await p.waitForTimeout(500);
 const s7 = await state();
 check(!s7.order.length && !s7.open && await p.evaluate(() => window.__m.waits.el.hidden), '都回复完了：一叠收起，面板关上');
+// 查看页放不下时：能往下滚，右边一条滚动条看得见、能拖（另开一页，打开有查看页的 histyle-next）
+const q = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+q.on('pageerror', (e) => errs.push(e.message));
+await q.goto(PAGE); await q.waitForFunction(() => window.__m); await q.evaluate(() => window.__m.look('histyle')); await q.waitForTimeout(1500);
+const fr = q.frames().find((x) => x.url().includes('/asks/ci.html'));
+const sb = fr && await fr.evaluate(() => { const e = document.scrollingElement, bar = document.querySelector('.sbar'); return { long: e.scrollHeight > innerHeight + 1, shown: !!bar && !bar.hidden, t: bar?.firstChild.getBoundingClientRect().toJSON() }; });
+let dragged = 0;
+if (sb?.shown) { const box = await (await q.$('#ask iframe')).boundingBox(), x = box.x + sb.t.left + 3, y = box.y + sb.t.top + 10;
+  await q.mouse.move(x, y); await q.mouse.down(); await q.mouse.move(x, y + 120, { steps: 4 }); await q.mouse.up(); dragged = await fr.evaluate(() => document.scrollingElement.scrollTop); }
+check(sb && sb.long && sb.shown && dragged > 0, '查看页放不下时：右边一条滚动条看得见，拖它能往下滚（用户 11-07）', sb ? `内容${sb.long ? '放不下' : '放得下'}，滚动条${sb.shown ? '有' : '没有'}，拖了 ${Math.round(dragged)}px` : '没找到查看页');
 check(!errs.length, '页面没有报错', errs.join('；'));
 await browser.close();
 for (const [ok, what, extra] of res) console.log(`${ok ? '✓' : '✗'} ${what}${extra ? `  · ${extra}` : ''}`);

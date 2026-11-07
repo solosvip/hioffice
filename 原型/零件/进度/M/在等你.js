@@ -24,8 +24,7 @@ export function createWaits(host, { onOpen, onNext }) {
   const keyFor = (id) => order.find((k) => idOf(k) === id);
 
   function card(g) {
-    return `<i class="dot" data-status="waiting" aria-hidden="true"></i>
-      <span class="w-tx"><b>${esc(g.people.find((p) => p.lead).name)} 在等你<small> · ${ago(g.need.since)}</small></b><small>${g.floor} ${esc(g.name)} · ${esc(g.need.q)}</small></span>
+    return `<span class="w-tx"><i class="dot" data-status="waiting" aria-hidden="true"></i><b>${esc(g.people.find((p) => p.lead).name)} 在等你<small> · ${ago(g.need.since)}</small></b><small>${g.floor} ${esc(g.name)} · ${esc(g.need.q)}</small></span>
       <span class="w-n" hidden></span>
       <button class="w-go" data-open>查看</button><button class="w-next" data-next hidden>下一个</button>`;
   }

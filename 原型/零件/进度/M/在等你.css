@@ -26,7 +26,9 @@
 @keyframes w-in { from { opacity: 0; } }
 .w-card.out { opacity: 0; transform: translateY(16px) scale(0.96); pointer-events: none; }
 .w-card .dot { width: 10px; height: 10px; }
-.w-tx { flex: 1; min-width: 0; display: grid; font-size: 13px; line-height: 18px; color: var(--ink); }
+/* 圆点和名字在同一行，下面那行小字和名字对齐（用户 11-07） */
+.w-tx { flex: 1; min-width: 0; display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 10px; align-items: center; font-size: 13px; line-height: 18px; color: var(--ink); }
+.w-tx > small { grid-column: 2; }
 .w-tx b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .w-tx b small { font-weight: 500; color: var(--ink-3); }
 .w-tx > small { font-size: 12px; line-height: 16px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
