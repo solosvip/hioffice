@@ -1,0 +1,49 @@
+// 进度（早会）每组的进度和牌子（用户 11-07）：组长头上和楼层一样四种牌子都挂（台上的不挂）、名字牌写「做完几项/一共几项」、
+// 脚下的进度环亮的那段等于这组做到几成、地上的分类名不写几成（几成写在顶上那条）。
+// 先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度每组.mjs
+import { createRequire } from 'node:module';
+const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
+const { chromium } = createRequire(`${T}/pw/package.json`)('playwright-core');
+const PAGE = 'http://127.0.0.1:8794/%E9%9B%B6%E4%BB%B6/%E8%BF%9B%E5%BA%A6/M/index.html?embed&bare';
+const browser = await chromium.launch({ channel: 'chrome' });
+const p = await browser.newPage({ viewport: { width: 1500, height: 860 } });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(PAGE, { timeout: 90000 });
+await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
+await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人
+await p.waitForTimeout(4000); // 等进度环慢慢填到位
+const r = await p.evaluate(async () => {
+  const { stateOf, counts, progress, lineStats, LINES } = await import('./model.js');
+  const { meeting, model } = window.__m;
+  const WANT = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
+  return {
+    seats: meeting.seats.map((s) => {
+      const { done, total } = counts(s.g);
+      return {
+        id: s.g.floor, onStage: meeting.speaker === s.g.id, shown: !s.boss.badgeEl.hidden && s.boss.badge.visible,
+        status: s.boss.badgeEl.dataset.status, want: WANT[stateOf(s.g)], tag: s.el.textContent, count: `${done}/${total}`,
+        lit: s.ring.front.geometry.parameters.thetaLength / (Math.PI * 2), p: progress(s.g),
+      };
+    }),
+    floor: [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => e.textContent),
+    top: [...document.querySelectorAll('.sum .ln')].map((e) => e.textContent),
+    topWant: LINES.filter((l) => model.groups.some((g) => g.line === l.id)).map((l) => `${l.name} ${Math.round(lineStats(model.groups, l.id).p * 100)}%`),
+  };
+});
+const checks = [];
+const ok = (name, pass, info = '') => checks.push([name, pass, info]);
+const off = r.seats.filter((s) => !s.onStage), on = r.seats.filter((s) => s.onStage);
+ok('不在台上的组长都挂牌子', off.length > 0 && off.every((s) => s.shown), off.filter((s) => !s.shown).map((s) => s.id).join('、'));
+ok('牌子和这组的状态对得上（在动…、等你!、停了zz、做完了✓）', off.every((s) => s.status === s.want), off.map((s) => `${s.id} ${s.status}`).join('，'));
+ok('状态不止一种（四种牌子不是只剩一种）', new Set(off.map((s) => s.status)).size >= 2, [...new Set(off.map((s) => s.status))].join('、'));
+ok('台上的人不挂牌子', on.every((s) => !s.shown), on.map((s) => s.id).join('、') || '台上没人');
+ok('名字牌写着「做完几项/一共几项」', r.seats.every((s) => s.tag.endsWith(s.count)), r.seats.map((s) => s.tag).join('，'));
+ok('脚下进度环亮的那段 = 这组做到几成', r.seats.every((s) => Math.abs(s.lit - s.p) < 0.02), r.seats.map((s) => `${s.id} ${Math.round(s.lit * 100)}/${Math.round(s.p * 100)}`).join('，'));
+ok('地上的分类名不写几成', r.floor.length > 0 && r.floor.every((t) => !/%/.test(t)), r.floor.join('、'));
+ok('顶上那条写着每个分类做到几成', r.top.join() === r.topWant.join(), r.top.join('、'));
+ok('页面没有报错', !errs.length, errs.join('；'));
+await browser.close();
+for (const [n, pass, info] of checks) console.log(`${pass ? '✓' : '✗'} ${n}${info ? `  · ${info}` : ''}`);
+const bad = checks.filter((c) => !c[1]).length;
+console.log(bad ? `━━ ${bad} 条没通过` : `━━ 全部 ${checks.length} 条通过`);
+process.exit(bad ? 1 : 0);

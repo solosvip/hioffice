@@ -1,32 +1,35 @@
 // 3D 的早会：在工作的组 5 组以上围成马蹄形坐一圈（开口朝你——镜头就是你的座位），1～4 组排成一排、发言台在后面（摆法.js）；组员站在各自组长身后。
 // 圈中间是发言台（拍板的那块光圈）：轮到谁，他从座位直线走到台上、越走越大；说完直线走回座位、越走越小。
-// 每个工作分类在地上有一段弧（一排时是一根直条，进度线.js），填到做完几成；座位底下一圈这组的颜色，人上台了座位就空着亮着。
+// 每个工作分类在地上有一片很淡的分区（分区.js），写着分类名；座位底下一圈这组的颜色，同时是这组的进度环：做完几成就亮几成（用户 11-07），人上台了座位就空着亮着。
 // 在工作的组变了（syncRoster）：新来的从天上落进座位，走了的消失，其余的人走到新座位，镜头慢慢跟过去。
-// 摆法（用户 11-06）：名字牌在组长正下方、不压脚下的圈；组员排成一段弧站在组长背后（屏幕上方），不挡名字牌、彼此不碰；头顶的「!」和头之间留一段固定的空。
+// 摆法（用户 11-06）：名字牌在组长正下方、不压脚下的圈；组员排成一段弧站在组长背后（屏幕上方），不挡名字牌、彼此不碰；头顶的牌子和头之间留一段固定的空。
+// 头顶的牌子和楼层一样四种都挂（用户 11-07）：在动「…」、等你「!」、停了「zz」、做完了「✓」；台上的人不挂。名字牌后面写「做完几项/一共几项」。
 // 只管人怎么站、怎么走，不认识「发言顺序」和问题内容；对外：createMeeting(host, model, { onPick(id) }) →
 //   setSpeaker(id)    请他上台（台上原来那个走回座位）；id 为空就是台上的人回座位、台上空着
 //   happy(id, label)  你定了：台上的人冒出「✓ 你选的」、跳一下
 //   raise(id)         有事要你定：他举手（跳一下）
 //   cheer(id)         这组做完一项：一组人都跳一下
 //   eager(id)         鼠标指着侧栏里这组的卡片：组长原地一下一下地蹦，像举手想发言（只是指着，不算请上台）；id 为空就停
-//   syncAll()         状态变了：头顶的牌子、醒着还是打瞌睡、座位牌、弧
+//   syncAll()         状态变了：头顶的牌子、醒着还是打瞌睡、座位牌、进度环
 //   syncRoster()      在工作的组变了（model.groups）：重新排座位
 //   frame(opts)       按格子取景；where(id) 那个组长在屏幕上的位置（测试用）
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { setupStage } from './stage.js';
-import { LINES, current, counts, stateOf, lineStats, lead } from './model.js';
+import { LINES, current, counts, progress, stateOf, lead } from './model.js';
 import { layoutFor, SPOT_R } from './摆法.js';
-import { createLine } from './进度线.js';
+import { createZone } from './分区.js';
 import { esc } from './shell.js';
 
 // 镜头照 G：长焦（透视平、不夸张），高低跟着这块 3D 区的形状——宽的低（约 35°），方的 49°，竖的 60°（用户 11-06：拉长圈会变形，不用）
 const FOV = 20, ELEV0 = 0.68; // ELEV0：一开始（还没量格子）和分座位时按的镜头高低
 const elevFor = (w, h) => { const r = w / (h || 1); return r >= 1.3 ? 0.62 : r >= 1 ? 0.85 - (0.23 * (r - 1)) / 0.3 : r > 0.56 ? 1.05 - (0.2 * (r - 0.56)) / 0.44 : 1.05; };
 const SEAT = 0.6, HERO = 1.05, MEMBER = 0.38; // 坐着的组长、台上的组长、组员多大
-const LN_IN = 0.45; // 线名写在进度条里面（弧的里面 / 直条的前面）多远
+const LN_IN = 0.45; // 线名写在分区里离座位多远（马蹄形往里 / 一排往前）
+const RING_IN = SPOT_R - 0.14; // 脚下进度环的里沿（外沿是 SPOT_R；台上那组按光圈放大）
+const RING_DIM = 0.2, RING_LIT = 0.75; // 进度环没做的那段、做完的那段多亮
 const STEP = 1.4; // 走路一步多远（和拍板一样：快）
 const TAG_GAP_PX = 4;     // 名字牌离圈的最低点多远（屏幕上的像素）
-const BADGE_GAP_PX = 6;   // 头顶「!」离头顶的轮廓多远（屏幕上的像素）
+const BADGE_GAP_PX = 6;   // 头顶的牌子离头顶的轮廓多远（屏幕上的像素）
 const EAGER_HOP = 0.5, EAGER_REST = 0.1; // 想发言时一下蹦多高、落地后歇多久再蹦（一下约 0.75 秒；坐着的人只有 0.7 倍大，蹦低了看不出来）
 const STATUS = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
 const css = getComputedStyle(document.documentElement);
@@ -48,22 +51,32 @@ export function createMeeting(host, model, { onPick }) {
   scene.add(disc, halo);
   const discColor = new THREE.Color(tok('--ink')), discTarget = discColor.clone();
 
-  // —— 每个工作分类一段进度：地上的弧或直条 + 线名和几成（线名每一帧按名字牌挪，fitLines） ——
-  const arcs = LINES.map((l) => {
+  // —— 每个工作分类一片分区：地上一块很淡的底 + 分类名（每一帧按名字牌挪，fitLines）；几成写在顶上那条（main.js） ——
+  const zones = LINES.map((l) => {
     const el = document.createElement('div'); el.className = 'ln';
+    el.textContent = l.name;
     const label = new CSS2DObject(el);
     scene.add(label);
-    return { l, el, label, shape: null, vis: null, p: 0, target: 0, drawn: -1 };
+    return { l, el, label, shape: null, vis: null };
   });
 
-  // —— 座位：只给在工作的组建（地上一圈这组的颜色、组长、组员、名字牌按钮）。
+  // —— 脚下的进度环：底下一整圈淡的，上面亮的一段从正前方（名字牌那边）起顺时针走到做完几成 ——
+  const flat = (m) => { m.rotation.x = -Math.PI / 2; scene.add(m); return m; };
+  const ringMat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false });
+  const arcGeo = (p) => { const len = Math.max(0.001, p) * Math.PI * 2; return new THREE.RingGeometry(RING_IN, SPOT_R, 48, 1, (3 * Math.PI) / 2 - len, len); };
+  function makeRing(color) {
+    const back = flat(new THREE.Mesh(new THREE.RingGeometry(RING_IN, SPOT_R, 48), ringMat(color)));
+    const front = flat(new THREE.Mesh(arcGeo(0), ringMat(color)));
+    back.position.y = 0.005; front.position.y = 0.006;
+    return { back, front, p: 0, target: 0, drawn: 0 };
+  }
+
+  // —— 座位：只给在工作的组建（地上一圈这组的颜色兼进度环、组长、组员、名字牌按钮）。
   //     今天没开工的组整个拿走、回来时重新建（用户 11-07）：场上不留看不见的人——藏起来的人照样挡鼠标、每帧照样在动 ——
   const seats = [];
   function makeSeat(g) {
     const color = tok(`--c-${g.color}`);
-    const spot = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false }));
-    spot.rotation.x = -Math.PI / 2; spot.position.y = 0.005;
-    scene.add(spot);
+    const ring = makeRing(color);
     const boss = stage.make({ look: lead(g).look, lead: true });
     boss.groupId = g.id; boss.size = SEAT;
     boss.badge.center.set(0.5, 1); // 牌子按底边挂
@@ -78,12 +91,12 @@ export function createMeeting(host, model, { onPick }) {
     const label = new CSS2DObject(el);
     label.center.set(0.5, 0); // 每一帧按屏幕摆到组长正下方（placeTags）
     scene.add(label);
-    return { g, pos: V(0, 0, 0), yaw: 0, crewK: 1, rim: SPOT_R, boss, members, spot, el, label };
+    return { g, pos: V(0, 0, 0), yaw: 0, crewK: 1, rim: SPOT_R, boss, members, ring, el, label };
   }
   function dropSeat(s) {
     for (const f of [s.boss, ...s.members]) { stage.remove(f); tops.delete(f); }
-    scene.remove(s.spot, s.label);
-    s.spot.geometry.dispose(); s.spot.material.dispose();
+    scene.remove(s.ring.back, s.ring.front, s.label);
+    for (const m of [s.ring.back, s.ring.front]) { m.geometry.dispose(); m.material.dispose(); }
     s.el.remove();
     seats.splice(seats.indexOf(s), 1);
   }
@@ -121,7 +134,7 @@ export function createMeeting(host, model, { onPick }) {
       const ps = [_r.set(p.x - 0.65 * k, 0, p.z), _r.clone().set(p.x + 0.65 * k, 0, p.z), _r.clone().set(p.x, 1.5 * k, p.z - 0.3 * k), _r.clone().set(p.x, 0, p.z + 0.4 * k)].map(px);
       tags.push([Math.min(...ps.map((q) => q[0])), Math.min(...ps.map((q) => q[1])), Math.max(...ps.map((q) => q[0])), Math.max(...ps.map((q) => q[1]))]);
     }
-    for (const a of arcs) {
+    for (const a of zones) {
       if (!a.shape) continue;
       const w = a.el.offsetWidth / 2 + 4, h = a.el.offsetHeight / 2 + 4;
       // 压住的面积：0 就是完全不压
@@ -135,7 +148,7 @@ export function createMeeting(host, model, { onPick }) {
       a.label.position.copy(best);
     }
   }
-  // 头顶「!」：按屏幕摆——牌子底边在头顶轮廓（从斜上方看，方块的顶面、圆球的上沿都比头顶那一点高）上面 BADGE_GAP_PX
+  // 头顶的牌子：按屏幕摆——牌子底边在头顶轮廓（从斜上方看，方块的顶面、圆球的上沿都比头顶那一点高）上面 BADGE_GAP_PX
   const _v = V(0, 0, 0), _w = V(0, 0, 0);
   const tops = new Map(); // 组长 → 身体上半截的顶点（第一次用时取一次）
   function topVerts(f) {
@@ -172,41 +185,33 @@ export function createMeeting(host, model, { onPick }) {
       const want = f.leaving ? Math.min(f.size, sizeAt(V(p.x * 2, 0, p.z * 2))) : sizeAt(p);
       f.size += (want - f.size) * Math.min(1, dt * 8);
       if (f.leaving && !f.path && !f.jump) f.leaving = false;
-      s.spot.material.opacity = speaker === s.g.id ? 0.55 + Math.sin(t * 3) * 0.2 : eagerId === s.g.id ? 0.6 + Math.sin(t * 8) * 0.3 : 0.4;
+      // 人上台了座位亮着一闪一闪；指着侧栏里这组时闪得快
+      const r = s.ring, k = speaker === s.g.id ? 1.3 + Math.sin(t * 3) * 0.5 : eagerId === s.g.id ? 1.4 + Math.sin(t * 8) * 0.7 : 1;
+      r.back.material.opacity = Math.min(1, RING_DIM * k); r.front.material.opacity = Math.min(1, RING_LIT * k);
+      r.p += (r.target - r.p) * (1 - Math.exp(-2.5 * dt));
+      if (Math.abs(r.p - r.drawn) > 0.002) { r.drawn = r.p; r.front.geometry.dispose(); r.front.geometry = arcGeo(r.p); }
     }
     discColor.lerp(discTarget, 1 - Math.exp(-6 * dt));
     disc.material.color.copy(discColor); halo.material.color.copy(discColor);
     const k = (t * 0.7) % 1;
     const on = speaker ? 1 : 0; // 台上没人时光圈也不亮
     halo.scale.setScalar(1 + k * 0.35); halo.material.opacity = 0.55 * (1 - k) * on; disc.material.opacity = 0.22 * on;
-    for (const a of arcs) {
-      if (!a.vis) continue;
-      a.p += (a.target - a.p) * (1 - Math.exp(-2.5 * dt));
-      if (Math.abs(a.p - a.drawn) > 0.002) { a.drawn = a.p; a.vis.setFill(a.p); }
-    }
   });
 
-  // —— 状态：头顶的牌子（要你定的「!」、停了的打瞌睡）、做这一项的组员醒着、座位牌 ——
+  // —— 状态：头顶的牌子、做这一项的组员醒着、座位牌、进度环 ——
   function sync(s) {
     const g = s.g, st = stateOf(g), c = current(g), { done, total } = counts(g);
     s.boss.setStatus(STATUS[st]);
-    const showBadge = (st === 'need' || st === 'stuck') && speaker !== g.id; // 台上的人不挂牌子：发言区里写着
+    const showBadge = speaker !== g.id; // 台上的人不挂牌子：发言区里写着
     s.boss.badge.visible = showBadge; s.boss.badgeEl.hidden = !showBadge;
     s.members.forEach((f) => f.setStatus(st === 'moving' && c && !c.who.includes(f.person.name) ? 'idle' : STATUS[st]));
     s.el.dataset.state = st;
     s.el.classList.toggle('speaking', speaker === g.id);
     s.el.setAttribute('aria-label', `请 ${g.floor} ${g.name} 上台：${{ need: '在等你', stuck: '停了', moving: '在动', done: '做完了' }[st]}，总计划 ${total} 项做完 ${done} 项${c ? `，正在做 ${c.t}` : ''}`);
-    s.el.innerHTML = `<small>${g.floor}</small><b>${esc(g.name)}</b>`;
+    s.el.innerHTML = `<small>${g.floor}</small><b>${esc(g.name)}</b><i>${done}/${total}</i>`;
+    s.ring.target = progress(g);
   }
-  function syncAll() {
-    seats.forEach(sync);
-    for (const a of arcs) {
-      if (!a.shape) continue;
-      const ls = lineStats(model.groups, a.l.id);
-      a.target = ls.p;
-      a.el.innerHTML = `${a.l.name} <b>${Math.round(ls.p * 100)}%</b>`;
-    }
-  }
+  const syncAll = () => seats.forEach(sync);
 
   // —— 换人：台上的人直线走回座位，被请的人直线走上台。两条线只在台上碰头；
   //     万一走得太近，走回座位的人原地停下让行，等上台的人过去再走（拍板的规矩） ——
@@ -261,17 +266,17 @@ export function createMeeting(host, model, { onPick }) {
   // —— 取景：所有座位（连组员和名字牌）+ 台上的人（连头顶）都进画面 ——
   function frame(opts = {}) {
     const c = L.stage, pts = [V(c.x, HERO * 1.9, c.z), V(c.x - 0.8, 0, c.z + 0.9), V(c.x + 0.8, 0, c.z + 0.9), ...L.span];
-    for (const a of arcs) if (a.shape) pts.push(a.shape.pointAt(0.5, LN_IN + 0.3)); // 线名
-    for (const a of arcs) if (a.shape?.kind === 'bar') pts.push(V(a.shape.x0, 0, a.shape.z), V(a.shape.x1, 0, a.shape.z)); // 直条两头
+    for (const a of zones) if (a.shape) pts.push(a.shape.pointAt(0.5, LN_IN + 0.3)); // 线名
+    for (const a of zones) if (a.shape?.kind === 'bar') pts.push(V(a.shape.x0, 0, a.shape.z), V(a.shape.x1, 0, a.shape.z)); // 一排时分区的两头
     for (const s of seats) {
       pts.push(s.pos.clone().add(V(0, 0, s.rim + 0.9))); // 名字牌挂在圈下面，多留一截
-      pts.push(s.pos.clone().add(V(0, 1.0, 0)));          // 组长头顶和「!」
+      pts.push(s.pos.clone().add(V(0, 1.0, 0)));          // 组长头顶和牌子
       for (const f of s.members) pts.push(f.home.clone(), f.home.clone().add(V(0, 0.6, 0)));
     }
     stage.frame(pts, { margin: 0.06, elev: elevFor, ...opts });
   }
 
-  // —— 在工作的组变了：重新排座位、重画进度条。first：刚打开页面，人直接站到位 ——
+  // —— 在工作的组变了：重新排座位、重画分区。first：刚打开页面，人直接站到位 ——
   // 新来的从天上落进座位；走了的整个拿走；其余的人（连台上的）走到新位置；镜头慢慢跟过去
   function syncRoster(first = false) {
     L = layoutFor(order(), { eye: stage.camera.position, elev: ELEV0 });
@@ -284,8 +289,8 @@ export function createMeeting(host, model, { onPick }) {
     for (const s of seats) {
       const at = L.seats.get(s.g.id), was = !fresh.has(s);
       s.pos.copy(at.pos); s.yaw = at.yaw; s.rim = at.rim;
-      s.spot.visible = at.ring;
-      s.spot.position.set(at.pos.x, 0.005, at.pos.z);
+      // 只有一组时他站在台上：环放大到台上光圈那么大
+      for (const m of [s.ring.back, s.ring.front]) { m.position.x = at.pos.x; m.position.z = at.pos.z; m.scale.setScalar(s.rim / SPOT_R); }
       const go = (f, to, face) => {
         if (first || !was) { f.placeAt(to.x, to.z, face); f.home.copy(to); if (!first) stage.drop(f, to.x, to.z); }
         else stage.walkVia(f, [to], { step: STEP, face });
@@ -293,11 +298,11 @@ export function createMeeting(host, model, { onPick }) {
       if (speaker === s.g.id) go(s.boss, L.stage, 0); else go(s.boss, at.pos, at.yaw);
       s.members.forEach((f, k) => { f.size = MEMBER * at.crewK; go(f, at.crew[k], at.yaw); });
     }
-    for (const a of arcs) {
+    for (const a of zones) {
       a.vis?.dispose();
       a.shape = L.lines.find((x) => x.line === a.l.id) ?? null;
-      a.vis = a.shape && createLine(THREE, scene, a.shape, { base: tok('--ink'), fill: tok('--st-done') });
-      a.label.visible = !!a.shape; a.drawn = -1;
+      a.vis = a.shape && createZone(THREE, scene, a.shape, { color: tok('--ink'), opacity: 0.045 });
+      a.label.visible = !!a.shape;
       if (a.shape) a.label.position.copy(a.shape.pointAt(0.5, LN_IN));
     }
     syncAll();
