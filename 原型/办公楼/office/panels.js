@@ -1,7 +1,7 @@
 // 信息面板：只回答三个问题，其余收起来。
-//   1. 现在有谁要我管：右上「需要你」（等你 + 出错，等得最久的在前），点一行就打开「查看」页，在里面回它
+//   1. 现在有谁要我管：右上「在等你」（等你 + 出错，等得最久的在前），点一行就打开「查看」页，在里面回它
 //   2. 各层忙不忙：「楼层」每层一行，3/7 = 7 个人里 3 个在干活
-//   3. 这一层谁在干嘛：「需要你」下面一张窄卡片，顶上大字写几个在干活，下面每人一行
+//   3. 这一层谁在干嘛：「在等你」下面一张窄卡片，顶上大字写几个在干活，下面每人一行
 //   已完成、占用白板平时收成一行（白板有人排队时标题变暖、写「有人排队」）；活动流水在左栏底部，只留最近 5 条。
 // 手机上两栏合成底部抽屉，用页签切换（摆法全在 panels.css）。
 // 只读看板快照（board.js）；点到人时调用 onSelect（看详情）或 onGo（切过去），镜头和气泡由外面管
@@ -11,7 +11,7 @@ import { HOME } from './sample.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const dot = (status) => `<i class="dot" data-status="${status}"></i>`;
-const TABS = [['need', '需要你'], ['floor', '本层'], ['floors', '楼层'], ['activity', '动态'], ['finished', '完成'], ['locks', '白板']];
+const TABS = [['need', '在等你'], ['floor', '本层'], ['floors', '楼层'], ['activity', '动态'], ['finished', '完成'], ['locks', '白板']];
 const ORDER = { waiting: 0, error: 1, working: 2, done: 3, idle: 4 };
 const ACTIVITY_SHOWN = 5;
 const PHONE = '(max-width: 760px)';
@@ -70,13 +70,13 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
     const now = Date.now();
     const here = board.floor(board.current); // 标题跟 3D 画面走
     $('floorTitle').textContent = `${here.name} · ${here.label}`;
-    // 顶部：等你 = 需要你本人的；等组长 = 组员交了活在等审
+    // 顶部：等你 = 只有你能处理的；等组长 = 组员交了活在等审
     const all = board.all, c = board.counts(all);
     const top = [['working', c.working, '在干活'], ['waiting', board.attention.length, '等你'], ['lead', all.filter(waitsLead).length, '等组长'],
       ['error', c.error, '出错'], ['idle', c.idle, '空闲']];
     $('stats').innerHTML = top.map(([s, n, t]) => `<span class="stat" data-status="${s}" data-zero="${!n}">${dot(s)}<b>${n}</b>${t}</span>`).join('');
 
-    // 1. 需要你
+    // 1. 在等你
     const need = board.attention;
     sec('need').classList.toggle('hot', need.length > 0);
     count('need').textContent = need.length || '';
@@ -89,7 +89,7 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
         </button>
         <button class="go" data-look data-floor="${esc(m.floor)}" data-name="${esc(m.name)}">查看</button>
       </div>`).join('')
-      : '<p class="calm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>没人需要你</p>';
+      : '<p class="calm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>没人在等你</p>';
 
     // 2. 楼层
     body('floors').innerHTML = board.floors.map((f) => {

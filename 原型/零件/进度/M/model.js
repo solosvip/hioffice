@@ -18,15 +18,15 @@ export function progress(g) {
   const c = current(g), { done, total } = counts(g);
   return (done + (c ? c.step / c.steps : 0)) / total;
 }
-// need 需要你、stuck 停了、moving 在动、done 全做完
+// need 在等你、stuck 停了、moving 在动、done 全做完
 export function stateOf(g, now = Date.now()) {
   if (!current(g)) return 'done';
   if (g.need) return 'need';
   if (now - g.lastMove > STUCK_MIN * MIN) return 'stuck';
   return 'moving';
 }
-export const STATE_TEXT = { need: '需要你', stuck: '停了', moving: '在动', done: '做完了' };
-// 先看需要你的、再看停了的
+export const STATE_TEXT = { need: '在等你', stuck: '停了', moving: '在动', done: '做完了' };
+// 先看在等你的、再看停了的
 export const ATTENTION = { need: 0, stuck: 1, moving: 2, done: 3 };
 
 export function ago(t, now = Date.now()) {

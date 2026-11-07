@@ -11,7 +11,7 @@ await p.evaluate(() => { window.__office.crew.demo = false; });
 const info = () => p.evaluate(() => {
   const t = (q) => [...document.querySelectorAll(q)].map((e) => e.textContent.replace(/\s+/g, ' ').trim());
   const tops = ['#hudTop .title', '#stats', '.live-pill'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top));
-  return { 顶边: tops, 统计: t('#stats .stat'), 需要你: t('[data-sec="need"] .need b'), 计划条: t('.plan-bar')[0], 本层: t('.fl-sub span') };
+  return { 顶边: tops, 统计: t('#stats .stat'), 在等你: t('[data-sec="need"] .need b'), 计划条: t('.plan-bar')[0], 本层: t('.fl-sub span') };
 });
 console.log(JSON.stringify(await info(), null, 1));
 await p.screenshot({ path: `${S}/截图/计划-0.png`, timeout: 180000 });
@@ -48,6 +48,6 @@ await p.waitForTimeout(9000);
 console.log('8F 下一件', await p.evaluate(() => { const m = window.__office.board.member('histyle-next', 'histyle-next-10'); return { 状态: m.status, 页面: m.ask?.page, 第几项: m.ask?.item }; }));
 await p.waitForTimeout(5000);
 console.log('8F 页面好了', await p.evaluate(() => window.__office.board.member('histyle-next', 'histyle-next-10').ask?.page));
-console.log('需要你', await p.evaluate(() => [...document.querySelectorAll('[data-sec="need"] .need b')].map((b) => b.textContent)));
+console.log('在等你', await p.evaluate(() => [...document.querySelectorAll('[data-sec="need"] .need b')].map((b) => b.textContent)));
 console.log('errors', errs);
 await browser.close();

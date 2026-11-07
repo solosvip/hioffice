@@ -9,7 +9,7 @@ const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console',
 await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3500);
 await p.evaluate(() => { window.__office.crew.demo = false; });
 const need = () => p.evaluate(() => [...document.querySelectorAll('[data-sec="need"] .need b')].map((b) => b.textContent));
-console.log('需要你', await need());
+console.log('在等你', await need());
 await p.screenshot({ path: `${S}/截图/查看-0列表.png`, timeout: 180000 });
 // 1. 点主控那一行 → 打开 CI 页
 await p.click('[data-sec="need"] .need:has(b:text-is("histyle-next-10")) .go');
@@ -32,7 +32,7 @@ await p.evaluate(() => document.querySelector('[data-now]')?.click());
 await p.waitForTimeout(1200);
 const after = await p.evaluate(() => { const b = window.__office.board; const m = b.member('histyle-next', 'histyle-next-10'); return { 状态: m.status, 问题清了: m.ask === null, 流水: b.activity[0].text, 对话框关了: document.getElementById('ask').hidden, 提示: document.getElementById('notice').textContent.trim() }; });
 console.log('发出后', JSON.stringify(after));
-console.log('需要你', await need());
+console.log('在等你', await need());
 // 5. 页面还没做好的：codex-3
 await p.click('[data-sec="need"] .need:has(b:text-is("histyle-next-codex-3")) .go');
 await p.waitForTimeout(1500);
