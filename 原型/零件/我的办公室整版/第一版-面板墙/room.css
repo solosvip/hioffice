@@ -1,0 +1,103 @@
+/* 我的办公室：整页布局。顶栏一行总数；左栏要你拍板的事；中间办公楼沙盘；右栏验收和各条线；底下一排定时任务、动态、日记。
+   颜色、圆角、阴影都引用 ../../../办公楼/base.css 的令牌，和楼层页是同一套 */
+:root {
+  --gap: 14px;
+  --top-h: 64px;
+  --col-l: minmax(330px, 380px);
+  --col-r: minmax(300px, 350px);
+  --bottom-h: minmax(210px, 27vh);
+}
+[data-status="working"] { --st: var(--st-working); }
+[data-status="waiting"] { --st: var(--st-waiting); }
+[data-status="done"] { --st: var(--st-done); }
+[data-status="idle"] { --st: var(--st-idle); }
+[data-status="error"] { --st: var(--st-error); }
+
+/* 楼层页和办公室之间来回切换时，整页淡入淡出（浏览器自带的跨页过渡） */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
+
+/* —— 顶栏 —— */
+.top {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--top-h); z-index: 3;
+  display: grid; grid-template-columns: var(--col-l) 1fr var(--col-r); align-items: center; gap: var(--gap);
+  padding: 0 var(--gap);
+}
+.hello h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 0.01em; }
+.hello p { margin: 1px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.stats { justify-self: center; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--glass-bg-strong); box-shadow: var(--shadow-1); }
+.stat { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 99px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.stat b { font-size: 16px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat[data-hot="true"] { background: color-mix(in srgb, var(--st) 14%, transparent); color: var(--ink); }
+.stat[data-zero="true"] { opacity: 0.5; }
+.quota { justify-self: end; display: flex; gap: 12px; }
+.q { width: 112px; font-size: 11.5px; color: var(--ink-2); }
+.q b { display: flex; white-space: nowrap; gap: 4px; justify-content: space-between; font-weight: 600; color: var(--ink); }
+.q b em { font-style: normal; font-variant-numeric: tabular-nums; }
+.q .bar { display: block; height: 5px; margin-top: 4px; border-radius: 99px; background: var(--fill); overflow: hidden; }
+.q .bar i { display: block; height: 100%; border-radius: inherit; background: var(--st-working); }
+.q[data-low="true"] .bar i { background: var(--st-error); }
+.q[data-low="true"] b em { color: var(--st-error); }
+.q small { display: block; margin-top: 3px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* —— 主体 —— */
+.room {
+  position: fixed; top: var(--top-h); left: var(--gap); right: var(--gap); bottom: var(--gap);
+  display: grid; gap: var(--gap);
+  grid-template-columns: var(--col-l) 1fr var(--col-r);
+  grid-template-rows: 1fr var(--bottom-h);
+  grid-template-areas: "l sand r" "l bottom bottom";
+}
+.col { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
+.col-l { grid-area: l; }
+.col-r { grid-area: r; }
+.bottom { grid-area: bottom; display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: var(--gap); min-height: 0; }
+
+/* —— 沙盘 —— */
+.sand { grid-area: sand; position: relative; min-height: 0; border-radius: var(--r-l); }
+.stage { position: absolute; inset: 0; cursor: grab; }
+.stage:active { cursor: grabbing; }
+.stage[data-hover="true"] { cursor: pointer; }
+.sand-tip { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); margin: 0; font-size: 12px; color: var(--ink-3); pointer-events: none; white-space: nowrap; }
+.ask-boss {
+  position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: min(560px, 94%);
+  display: flex; gap: 6px; padding: 5px; border-radius: 99px;
+  background: var(--glass-bg-strong); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
+}
+.ask-boss input { flex: 1; min-width: 0; height: var(--tap); padding: 0 16px; border: 0; border-radius: 99px; background: transparent; font: inherit; color: var(--ink); outline: none; }
+.ask-boss input::placeholder { color: var(--ink-3); }
+.ask-boss button { height: var(--tap); padding: 0 18px; border: 0; border-radius: 99px; background: var(--ink); color: var(--white); font-weight: 600; cursor: pointer; }
+.ask-boss button:hover { opacity: 0.88; }
+.ask-boss:focus-within { outline: 2px solid var(--st-done); outline-offset: 1px; }
+
+/* 楼层名牌：贴在沙盘每层楼右边，网页元素，跟着 3D 走 */
+.tagf { display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 6px; border-radius: 99px; font-size: 12px; white-space: nowrap;
+  background: var(--glass-bg-strong); box-shadow: var(--shadow-1); color: var(--ink); cursor: pointer; pointer-events: auto; transition: transform 0.2s; }
+.tagf b { font-size: 10.5px; font-weight: 700; padding: 0 5px; border-radius: 99px; background: var(--ink); color: var(--white); }
+.tagf .n { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.tagf .n .dot { width: 7px; height: 7px; }
+.tagf[data-hot="true"] { box-shadow: 0 0 0 2px var(--st-waiting), var(--shadow-1); }
+.tagf[data-err="true"] { box-shadow: 0 0 0 2px var(--st-error), var(--shadow-1); }
+.tagf.on { transform: translateX(8px) scale(1.06); }
+.tagf.me { background: var(--ink); color: var(--white); }
+.tagf.me b { background: var(--white); color: var(--ink); }
+.tagf.me .n { color: var(--paper-deep); }
+
+/* 进出楼层时盖一层纸色，配合镜头飞进去 */
+.veil { position: fixed; inset: 0; z-index: 9; background: var(--paper); opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+.veil.on { opacity: 1; }
+
+/* —— 窄屏：一列往下排，整页可以滚 —— */
+@media (max-width: 1100px) {
+  html, body { overflow: auto; height: auto; }
+  .top { position: static; height: auto; grid-template-columns: 1fr; padding: var(--gap); }
+  .stats { justify-self: start; flex-wrap: wrap; border-radius: var(--r-l); }
+  .quota { justify-self: start; }
+  .room { position: static; margin: 0 var(--gap) var(--gap); grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "sand" "l" "r" "bottom"; }
+  .sand { height: 62vh; }
+  .bottom { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veil, .tagf { transition: none; }
+}

@@ -1,0 +1,4 @@
+/* 我的办公室：现在只有铺满全屏的俯视背景；信息面板以后加在上面 */
+@view-transition { navigation: auto; } /* 和楼层页来回切换时整页淡入淡出（浏览器自带的跨页过渡） */
+.stage { position: fixed; inset: 0; }
+.stage canvas { display: block; }

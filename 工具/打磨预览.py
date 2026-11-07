@@ -49,5 +49,5 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8796
-    print(f'打磨预览：http://127.0.0.1:{port}/原型/我的办公室/index.html ，挑的选项记进 {OUT}', flush=True)
+    print(f'打磨预览：http://127.0.0.1:{port}/原型/零件/index.html ，挑的选项记进 {OUT}', flush=True)
     ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, directory=str(ROOT))).serve_forever()
