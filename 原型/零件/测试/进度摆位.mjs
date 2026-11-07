@@ -1,4 +1,4 @@
-// 进度（早会）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、「!」、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
+// 进度（早会）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、头顶的牌子、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
 // 只查铺满格子（用户 11-06：M 只按铺满来做）。先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度摆位.mjs
 // 截图存到 原型/办公楼/测试/截图/（不进 git）
 import { createRequire } from 'node:module';
@@ -33,7 +33,7 @@ for (const [mode, n, empty] of MODES) {
       f.root.traverse((o) => { if (!o.isMesh || !o.visible || o.material?.transparent) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) c.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); });
       return rectOf(c); };
     const dom = (el) => { const q = el.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
-    const lns = [...document.querySelectorAll('.ln')].map((e) => ({ name: e.textContent, ...dom(e) }));
+    const lns = [...document.querySelectorAll('#people .ln')].map((e) => ({ name: e.textContent, ...dom(e) }));
     const seats = meeting.seats.map((s) => {
       const ring = rectOf(Array.from({ length: 48 }, (_, i) => new THREE.Vector3(s.pos.x + Math.cos(i / 48 * 6.283) * 0.46, 0, s.pos.z + Math.sin(i / 48 * 6.283) * 0.46)));
       return { id: s.g.floor, ring, tag: dom(s.el), boss: figRect(s.boss), cx: toS(s.pos).x, home: meeting.speaker !== s.g.id, badge: s.boss.badgeEl.hidden ? null : dom(s.boss.badgeEl), members: s.members.map(figRect) };
@@ -76,10 +76,11 @@ for (const [mode, n, empty] of MODES) {
       for (const t of rs) { if (ov(m, t.tag)) issues.push(`${s.id} 组员${i} 压 ${t.id} 名字牌 ${ov(m, t.tag)}`); if (t !== s && ov(m, t.boss)) issues.push(`${s.id} 组员${i} 碰 ${t.id} 组长 ${ov(m, t.boss)}`); }
     });
     for (const t of rs) if (t !== s && ov(s.boss, t.tag)) issues.push(`${s.id} 组长压 ${t.id} 名字牌 ${ov(s.boss, t.tag)}`);
+    if (s.badge) for (const t of rs) if (t !== s && (ov(s.badge, t.tag) || ov(s.badge, t.boss))) issues.push(`${s.id} 头顶的牌子压 ${t.id} ${ov(s.badge, t.tag) ? '名字牌' : '组长'}`);
   }
   if (errs.length) issues.push(`页面报错：${errs.join('；')}`);
   bad += issues.length;
-  console.log(issues.length ? `✗ ${mode}\n  ${issues.join('\n  ')}` : `✓ ${mode}：名字牌、人、「!」、线名都不重叠`);
+  console.log(issues.length ? `✗ ${mode}\n  ${issues.join('\n  ')}` : `✓ ${mode}：名字牌、人、头顶的牌子、线名都不重叠`);
   await p.screenshot({ path: `${T}/截图/进度摆位-${mode}.png` });
   await p.close();
 }
