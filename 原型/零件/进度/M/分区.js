@@ -19,6 +19,7 @@ export function createZone(THREE, scene, shape, { color, opacity }) {
   }
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.003;
+  m.renderOrder = -2; // 最先画：圆牌（-1）在它上面，人和地上的其它东西再往上（圆牌.js）
   scene.add(m);
   return { dispose() { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } };
 }

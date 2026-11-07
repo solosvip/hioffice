@@ -16,9 +16,9 @@ const SPOT_R = 0.46, STAGE_RIM = 0.83; // 座位圈、发言台光圈的外沿
 // —— 马蹄形 ——
 const UPDOWN = 0.7; // 上下挨着的两组按屏幕距离的几成算：算得短，分到的就开（中间要夹上面那组的名字牌和下面那组头顶的牌子；用户 11-07 四种牌子都挂以后）
 const R = 3.4, SPAN = (250 * Math.PI) / 180, GAP = 0.55; // 座位离台多远；张开多大；两个工作分类之间多空几个座位
-// 分类圆牌放在扇形中线上（用户 11-07）：一般在座位和发言台之间；扇形在发言台正后方时，那里被台上的人挡着，放到组员背后
-const LABEL_IN = R - 1.7, LABEL_OUT = R + 2.15, BACK = 0.62; // BACK：中线离正后方多少弧度以内算「在台后面」
-const ZONE_IN = 1.15, ZONE_OUT = R + 2.85; // 分区：从发言台光圈外面一点，到组员背后（放得下圆牌）
+// 分类圆牌放在扇形中线上、座位和发言台之间，几块离台一样远（用户 11-07：台后那块被台上的人挡住一角也没关系，人本来就在圆牌上层）
+const LABEL_R = R - 1.7;
+const ZONE_IN = 1.15, ZONE_OUT = R + 1.2; // 分区：从发言台光圈外面一点，到组员背后
 // 组员在组长背后的一段弧上：离组长多远、往两边张开多大；正后方的那个站远一点，从头顶上露出来
 const CREW_R = 0.68, CREW_BACK = 0.98, CREW_SPAN = (110 * Math.PI) / 180;
 // 背后挨着别的座位时（会挡它的名字牌），组员整段排到圈外侧那一边（用户 11-06：不许进圈里压线名）：从斜后方 44° 排到侧边 110°（名字牌加了「几项/几项」变长了，不能再往前）
@@ -152,7 +152,7 @@ function arc(order, eye, elev) {
   const lines = groupsOf.map(({ line, groups }) => {
     const a0 = angles.get(groups[0].id) - 0.28, a1 = angles.get(groups.at(-1).id) + 0.28;
     const mid = (a0 + a1) / 2;
-    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, Math.abs(mid) < BACK ? LABEL_OUT : LABEL_IN), zone: { rIn: ZONE_IN, rOut: ZONE_OUT } };
+    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, LABEL_R), zone: { rIn: ZONE_IN, rOut: ZONE_OUT } };
   });
   return { kind: 'arc', stage: V(0, 0, 0), reach: R, seats, lines, span: [] };
 }

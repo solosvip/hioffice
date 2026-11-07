@@ -63,7 +63,8 @@ for (const [mode, n, empty] of MODES) {
   const { seats: rs, lns, walks } = r, issues = [];
   for (const w of walks) if (w.gap < 0) issues.push(`${w.id} 组长上台的路上碰到 ${w.who}（差 ${(-w.gap).toFixed(2)}）`);
   for (const a of rs) for (const c of rs) if (a.id < c.id && ov(a.tag, c.tag)) issues.push(`名字牌 ${a.id}/${c.id} 重叠 ${ov(a.tag, c.tag)}`);
-  for (const l of lns) for (const s of rs) for (const x of [s.tag, s.boss, ...s.members]) if (ov(l, x)) issues.push(`线名「${l.name}」压 ${s.id} ${x === s.tag ? '名字牌' : '人'} ${ov(l, x)}`);
+  // 圆牌在人底下（人走过挡住它），台上的人挡住台后那块的一角是正常的（用户 11-07）；坐着的人和名字牌不许压
+  for (const l of lns) for (const s of rs) for (const x of [s.tag, ...(s.home ? [s.boss] : []), ...s.members]) if (ov(l, x)) issues.push(`圆牌「${l.name}」和 ${s.id} ${x === s.tag ? '名字牌' : '人'}叠在一起 ${ov(l, x)}`);
   for (const s of rs) {
     const tc = (s.tag.l + s.tag.r) / 2;
     if (s.home && Math.abs(tc - s.cx) > 2) issues.push(`${s.id} 名字牌没在组长正下方，偏 ${Math.round(tc - s.cx)}px`);
