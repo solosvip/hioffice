@@ -57,7 +57,7 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
   const feed = seed();
 
   // —— 项目看板 ——
-  // 每一行都是同一个三列格子：左边 24 宽的记号列、中间正文、右边一列小字；行和卡片往外伸 12，让里面的记号、正文和标题对在同两条线上
+  // 每一行都是同一个三列格子：左边 24 宽的记号列、中间正文、右边一列小字；总计划、谁在做、最近进展各一块浅灰底（用户 11-07：三块原来混在一起）
   const MARK = { done: CHECK, doing: '<i></i>' };
   // 你定过的事是哪天定的：今天写几点，更早写昨天、几天前（时间那一列一样宽）
   const when = (t, now = new Date()) => {
@@ -85,6 +85,9 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
       <span class="pb-r">${PERSON_STATE[p.status]}</span></li>`;
   }
 
+  // 一块的标题：名字、几条（和「全部」那页栏标题旁的数字一样，是 0 就淡下去）、右边一句小字
+  const head = (name, n, note = '') => `<h3><b>${name}</b><span class="n"${n ? '' : ' data-zero'}>${n}</span>${note ? `<small>${note}</small>` : ''}</h3>`;
+
   function detail(g) {
     const s = state(g), n = doneCount(g), look = askUrl(g.need);
     const rs = empty.has('done') ? [] : g.recent.slice(0, 4);
@@ -98,9 +101,9 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
       ${g.need ? `<div class="pb-row pb-need"><span class="pb-mk">${HEED}</span>
         <span class="pb-tx"><small>${esc(g.need.who)} 在等你 · ${ago(g.need.since)}</small><b>${esc(g.need.what)}</b></span>
         ${look ? `<a class="pb-look" href="${look}" target="_blank" rel="noopener">查看</a>` : ''}</div>` : ''}
-      <section class="pb-sec" data-sec="plan"><h3>总计划<small>组长维护</small></h3><ol>${g.plan.map((it, i) => item(it, i, g)).join('')}</ol></section>
-      <section class="pb-sec" data-sec="people"><h3>谁在做</h3><ul>${[lead(g), ...members(g)].map(person).join('')}</ul></section>
-      <section class="pb-sec" data-sec="recent"><h3>最近进展</h3>${rs.length
+      <section class="pb-sec" data-sec="plan">${head('总计划', g.plan.length, '组长维护')}<ol>${g.plan.map((it, i) => item(it, i, g)).join('')}</ol></section>
+      <section class="pb-sec" data-sec="people">${head('谁在做', g.people.length)}<ul>${[lead(g), ...members(g)].map(person).join('')}</ul></section>
+      <section class="pb-sec" data-sec="recent">${head('最近进展', rs.length)}${rs.length
         ? `<ul>${rs.map((r) => `<li class="pb-row pb-news"><span class="pb-mk"><i></i></span><span class="pb-tx"><span>${esc(r.t)}</span></span><span class="pb-r">${ago(r.at)}</span></li>`).join('')}</ul>`
         : '<p class="pb-none">还没有进展</p>'}</section>
       <a class="pb-go" href="${floorUrl(g)}" target="_blank" rel="noopener">去 ${g.floor} 看看 →</a>`;
