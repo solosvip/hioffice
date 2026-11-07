@@ -65,6 +65,4 @@ export function dur(t, now = Date.now()) {
 }
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // 去那一层楼：楼层页还不能直接跳到某一层，先带上楼层号打开
-// 等你的事的查看页（楼层页那几页手工做好的）
-export const askUrl = (need) => (need?.page ? `../../../办公楼/asks/${encodeURIComponent(need.page)}.html` : null);
 export const floorUrl = (g) => `../../../办公楼/office.html#${encodeURIComponent(g.floor)}`;

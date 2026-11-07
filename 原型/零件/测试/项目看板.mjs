@@ -1,4 +1,4 @@
-// 进度（围坐看进度）的项目看板（用户 11-07）：点哪组看哪组、不会自己换人；看板主体是总计划，上面是几项做完、分段进度条、在等你的事（带「查看」），
+// 进度（围坐看进度）的项目看板（用户 11-07）：点哪组看哪组、不会自己换人；看板主体是总计划，上面是几项做完、分段进度条、在等你的事（带「查看」，没有查看页的也有），
 // 下面是谁在做、最近进展、去那一层楼；版式只用一套尺子：字号 4 级、左边两条线右边一条线、块与块之间一样远。
 // 先开预览（README），在仓库根目录运行：node 原型/零件/测试/项目看板.mjs
 import { createRequire } from 'node:module';
@@ -36,7 +36,7 @@ const b = await p.evaluate((id) => {
   return {
     kids, track, plan: g.plan.map((x) => x.st), count: side.querySelector('.pb-prog b')?.textContent,
     done: String(g.plan.filter((x) => x.st === 'done').length),
-    look: side.querySelector('.pb-need .pb-look')?.getAttribute('href') ?? '', page: g.need.page,
+    look: side.querySelector('.pb-need .pb-look')?.textContent ?? '', page: g.need.page,
     q: side.querySelector('.pb-need b')?.textContent, wantQ: g.need.q,
     items: side.querySelectorAll('.pb-it').length,
     doingHas: doing ? ['为什么做', '你定过的事'].filter((t) => doing.textContent.includes(t)) : [], pip: doing?.querySelector('.pb-pip')?.textContent ?? '',
@@ -47,9 +47,14 @@ check(b.kids.join(' ') === 'pb-nav pb-head pb-need plan people recent pb-go', '�
 check(b.track.join() === b.plan.join() && b.count === b.done, '分段进度条一项一段、颜色对得上，「几项做完」数对', `${b.track.join()} / ${b.count}`);
 check(b.items === b.plan.length, '总计划每一项都列出来', `${b.items}/${b.plan.length}`);
 check(b.doingHas.length === 2 && b.pip === '1 件等你', '正在做的那项：写着为什么做、你定过的事，挂着「1 件等你」', `${b.doingHas.join('、')} ${b.pip}`);
-check(b.q === b.wantQ && b.look.endsWith(`/办公楼/asks/${b.page}.html`), '在等你那块写着问的什么，「查看」链到这件事的查看页', b.look);
-const st = await p.evaluate((href) => fetch(new URL(href, location.href)).then((r) => r.status), b.look);
-check(st === 200, '「查看」链的那一页打得开', String(st));
+check(b.q === b.wantQ && b.look === '查看', '在等你那块写着问的什么，右边有「查看」（点了在会场那块打开查看面板，见 在等你.mjs）', b.look);
+const st = await p.evaluate((page) => fetch(new URL(`../../../办公楼/asks/${page}.html`, location.href)).then((r) => r.status), b.page);
+check(st === 200, '这件事的查看页打得开', String(st));
+// 没有查看页的那件（面板里先看原话）：看板上照样有「查看」
+const noPage = await p.evaluate(async () => { const { model, open } = window.__m, g = model.groups.find((x) => x.need && !x.need.page); open(g.id); await new Promise((r) => setTimeout(r, 100));
+  const t = document.querySelector('.side .pb-need .pb-look')?.textContent; open(window.__m.meeting.seats[0].g.id === g.id ? g.id : g.id); return t; });
+check(noPage === '查看', '没有做好查看页的那件，看板上照样有「查看」（用户 11-07）', noPage);
+await p.evaluate((id) => window.__m.open(id), id); await p.waitForTimeout(200);
 check(b.people.every((x) => !x.tx.includes(b.wantQ)) && !b.people.some((x) => x.st === '在干活'), '谁在做：不重复问的内容；在等你时没人写「在干活」', b.people.map((x) => `${x.st}·${x.tx}`).join('；'));
 
 // 版式：最外一条线是摘要和各块的边，块里缩进 20 再有两条线（记号和标题、正文），右边同样；字号只有 20 / 15 / 13 / 12；块与块之间一样远

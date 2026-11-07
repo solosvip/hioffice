@@ -1,4 +1,4 @@
-// 进度（围坐看进度）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、头顶的牌子、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
+// 进度（围坐看进度）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、头顶的牌子、线名、顶上「在等你」那一叠在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
 // 只查铺满格子（用户 11-06：M 只按铺满来做）。先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度摆位.mjs
 // 截图存到 原型/办公楼/测试/截图/（不进 git）
 import { createRequire } from 'node:module';
@@ -57,11 +57,14 @@ for (const [mode, n, empty] of MODES) {
         walks.push({ id: s.g.floor, ...worst });
       }
     }
-    return { seats, lns, walks };
+    const waits = window.__m.waits.el.hidden ? null : dom(window.__m.waits.el); // 顶上「在等你」那一叠
+    return { seats, lns, walks, waits };
   });
   // 两块重叠超过 1 像素才算
   const ov = (a, b) => { const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); return x >= 1 && y >= 1 ? `${Math.round(x)}x${Math.round(y)}` : null; };
-  const { seats: rs, lns, walks } = r, issues = [];
+  const { seats: rs, lns, walks, waits } = r, issues = [];
+  if (waits) for (const s of rs) for (const [x, what] of [[s.tag, '名字牌'], [s.boss, '组长'], [s.badge, '头顶的牌子']]) if (x && ov(waits, x)) issues.push(`顶上「在等你」那一叠压住 ${s.id} ${what} ${ov(waits, x)}`);
+  if (waits) for (const l of lns) if (ov(waits, l)) issues.push(`顶上「在等你」那一叠压住圆牌「${l.name}」`);
   for (const w of walks) if (w.gap < 0) issues.push(`${w.id} 组长上台的路上碰到 ${w.who}（差 ${(-w.gap).toFixed(2)}）`);
   for (const a of rs) for (const c of rs) if (a.id < c.id && ov(a.tag, c.tag)) issues.push(`名字牌 ${a.id}/${c.id} 重叠 ${ov(a.tag, c.tag)}`);
   // 圆牌在人底下（人走过挡住它），台上的人挡住台后那块的一角是正常的（用户 11-07）；坐着的人和名字牌不许压
