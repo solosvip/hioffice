@@ -129,6 +129,24 @@ mountPolish('进度', [{
   value: String(model.all.length),
   choices: model.all.map((_, i) => ({ v: String(i + 1), label: `${i + 1} 组` })),
   apply: (v) => model.setWorking(Number(v)),
+}, {
+  // 用户 11-07：侧栏几块空着时什么样平时看不到，在这里点出来挑（演示，只改侧栏显示，不动数据）
+  key: '空着', title: '演示：侧栏哪几块空着', note: '「全都空」里也包括点进一组后的「最近做完」（点左边的组长进详情看）',
+  value: 'none',
+  choices: [['none', '都不空'], ['you', '在等你'], ['move', '往前走'], ['recent', '刚刚'], ['all', '全都空']].map(([v, label]) => ({ v, label })),
+  apply: (v) => side.tune({ empty: { none: [], all: ['you', 'stall', 'move', 'recent', 'done'] }[v] ?? [v] }),
+}, {
+  key: '往前走空着', title: '「往前走」空着时说什么', note: '这时每一组不是在等你、就是停住了',
+  value: 'a',
+  choices: [['a', '暂时没有', {}], ['b', '都在等你或停住了', {}], ['c', '橙色·都在等你或停住了', { warn: true }], ['d', '橙色·都要你看一眼', { warn: true }]]
+    .map(([v, label, o]) => ({ v, label, move: { text: label.replace('橙色·', ''), ...o } })),
+  apply(v) { side.tune({ move: this.choices.find((c) => c.v === v).move }); },
+}, {
+  key: '刚刚空着', title: '「刚刚」空着时什么样', note: '早上刚开工、还没发生任何事的时候',
+  value: 'a',
+  choices: [['a', '收成一行·今天还没有动静', true], ['b', '收成一行·还没有新鲜事', true], ['c', '留着白卡·今天还没有动静', false]]
+    .map(([v, label, row]) => ({ v, label, recent: { text: label.split('·')[1], row } })),
+  apply(v) { side.tune({ recent: this.choices.find((c) => c.v === v).recent }); },
 }]);
 
 speak(queue[0]);
