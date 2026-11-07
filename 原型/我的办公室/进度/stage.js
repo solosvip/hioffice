@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/addons/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { Figure, PALETTE } from '../../../../原型/办公楼/figure.js';
+import { Figure, PALETTE } from '../../办公楼/figure.js';
 
 const ease = { out: (k) => 1 - (1 - k) ** 3, inOut: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), in: (k) => k * k, linear: (k) => k };
 

@@ -63,4 +63,4 @@ export function dur(t, now = Date.now()) {
 }
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // 去那一层楼：楼层页还不能直接跳到某一层，先带上楼层号打开
-export const floorUrl = (g) => `../../../../原型/办公楼/office.html#${encodeURIComponent(g.floor)}`;
+export const floorUrl = (g) => `../../办公楼/office.html#${encodeURIComponent(g.floor)}`;

@@ -59,4 +59,4 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 // 组的颜色：shell.css 里的 --c-<颜色名>（和小人调色板 figure.js 的 PALETTE 一致）
 export const colorOf = (g) => `var(--c-${g.color})`;
 // 从这里去那一层楼（楼层页还不认 #floor，先打开楼层页）
-export const floorHref = (g) => `../../../../原型/办公楼/office.html#floor=${encodeURIComponent(g.name)}`;
+export const floorHref = (g) => `../../办公楼/office.html#floor=${encodeURIComponent(g.name)}`;

@@ -1,0 +1,64 @@
+// 进度（早会）的摆位检查：铺满格子里，台上有人、没人两种情况，名字牌、人、「!」、线名在屏幕上有没有压到一起。
+// 只查铺满格子（用户 11-06：M 只按铺满来做）。先开预览（README），在仓库根目录运行：node 原型/我的办公室/测试/进度摆位.mjs
+// 截图存到 原型/办公楼/测试/截图/（不进 git）
+import { createRequire } from 'node:module';
+const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
+const { chromium } = createRequire(`${T}/pw/package.json`)('playwright-core');
+const PAGE = 'http://127.0.0.1:8794/%E6%88%91%E7%9A%84%E5%8A%9E%E5%85%AC%E5%AE%A4/%E8%BF%9B%E5%BA%A6/index.html?embed&bare';
+// 用本机的 Chrome 和显卡画：软件模拟显卡太慢，小人入场的动画几秒内走不完
+const browser = await chromium.launch({ channel: 'chrome' });
+let bad = 0;
+for (const mode of ['台上有人', '台上没人']) {
+  const p = await browser.newPage({ viewport: { width: 1500, height: 860 }, deviceScaleFactor: 2 });
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(PAGE, { timeout: 90000 });
+  await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
+  await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人，画面定住
+  if (mode === '台上没人') await p.evaluate(() => window.__m.meeting.setSpeaker(null));
+  await p.waitForTimeout(3500);
+  // 等所有小人走到位（半秒内地上的位置不再变；原地蹦不算），再开始量
+  await p.waitForFunction(async () => { const m = window.__m.meeting, at = () => m.seats.flatMap((s) => [s.boss, ...s.members]).map((f) => `${f.root.position.x.toFixed(3)},${f.root.position.z.toFixed(3)}`).join(); const a = at(); await new Promise((r) => setTimeout(r, 500)); return at() === a; }, null, { timeout: 60000, polling: 600 });
+  const r = await p.evaluate(async () => {
+    const THREE = await import('three');
+    const { meeting } = window.__m, { camera, renderer } = meeting.stage;
+    const cr = renderer.domElement.getBoundingClientRect();
+    const toS = (v) => { const q = v.clone().project(camera); return { x: cr.left + (q.x + 1) / 2 * cr.width, y: cr.top + (1 - q.y) / 2 * cr.height }; };
+    const rectOf = (pts) => { const s = pts.map(toS); return { l: Math.min(...s.map((a) => a.x)), r: Math.max(...s.map((a) => a.x)), t: Math.min(...s.map((a) => a.y)), b: Math.max(...s.map((a) => a.y)) }; };
+    // 人按真实的网格顶点算（包围盒太松）
+    const figRect = (f) => { const c = [], v = new THREE.Vector3(); f.root.updateMatrixWorld(true);
+      f.root.traverse((o) => { if (!o.isMesh || !o.visible || o.material?.transparent) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) c.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); });
+      return rectOf(c); };
+    const dom = (el) => { const q = el.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
+    const lns = [...document.querySelectorAll('.ln')].map((e) => ({ name: e.textContent, ...dom(e) }));
+    const seats = meeting.seats.map((s) => {
+      const ring = rectOf(Array.from({ length: 48 }, (_, i) => new THREE.Vector3(s.pos.x + Math.cos(i / 48 * 6.283) * 0.46, 0, s.pos.z + Math.sin(i / 48 * 6.283) * 0.46)));
+      return { id: s.g.floor, ring, tag: dom(s.el), boss: figRect(s.boss), cx: toS(s.pos).x, home: meeting.speaker !== s.g.id, badge: s.boss.badgeEl.hidden ? null : dom(s.boss.badgeEl), members: s.members.map(figRect) };
+    });
+    return { seats, lns };
+  });
+  // 两块重叠超过 1 像素才算
+  const ov = (a, b) => { const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); return x >= 1 && y >= 1 ? `${Math.round(x)}x${Math.round(y)}` : null; };
+  const { seats: rs, lns } = r, issues = [];
+  for (const a of rs) for (const c of rs) if (a.id < c.id && ov(a.tag, c.tag)) issues.push(`名字牌 ${a.id}/${c.id} 重叠 ${ov(a.tag, c.tag)}`);
+  for (const l of lns) for (const s of rs) for (const x of [s.tag, s.boss, ...s.members]) if (ov(l, x)) issues.push(`线名「${l.name}」压 ${s.id} ${x === s.tag ? '名字牌' : '人'} ${ov(l, x)}`);
+  for (const s of rs) {
+    const tc = (s.tag.l + s.tag.r) / 2;
+    if (s.home && Math.abs(tc - s.cx) > 2) issues.push(`${s.id} 名字牌没在组长正下方，偏 ${Math.round(tc - s.cx)}px`);
+    if (s.home && s.tag.t < s.ring.b) issues.push(`${s.id} 名字牌压到地上的圈 ${Math.round(s.ring.b - s.tag.t)}px`);
+    if (s.badge && s.boss.t - s.badge.b < 3) issues.push(`${s.id}「!」离头顶不到 3px（${Math.round(s.boss.t - s.badge.b)}px）`);
+    s.members.forEach((m, i) => {
+      // 组员之间：站在另一个后面被挡住一小块是正常的；挡住超过小的那个的 15% 才算挤
+      s.members.forEach((n, j) => { if (j <= i || !ov(m, n)) return; const x = Math.min(m.r, n.r) - Math.max(m.l, n.l), y = Math.min(m.b, n.b) - Math.max(m.t, n.t), small = Math.min((m.r - m.l) * (m.b - m.t), (n.r - n.l) * (n.b - n.t)); if (x * y > 0.15 * small) issues.push(`${s.id} 组员${i}/${j} 挤 ${Math.round((100 * x * y) / small)}%`); });
+      for (const t of rs) { if (ov(m, t.tag)) issues.push(`${s.id} 组员${i} 压 ${t.id} 名字牌 ${ov(m, t.tag)}`); if (t !== s && ov(m, t.boss)) issues.push(`${s.id} 组员${i} 碰 ${t.id} 组长 ${ov(m, t.boss)}`); }
+    });
+    for (const t of rs) if (t !== s && ov(s.boss, t.tag)) issues.push(`${s.id} 组长压 ${t.id} 名字牌 ${ov(s.boss, t.tag)}`);
+  }
+  if (errs.length) issues.push(`页面报错：${errs.join('；')}`);
+  bad += issues.length;
+  console.log(issues.length ? `✗ ${mode}\n  ${issues.join('\n  ')}` : `✓ ${mode}：名字牌、人、「!」、线名都不重叠`);
+  await p.screenshot({ path: `${T}/截图/进度摆位-${mode}.png` });
+  await p.close();
+}
+await browser.close();
+console.log(bad ? `━━ 有 ${bad} 处重叠` : '━━ 全部通过');
+process.exit(bad ? 1 : 0);
