@@ -16,7 +16,8 @@
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { setupStage } from './stage.js';
 import { LINES, current, counts, progress, stateOf, lineStats, lead } from './model.js';
-import { layoutFor, SPOT_R } from './摆法.js';
+import { layoutFor, SPOT_R, LABEL_R, ZONE_IN } from './摆法.js';
+import { badgeR } from './圆牌摆位.js';
 import { createZone } from './分区.js';
 import { createBadge } from './圆牌.js';
 import { esc } from './shell.js';
@@ -179,6 +180,19 @@ export function createMeeting(host, model, { onPick }) {
     halo.material.opacity = (0.12 + 0.43 * stageOn) * (1 - k); disc.material.opacity = 0.05 + 0.17 * stageOn;
     // 圆牌：外圈慢慢转到新的长度；每帧按镜头摆（镜头会慢慢移）。小格子地上放不下，和网页块一样藏起来
     const small = !!host.closest('.small');
+    // 马蹄形里几块圆牌按屏幕上看着的离台边一样远（圆牌摆位.js），慢慢挪过去，不跟着跳
+    const arcs = small ? [] : zones.filter((a) => a.shape?.kind === 'arc');
+    if (arcs.length) {
+      const hr = host.getBoundingClientRect();
+      const tags = seats.map((s) => { const r = s.el.getBoundingClientRect(); return { left: r.left - hr.left, right: r.right - hr.left, top: r.top - hr.top, bottom: r.bottom - hr.top }; });
+      for (const a of arcs) {
+        const phi = (a.shape.a0 + a.shape.a1) / 2;
+        const r = badgeR({ px, phi, rIn: ZONE_IN, rSide: LABEL_R, rMax: LABEL_R * 1.6, radius: BADGE_PX / 2 + 6, tags });
+        a.r = a.r == null ? r : a.r + (r - a.r) * (1 - Math.exp(-6 * dt));
+        a.shape.labelAt.set(a.r * Math.sin(phi), 0, -a.r * Math.cos(phi));
+        a.label.position.copy(a.shape.labelAt); // 读屏和测试用的网页块跟着
+      }
+    }
     for (const a of zones) {
       a.badge.visible = !!a.shape && !small;
       if (!a.shape || small) continue;
