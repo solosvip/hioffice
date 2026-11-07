@@ -2,8 +2,8 @@
    手机上两栏合成底部抽屉。颜色、圆角、阴影都引用 base.css 的令牌；状态色统一走 --st（由 data-status 决定） */
 :root {
   --gap: 16px;
-  --col-l: 256px;
-  --col-r: 264px;
+  --col-l: 320px; /* 左右两栏一样宽（用户 11-07：原来太窄，右上三个按钮挤成两行、卡片里的字被截） */
+  --col-r: 320px;
   --top-h: 80px;
   --sheet-h: 236px;
 }
@@ -35,7 +35,7 @@
 .stat b { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .stat[data-zero="true"] { opacity: 0.5; }
 .live { justify-self: end; display: flex; align-items: center; gap: 8px; }
-.live-pill, .ghost { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 99px; font-size: 13px; color: var(--ink-2); }
+.live-pill, .ghost { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 99px; font-size: 13px; color: var(--ink-2); }
 .live-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); animation: live 2.4s ease-out infinite; }
 .live-pill time { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 @keyframes live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-working) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
@@ -214,7 +214,6 @@ body:not(.debug-on) .dbg { display: none; }
 #controls .hint { margin: 0 4px 2px; text-align: left; }
 
 @media (max-width: 1180px) {
-  :root { --col-l: 236px; --col-r: 244px; }
   .stat { padding: 0 9px; }
 }
 

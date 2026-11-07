@@ -16,6 +16,10 @@ p.on('pageerror', (e) => errs.push(e.message));
 await ready(p);
 await q(p, () => { window.__office.crew.demo = false; });
 await shot(p, '开场');
+// 0. 两栏一样宽；右上的实时、我的办公室、调试排一行，字不折行（用户 11-07：原来挤成两行）
+const top = await q(p, () => ({ L: document.querySelector('.col-left').getBoundingClientRect().width, R: document.querySelector('.col-right').getBoundingClientRect().width,
+  btn: [...document.querySelector('.live').children].map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), h: Math.round(r.height) })) }));
+check(top.L === top.R && top.btn.every((b) => b.h <= 44 && b.top === top.btn[0].top), '左右两栏一样宽，右上几个按钮排一行、字不折行', JSON.stringify(top));
 const need = () => q(p, () => [...document.querySelectorAll('[data-sec="need"] .hit')].map((e) => e.dataset.name));
 
 // 1. 点「在等你」里的 Claude 3：打开他的「查看」对话框
