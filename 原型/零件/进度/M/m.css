@@ -83,16 +83,8 @@
 #board.small .seat b { font-size: 12px; }
 #board.small .seat i { height: 20px; margin-right: -6px; padding: 0 5px; font-size: 10px; }
 
-/* 分区中线上的分类圆牌（用户 11-07）：外圈是这一类做到几成（做完的实心、正在做的淡色、没做的灰），中间填色、写分类名（最多 4 个字）。
-   圆的：圆心在中线上，看着一定是对齐的。小格子地上放不下，只留顶上那条 */
-#people .ln { position: relative; width: 70px; height: 70px; border-radius: 50%; box-shadow: var(--shadow-1);
-  background: radial-gradient(circle at 50% 30%, var(--white), color-mix(in srgb, var(--st-done) 16%, var(--white))); }
-#people .ln svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-#people .ln circle { fill: none; stroke-width: 6; transition: stroke-dasharray 0.8s; }
-#people .ln .tr { stroke: color-mix(in srgb, var(--ink) 10%, var(--white)); }
-#people .ln .pt { stroke: color-mix(in srgb, var(--st-done) 40%, var(--white)); stroke-dasharray: 0 100; }
-#people .ln .dn { stroke: var(--st-done); stroke-dasharray: 0 100; }
-#people .ln b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 750; color: var(--ink); white-space: nowrap; }
+/* 分区中线上的分类圆牌画在 3D 里（圆牌.js：人走过时挡住它）。这里只是同一个地方一块看不见的网页块，给读屏和测试用 */
+#people .ln { width: 70px; height: 70px; border-radius: 50%; opacity: 0; }
 #board.small .labels .ln { display: none; }
 .ln.hd { font-size: 11px; font-weight: 700; color: var(--ink-2); white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: var(--fill); }
 .ln.hd b { color: var(--ink); font-variant-numeric: tabular-nums; }

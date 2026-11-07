@@ -30,8 +30,13 @@ const r = await p.evaluate(async () => {
     top: [...document.querySelectorAll('.sum .ln')].map((e) => e.textContent),
     names: LINES.map((l) => l.name),
     mid: meeting.layout.kind !== 'arc' ? [] : meeting.layout.lines.map((x) => { const a = Math.atan2(x.labelAt.x, -x.labelAt.z); return Math.abs(a - (x.a0 + x.a1) / 2); }),
-    rings: meeting.layout.lines.map((x) => { const z = [...document.querySelectorAll('#people .ln')].find((e) => e.getAttribute('aria-label')?.startsWith(LINES.find((l) => l.id === x.line).name + '：')); const st = lineStats(model.groups, x.line);
-      return { want: st.total ? (st.done / st.total) * 100 : 0, got: parseFloat(z?.querySelector('.dn').style.strokeDasharray) }; }),
+    rings: meeting.badges().map((b) => { const st = lineStats(model.groups, LINES.find((l) => l.name === b.name).id); return { want: st.total ? st.done / st.total : 0, got: b.shown[0], wantP: st.p, gotP: b.shown[1] }; }),
+    // 圆牌画在 3D 里：在扇形之后画、在每个人后面（人挡得住它），屏幕上正好在它地上的位置
+    layer: (() => { const { scene, camera } = meeting.stage, cam = camera.position, sprites = scene.children.filter((o) => o.isSprite), zones = scene.children.filter((o) => o.renderOrder === -2);
+      const people = meeting.seats.flatMap((s) => [s.boss, ...s.members]).map((f) => f.root.position.distanceTo(cam) + 2);
+      const scr = (v) => { const q = v.clone().project(camera); return [q.x, q.y]; };
+      return { n: sprites.length, zones: zones.length, order: sprites.every((sp) => sp.renderOrder > -2 && sp.renderOrder < 0), behind: sprites.every((sp) => sp.position.distanceTo(cam) > Math.max(...people)),
+        onSpot: meeting.badges().every((b) => sprites.some((sp) => { const [x1, y1] = scr(sp.position), [x2, y2] = scr(b.at); return Math.hypot(x1 - x2, y1 - y2) < 1e-4; })) }; })(),
     still: await (async () => { const a = box(); meeting.seats.forEach((s) => meeting.cheer(s.g.id)); meeting.setSpeaker(meeting.seats.at(-1).g.id); await new Promise((r) => setTimeout(r, 350)); const b = box();
       return a.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.5); })(),
     pulse: await (async () => { meeting.setSpeaker(null); const halo = meeting.stage.scene.children.find((o) => o.geometry?.parameters?.innerRadius === 0.77); let m = 0;
@@ -52,7 +57,9 @@ ok('地上的分类名不写几成', r.floor.length > 0 && r.floor.every((t) => 
 ok('顶上那条写着每个分类做到几成', r.top.join() === r.topWant.join(), r.top.join('、'));
 ok('分类名都不超过 4 个字', r.names.every((n) => [...n].length <= 4), r.names.join('、'));
 ok('圆牌圆心在分区中线上', r.mid.length > 0 && r.mid.every((d) => d < 1e-6), r.mid.map((d) => d.toFixed(4)).join('，'));
-ok('圆牌外圈实心那段 = 这一类做完几项', r.rings.every((x) => Math.abs(x.got - x.want) < 0.01), r.rings.map((x) => `${Math.round(x.got)}/${Math.round(x.want)}`).join('，'));
+ok('圆牌外圈：实心那段 = 这一类做完几项、淡色那段 = 做到几成', r.rings.length > 0 && r.rings.every((x) => Math.abs(x.got - x.want) < 0.01 && Math.abs(x.gotP - x.wantP) < 0.01), r.rings.map((x) => `${Math.round(x.got * 100)}/${Math.round(x.want * 100)}`).join('，'));
+ok('圆牌画在 3D 里：先画扇形、再画圆牌，圆牌在所有人后面（人走过时挡住它）', r.layer.n === r.rings.length && r.layer.zones > 0 && r.layer.order && r.layer.behind, `圆牌 ${r.layer.n} 块，扇形 ${r.layer.zones} 块`);
+ok('圆牌在屏幕上正好落在它地上那一点', r.layer.onSpot);
 ok('人蹦、换人上台时圆牌一动不动', r.still);
 ok('台上空着时光圈照样一圈圈闪', r.pulse > 0.05, `最亮 ${r.pulse.toFixed(2)}`);
 ok('页面没有报错', !errs.length, errs.join('；'));

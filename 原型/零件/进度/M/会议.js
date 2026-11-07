@@ -18,6 +18,7 @@ import { setupStage } from './stage.js';
 import { LINES, current, counts, progress, stateOf, lineStats, lead } from './model.js';
 import { layoutFor, SPOT_R } from './摆法.js';
 import { createZone } from './分区.js';
+import { createBadge } from './圆牌.js';
 import { esc } from './shell.js';
 
 // 镜头照 G：长焦（透视平、不夸张），高低跟着这块 3D 区的形状——宽的低（约 35°），方的 49°，竖的 60°（用户 11-06：拉长圈会变形，不用）
@@ -51,14 +52,17 @@ export function createMeeting(host, model, { onPick }) {
   const discColor = new THREE.Color(tok('--ink')), discTarget = discColor.clone();
   let stageOn = 0; // 台上有人 1、空着 0（渐变）
 
-  // —— 每个工作分类一片分区：地上一块很淡的底 + 中线上一块圆牌（位置摆法.js 给，定死不动：不躲人，人蹦它也不跟着跳） ——
-  // 圆牌外圈：做完的项实心、正在做的那一截淡色、没做的灰（一圈按 100 算，从正上方顺时针）
+  // —— 每个工作分类一片分区：地上一块很淡的底 + 中线上一块圆牌（圆牌.js；位置摆法.js 给，定死不动：不躲人，人蹦它也不跟着跳） ——
+  // 圆牌画在 3D 里（人走过时挡住它）；同一个地方再放一块看不见的网页块，只给读屏和测试用（写着名字和几成）
+  const BADGE_PX = 70;
+  const badgeColors = { white: tok('--white'), ink: tok('--ink'), done: tok('--st-done'), font: tok('--font') };
   const zones = LINES.map((l) => {
     const el = document.createElement('div'); el.className = 'ln'; el.setAttribute('role', 'img');
-    el.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="tr" cx="32" cy="32" r="28" pathLength="100"/><circle class="pt" cx="32" cy="32" r="28" pathLength="100"/><circle class="dn" cx="32" cy="32" r="28" pathLength="100"/></svg><b>${esc(l.name)}</b>`;
+    el.textContent = l.name;
     const label = new CSS2DObject(el);
     scene.add(label);
-    return { l, el, label, shape: null, vis: null };
+    const badge = createBadge(THREE, scene, l.name, { px: BADGE_PX, colors: badgeColors });
+    return { l, el, label, badge, shape: null, vis: null, dn: 0, p: 0, want: [0, 0] };
   });
 
   // —— 脚下的进度环：底下一整圈淡的，上面亮的一段从正前方（名字牌那边）起顺时针走到做完几成 ——
@@ -172,6 +176,16 @@ export function createMeeting(host, model, { onPick }) {
     stageOn += ((speaker ? 1 : 0) - stageOn) * (1 - Math.exp(-6 * dt));
     halo.scale.setScalar(1 + k * 0.35);
     halo.material.opacity = (0.12 + 0.43 * stageOn) * (1 - k); disc.material.opacity = 0.05 + 0.17 * stageOn;
+    // 圆牌：外圈慢慢转到新的长度；每帧按镜头摆（镜头会慢慢移）。小格子地上放不下，和网页块一样藏起来
+    const small = !!host.closest('.small');
+    for (const a of zones) {
+      a.badge.visible = !!a.shape && !small;
+      if (!a.shape || small) continue;
+      const e = 1 - Math.exp(-2.5 * dt);
+      a.dn += (a.want[0] - a.dn) * e; a.p += (a.want[1] - a.p) * e;
+      a.badge.set(a.dn, a.p);
+      a.badge.place(stage.camera, a.shape.labelAt, host.clientHeight);
+    }
   });
 
   // —— 状态：头顶的牌子、做这一项的组员醒着、座位牌、进度环 ——
@@ -191,9 +205,9 @@ export function createMeeting(host, model, { onPick }) {
     seats.forEach(sync);
     for (const a of zones) {
       if (!a.shape) continue;
-      const { done, total, p } = lineStats(model.groups, a.l.id), dn = total ? (done / total) * 100 : 0;
-      a.el.querySelector('.dn').style.strokeDasharray = `${dn} 100`;
-      a.el.querySelector('.pt').style.strokeDasharray = `${p * 100} 100`;
+      const { done, total, p } = lineStats(model.groups, a.l.id), dn = total ? done / total : 0;
+      a.want = [dn, p];
+      a.el.dataset.done = dn; a.el.dataset.p = p;
       a.el.setAttribute('aria-label', `${a.l.name}：做完 ${done}/${total} 项，${Math.round(p * 100)}%`);
     }
   }
@@ -305,6 +319,7 @@ export function createMeeting(host, model, { onPick }) {
     get speaker() { return speaker; },
     get layout() { return L; }, // 现在的摆法（测试用）
     seats, stage, // stage 只给测试用
+    badges: () => zones.filter((a) => a.shape).map((a) => ({ name: a.l.name, want: a.want, shown: a.badge.shown, at: a.shape.labelAt })), // 测试用
     where: (id) => { const s = seatOf(id); return s && stage.screenOf(s.boss); },
   };
 }
