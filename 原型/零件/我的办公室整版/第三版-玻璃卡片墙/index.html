@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>我的办公室</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../../办公楼/base.css">
+  <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="decide.css">
+  <link rel="stylesheet" href="widgets.css">
+  <script>
+    // 跨页淡入淡出被浏览器中止时（比如新页面第一帧来得太慢）会抛一个没人接的错；接住它，只是不淡，页面照常
+    addEventListener('pagereveal', (e) => { const v = e.viewTransition; if (v) for (const k of ['ready', 'updateCallbackDone', 'finished']) v[k].catch(() => {}); });
+  </script>
+  <script type="importmap">
+    { "imports": { "three": "../../../办公楼/vendor/three.module.js", "three/addons/": "../../../办公楼/vendor/" } }
+  </script>
+</head>
+<body>
+  <header class="top">
+    <div class="hello"><h1 id="hello"></h1><p id="sub"></p></div>
+    <form class="ask-boss" id="askBoss" autocomplete="off">
+      <input id="askInput" placeholder="跟总控说一句：派新活、问进度、改计划……" aria-label="跟总控说">
+      <button type="submit">发给总控</button>
+    </form>
+  </header>
+
+  <main class="wall">
+    <section class="card hero" data-sec="decide" style="--i:0"></section>
+    <section class="card" data-sec="problems" style="--i:1"><header><h2>出问题</h2><span class="count"></span></header><div class="body"></div></section>
+    <section class="card" data-sec="quota" style="--i:2"><header><h2>AI 用量</h2></header><div class="body"></div></section>
+    <section class="card" data-sec="today" style="--i:3"><header><h2>今天</h2></header><div class="body"></div></section>
+    <section class="card" data-sec="routines" style="--i:4"><header><h2>定时任务</h2><span class="count"></span></header><div class="body"></div></section>
+    <section class="card" data-sec="progress" style="--i:5"><header><h2>各组进度</h2></header><div class="body"></div></section>
+    <section class="card" data-sec="accepts" style="--i:6"><header><h2>等你验收</h2><span class="count"></span></header><div class="body"></div></section>
+    <section class="card" data-sec="feed" style="--i:7"><header><h2>动态</h2><span class="live"><i></i>实时</span></header><div class="body"></div></section>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

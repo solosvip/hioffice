@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>进度 · 方案对比</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../办公楼/base.css">
+  <style>
+    /* 对比页：「进度」两轮共十二个方案放在一起挑（工单 18）。一次性，不进 git */
+    html, body { height: 100%; overflow: hidden; }
+    body { display: flex; flex-direction: column; background: var(--paper-deep); }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; }
+    h1 { margin: 0; font-size: 18px; white-space: nowrap; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; }
+    button { min-height: var(--tap); padding: 0 14px; border: 0; border-radius: 99px; background: var(--fill);
+      color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--fill-hover); }
+    button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+    button:disabled { color: var(--ink-3); cursor: default; }
+    .round { align-self: center; margin: 0 2px 0 8px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+    button small { font-weight: 400; opacity: 0.7; margin-left: 4px; }
+    .sep { flex: 1; }
+    .idea { margin: 0 16px 10px; padding: 10px 14px; border-radius: var(--r-m); background: var(--glass-bg);
+      box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim); color: var(--ink-2); font-size: 14px; }
+    .idea b { color: var(--ink); margin-right: 6px; }
+    .idea a { color: var(--ink-2); margin-left: 8px; }
+    #stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 16px 16px; }
+    .box { position: relative; width: 100%; height: 100%; border-radius: var(--r-l); overflow: hidden;
+      background: var(--paper); box-shadow: var(--shadow-2); }
+    .box.boxed { outline: 2px dashed var(--line); outline-offset: 4px; }
+    .box iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .box .wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); }
+    /* 一起看：六格并排 */
+    #stage.all { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; place-items: stretch; }
+    #stage.all.r3 { grid-template-rows: minmax(0, 1fr); }
+    #stage.all .cell { display: flex; flex-direction: column; min-height: 0; gap: 6px; }
+    #stage.all .cell > button { align-self: flex-start; }
+    #stage.all .box { flex: 1; min-height: 0; }
+    @media (max-width: 760px) { #stage.all { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; overflow: auto; } #stage.all .box { min-height: 320px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>进度 · 方案对比</h1>
+    <div class="row" id="tabs" role="tablist" aria-label="方案"></div>
+    <span class="sep"></span>
+    <div class="row" id="shapes" aria-label="格子形状"></div>
+    <button id="all" aria-pressed="false">这一组一起看</button>
+  </header>
+  <p class="idea" id="idea"></p>
+  <div id="stage"></div>
+  <script type="module">
+    // 方案登记：两个 AI 交了以后，主控把构思抄进 idea
+    const PLANS = [
+      { id: 'A', by: 'claude-2', idea: '「线路图」：每组一条地铁线，总计划一项一站，小车载着正在做的人往下一站开，到站就是这项做完；需要你车顶举牌，停了车变灰。点一条线展开总计划和前因后果。' }, { id: 'B', by: 'claude-2', idea: '「积木城」（3D）：每组一座积木塔，一项一块往上搭，正在做的那块随进度长高，做这件的小人站在上面跟着升；需要你塔顶冒气泡，停了小人睡着。点塔，镜头飞过去，每块写上项名。' }, { id: 'C', by: 'claude-2', idea: '「三条泳道」：文字优先，三条线各一道，每组一张卡片按「需要你 → 停了 → 在动」排，卡上一条分段进度条；有进展卡片亮一下，顺序变了滑到新位置。点卡片原地放大看总计划。' },
+      { id: 'D', by: 'claude-3', idea: '「路」（3D）：每组一条路，一格是总计划的一项，这组的人站在正在做的那格，做完一项大家跳到下一格；三条线上下分开。点一条路，镜头推近，旁边换成这组的详情。' }, { id: 'E', by: 'claude-3', idea: '「时间线」：每组一行，横轴是最近 2 小时 / 6 小时 / 一天，右边就是现在；小点是做完一小步，斜纹是停了多久，等你的组在右端闪橙点。点一行就地展开总计划和前因后果。' }, { id: 'F', by: 'claude-3', idea: '「简报」：顶上一句话说全局，下面分「等你 / 停住了 / 在往前走」三栏，一组一张卡，状态变了卡片滑到对应那栏。点卡片翻开一页看总计划、前因后果、去那一层。' },
+      { id: 'G', by: 'claude-2', idea: '「早会」（3D）：七个组长围着圆桌，开口朝你，轮流站起来用字幕讲自己的进度——等你的先说、停了的其次；中途有事要你定的会举手插队。「说详细点」打开这组的会议记录。打破的是「摆给你看」，改成「讲给你听」。' }, { id: 'H', by: 'claude-2', idea: '「工作流水」：不按组画，所有总计划拆成一件件活，三条线各一条：左边一堆没做的、中间工作台上正在做的、右边墙上做完的，有进展时活从工作台飞上墙。点一件活，它那组的活被一根线串起来。打破的是「一组一个单位」。' }, { id: 'I', by: 'claude-2', idea: '「雷达」：你在正中间，每组一个光点，离你越近越需要你（等你的在里圈、等越久越靠近），扫描线一直转，有进展的光点「嘀」一下。旁边「近处名单」按远近排。打破的是「颜色和小牌子」，位置就是状态（和 K 想法相近）。' },
+      { id: 'J', by: 'claude-3', idea: '「沙漏」：七组的总计划全倒进一个沙漏，一粒沙一项——上面没做、瓶颈里是各组正在做的、下面做完的；等你的卡在瓶颈中间标「你」。打破的是「一组一个单元」，看的是整体还剩多少、卡在谁。' }, { id: 'K', by: 'claude-3', idea: '「绕着你转」（3D）：你站正中，每组一座浮岛。离你越近越需要你（等你的在里圈、拉根绳到你），绕一圈是一整份总计划，做完一项岛往前挪。打破的是「颜色和进度条」，位置本身就是信息。' }, { id: 'L', by: 'claude-3', idea: '「进度日报」：一张报纸头版，哪组占多大版面看它多需要你——等你的上头条，停住的进「停工」栏，在推进的写成简讯；总计划写成「本组连载」，有新进展就出号外。打破的是「每组一样大」。' },
+    ];
+    // 第三组「合起来」：M 是拍板和 G 合成的一块（主控做），旁边放 G 和拍板原样，三个对着看
+    PLANS.push(
+      { id: 'G·', by: '原样', url: 'G/index.html', idea: '对照：第二轮的 G 早会原样。' },
+      { id: 'M', by: '主控', url: 'M/index.html', idea: '「早会上拍板」：左边是 G 的早会（人走法照拍板：轮到谁从座位直线走上中间的发言台），右边换成了 D 的侧栏——台上是谁，侧栏就是这组的详情；点「← 全部 7 组」台上的人回座位，侧栏回到全部（全部里各组换成了 F 的三栏卡片，侧栏加宽）。（11-06 改版：原来的字幕和拍板卡片先拿掉，旧版在 M-备份/）' },
+      { id: '拍板', by: '原样', url: '../拍板/D/index.html', idea: '对照：现在的拍板原样（右上角「调一调」的选项都还在）。' },
+    );
+    PLANS.forEach((p, i) => { p.round = i < 6 ? 1 : i < 12 ? 2 : 3; });
+    const ROUND = { 1: '第一轮', 2: '第二轮 · 打破常规', 3: '合起来' };
+    const roundOf = (id) => PLANS.find((x) => x.id === id)?.round ?? 1;
+    // 格子形状：看它放进办公室不同的格子里会怎样
+    const SHAPES = [
+      { v: 'full', label: '铺满', r: null }, { v: 'wide', label: '宽 16:9', r: 16 / 9 }, { v: 'square', label: '方', r: 1 },
+      { v: 'tall', label: '竖', r: 9 / 16 }, { v: 'small', label: '小格子', r: 'small' },
+    ];
+    const urlOf = (p) => p.url ?? `${p.id}/index.html`;
+    const embedOf = (p) => `${urlOf(p)}?embed&bare`; // 放进格子时去掉方案自己的演示条：D/E/F 认 embed，A/B/C 认 bare
+    const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+    const ready = {};
+    await Promise.all(PLANS.map(async (p) => {
+      try { ready[p.id] = (await fetch(urlOf(p), { method: 'HEAD', cache: 'no-store' })).ok; } catch { ready[p.id] = false; }
+    }));
+
+    let cur = store.get('进度对比:方案') || PLANS.find((p) => ready[p.id])?.id || 'A';
+    let shape = store.get('进度对比:格子') || 'full', all = false;
+    const $ = (id) => document.getElementById(id);
+    const stage = $('stage');
+
+    $('tabs').innerHTML = PLANS.map((p, i) => `${(i < 12 ? i % 6 === 0 : i === 12) ? `<span class="round">${ROUND[p.round]}</span>` : ''}<button role="tab" data-id="${p.id}" title="按 ${(i < 12 ? i % 6 : i - 12) + 1}">${p.id}<small>${p.by}${ready[p.id] ? '' : ' · 还在做'}</small></button>`).join('');
+    $('shapes').innerHTML = SHAPES.map((s) => `<button data-shape="${s.v}">${s.label}</button>`).join('');
+
+    function frameFor(p) {
+      return ready[p.id] ? `<iframe src="${embedOf(p)}" title="方案 ${p.id}"></iframe>` : `<div class="wait">方案 ${p.id} 还在做</div>`;
+    }
+    function sizeBox() {
+      if (all) return;
+      const box = stage.querySelector('.box'), s = SHAPES.find((x) => x.v === shape);
+      const W = stage.clientWidth - 32, H = stage.clientHeight - 16;
+      let w = W, h = H;
+      if (s.r === 'small') { w = Math.min(W, 720); h = Math.min(H, 440); }
+      else if (s.r) { w = Math.min(W, H * s.r); h = w / s.r; }
+      box.style.width = `${w}px`; box.style.height = `${h}px`;
+      box.classList.toggle('boxed', !!s.r);
+    }
+    function draw() {
+      const p = PLANS.find((x) => x.id === cur);
+      document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(!all && b.dataset.id === cur)));
+      document.querySelectorAll('#shapes button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.shape === shape)); b.disabled = all; });
+      $('all').setAttribute('aria-pressed', String(all));
+      stage.className = all ? `all r${roundOf(cur)}` : '';
+      if (all) {
+        $('idea').innerHTML = `${ROUND[roundOf(cur)]}的${roundOf(cur) === 3 ? '三' : '六'}个同时在动；点方案名进去单独看。`;
+        stage.innerHTML = PLANS.filter((x) => x.round === roundOf(cur)).map((x) => `<div class="cell"><button data-id="${x.id}">${x.id}<small>${x.by}</small></button><div class="box">${frameFor(x)}</div></div>`).join('');
+      } else {
+        $('idea').innerHTML = `<b>方案 ${p.id}</b>${p.idea || (ready[p.id] ? '（构思稍后补上）' : '还在做，做好了刷新这一页。')}${ready[p.id] ? `<a href="${urlOf(p)}" target="_blank">单独打开 ↗</a>` : ''}`;
+        stage.innerHTML = `<div class="box">${frameFor(p)}</div>`;
+        sizeBox();
+      }
+    }
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      if (t.dataset.id) { cur = t.dataset.id; all = false; store.set('进度对比:方案', cur); }
+      else if (t.dataset.shape) { shape = t.dataset.shape; store.set('进度对比:格子', shape); }
+      else if (t.id === 'all') all = !all;
+      else return;
+      draw();
+    });
+    addEventListener('keydown', (e) => {
+      if (e.target.closest?.('input, textarea')) return;
+      const i = Number(e.key) - 1;
+      const mine = PLANS.filter((x) => x.round === roundOf(cur));
+      if (mine[i]) { cur = mine[i].id; all = false; store.set('进度对比:方案', cur); draw(); }
+    });
+    new ResizeObserver(sizeBox).observe(stage);
+    draw();
+  </script>
+</body>
+</html>

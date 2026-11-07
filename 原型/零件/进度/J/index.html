@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>进度 · 方案 J 沙漏</title>
+<link rel="stylesheet" href="../../../办公楼/base.css">
+<link rel="stylesheet" href="令牌.css">
+<link rel="stylesheet" href="格子.css">
+<link rel="stylesheet" href="j.css">
+</head>
+<body>
+<!-- cell：分给「进度」的那一格。一个沙漏装下所有组的总计划；宽格子右边常驻说明栏，其余格子点了才浮出 -->
+<div id="room">
+  <div id="cell">
+    <div class="j" id="j">
+      <header class="j-head" id="head"></header>
+      <div class="wrap" id="wrap">
+        <svg class="glass" aria-hidden="true"></svg>
+        <div class="grains" aria-hidden="true"></div>
+        <div class="tags" aria-label="每组正在做的那一粒"></div>
+      </div>
+      <aside class="panel" id="panel" aria-live="off"></aside>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

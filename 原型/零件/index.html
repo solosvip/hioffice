@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>零件库</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../办公楼/base.css">
+  <style>
+    /* 零件库：做过的所有尝试都在这里（选中的、没选中的、对比页），按零件分组；最终用的页面（楼层页、我的办公室）从这里挑零件拼 */
+    html { height: auto; overflow: auto; } body { height: auto; min-height: 100vh; overflow: visible; } /* base.css 把页面定死一屏；这页要整页往下滚 */
+    main { max-width: 880px; margin: 0 auto; padding: 40px 16px 60px; }
+    h1 { margin: 0; font-size: 24px; }
+    .lead { margin: 6px 0 8px; color: var(--ink-2); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+    nav a, a.go { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: 99px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    nav a { background: var(--fill); color: var(--ink); }
+    a.go { background: var(--ink); color: var(--white); }
+    a.go.lite { background: var(--fill); color: var(--ink); }
+    section { margin-top: 28px; scroll-margin-top: 16px; }
+    section h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 18px; }
+    section h2 small { font-size: 13px; font-weight: 500; color: var(--ink-3); }
+    section > p { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    li { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; border-radius: var(--r-l);
+      background: var(--glass-bg); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim); }
+    li[data-st="try"], li[data-st="todo"], li[data-st="nopage"] { background: var(--fill); box-shadow: none; }
+    li[data-st="todo"], li[data-st="nopage"] { color: var(--ink-3); }
+    li .tx { min-width: 0; }
+    li b { font-size: 15px; }
+    li .note { font-size: 13px; color: var(--ink-3); }
+    .st { margin-left: auto; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 650; white-space: nowrap; background: var(--fill); }
+    .st[data-st="pick"] { background: color-mix(in srgb, var(--st-waiting) 22%, transparent); }
+    .st[data-st="used"] { background: color-mix(in srgb, var(--st-working) 22%, transparent); }
+    @media (max-width: 560px) { li { flex-wrap: wrap; } .st { margin-left: 0; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>零件库</h1>
+    <p class="lead">做过的所有尝试都放这里：选中的、没选中的、对比页。一般每块先出几个方案，最后的样子常常是几个方案里好的地方拼在一起，以后做别的也能来这里找。</p>
+    <nav aria-label="最终用的页面"><a href="../我的办公室/index.html">我的办公室</a><a href="../办公楼/office.html">楼层页</a></nav>
+    <div id="parts"></div>
+  </main>
+  <script type="module">
+    // 零件登记：新做一个方案，就在它那个零件下面加一行；选中了改 st。
+    // st：used 在用（最终页面正用着）、pick 选中·打磨中、try 没选中、cmp 对比页、nopage 没有能打开的页面、todo 还没开始
+    // href 相对本页（原型/零件/）
+    const PARTS = [
+      { id: '小人', note: '楼层页和我的办公室共用的小人：身体形状、配色、头顶的牌子（代码在 办公楼/figure.js、shapes.js、badge.js）', items: [
+        { name: '小人形状样品', st: 'used', href: '../办公楼/figures.html' },
+      ] },
+      { id: '楼层页', note: '一组占一层楼：组长、组员、电梯、大屏、面板', items: [
+        { name: '楼层页', st: 'used', href: '../办公楼/office.html' },
+        { name: '设计方向原型', note: '早期的 3D 办公楼试验：当前楼层显示室内，下面的只显示外立面；只留了几个代码文件', st: 'nopage' },
+      ] },
+      { id: '查看页', note: '点「查看详情」打开的那一页：一件事的前因后果、选项', items: [
+        { name: 'CI 放在哪跑', st: 'used', href: '../办公楼/asks/ci.html' },
+        { name: '导出卡住的项目', st: 'used', href: '../办公楼/asks/export.html' },
+        { name: '要不要允许这条命令', st: 'used', href: '../办公楼/asks/permit.html' },
+        { name: '从看板直接回复', st: 'used', href: '../办公楼/asks/reply.html' },
+      ] },
+      { id: '我的办公室整版', note: '一块一块做之前，整页一起设计的几版（都没选中）', items: [
+        { name: '办公室原型', note: '最早的试验：排队、审批、回楼层', st: 'try', href: '我的办公室整版/办公室原型/index.html' },
+        { name: '第一版 · 面板墙', note: 'v0.0.19：一屏看全各块，中间是能点进各层的微缩办公楼', st: 'try', href: '我的办公室整版/第一版-面板墙/index.html' },
+        { name: '第二版 · 俯视', note: 'v0.0.20：上帝视角正俯视，有几组平铺几间办公室', st: 'try', href: '我的办公室整版/第二版-俯视/index.html' },
+        { name: '第三版 · 玻璃卡片墙', note: 'v0.0.21：一墙玻璃卡片，等你拍板的人像游戏选角色一样排队', st: 'try', href: '我的办公室整版/第三版-玻璃卡片墙/index.html' },
+      ] },
+      { id: '拍板', note: '要你定的事一件一件来（工单 17）', items: [
+        { name: 'D · 横排选角', note: '一排人像游戏选角色排队，第一个跳上光圈；右上角「调一调」打磨', st: 'pick', href: '拍板/D/index.html' },
+        { name: '六个方案对比', st: 'cmp', href: '拍板/对比.html' },
+        { name: 'A · 选角台', st: 'try', href: '拍板/A/index.html' },
+        { name: 'B · 转盘', st: 'try', href: '拍板/B/index.html' },
+        { name: 'C · 纵深排队', st: 'try', href: '拍板/C/index.html' },
+        { name: 'E · 转盘轮询', st: 'try', href: '拍板/E/index.html' },
+        { name: 'F · 窗口接待', st: 'try', href: '拍板/F/index.html' },
+      ] },
+      { id: '进度', note: '各组做到哪了（工单 18）', items: [
+        { name: 'M · 早会上拍板', note: '主控做：左边借 G 的早会，右边借 D 的侧栏和 F 的三栏卡片；我的办公室第一块就是它', st: 'pick', href: '进度/M/index.html' },
+        { name: '十三个方案对比', st: 'cmp', href: '进度/对比.html' },
+        { name: 'M 旧版', note: '11-06 改版前：字幕和拍板卡片还在', st: 'try', href: '进度/M-备份/index.html' },
+        ...[['A', '线路图', 'claude-2'], ['B', '积木城', 'claude-2'], ['C', '三条泳道', 'claude-2'], ['D', '路', 'claude-3'], ['E', '时间线', 'claude-3'], ['F', '简报', 'claude-3'],
+          ['G', '早会', 'claude-2'], ['H', '工作流水', 'claude-2'], ['I', '雷达', 'claude-2'], ['J', '沙漏', 'claude-3'], ['K', '绕着你转', 'claude-3'], ['L', '进度日报', 'claude-3']]
+          .map(([id, name, by]) => ({ name: `${id} · ${name}`, note: by, st: 'try', href: `进度/${id}/index.html` })),
+      ] },
+      ...['出问题', '等你验收', '定时任务', '动态', '日记', 'AI 用量', '跟总控说'].map((id) => ({ id, items: [{ name: '还没开始', st: 'todo' }] })),
+    ];
+    const ST = { used: '在用', pick: '选中 · 打磨中', try: '没选中', cmp: '对比页', nopage: '没有页面', todo: '还没开始' };
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    document.getElementById('parts').innerHTML = PARTS.map((p) => `
+      <section id="${esc(p.id)}"><h2>${esc(p.id)}</h2>${p.note ? `<p>${esc(p.note)}</p>` : ''}
+        <ol>${p.items.map((x) => `<li data-st="${x.st}">
+          <div class="tx"><b>${esc(x.name)}</b>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}</div>
+          ${x.st === 'todo' ? '' : `<span class="st" data-st="${x.st}">${ST[x.st]}</span>`}
+          ${x.href ? `<a class="go${x.st === 'pick' || x.st === 'used' ? '' : ' lite'}" href="${esc(x.href)}">打开</a>` : ''}
+        </li>`).join('')}</ol></section>`).join('');
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  </script>
+</body>
+</html>

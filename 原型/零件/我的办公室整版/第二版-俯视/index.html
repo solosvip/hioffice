@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>我的办公室</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../../办公楼/base.css">
+  <link rel="stylesheet" href="room.css">
+  <script>
+    // 跨页淡入淡出被浏览器中止时（比如新页面第一帧来得太慢）会抛一个没人接的错；接住它，只是不淡，页面照常
+    addEventListener('pagereveal', (e) => { const v = e.viewTransition; if (v) for (const k of ['ready', 'updateCallbackDone', 'finished']) v[k].catch(() => {}); });
+  </script>
+  <script type="importmap">
+    { "imports": { "three": "../../../办公楼/vendor/three.module.js", "three/addons/": "../../../办公楼/vendor/" } }
+  </script>
+</head>
+<body>
+  <!-- 背景：上帝视角俯视各组的办公室。信息面板以后一块一块加在上面 -->
+  <div id="stage" class="stage" aria-label="各组办公室的俯视图"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
