@@ -121,7 +121,9 @@
 .side .pb-it[data-s="doing"] .pb-mk i { width: 9px; height: 9px; border-radius: 50%; background: var(--st-working); animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(0.6); opacity: 0.6; } }
 .side .pb-it[data-s="doing"] b { font-weight: 650; }
-.side .pb-more { grid-column: 2 / -1; display: grid; gap: var(--pb-sp-3); margin-top: var(--pb-sp-2); }
+/* 正在做那项展开的两段（为什么做、你定过的事）：各一块浅灰底，小标题在块顶上（用户 11-07：原来藏在一团字里看不出来） */
+.side .pb-more { grid-column: 2 / -1; display: grid; gap: var(--pb-sp-2); margin-top: var(--pb-sp-2); }
+.side .pb-more > div { padding: var(--pb-sp-2) var(--pb-sp-3) var(--pb-sp-3); border-radius: var(--r-m); background: var(--f-col); }
 .side .pb-more h4 { margin: 0 0 var(--pb-sp-1); font-size: var(--pb-fs-label); line-height: 16px; font-weight: 650; color: var(--ink-2); }
 .side .pb-more p { margin: 0; font-size: var(--pb-fs-body); line-height: 20px; color: var(--ink); }
 .side .pb-pip { justify-self: start; padding: 0 var(--pb-sp-2); line-height: 20px; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650;
