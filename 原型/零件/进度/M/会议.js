@@ -1,6 +1,6 @@
 // 3D 的早会：在工作的组 5 组以上围成马蹄形坐一圈（开口朝你——镜头就是你的座位），1～4 组排成一排、发言台在后面（摆法.js）；组员站在各自组长身后。
 // 圈中间是发言台（拍板的那块光圈）：轮到谁，他从座位直线走到台上、越走越大；说完直线走回座位、越走越小。
-// 每个工作分类在地上有一片很淡的分区（分区.js），分区中线上一块圆牌：外圈是这一类做到几成，中间写分类名（用户 11-07，名字最多 4 个字）；座位底下一圈这组的颜色，同时是这组的进度环：做完几成就亮几成（用户 11-07），人上台了座位就空着亮着。
+// 每个工作分类在地上有一片很淡的分区（分区.js），分区中线上一块圆牌（圆牌.js）：外圈是这一类的进度（和侧栏卡片的环同色同算法），中间写分类名（用户 11-07，名字最多 4 个字）；座位底下一圈这组的颜色，同时是这组的进度环：做完几成就亮几成（用户 11-07），人上台了座位就空着亮着。
 // 在工作的组变了（syncRoster）：新来的从天上落进座位，走了的消失，其余的人走到新座位，镜头慢慢跟过去。
 // 摆法（用户 11-06）：名字牌在组长正下方、不压脚下的圈；组员排成一段弧站在组长背后（屏幕上方），不挡名字牌、彼此不碰；头顶的牌子和头之间留一段固定的空。
 // 头顶的牌子和楼层一样四种都挂（用户 11-07）：在动「…」、等你「!」、停了「zz」、做完了「✓」；台上的人不挂。名字牌后面写「做完几项/一共几项」。
@@ -55,7 +55,7 @@ export function createMeeting(host, model, { onPick }) {
   // —— 每个工作分类一片分区：地上一块很淡的底 + 中线上一块圆牌（圆牌.js；位置摆法.js 给，定死不动：不躲人，人蹦它也不跟着跳） ——
   // 圆牌画在 3D 里（人走过时挡住它）；同一个地方再放一块看不见的网页块，只给读屏和测试用（写着名字和几成）
   const BADGE_PX = 70;
-  const badgeColors = { white: tok('--white'), ink: tok('--ink'), done: tok('--st-done'), font: tok('--font') };
+  const badgeColors = { white: tok('--white'), ink: tok('--ink'), go: tok('--st-working'), font: tok('--font') }; // 绿：和侧栏卡片的环一样
   const zones = LINES.map((l) => {
     const el = document.createElement('div'); el.className = 'ln'; el.setAttribute('role', 'img');
     el.textContent = l.name;
@@ -205,8 +205,10 @@ export function createMeeting(host, model, { onPick }) {
     seats.forEach(sync);
     for (const a of zones) {
       if (!a.shape) continue;
-      const { done, total, p } = lineStats(model.groups, a.l.id), dn = total ? done / total : 0;
-      a.want = [dn, p];
+      // 和侧栏卡片的环一样算：做完的项实心，每组正在做的那一项整段淡色
+      const { groups, done, total, p } = lineStats(model.groups, a.l.id), doing = groups.filter((g) => current(g)).length;
+      const dn = total ? done / total : 0, on = total ? (done + doing) / total : 0;
+      a.want = [dn, on];
       a.el.dataset.done = dn; a.el.dataset.p = p;
       a.el.setAttribute('aria-label', `${a.l.name}：做完 ${done}/${total} 项，${Math.round(p * 100)}%`);
     }

@@ -1,5 +1,5 @@
 // 进度（早会）每组的进度和牌子（用户 11-07）：组长头上和楼层一样四种牌子都挂（台上的不挂）、名字牌写「做完几项/一共几项」、
-// 脚下的进度环亮的那段等于这组做到几成；每个分类一块圆牌（名字最多 4 个字），圆心在分区中线上，人蹦、换人上台都不动，外圈长度等于这一类做完几成；台上空着时光圈照样闪。
+// 脚下的进度环亮的那段等于这组做到几成；每个分类一块圆牌（名字最多 4 个字），圆心在分区中线上，人蹦、换人上台都不动，外圈和侧栏卡片的环同色同算法（做完实心绿、正在做的淡绿）；台上空着时光圈照样闪。
 // 先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度每组.mjs
 import { createRequire } from 'node:module';
 const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
@@ -13,7 +13,7 @@ await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
 await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人
 await p.waitForTimeout(4000); // 等进度环慢慢填到位
 const r = await p.evaluate(async () => {
-  const { stateOf, counts, progress, lineStats, LINES } = await import('./model.js');
+  const { stateOf, counts, progress, lineStats, current, LINES } = await import('./model.js');
   const box = () => [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top]; });
   const { meeting, model } = window.__m;
   const WANT = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
@@ -30,12 +30,16 @@ const r = await p.evaluate(async () => {
     top: [...document.querySelectorAll('.sum .ln')].map((e) => e.textContent),
     names: LINES.map((l) => l.name),
     mid: meeting.layout.kind !== 'arc' ? [] : meeting.layout.lines.map((x) => { const a = Math.atan2(x.labelAt.x, -x.labelAt.z); return Math.abs(a - (x.a0 + x.a1) / 2); }),
-    rings: meeting.badges().map((b) => { const st = lineStats(model.groups, LINES.find((l) => l.name === b.name).id); return { want: st.total ? st.done / st.total : 0, got: b.shown[0], wantP: st.p, gotP: b.shown[1] }; }),
+    rings: meeting.badges().map((b) => { const st = lineStats(model.groups, LINES.find((l) => l.name === b.name).id); const doing = st.groups.filter((g) => current(g)).length; return { want: st.total ? st.done / st.total : 0, got: b.shown[0], wantP: st.total ? (st.done + doing) / st.total : 0, gotP: b.shown[1] }; }),
     // 圆牌画在 3D 里：在扇形之后画、在每个人后面（人挡得住它），屏幕上正好在它地上的位置
     layer: (() => { const { scene, camera } = meeting.stage, cam = camera.position, sprites = scene.children.filter((o) => o.isSprite), zones = scene.children.filter((o) => o.renderOrder === -2);
       const people = meeting.seats.flatMap((s) => [s.boss, ...s.members]).map((f) => f.root.position.distanceTo(cam) + 2);
       const scr = (v) => { const q = v.clone().project(camera); return [q.x, q.y]; };
       return { n: sprites.length, zones: zones.length, order: sprites.every((sp) => sp.renderOrder > -2 && sp.renderOrder < 0), behind: sprites.every((sp) => sp.position.distanceTo(cam) > Math.max(...people)),
+        // 外圈刚起头那一点（做完的那段）取一个像素，应该是侧栏环的绿
+        green: sprites.map((sp) => { const c = sp.material.map.image, d = c.getContext('2d').getImageData(Math.round(c.width / 2 + 0.35 * c.width * Math.sin(0.08)), Math.round(c.height / 2 - 0.35 * c.width * Math.cos(0.08)), 1, 1).data;
+          const w = getComputedStyle(document.documentElement).getPropertyValue('--st-working').trim(), want = [1, 3, 5].map((i) => parseInt(w.slice(i, i + 2), 16));
+          return Math.max(...want.map((v, i) => Math.abs(v - d[i]))); }),
         onSpot: meeting.badges().every((b) => sprites.some((sp) => { const [x1, y1] = scr(sp.position), [x2, y2] = scr(b.at); return Math.hypot(x1 - x2, y1 - y2) < 1e-4; })) }; })(),
     still: await (async () => { const a = box(); meeting.seats.forEach((s) => meeting.cheer(s.g.id)); meeting.setSpeaker(meeting.seats.at(-1).g.id); await new Promise((r) => setTimeout(r, 350)); const b = box();
       return a.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.5); })(),
@@ -57,9 +61,10 @@ ok('地上的分类名不写几成', r.floor.length > 0 && r.floor.every((t) => 
 ok('顶上那条写着每个分类做到几成', r.top.join() === r.topWant.join(), r.top.join('、'));
 ok('分类名都不超过 4 个字', r.names.every((n) => [...n].length <= 4), r.names.join('、'));
 ok('圆牌圆心在分区中线上', r.mid.length > 0 && r.mid.every((d) => d < 1e-6), r.mid.map((d) => d.toFixed(4)).join('，'));
-ok('圆牌外圈：实心那段 = 这一类做完几项、淡色那段 = 做到几成', r.rings.length > 0 && r.rings.every((x) => Math.abs(x.got - x.want) < 0.01 && Math.abs(x.gotP - x.wantP) < 0.01), r.rings.map((x) => `${Math.round(x.got * 100)}/${Math.round(x.want * 100)}`).join('，'));
+ok('圆牌外圈和侧栏的环一样算：实心 = 做完的项、淡色 = 再加上每组正在做的那一项', r.rings.length > 0 && r.rings.every((x) => Math.abs(x.got - x.want) < 0.01 && Math.abs(x.gotP - x.wantP) < 0.01), r.rings.map((x) => `${Math.round(x.got * 100)}/${Math.round(x.want * 100)}`).join('，'));
 ok('圆牌画在 3D 里：先画扇形、再画圆牌，圆牌在所有人后面（人走过时挡住它）', r.layer.n === r.rings.length && r.layer.zones > 0 && r.layer.order && r.layer.behind, `圆牌 ${r.layer.n} 块，扇形 ${r.layer.zones} 块`);
 ok('圆牌在屏幕上正好落在它地上那一点', r.layer.onSpot);
+ok('圆牌外圈做完的那段是侧栏环的绿', r.layer.green.length > 0 && r.layer.green.every((d) => d <= 6), `和 --st-working 差 ${r.layer.green.join('、')}`);
 ok('人蹦、换人上台时圆牌一动不动', r.still);
 ok('台上空着时光圈照样一圈圈闪', r.pulse > 0.05, `最亮 ${r.pulse.toFixed(2)}`);
 ok('页面没有报错', !errs.length, errs.join('；'));
