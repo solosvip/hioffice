@@ -24,6 +24,16 @@
   --r-xl: 18px;
 }
 html, body { background: transparent; }
+/* base.css 把页面定死一屏、不许滚（那是给看板用的）；查看页内容长，要能往下滚，滚动条一直看得见（用户 11-07：放不下时没有滚动条、下面看不到） */
+/* 系统的滚动条在 Mac 上只在滚的时候冒一下，所以藏起来，换成 page.js 画的那条（放不下时一直显示，能拖） */
+html { height: auto; overflow-y: auto; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+body { height: auto; overflow: visible; }
+.sbar { position: fixed; z-index: 10; top: 6px; right: 4px; bottom: 6px; width: 12px; }
+.sbar[hidden] { display: none; }
+.sbar i { position: absolute; right: 2px; width: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 24%, transparent); transition: width 0.15s, background 0.15s; cursor: grab; }
+.sbar:hover i, .sbar.drag i { width: 8px; background: color-mix(in srgb, var(--ink) 40%, transparent); }
+.sbar.drag i { cursor: grabbing; }
 body { margin: 0; color: var(--ink); font: 14px/1.7 var(--font); -webkit-font-smoothing: antialiased; }
 main { max-width: 720px; margin: 0 auto; padding: 30px 28px 40px; display: grid; gap: 34px; }
 p { margin: 0; }

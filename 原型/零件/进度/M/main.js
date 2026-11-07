@@ -8,6 +8,8 @@ import { createMeeting } from './会议.js';
 import { createSide } from './侧栏.js';
 import { refresh } from './侧栏数据.js';
 import { createWorkLog } from './工时.js';
+import { createWaits } from './在等你.js';
+import { createLook } from './查看.js';
 import { mountPolish } from '../../调一调.js';
 
 const model = createModel();
@@ -18,8 +20,9 @@ const sideEl = board.querySelector('#content');
 const meeting = createMeeting(board.querySelector('#people'), model, { onPick: (id) => open(id) });
 const views = refresh([], model.groups);
 const log = createWorkLog(); log.sync(views);
-const side = createSide(sideEl, views, { onSelect: (id) => (id ? open(id) : close()), onHover: (id) => meeting.eager(id), log });
-const redraw = () => { refresh(views, model.groups); log.sync(views); side.render(); };
+const side = createSide(sideEl, views, { onSelect: (id) => (id ? open(id) : close()), onLook: (id) => look(id), onHover: (id) => meeting.eager(id), log });
+const waits = createWaits(board, { onOpen: (id) => look(id), onNext: (id) => look(id) });
+const redraw = () => { refresh(views, model.groups); log.sync(views); side.render(); waits.sync(model.groups); };
 
 // —— 格子：宽的左右摆，方和竖上下摆；又小又矮时侧栏收起来，点「概况」才浮出来（D 的做法） ——
 function layout({ w, h }) {
@@ -42,9 +45,34 @@ function close() {
   side.show(null);
 }
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || panel?.current) return; // 查看面板开着：Esc 先关面板（面板自己管）
   if (onStage()) close(); else board.classList.remove('side-open');
 });
+
+// —— 在等你：顶上一叠，点了在叠的下面弹出查看面板；这组组长同时上台、侧栏换成这组的看板 ——
+// 面板摆在会场那块里、叠的下面（左右各让 16，底下让 12）
+function bounds() {
+  const r = board.querySelector('#people').getBoundingClientRect(), w = waits.el.getBoundingClientRect();
+  document.documentElement.style.setProperty('--ask-bottom', `${Math.max(12, innerHeight - r.bottom + 12)}px`);
+  return { left: r.left, right: r.right, top: (waits.el.hidden ? r.top : w.bottom) + 8 };
+}
+const panel = createLook({
+  model, bounds,
+  // 回复了：这件从叠里飞走，接着打开下一件，挨个处理
+  onSend(id, text) {
+    model.answer(id, text);
+    const next = waits.order[0];
+    if (next) look(next);
+  },
+  onGo: () => toast('原型里还不能切分屏：接上汇总程序后，「切过去」会直接切到它的 Rex 分屏'),
+  onClose: () => waits.opened(null),
+});
+function look(id) {
+  waits.front(id);
+  if (onStage() !== id) open(id);
+  panel.open(id);
+  waits.opened(id);
+}
 
 // —— 有进展：那组的人有反应、侧栏「刚刚」多一条；冒出要你定的事，他举手 ——
 // 只写这组做了什么；侧栏「刚刚」自己摆楼层和组名，飘字前面加上
@@ -73,6 +101,7 @@ function onRoster() {
   const was = onStage();
   meeting.syncRoster();
   redraw();
+  if (panel.current && !model.groups.some((g) => g.id === panel.current)) panel.close();
   if (was && !model.groups.some((g) => g.id === was)) close();
   else if (was) side.show(was);
 }
@@ -83,6 +112,12 @@ mountPolish('进度', [{
   value: String(model.all.length),
   choices: model.all.map((_, i) => ({ v: String(i + 1), label: `${i + 1} 组` })),
   apply: (v) => model.setWorking(Number(v)),
+}, {
+  // 用户 11-07：在等你那一叠，后面几张从上沿露多少、一张比一张缩多少
+  key: '叠法', title: '「在等你」后面几张露多少', note: '最前一张最大，后面的从上沿露出一条边，一张比一张小',
+  value: 'b',
+  choices: [['a', '露 6 · 缩 4%', 6, 0.04], ['b', '露 8 · 缩 5%', 8, 0.05], ['c', '露 10 · 缩 7%', 10, 0.07]].map(([v, label, peek, shrink]) => ({ v, label, peek, shrink })),
+  apply(v) { waits.tune(this.choices.find((c) => c.v === v)); },
 }, {
   // 用户 11-07：侧栏几块空着时什么样平时看不到，在这里点出来挑（演示，只改侧栏显示，不动数据）
   key: '空着', title: '演示：侧栏哪几块空着', note: '「全都空」里也包括点进一组后的「最近进展」（点左边的组长进看板看）',
@@ -104,6 +139,7 @@ mountPolish('进度', [{
 }]);
 
 side.show(null); // 一打开：台上空着，侧栏是全部
+waits.sync(model.groups);
 
 // 测试脚本用
-window.__m = { model, meeting, side, open, close };
+window.__m = { model, meeting, side, open, close, waits, panel, look };

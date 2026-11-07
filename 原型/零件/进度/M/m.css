@@ -18,7 +18,8 @@
 #people .labels .seat { pointer-events: auto; }
 #content { grid-area: content; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px 12px 0; z-index: 3; }
 #board[data-layout="tb"] #content { padding: 0 12px 12px; }
-#board .toast { bottom: auto; top: 12px; }
+/* 飘字摆在会场那块的底下正中（顶上正中是「在等你」那一叠） */
+#board .toast { grid-area: people; }
 
 /* 发言 */
 .talk > * { flex: none; }

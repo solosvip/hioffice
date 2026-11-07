@@ -31,8 +31,11 @@ check(Math.abs(near.r - near.l) < 1, '鼠标在头边上左右晃 10px，眼睛�
 // 鼠标移到侧栏：等你的组长转回来看镜头
 const side = await p.evaluate(() => { const r = document.querySelector('.side, #side, aside').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 200 }; });
 await p.mouse.move(side.x, side.y, { steps: 8 }); await p.waitForTimeout(1500);
-const waiting = await p.evaluate(() => window.__m.meeting.seats.filter((s) => s.boss.status === 'waiting').map((s) => [s.g.floor, s.boss.lookTarget.x]));
-check(waiting.length && waiting.every(([, x]) => Math.abs(x) < 0.15), '鼠标移到侧栏，等你的组长都正对镜头看你（不再盯着侧栏方向）', waiting.map(([f, x]) => `${f} ${x.toFixed(2)}`).join('，'));
+// 看镜头该往哪边转：坐在马蹄形开口两边的人身子朝着台子，看镜头要把眼睛往一边转（11-07：12F 也在等你后发现，原来按「眼睛居中」查不对）
+const waiting = await p.evaluate(() => { const m = window.__m.meeting, cam = m.stage.camera;
+  return m.seats.filter((s) => s.boss.status === 'waiting').map((s) => { const f = s.boss, v = cam.position.clone(); f.root.updateMatrixWorld(); f.root.worldToLocal(v); v.y -= f.shape.center.y + 0.12;
+    const want = Math.max(-1, Math.min(1, Math.atan2(v.x, Math.max(v.z, 0.05)) / 0.75)); return [s.g.floor, f.lookTarget.x, want]; }); });
+check(waiting.length && waiting.every(([, x, want]) => Math.abs(x - want) < 0.12), '鼠标移到侧栏，等你的组长都转过来看镜头（不再盯着侧栏方向）', waiting.map(([f, x, w]) => `${f} ${x.toFixed(2)}/${w.toFixed(2)}`).join('，'));
 check(!errs.length, '页面没有报错', errs.join('；'));
 await browser.close();
 for (const [ok, what, extra] of res) console.log(`${ok ? '✓' : '✗'} ${what}${extra ? `  · ${extra}` : ''}`);

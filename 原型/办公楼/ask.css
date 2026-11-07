@@ -49,6 +49,18 @@
 .bubble .acts .go { flex: 1; }
 .bubble .acts .ghost-s { min-height: 40px; }
 
+/* 顶上一行：圆点和名字在同一行，下面那行小字和名字对齐（用户 11-07：原来圆点在两行中间）；按钮在右边上下居中。手机上照旧换行排 */
+@media (min-width: 761px) {
+  .ask-h { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto auto; column-gap: 10px; align-items: center; }
+  .ask-h .who { display: contents; }
+  .ask-h > .dot { grid-area: 1 / 1; }
+  .ask-h .who b { grid-area: 1 / 2; }
+  .ask-h .who small { grid-area: 2 / 2; }
+  .ask-h .seg-s { grid-area: 1 / 3 / 3 / 4; }
+  .ask-h [data-go] { grid-area: 1 / 4 / 3 / 5; }
+  .ask-h .x { grid-area: 1 / 5 / 3 / 6; }
+}
+
 @media (max-width: 760px) {
   .ask { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0; max-width: none; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   .ask-h { flex-wrap: wrap; }

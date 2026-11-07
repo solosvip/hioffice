@@ -62,6 +62,7 @@ for (const [mode, n, empty] of MODES) {
   // 两块重叠超过 1 像素才算
   const ov = (a, b) => { const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); return x >= 1 && y >= 1 ? `${Math.round(x)}x${Math.round(y)}` : null; };
   const { seats: rs, lns, walks } = r, issues = [];
+  // 顶上「在等你」那一叠不查：它压住人、圆牌都没关系（用户 11-07：提醒是这页的主角，人和舞台是配角）
   for (const w of walks) if (w.gap < 0) issues.push(`${w.id} 组长上台的路上碰到 ${w.who}（差 ${(-w.gap).toFixed(2)}）`);
   for (const a of rs) for (const c of rs) if (a.id < c.id && ov(a.tag, c.tag)) issues.push(`名字牌 ${a.id}/${c.id} 重叠 ${ov(a.tag, c.tag)}`);
   // 圆牌在人底下（人走过挡住它），台上的人挡住台后那块的一角是正常的（用户 11-07）；坐着的人和名字牌不许压

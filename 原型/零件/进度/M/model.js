@@ -68,10 +68,11 @@ export function createModel() {
       if (nx) Object.assign(nx, { st: 'doing', steps: 3 + (g.plan.indexOf(nx) % 3), step: 0, who: c.who, why: nextWhy(nx), decided: [] });
       out.next = nx?.t ?? null;
     }
-    if (ev.do === 'need') g.need = { ...ev.ask, since: now };
+    // 冒出一件在等你的事；这组已经有一件在等你了，就排在它后面，回复完那件再冒出来（一组同时只问你一件）
+    if (ev.do === 'need') { if (g.need) (g.later ??= []).push(ev.ask); else g.need = { ...ev.ask, since: now }; }
     if (ev.do === 'answer') {
       c.decided.unshift({ at: now, text: ev.text });
-      g.need = null;
+      g.need = g.later?.length ? { ...g.later.shift(), since: now } : null;
       c.step = Math.min(c.step + 1, c.steps - 1);
       out.text = ev.text;
     }

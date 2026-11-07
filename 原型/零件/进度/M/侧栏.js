@@ -2,7 +2,7 @@
 // 各组分三栏（等你 / 停住了 / 在往前走，用 F 的卡片）、刚刚发生了什么；
 // 选了一组就是这组的项目看板（用户 11-07）：主体是楼层页底部那块总计划；一眼看进度要紧的放它上面（几项做完、分段进度条、在等你的事），
 // 次要的放它下面（谁在做、最近进展、去那一层楼）。版式只用一套尺子，见 侧栏.css「项目看板」那段。
-import { LINES, PERSON_STATE, STATE_NAME, doneCount, lead, members, state, ago, dur, esc, floorUrl, askUrl } from './侧栏数据.js';
+import { LINES, PERSON_STATE, STATE_NAME, doneCount, lead, members, state, ago, dur, esc, floorUrl } from './侧栏数据.js';
 import { cardHtml } from './卡片.js';
 import { todayHtml, tickToday } from './今天.js';
 
@@ -19,7 +19,7 @@ const HEED = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d=
 // 空着时的一句话：good 绿勾（空着是好事）、warn 橙色带「!」（空着要留意）
 const noneHtml = (n) => `<span class="none"${n.good ? ' data-good' : n.warn ? ' data-warn' : ''}>${n.good ? CHECK : n.warn ? HEED : ''}${esc(n.text)}</span>`;
 
-export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
+export function createSide(el, groups, { onSelect, onLook, onHover = () => {}, log }) {
   let id = null, hoverId = null;
   // 「调一调」打磨用（11-07）：empty 演示哪几块空着（you / stall / move / recent / done 看板里的最近进展）；
   // move、recent 是「往前走」「刚刚」空着时的那句话（row：「刚刚」收成一行还是留着白卡）。定稿后写死、删掉 tune
@@ -89,7 +89,7 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
   const head = (name, n, note = '') => `<h3><b>${name}</b><span class="n"${n ? '' : ' data-zero'}>${n}</span>${note ? `<small>${note}</small>` : ''}</h3>`;
 
   function detail(g) {
-    const s = state(g), n = doneCount(g), look = askUrl(g.need);
+    const s = state(g), n = doneCount(g);
     const rs = empty.has('done') ? [] : g.recent.slice(0, 4);
     return `<nav class="pb-nav"><button class="back" data-back>← 全部 ${groups.length} 组</button></nav>
       <header class="pb-head">
@@ -100,7 +100,7 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
       </header>
       ${g.need ? `<div class="pb-row pb-need"><span class="pb-mk">${HEED}</span>
         <span class="pb-tx"><small>${esc(g.need.who)} 在等你 · ${ago(g.need.since)}</small><b>${esc(g.need.what)}</b></span>
-        ${look ? `<a class="pb-look" href="${look}" target="_blank" rel="noopener">查看</a>` : ''}</div>` : ''}
+        <button class="pb-look" data-look="${g.id}">查看</button></div>` : ''}
       <section class="pb-sec" data-sec="plan">${head('总计划', g.plan.length, '组长维护')}<ol>${g.plan.map((it, i) => item(it, i, g)).join('')}</ol></section>
       <section class="pb-sec" data-sec="people">${head('谁在做', g.people.length)}<ul>${[lead(g), ...members(g)].map(person).join('')}</ul></section>
       <section class="pb-sec" data-sec="recent">${head('最近进展', rs.length)}${rs.length
@@ -133,6 +133,8 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
   el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) hover(null); });
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-back]')) return onSelect(null);
+    const look = e.target.closest('[data-look]'); // 等你那张卡的「查看」：在会场那块弹出查看面板（和顶上那一叠一样）
+    if (look) return onLook(look.dataset.look);
     const r = e.target.closest('.row, .card');
     if (r) onSelect(r.dataset.id);
   });

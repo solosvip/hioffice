@@ -98,8 +98,8 @@
 .side .pb-need .pb-mk svg { width: var(--pb-mk); height: var(--pb-mk); fill: none; stroke: var(--ink-heed); stroke-width: 2.2; stroke-linecap: round; }
 .side .pb-need small { font-weight: 650; color: var(--ink-heed); }
 .side .pb-need b { font-weight: 650; }
-.side .pb-look { display: grid; place-items: center; min-height: 36px; padding: 0 var(--pb-sp-3); border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark);
-  font-size: var(--pb-fs-body); font-weight: 650; text-decoration: none; }
+.side .pb-look { display: grid; place-items: center; min-height: 36px; padding: 0 var(--pb-sp-3); border: 0; border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark);
+  font: 650 var(--pb-fs-body) var(--font); cursor: pointer; }
 .side .pb-look:hover { background: var(--ink-2); }
 
 /* 一块：浅灰底，标题（加粗、深色、旁边一个数字）+ 内容 */
