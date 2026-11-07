@@ -126,7 +126,7 @@
 #people { isolation: isolate; }
 
 /* —— 总览里的三栏卡片：从 F/f.css 拷来，用 F 矮格子里那种一行的卡（楼层、名字和正在做的事、进度环）；三栏上下排，卡片一排一张 —— */
-:root { --f-col-empty: rgba(24, 26, 32, 0.025); --ink-good: color-mix(in srgb, var(--st-working) 72%, var(--ink)); --fill-hover-strong: rgba(24, 26, 32, 0.16); --f-col: rgba(24, 26, 32, 0.04); --f-ring-todo: rgba(24, 26, 32, 0.1); --card-press: color-mix(in srgb, var(--card-solid) 96%, var(--ink)); --t-fast: 0.18s; }
+:root { --f-col-empty: rgba(24, 26, 32, 0.025); --ink-good: color-mix(in srgb, var(--st-working) 72%, var(--ink)); --ink-heed: color-mix(in srgb, var(--gs-you) 52%, var(--ink)); /* 橙字：小字对比度要过 4.5 */ --fill-hover-strong: rgba(24, 26, 32, 0.16); --f-col: rgba(24, 26, 32, 0.04); --f-ring-todo: rgba(24, 26, 32, 0.1); --card-press: color-mix(in srgb, var(--card-solid) 96%, var(--ink)); --t-fast: 0.18s; }
 /* 左右对齐（用户 11-06）：「今天」、三栏、「刚刚」里的内容都离外框 20——「今天」内边距 20，三栏和「刚刚」是灰底 8 + 白卡 12，标题缩进 8 + 12
    用户 11-06 第二轮打磨：栏与栏之间空 20、栏内卡片之间空 8；每栏一块浅灰底（用户：灰底要留着）；
    卡片压矮一号；楼层块的轻重跟着要不要你管走——在等你橙色实心最醒目，停住了灰色，往前走浅底黑字最轻；
@@ -141,12 +141,13 @@
 .side .col[data-col="stall"] h3 .n { background: var(--gs-stall); color: var(--ink-on-dark); }
 .side .col h3 .n[data-zero] { opacity: 0.45; }
 .side .cards { display: grid; gap: 8px; }
-.side .empty { margin: 0 12px 2px; font-size: 12px; color: var(--ink-3); }
+.side .empty { margin: 0; font-size: 12.5px; color: var(--ink-3); } /* 详情里「最近做完」一项都没有时那一行 */
 /* 空着的一栏收成一行：灰底更淡，右边一句话；在等你、停住了空着是好事，绿勾 */
 .side .col[data-empty] { padding-bottom: 10px; background: var(--f-col-empty); }
 .side .col[data-empty] h3 { margin-bottom: 0; }
 .side .col h3 .none { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 .side .col h3 .none[data-good] { color: var(--ink-good); }
+.side .col h3 .none[data-warn] { color: var(--ink-heed); }
 .side .col h3 .none svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .side .card { position: relative; display: grid; grid-template: "fl name ring" auto "fl now ring" auto / auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center;
   padding: 12px; border-radius: var(--r-m); background: var(--card-solid); box-shadow: var(--shadow-1);
@@ -191,4 +192,5 @@
 .side .news b { grid-area: who; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; color: var(--ink); }
 .side .news b small { margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
 .side .news time { grid-area: time; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.side .news li.quiet { display: block; font-size: 12.5px; color: var(--ink-3); } /* 「刚刚」还没有事时白卡里那句话 */
 .side .news .tx { grid-area: tx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }
