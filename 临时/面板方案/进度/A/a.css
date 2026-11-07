@@ -1,0 +1,113 @@
+/* A · 线路图：每组一条线、每项一站。#map 是全部的线，#detail 是点开的那一条 */
+#board { display: grid; grid-template-columns: minmax(0, 1fr); }
+#board.detail-open[data-shape="wide"]:not(.small) { grid-template-columns: minmax(0, 1fr) min(420px, 40%); }
+
+#map { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 12px 14px; overflow: auto; }
+.sum { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 2px 4px 4px; }
+.sum b { font-size: 15px; margin-right: 4px; }
+.sum .hint { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+
+.zone { display: flex; flex-direction: column; flex: var(--rows, 1) 1 auto; }
+.zone h3 { display: flex; align-items: center; gap: 10px; margin: 4px 4px 2px; font-size: 12px; font-weight: 700; color: var(--ink-2); letter-spacing: 0.04em; white-space: nowrap; }
+.zbar { width: 96px; height: 6px; border-radius: 999px; background: var(--fill-hover); overflow: hidden; flex: none; }
+.zbar i { display: block; height: 100%; border-radius: inherit; background: var(--ink-2); transition: width 1.2s cubic-bezier(0.3, 1, 0.4, 1); }
+.zn { font-weight: 600; color: var(--ink-3); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+.rows { display: flex; flex-direction: column; flex: 1; }
+
+/* 一条线：左边是哪组、在干什么，右边是轨道 */
+.row {
+  flex: 1 1 0; min-height: var(--tap); display: grid; grid-template-columns: minmax(200px, 34%) minmax(0, 1fr); align-items: center; column-gap: 18px;
+  padding: 4px 12px; border-radius: var(--r-m); cursor: pointer; transition: background 0.2s, box-shadow 0.2s;
+}
+.row:hover { background: var(--fill); }
+.row.open { background: color-mix(in srgb, var(--white) 70%, transparent); box-shadow: var(--shadow-1); }
+.row.bump { animation: bump 1.6s ease-out; }
+@keyframes bump { 0% { background: color-mix(in srgb, var(--g) 26%, transparent); } 100% { background: transparent; } }
+.lab { min-width: 0; }
+.l1, .l2 { display: flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0; }
+.l1 b { font-size: 15px; }
+.fl { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--g) 30%, var(--white)); color: var(--ink); }
+.pt { color: var(--ink-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cnt { margin-left: auto; flex: none; font-size: 12px; font-weight: 650; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.l2 { margin-top: 3px; font-size: 13px; color: var(--ink-2); }
+.l2 .txt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.l2 .txt b { color: var(--ink); font-weight: 650; }
+.l2 .t { flex: none; font-size: 12px; color: var(--ink-3); margin-left: auto; }
+
+/* 轨道：0 处是起点，第 i 站在 (i+1)/n 处 */
+.track { position: relative; height: 46px; margin: 0 16px; container-type: inline-size; }
+.rail, .ran { position: absolute; left: 0; top: 16px; height: 4px; border-radius: 999px; }
+.rail { right: 0; background: color-mix(in srgb, var(--g) 24%, var(--fill)); }
+.ran { width: calc(var(--at) * 100%); background: var(--g); transition: width 1.4s cubic-bezier(0.3, 1, 0.4, 1); }
+.row[data-state="stuck"] .rail { background: repeating-linear-gradient(90deg, var(--st-idle) 0 6px, transparent 6px 11px); }
+.row[data-state="stuck"] .ran { background: color-mix(in srgb, var(--g) 45%, var(--st-idle)); }
+.stns { position: absolute; inset: 0; }
+.stn { position: absolute; left: calc(var(--x) * 100%); top: 18px; transform: translate(-50%, -50%); border-radius: 50%; font-style: normal; transition: background 0.3s, width 0.3s, height 0.3s; }
+.stn[data-st="done"] { width: 13px; height: 13px; background: var(--g); box-shadow: 0 0 0 2px var(--white); }
+.stn[data-st="doing"] { width: 17px; height: 17px; background: var(--white); box-shadow: inset 0 0 0 3.5px var(--g), var(--shadow-1); }
+.stn[data-st="todo"] { width: 11px; height: 11px; background: var(--white); box-shadow: inset 0 0 0 2px var(--st-idle); }
+.stn.pop { animation: stn-pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes stn-pop { 0% { transform: translate(-50%, -50%) scale(1.9); } 100% { transform: translate(-50%, -50%) scale(1); } }
+/* 站名：宽的时候每站都写，挤的时候只写正在开往的那一站 */
+.stn em {
+  position: absolute; top: 15px; left: 50%; transform: translateX(-50%); max-width: max(54px, calc(100cqw / var(--n, 6) - 6px));
+  font-style: normal; font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.stn[data-st="doing"] em { top: 17px; color: var(--ink); font-weight: 650; max-width: 150px; z-index: 1; }
+.stn:last-child em { left: auto; right: -6px; transform: none; text-align: right; max-width: max(40px, calc(50cqw / var(--n, 6) + 2px)); }
+
+/* 小车：载着正在做这件的人 */
+.train { position: absolute; left: calc(var(--at) * 100%); top: 18px; transform: translate(-50%, -50%); z-index: 2; transition: left 1.4s cubic-bezier(0.3, 1, 0.4, 1); }
+.car { display: flex; align-items: center; gap: 2px; padding: 3px 5px; border-radius: 999px; background: var(--ink); box-shadow: var(--shadow-1); }
+.car i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); }
+.car small { font-size: 10px; font-weight: 700; color: var(--white); padding: 0 2px; }
+.row[data-state="moving"] .car { animation: rumble 1.6s ease-in-out infinite; }
+@keyframes rumble { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+.row[data-state="stuck"] .car { background: var(--st-idle); }
+.row[data-state="stuck"] .car i { box-shadow: 0 0 0 1.5px var(--st-idle); opacity: 0.6; }
+.row[data-state="done"] .train { display: none; }
+.flag { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 700; pointer-events: none; }
+.flag:empty { display: none; }
+.row[data-state="need"] .flag { padding: 2px 8px; border-radius: 999px; background: var(--st-waiting); color: var(--ink); box-shadow: var(--shadow-1); animation: wave 1.4s ease-in-out infinite; }
+.row[data-state="need"] .flag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 6px; height: 6px; background: inherit; transform: translate(-50%, -3px) rotate(45deg); }
+@keyframes wave { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-2px); } }
+.row[data-state="stuck"] .flag { color: var(--ink-3); letter-spacing: 0.05em; }
+
+/* 挤的时候：线名一行、站名只写一个 */
+#board.compact .row { grid-template-columns: minmax(150px, 40%) minmax(0, 1fr); column-gap: 12px; }
+#board.compact .pt, #board.compact .l2 .t, #board.compact .sum .hint { display: none; }
+#board.compact .stn:not([data-st="doing"]) em { display: none; }
+#board.small #map { padding: 8px 10px; gap: 2px; }
+#board.small .sum { font-size: 12px; padding-bottom: 0; }
+#board.small .sum b { font-size: 13px; }
+/* 小格子：线名竖在左边一窄条，省出高度 */
+#board.small .zone { flex-direction: row; align-items: stretch; gap: 4px; }
+#board.small .zone h3 { flex: none; width: 62px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; margin: 0; white-space: normal; letter-spacing: 0; }
+#board.small .zbar { width: 100%; }
+#board.small .zn { font-size: 11px; }
+#board.small .row { padding: 0 8px; }
+#board.small .l2 { display: none; }
+#board.small .track { height: 34px; }
+#board.small .stn em { display: none; }
+/* 竖格子和小格子：上下挤，「需要你」举在小车左边 */
+#board[data-shape="tall"] .flag, #board.small .flag { left: auto; right: calc(100% + 8px); bottom: auto; top: 50%; transform: translateY(-50%); }
+#board[data-shape="tall"] .row[data-state="need"] .flag, #board.small .row[data-state="need"] .flag { animation: none; }
+#board[data-shape="tall"] .row[data-state="need"] .flag::after, #board.small .row[data-state="need"] .flag::after { left: 100%; top: 50%; transform: translate(-3px, -50%) rotate(45deg); }
+/* 竖格子：线名在上、轨道在下 */
+#board[data-shape="tall"] .row { grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding: 6px 10px; }
+#board[data-shape="tall"] .stn:not([data-st="doing"]) em { display: none; }
+/* 方格子：站挤，正在开往那站的两边不写站名 */
+#board[data-shape="square"] .stn[data-st="doing"] + .stn em, #board[data-shape="square"] .stn:has(+ .stn[data-st="doing"]) em { display: none; }
+#board[data-shape="tall"] .zbar { width: 60px; }
+
+/* 点开的那一条 */
+#detail { display: flex; flex-direction: column; min-height: 0; overflow: hidden; z-index: 5; margin: 10px 10px 10px 0; --g: var(--ink); }
+#board:not([data-shape="wide"]) #detail, #board.small #detail { position: absolute; inset: auto 8px 8px 8px; height: min(82%, 640px); margin: 0; animation: sheet-up 0.38s cubic-bezier(0.3, 1.2, 0.5, 1); }
+#board.small #detail { inset: 8px; height: auto; }
+#board[data-shape="wide"]:not(.small) #detail { animation: sheet-in 0.38s cubic-bezier(0.3, 1.2, 0.5, 1); }
+@keyframes sheet-up { from { transform: translateY(30px); opacity: 0; } }
+@keyframes sheet-in { from { transform: translateX(30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .train, .ran, .zbar i { transition: none; }
+  .row[data-state="moving"] .car, .row[data-state="need"] .flag, .row.bump, .stn.pop, #detail { animation: none !important; }
+}

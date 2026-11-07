@@ -1,0 +1,82 @@
+/* G · 早会：上面一条全局，中间 3D 会议桌，底下一条字幕（谁在说、说的话、上一个/暂停/下一个/说详细点）；
+   会议记录：宽格子在右边一栏，其他格子从底下升起来，小格子盖在右边 */
+#board { display: grid; grid-template: "sum" auto "stage" minmax(0, 1fr) "sub" auto / minmax(0, 1fr); }
+#board.detail-open[data-shape="wide"]:not(.small) { grid-template: "sum detail" auto "stage detail" minmax(0, 1fr) "sub detail" auto / minmax(0, 1fr) min(400px, 38%); }
+#board.small { grid-template: "sum sum" auto "stage sub" minmax(0, 1fr) / minmax(0, 1fr) min(290px, 42%); }
+
+.sum { grid-area: sum; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px 4px; font-size: 13px; z-index: 3; }
+.sum b { font-size: 15px; }
+.sum .cnt { color: var(--ink-2); margin-right: 4px; }
+.sum .hint { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+#board.small .sum { padding: 8px 10px 0; gap: 6px; font-size: 12px; }
+#board.small .sum .hint, #board[data-shape="tall"] .sum .hint { display: none; }
+
+#stage { grid-area: stage; position: relative; min-height: 0; overflow: hidden; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#board .toast { bottom: auto; top: 48px; }
+
+/* 桌边的名字牌：按钮，点了请这组发言 */
+.seat {
+  pointer-events: auto; display: grid; justify-items: center; min-height: var(--tap); min-width: var(--tap); max-width: 9em; padding: 3px 10px; line-height: 1.2;
+  border: 0; border-radius: var(--r-m); cursor: pointer; font: inherit; color: var(--ink);
+  background: var(--glass-bg-strong); box-shadow: var(--shadow-1); transition: background 0.2s, box-shadow 0.2s, transform 0.3s;
+}
+.seat small { font-size: 10px; font-weight: 700; color: var(--ink-3); }
+.seat b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.seat:hover, .seat.hover { background: var(--white); }
+.seat[data-state="need"] { background: color-mix(in srgb, var(--st-waiting) 24%, var(--white)); }
+.seat[data-state="need"] small { color: var(--ink-need); }
+.seat[data-state="stuck"] { color: var(--ink-stuck); }
+.seat.speaking { background: var(--ink); color: var(--white); box-shadow: 0 0 0 3px var(--g), var(--shadow-2); }
+.seat.speaking small { color: color-mix(in srgb, var(--white) 70%, transparent); }
+#board.small .seat { padding: 2px 7px; max-width: 7em; }
+#board.small .seat b { font-size: 12px; }
+
+/* 桌上每条线的名字和做到几成 */
+.ln { font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--white) 75%, transparent); }
+.ln b { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* 小格子：桌上放不下线名，挪到上面那条 */
+.sum .lines { display: none; gap: 6px; }
+#board.small .sum .lines { display: flex; margin-left: auto; }
+#board.small .labels .ln { display: none; }
+.ln.hd { font-size: 11px; padding: 1px 6px; background: var(--fill); }
+
+/* 字幕 */
+.sub { grid-area: sub; display: grid; grid-template: "who" auto "say" auto "ctl" auto / minmax(0, 1fr); gap: 6px; margin: 0 12px 12px; padding: 12px 16px; z-index: 3; }
+#board[data-shape="wide"]:not(.small):not(.detail-open) .sub { width: min(820px, 100% - 24px); justify-self: center; }
+.who { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; --g: var(--ink); }
+.who .fl { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--g) 32%, var(--white)); }
+.who b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+.who .role { color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.who .nx { margin-left: auto; color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* 说的话：固定三行高，打满了往上滚（能往回滚着看） */
+.say { grid-area: say; margin: 0; height: calc(1.6em * 3); overflow-y: auto; scrollbar-width: none; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.say span::after { content: "▍"; color: var(--ink-3); animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.ctl { grid-area: ctl; display: flex; gap: 8px; flex-wrap: wrap; }
+.ctl button { min-height: var(--tap); padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; font: 600 13px var(--font); color: var(--ink); background: var(--fill); white-space: nowrap; }
+.ctl button:hover { background: var(--fill-hover); }
+.ctl button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.ctl .more { margin-left: auto; background: var(--ink); color: var(--white); }
+.ctl .more:hover { background: color-mix(in srgb, var(--ink) 86%, var(--white)); }
+
+/* 小格子：字幕放到右边一栏，话可以多几行 */
+#board.small .sub { margin: 6px 6px 6px 0; padding: 10px 12px; grid-template-rows: auto minmax(0, 1fr) auto; }
+#board.small .who { flex-wrap: wrap; row-gap: 2px; }
+#board.small .who .nx { margin-left: 0; width: 100%; }
+#board.small .say { height: auto; min-height: 0; font-size: 13px; }
+#board.small .ctl { gap: 6px; }
+#board.small .ctl button { padding: 0 12px; }
+#board.small .ctl button span { display: none; }
+#board.small .ctl .more { margin-left: 0; flex: 1 1 100%; }
+#board[data-shape="tall"] .ctl button span { display: none; }
+
+/* 会议记录 */
+#detail { grid-area: detail; display: flex; flex-direction: column; min-height: 0; overflow: hidden; z-index: 5; margin: 10px 10px 10px 0; --g: var(--ink); animation: sheet-in 0.38s cubic-bezier(0.3, 1.2, 0.5, 1); }
+#detail[hidden] { display: none; }
+.minutes { margin: 12px 18px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-3); }
+#board:not([data-shape="wide"]) #detail, #board.small #detail { position: absolute; inset: auto 8px 8px 8px; height: min(66%, 600px); margin: 0; }
+#board.small #detail { inset: 8px 8px 8px 30%; height: auto; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) { .say span::after, #detail { animation: none; } .seat { transition: none; } }

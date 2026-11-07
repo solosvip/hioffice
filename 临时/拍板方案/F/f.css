@@ -1,0 +1,60 @@
+/* F：你坐在窗口后面，大家排成一条往远处延伸的队，一个一个走到你跟前开口问；问题像游戏对话框一样从底下弹出来 */
+#stage { position: fixed; inset: 0; }
+#panel {
+  --who: var(--ink);
+  position: fixed; left: 29%; right: 4%; bottom: 4%; z-index: 5;
+  max-width: 980px; padding: 30px 26px 20px;
+  display: grid; grid-template-columns: 1.05fr 1fr; column-gap: 26px; align-content: start;
+}
+#panel > .p-who, #panel > .p-meta, #panel > .p-q, #panel > .p-why { grid-column: 1; }
+#panel > .p-opts { grid-column: 2; grid-row: 1 / 5; align-self: start; }
+#panel > .p-acts { grid-column: 2; grid-row: 5; }
+/* 说话人的名字牌：贴在对话框左上角，颜色就是他的颜色 */
+#panel > .p-who {
+  position: absolute; left: 22px; top: 0; transform: translateY(-55%);
+  padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--white); box-shadow: var(--shadow-1);
+}
+#panel > .p-who::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--who); margin-right: 2px; }
+#panel > .p-who b { font-size: 15px; }
+#panel > .p-meta { margin-top: 0; }
+#panel .p-q { margin-top: 10px; min-height: 1.3em; }
+#panel .p-q .caret { display: inline-block; width: 2px; height: 0.95em; margin-left: 2px; vertical-align: -0.1em; background: var(--ink); animation: caret 0.8s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+#panel .p-why, #panel .p-opts, #panel .p-acts { transition: opacity 0.35s, transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+#panel.typing .p-why, #panel.typing .p-opts, #panel.typing .p-acts { opacity: 0; transform: translateY(8px); }
+#panel .p-opt::after { content: "›"; font-size: 20px; color: var(--ink-3); margin-left: 4px; }
+/* 对话框左边的小尾巴，指向正在说话的人 */
+#panel::before {
+  content: ""; position: absolute; left: -12px; top: 46px; width: 24px; height: 24px; transform: rotate(45deg);
+  background: inherit; border-radius: 4px; -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  box-shadow: -2px 2px 4px rgba(24, 26, 32, 0.06);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+#panel.empty { display: block; text-align: center; padding: 30px 28px; }
+#panel.empty h2 { margin: 0 0 6px; font-size: 22px; }
+#panel.empty p { margin: 0; color: var(--ink-2); }
+
+.tag {
+  display: flex; align-items: center; gap: 5px; white-space: nowrap; pointer-events: none;
+  padding: 3px 9px 3px 3px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--glass-bg-strong); box-shadow: var(--shadow-1); color: var(--ink-2);
+  transition: opacity 0.3s, transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.tag i { font-style: normal; display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 11px; }
+.tag .later { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--st-waiting) 25%, transparent); color: #7a4a00; }
+.tag .peek { display: none; max-width: 200px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--ink-3); }
+.tag.far { opacity: 0.55; transform: scale(0.85); }
+.tag.hover { opacity: 1; transform: scale(1.06); z-index: 2; }
+.tag.hover .peek { display: inline; }
+.tag.front { opacity: 0; }
+.tag.shelf { padding: 2px 7px; font-size: 11px; }
+.tag.shelf i { display: none; }
+.shelf-label { font-size: 12px; font-weight: 600; color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+.shelf-label b { color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  #panel { left: 16px; right: 16px; bottom: 16px; grid-template-columns: 1fr; padding: 26px 16px 16px; }
+  #panel > .p-opts, #panel > .p-acts { grid-column: 1; grid-row: auto; }
+  #panel::before { display: none; }
+  .p-q { font-size: 19px; }
+}

@@ -1,0 +1,17 @@
+/* 演示用：页面顶上一条（标题、换格子、推进一步），下面 #room 里放分给「进度」的那一格 #cell。
+   放进 iframe 或带 ?embed 打开时没有顶上一条，#cell 铺满整个窗口 */
+.demo { position: fixed; z-index: 20; top: 12px; left: 16px; right: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.demo .ttl { font-weight: 650; color: var(--ink-2); margin-right: 8px; }
+.demo .seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--fill); }
+.demo button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font-weight: 600; cursor: pointer; }
+.demo button:hover { background: var(--fill-hover); color: var(--ink); }
+.demo button[aria-pressed="true"] { background: var(--ink); color: var(--ink-on-dark); }
+.demo .act { background: var(--card-solid); box-shadow: var(--shadow-1); color: var(--ink); }
+.demo button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#room { position: fixed; inset: 64px 16px 16px; display: grid; place-items: center; }
+body.embed .demo { display: none; }
+body.embed #room { inset: 0; }
+#cell { position: relative; overflow: hidden; container-type: size; container-name: cell; border-radius: var(--r-l); }
+#cell.boxed { outline: 1.5px dashed var(--fill-strong); outline-offset: 4px; }
+body.embed #cell { border-radius: 0; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>进度 · 方案 K 绕着你转</title>
+<link rel="stylesheet" href="../../../../原型/办公楼/base.css">
+<link rel="stylesheet" href="令牌.css">
+<link rel="stylesheet" href="格子.css">
+<link rel="stylesheet" href="k.css">
+<script type="importmap">
+{ "imports": { "three": "../../../../原型/办公楼/vendor/three.module.js", "three/addons/": "../../../../原型/办公楼/vendor/" } }
+</script>
+</head>
+<body>
+<!-- cell：分给「进度」的那一格。3D 里你在正中间、各组是绕着你的浮岛；宽格子右边常驻说明栏，其余格子点了才浮出 -->
+<div id="room">
+  <div id="cell">
+    <div class="k" id="k">
+      <header class="k-head" id="head"></header>
+      <div class="scene" id="scene" aria-label="各组绕着你转：离你越近越需要你，绕得越远做得越多"></div>
+      <aside class="panel" id="panel"></aside>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

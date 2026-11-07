@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>hioffice 办公室原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <header class="hud">
+    <div class="where">
+      <span class="brand">hioffice</span>
+      <span id="where">我的办公室</span>
+    </div>
+    <div class="right">
+      <div id="counts" class="counts"></div>
+      <span id="clock" class="clock"></span>
+    </div>
+  </header>
+
+  <div id="empty" class="empty" hidden>办公室很干净：没有要你处理的事</div>
+  <div id="queueHint" class="queue-hint" hidden></div>
+
+  <nav class="dock">
+    <button id="btnBack" class="btn" hidden>← 回我的办公室</button>
+    <button id="btnGuide" class="btn">楼层引导</button>
+    <button id="btnTask" class="btn primary">派任务</button>
+    <button id="btnDemo" class="btn ghost" title="原型演示用：模拟一个 Agent 来找你审批">模拟来审批</button>
+  </nav>
+  <div class="zoom">
+    <button id="zoomIn" class="btn icon" aria-label="放大">＋</button>
+    <button id="zoomOut" class="btn icon" aria-label="缩小">－</button>
+  </div>
+
+  <div id="layer" class="layer" hidden>
+    <div id="sheet" class="sheet" role="dialog" aria-modal="true"></div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

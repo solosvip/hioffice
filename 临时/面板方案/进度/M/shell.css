@@ -1,0 +1,64 @@
+/* 进度方案共用的外壳：方案自己加的令牌、玻璃、演示按钮、格子、飘字、状态小牌 */
+:root {
+  /* 组的颜色：和小人调色板一致（原型/办公楼/figure.js 的 PALETTE） */
+  --c-coral: #ec7d52; --c-apricot: #f39b45; --c-lemon: #f1c347; --c-matcha: #9cc25c; --c-mint: #3dbd8a;
+  --c-teal: #2fb3c4; --c-ocean: #4a8de6; --c-haze: #8ea8d8; --c-grape: #8d72e4; --c-lavender: #b79deb;
+  --c-peach: #f09aa6; --c-cherry: #e35d5f; --c-cocoa: #a8764f; --c-oat: #e5d2b2; --c-cloud: #f3f1ec;
+  /* 状态的字色：浅底上的深一号，保证对比度 */
+  --ink-need: #8a4f00;
+  --ink-stuck: #4b5059;
+  --focus: var(--st-done);
+}
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim);
+  border-radius: var(--r-l);
+}
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* 分给「进度」的格子 */
+#room { position: fixed; inset: 68px 12px 12px; display: grid; place-items: center; }
+body.bare #room { inset: 0; }
+#board { position: relative; container-type: size; overflow: hidden; border-radius: var(--r-l); }
+#board.boxed { outline: 1.5px dashed color-mix(in srgb, var(--ink) 22%, transparent); outline-offset: 4px; }
+
+/* 演示按钮 */
+.demo { position: fixed; left: 12px; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
+.demo .ttl { font-size: 13px; font-weight: 650; color: var(--ink-2); margin-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.demo button, .demo select {
+  flex: none; min-height: var(--tap); padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 600 13px var(--font); color: var(--ink); background: var(--glass-bg-strong); box-shadow: var(--shadow-1);
+}
+.demo button:hover, .demo select:hover { background: var(--white); }
+.demo button[aria-pressed="false"] { color: var(--ink-3); }
+.demo button[aria-pressed="true"]::before { content: "● "; color: var(--st-working); }
+.demo label { flex: none; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+
+/* 飘字：有进展时冒一句 */
+.toast {
+  position: absolute; left: 50%; bottom: 14px; z-index: 30; transform: translateX(-50%); max-width: calc(100% - 24px);
+  padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--ink); color: var(--white); box-shadow: var(--shadow-2);
+  animation: toast 2.5s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; pointer-events: none;
+}
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } 10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 4px); } }
+
+/* 状态小牌：需要你 / 停了 / 在动 / 做完了 */
+.st { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.st.need { background: color-mix(in srgb, var(--st-waiting) 24%, transparent); color: var(--ink-need); }
+.st.stuck { background: var(--fill-hover); color: var(--ink-stuck); }
+.st.stuck::before { background: var(--st-idle); }
+.st.moving { background: color-mix(in srgb, var(--st-working) 16%, transparent); color: var(--ink-2); }
+.st.moving::before { background: var(--st-working); }
+.st.done { background: color-mix(in srgb, var(--st-done) 16%, transparent); color: var(--ink-2); }
+.st.done::before { background: var(--st-done); }
+
+/* 去那一层楼 */
+.go-floor { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 18px; border-radius: 999px; background: var(--ink); color: var(--white); font-weight: 650; text-decoration: none; white-space: nowrap; }
+.go-floor::after { content: " →"; white-space: pre; }
+.go-floor:hover { background: color-mix(in srgb, var(--ink) 86%, var(--white)); }
+
+@media (prefers-reduced-motion: reduce) { .toast { animation-duration: 0.01s; } }

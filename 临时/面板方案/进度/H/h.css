@@ -1,0 +1,94 @@
+/* H · 工作流水：左堆（还没做）· 中工作台（正在做）· 右墙（做完），三条线各一横条；点一件活，串起它那组 */
+:root { --cols: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr); }
+#board { display: grid; grid-template: "sum" auto "flow" minmax(0, 1fr) / minmax(0, 1fr); }
+#board.detail-open[data-shape="wide"]:not(.small) { grid-template: "sum detail" auto "flow detail" minmax(0, 1fr) / minmax(0, 1fr) min(400px, 38%); }
+.sum { grid-area: sum; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px 4px; font-size: 13px; }
+.sum b { font-size: 15px; margin-right: 4px; }
+.sum .hint { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+
+#flow { grid-area: flow; position: relative; display: grid; grid-template-rows: auto repeat(3, minmax(auto, 1fr)); gap: 8px; padding: 4px 14px 14px; min-height: 0; }
+.heads { display: grid; grid-template-columns: var(--cols); column-gap: 12px; padding: 0 10px; font-size: 12px; font-weight: 650; color: var(--ink-3); text-align: center; }
+.heads b { font-size: 16px; color: var(--ink); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.band {
+  display: grid; grid-template: "h h h" auto "heap bench wall" minmax(0, 1fr) / var(--cols); column-gap: 12px; row-gap: 4px;
+  padding: 8px 10px; border-radius: var(--r-l); background: var(--fill);
+}
+.band h3 { grid-area: h; display: flex; align-items: baseline; gap: 8px; margin: 0 2px; font-size: 13px; }
+.band h3 .bn { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.heap, .wall { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 4px; min-height: 0; overflow: hidden; padding: 4px; }
+.heap { grid-area: heap; } .wall { grid-area: wall; }
+.bench { grid-area: bench; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px; min-height: 0; overflow: hidden; padding: 2px; }
+
+/* 还没做：一颗颗小石子；做完：墙上一块块砖 */
+.peb, .tile { flex: none; width: 16px; height: 16px; cursor: pointer; transition: opacity 0.3s, box-shadow 0.2s; transform-origin: 0 0; }
+.peb { border-radius: 50%; background: color-mix(in srgb, var(--g) 28%, var(--white)); box-shadow: inset 0 0 0 1.5px var(--g); }
+.peb span, .tile span { display: none; }
+/* 格子大：石子和砖块上写项名 */
+#board.roomy :is(.peb, .tile) { width: auto; height: 24px; max-width: 11em; padding: 0 9px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink); }
+#board.roomy .peb { border-radius: 999px; }
+#board.roomy :is(.peb, .tile) span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#board.roomy .heap, #board.roomy .wall { gap: 6px; }
+.tile { border-radius: 4px; background: color-mix(in srgb, var(--g) 70%, var(--white)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ink) 14%, transparent); }
+
+/* 正在做：工作台上的一件 */
+.tok {
+  flex: 1 1 230px; max-width: 360px; min-width: 0; min-height: var(--tap); display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px;
+  border-radius: var(--r-m); cursor: pointer; background: color-mix(in srgb, var(--white) 82%, transparent); box-shadow: var(--shadow-1);
+  transition: opacity 0.3s, background 0.2s, box-shadow 0.2s; transform-origin: 0 0;
+}
+.tok:hover { background: var(--white); box-shadow: var(--shadow-2); }
+.tok[data-state="need"] { background: color-mix(in srgb, var(--st-waiting) 16%, var(--white)); box-shadow: 0 0 0 1.5px var(--st-waiting), var(--shadow-1); }
+.tok[data-state="stuck"] { background: color-mix(in srgb, var(--white) 40%, transparent); box-shadow: none; outline: 1.5px dashed var(--st-idle); outline-offset: -1.5px; }
+.tok[data-state="stuck"]:focus-visible { outline: 2px solid var(--focus); }
+.tok.bump { animation: bump 1.4s ease-out; }
+@keyframes bump { 0% { background: color-mix(in srgb, var(--g) 34%, var(--white)); } }
+.ring { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--g) calc(var(--p) * 1%), var(--fill-hover) 0); }
+.ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--white); }
+.ring i { position: relative; font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tok[data-state="stuck"] .ring { background: conic-gradient(var(--st-idle) calc(var(--p) * 1%), var(--fill-hover) 0); }
+.tok[data-state="need"] .ring { animation: ring-call 1.6s ease-in-out infinite; }
+@keyframes ring-call { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--st-waiting) 35%, transparent); } }
+.tb { display: grid; gap: 1px; min-width: 0; }
+.tb > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb b { font-size: 14px; }
+.tg { font-size: 12px; color: var(--ink-2); }
+.tg .fl { font-size: 10px; font-weight: 700; padding: 0 5px; margin-right: 4px; border-radius: 5px; background: color-mix(in srgb, var(--g) 30%, var(--white)); color: var(--ink); }
+.dot { display: inline-block; width: 8px; height: 8px; margin: 0 3px 0 2px; border-radius: 50%; background: var(--c); }
+.ts { font-size: 12px; color: var(--ink-2); }
+.ts .st { font-size: 11px; padding: 0 7px; margin-right: 5px; }
+
+/* 悬停、串起一组 */
+.hov.peb, .hov.tile { box-shadow: 0 0 0 2px var(--ink); }
+#flow.focusing :is(.tok, .peb, .tile):not(.mine) { opacity: 0.16; }
+#flow.focusing .mine:is(.peb, .tile) { box-shadow: 0 0 0 2px var(--white), 0 0 0 3.5px var(--g); }
+.thread { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+.thread path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 7 6; animation: march 1s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -13; } }
+
+/* 方和竖格子：堆和墙并排在上面一条，工作台占满下面，一排两件 */
+#board:is([data-shape="tall"], [data-shape="square"]) .band { grid-template: "h h" auto "heap wall" auto "bench bench" auto / minmax(0, 1fr) minmax(0, 1fr); align-content: start; }
+#board:is([data-shape="tall"], [data-shape="square"]) .heap { justify-content: flex-start; }
+#board:is([data-shape="tall"], [data-shape="square"]) .wall { justify-content: flex-end; }
+#board:is([data-shape="tall"], [data-shape="square"]) .heads { display: flex; justify-content: space-between; }
+#board:is([data-shape="tall"], [data-shape="square"]) .tok { flex: 1 1 40%; }
+/* 小格子：石子砖块小一号，工作台上只写名字和谁 */
+#board.small .sum { padding: 8px 10px 2px; font-size: 12px; }
+#board.small .sum b { font-size: 13px; }
+#board.small .sum .hint, #board.small .ts, #board.small .band h3 .bn { display: none; }
+#board.small #flow { gap: 5px; padding: 2px 8px 8px; }
+#board.small .band { padding: 4px 8px; row-gap: 0; }
+#board.small .band h3 { font-size: 12px; }
+#board.small .peb, #board.small .tile { width: 11px; height: 11px; }
+#board.small .heap, #board.small .wall { gap: 3px; padding: 2px; }
+#board.small .tok { padding: 4px 9px 4px 4px; gap: 6px; flex-basis: 150px; }
+#board.small .ring { width: 30px; height: 30px; }
+#board.small .ring::before { inset: 4px; }
+#board.small .tb b { font-size: 13px; }
+#board.small .bench { gap: 5px; }
+
+/* 点开的那一组 */
+#detail { grid-area: detail; display: flex; flex-direction: column; min-height: 0; overflow: hidden; z-index: 5; margin: 10px 10px 10px 0; --g: var(--ink); animation: sheet-in 0.38s cubic-bezier(0.3, 1.2, 0.5, 1); }
+#board:not([data-shape="wide"]) #detail, #board.small #detail { position: absolute; inset: auto 8px 8px 8px; height: min(62%, 560px); margin: 0; }
+#board.small #detail { inset: 8px 8px 8px 38%; height: auto; }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .thread path, .tok[data-state="need"] .ring, .tok.bump, #detail { animation: none; } }
