@@ -153,9 +153,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 const _head = new THREE.Vector3(), _v = new THREE.Vector3();
 
 export class Figure {
-  constructor({ shape = 'dango', color = PALETTE.coral.hex, lead = false, status = 'working', eyeStyle = 'pill', label = null }) {
+  constructor({ shape = 'dango', color = PALETTE.coral.hex, lead = false, status = 'working', eyeStyle = 'pill', label = null, gazeDepth = 0 }) {
     this.shape = getShape(shape);
-    this.lead = lead;
+    this.lead = lead; this.gazeDepth = gazeDepth; // gazeDepth：见 update 里「看鼠标」，不传就是 0、和原来一样
     this.root = new THREE.Group();
     this.hopper = new THREE.Group();
     this.squash = new THREE.Group();
@@ -283,7 +283,7 @@ export class Figure {
     this.path = pts;
   }
 
-  // ctx：{ camera, pointerRay }，pointerRay 为空表示鼠标不在画面上
+  // ctx：{ camera, pointerRay }，pointerRay 为空表示鼠标不在画面上；gazeDepth > 0 时把鼠标当成头前面朝镜头这么远（乘身体大小）的一个点，眼睛随鼠标渐进地转，不一偏就甩到最边上（小人画得大时才用，M 方案）
   update(dt, ctx) {
     this.t += dt;
     const t = this.t;
@@ -304,19 +304,19 @@ export class Figure {
     this.root.updateMatrixWorld();
     _head.set(0, this.shape.center.y + 0.12, 0);
     this.root.localToWorld(_head);
-    let attend = null;
+    let attend = null, atPointer = false;
     this.near = false;
     if (ctx.pointerRay) {
       ctx.pointerRay.closestPointToPoint(_head, _v);
       const d = _v.distanceTo(_head);
-      if (d < 4.5 * this.root.scale.x) attend = _v.clone();
+      if (d < 4.5 * this.root.scale.x) { attend = _v.clone(); atPointer = true; }
       this.near = d < 1.9 * this.root.scale.x;
     }
     if (!attend && (this.status === 'waiting' || t < this.attentionUntil)) attend = ctx.camera.position.clone();
     const sleepy = this.status === 'idle' && !(attend && ctx.pointerRay && attend.distanceTo(_head) < 1.2);
 
     if (attend && !this.path) {
-      _v.copy(attend);
+      _v.copy(attend); if (this.gazeDepth && atPointer) { const d = ctx.pointerRay.direction, k = (this.gazeDepth * this.root.scale.x) / (Math.hypot(d.x, d.z) || 1); _v.x -= d.x * k; _v.z -= d.z * k; } // 只往水平方向推，镜头在高处也不会一直翻白眼往上看
       this.root.worldToLocal(_v);
       _v.sub(_head.set(0, this.shape.center.y + 0.12, 0));
       const lx = clamp(Math.atan2(_v.x, Math.max(_v.z, 0.05)) / 0.75, -1, 1);
