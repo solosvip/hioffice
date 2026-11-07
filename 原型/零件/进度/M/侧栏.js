@@ -1,7 +1,8 @@
 // 方案 D 的文字栏（从 D/侧栏.js 拷来；数据从 侧栏数据.js 来，它把 M 的数据翻成 D 的格式）：没选组时是「全部」——最上面「今天」（今天.js）、
 // 各组分三栏（等你 / 停住了 / 在往前走，用 F 的卡片）、刚刚发生了什么；
-// 选了一组就是这组的详情——谁在做、等你什么、总计划（正在做的那项写清为什么、前面定过什么）、最近做完、去那一层楼。
-import { LINES, PERSON_STATE, STATE_NAME, doing, doneCount, lead, members, state, ago, dur, esc, floorUrl } from './侧栏数据.js';
+// 选了一组就是这组的项目看板（用户 11-07）：主体是楼层页底部那块总计划；一眼看进度要紧的放它上面（几项做完、分段进度条、在等你的事），
+// 次要的放它下面（谁在做、最近进展、去那一层楼）。版式只用一套尺子，见 侧栏.css「项目看板」那段。
+import { LINES, PERSON_STATE, STATE_NAME, doneCount, lead, members, state, ago, dur, esc, floorUrl, askUrl } from './侧栏数据.js';
 import { cardHtml } from './卡片.js';
 import { todayHtml, tickToday } from './今天.js';
 
@@ -20,9 +21,9 @@ const noneHtml = (n) => `<span class="none"${n.good ? ' data-good' : n.warn ? ' 
 
 export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
   let id = null, hoverId = null;
-  // 「调一调」打磨用（11-07）：empty 演示哪几块空着（you / stall / move / recent / done 详情里的最近做完）；
+  // 「调一调」打磨用（11-07）：empty 演示哪几块空着（you / stall / move / recent / done 看板里的最近进展）；
   // move、recent 是「往前走」「刚刚」空着时的那句话（row：「刚刚」收成一行还是留着白卡）。定稿后写死、删掉 tune
-  let turn = null, empty = new Set(), moveNone = COLS[2].none, recentNone = { text: '今天还没有动静', row: true };
+  let empty = new Set(), moveNone = COLS[2].none, recentNone = { text: '今天还没有动静', row: true };
   tickToday(el);
 
   function overview() {
@@ -55,35 +56,54 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
   const seed = () => groups.flatMap((g) => g.recent.map((r) => ({ at: r.at, id: g.id, kind: 'finish', text: `做完「${r.t}」` }))).sort((a, b) => b.at - a.at);
   const feed = seed();
 
-  function person(p) {
-    return `<li class="pp" data-st="${p.status}"><i></i><span class="pn">${esc(p.name)}${p.lead ? '<em>组长</em>' : ''}<small>${esc(p.tool)}</small></span>
-      <span class="pd"><b>${PERSON_STATE[p.status]}</b> · ${esc(p.doing)}</span></li>`;
+  // —— 项目看板 ——
+  // 每一行都是同一个三列格子：左边 24 宽的记号列、中间正文、右边一列小字；行和卡片往外伸 12，让里面的记号、正文和标题对在同两条线上
+  const MARK = { done: CHECK, doing: '<i></i>' };
+  // 你定过的事是哪天定的：今天写几点，更早写昨天、几天前（时间那一列一样宽）
+  const when = (t, now = new Date()) => {
+    const d = new Date(t), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    const n = Math.round((day(now) - day(d)) / 864e5);
+    return n <= 0 ? d.toTimeString().slice(0, 5) : n === 1 ? '昨天' : `${n} 天前`;
+  };
+
+  function item(it, i, g) {
+    const now = it.s === 'doing';
+    const right = now ? it.who.join('、') : it.s === 'done' && it.at ? ago(it.at) : '';
+    const label = `第 ${i + 1} 项${now ? ` · 已做 ${dur(it.since)}` : ''}`;
+    const more = now ? `<div class="pb-more">
+        ${g.need ? '<span class="pb-pip">1 件等你</span>' : ''}
+        ${it.why ? `<div><h4>为什么做</h4><p>${esc(it.why)}</p></div>` : ''}
+        ${it.before.length ? `<div><h4>你定过的事</h4><ul class="pb-dec">${it.before.map((d) => `<li><time>${when(d.at)}</time><span>${esc(d.text)}</span></li>`).join('')}</ul></div>` : ''}
+      </div>` : '';
+    return `<li class="pb-row pb-it" data-s="${it.s}"><span class="pb-mk">${MARK[it.s] ?? i + 1}</span>
+      <span class="pb-tx"><small>${label}</small><b>${esc(it.t)}</b></span>${right ? `<span class="pb-r">${esc(right)}</span>` : ''}${more}</li>`;
   }
 
-  function item(it, i) {
-    const mark = it.s === 'done' ? CHECK : it.s === 'doing' ? '<i></i>' : i + 1;
-    const right = it.s === 'done' && it.at ? `<time>${ago(it.at)}</time>` : it.s === 'doing' ? `<time>已做 ${dur(it.since)}</time>` : '';
-    const more = it.s === 'doing' ? `<div class="why"><p><b>为什么做</b>${esc(it.why)}</p>
-      ${it.before?.length ? `<p><b>前面定过</b></p><ul>${it.before.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}</div>` : '';
-    return `<li class="it" data-s="${it.s}"><span class="mk">${mark}</span><span class="tt">${esc(it.t)}${right}</span>${more}</li>`;
+  function person(p) {
+    return `<li class="pb-row pb-pp" data-st="${p.status}"><span class="pb-mk"><i></i></span>
+      <span class="pb-tx"><b>${esc(p.name)}${p.lead ? '<em>组长</em>' : ''}</b><small>${esc(p.tool)} · ${esc(p.doing)}</small></span>
+      <span class="pb-r">${PERSON_STATE[p.status]}</span></li>`;
   }
 
   function detail(g) {
-    const s = state(g), n = doneCount(g);
-    return `<header class="s-head">
-        <div class="s-top"><button class="back" data-back>← 全部 ${groups.length} 组</button>${turn ? `<span class="turn">早会 · ${turn}</span>` : ''}</div>
-        <small><span class="dot" data-line="${g.line}"></span>${g.floor} · ${LINES.find((l) => l.id === g.line).name}</small>
-        <h2>${esc(g.name)} <span class="st" data-state="${s}">${STATE_NAME[s]}</span></h2>
-        <p>${esc(g.goal)} · 做完 ${n}/${g.plan.length} 项 · ${ago(g.last)}推进</p>
+    const s = state(g), n = doneCount(g), look = askUrl(g.need);
+    const rs = empty.has('done') ? [] : g.recent.slice(0, 4);
+    return `<nav class="pb-nav"><button class="back" data-back>← 全部 ${groups.length} 组</button></nav>
+      <header class="pb-head">
+        <small>${g.floor} · ${LINES.find((l) => l.id === g.line).name} · ${ago(g.last)}推进</small>
+        <h2>${esc(g.name)}<span class="st" data-state="${s}">${STATE_NAME[s]}</span></h2>
+        <div class="pb-prog"><span>${esc(g.goal)}</span><span><b>${n}</b> / ${g.plan.length} 项做完</span></div>
+        <div class="pb-track" aria-hidden="true">${g.plan.map((it) => `<i data-s="${it.s}"></i>`).join('')}</div>
       </header>
-      ${g.need ? `<div class="need"><b>${esc(g.need.who)} 在等你</b><span>${esc(g.need.what)}</span></div>` : ''}
-      <section><h3>谁在做</h3><ul class="people">${[lead(g), ...members(g)].map(person).join('')}</ul></section>
-      <section><h3>总计划</h3><ol class="plan">${g.plan.map(item).join('')}</ol></section>
-      <section><h3>最近做完</h3>${(() => {
-        const rs = empty.has('done') ? [] : g.recent.slice(0, 4);
-        return rs.length ? `<ul class="feed">${rs.map((r) => `<li><time>${ago(r.at)}</time><span>${esc(r.who)}：${esc(r.t)}</span></li>`).join('')}</ul>` : '<p class="empty">还没做完过一项</p>';
-      })()}</section>
-      <a class="go" href="${floorUrl(g)}" target="_blank" rel="noopener">去 ${g.floor} 看看 →</a>`;
+      ${g.need ? `<div class="pb-row pb-need"><span class="pb-mk">${HEED}</span>
+        <span class="pb-tx"><small>${esc(g.need.who)} 在等你 · ${ago(g.need.since)}</small><b>${esc(g.need.what)}</b></span>
+        ${look ? `<a class="pb-look" href="${look}" target="_blank" rel="noopener">查看</a>` : ''}</div>` : ''}
+      <section class="pb-sec" data-sec="plan"><h3>总计划<small>组长维护</small></h3><ol>${g.plan.map((it, i) => item(it, i, g)).join('')}</ol></section>
+      <section class="pb-sec" data-sec="people"><h3>谁在做</h3><ul>${[lead(g), ...members(g)].map(person).join('')}</ul></section>
+      <section class="pb-sec" data-sec="recent"><h3>最近进展</h3>${rs.length
+        ? `<ul>${rs.map((r) => `<li class="pb-row pb-news"><span class="pb-mk"><i></i></span><span class="pb-tx"><span>${esc(r.t)}</span></span><span class="pb-r">${ago(r.at)}</span></li>`).join('')}</ul>`
+        : '<p class="pb-none">还没有进展</p>'}</section>
+      <a class="pb-go" href="${floorUrl(g)}" target="_blank" rel="noopener">去 ${g.floor} 看看 →</a>`;
   }
 
   function render() {
@@ -119,8 +139,6 @@ export function createSide(el, groups, { onSelect, onHover = () => {}, log }) {
     push(gid, text, kind = 'step') { feed.unshift({ at: Date.now(), id: gid, kind, text }); feed.length = Math.min(feed.length, FEED_N); },
     render,
     // 「调一调」用：{ empty: [...], move: { text, warn }, recent: { text, row } }，给了哪个改哪个，改完重画
-    // 早会轮到第几位（「第 2/7 位」，台上没人时为空），写在详情标题旁
-    turn(t) { if (t !== turn) { turn = t; render(); } },
     tune(t) { if (t.empty) empty = new Set(t.empty); if (t.move) moveNone = t.move; if (t.recent) recentNone = t.recent; render(); },
   };
 }

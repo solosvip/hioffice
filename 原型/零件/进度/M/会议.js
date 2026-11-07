@@ -1,5 +1,5 @@
-// 3D 的早会：在工作的组 5 组以上围成马蹄形坐一圈（开口朝你——镜头就是你的座位），1～4 组排成一排、发言台在后面（摆法.js）；组员站在各自组长身后。
-// 圈中间是发言台（拍板的那块光圈）：轮到谁，他从座位直线走到台上、越走越大；说完直线走回座位、越走越小。
+// 3D 的会场：在工作的组 5 组以上围成马蹄形坐一圈（开口朝你——镜头就是你的座位），1～4 组排成一排、发言台在后面（摆法.js）；组员站在各自组长身后。
+// 圈中间是台子（拍板的那块光圈）：点开哪组的项目看板，他从座位直线走到台上、越走越大；关掉看板直线走回座位、越走越小。
 // 每个工作分类在地上有一片很淡的分区（分区.js），分区中线上一块圆牌（圆牌.js）：外圈是这一类的进度（和侧栏卡片的环同色同算法），中间写分类名（用户 11-07，名字最多 4 个字）；座位底下一圈这组的颜色，同时是这组的进度环：做完几成就亮几成（用户 11-07），人上台了座位就空着亮着。
 // 在工作的组变了（syncRoster）：新来的从天上落进座位，走了的消失，其余的人走到新座位，镜头慢慢跟过去。
 // 摆法（用户 11-06）：名字牌在组长正下方、不压脚下的圈；组员排成一段弧站在组长背后（屏幕上方），不挡名字牌、彼此不碰；头顶的牌子和头之间留一段固定的空。
@@ -193,7 +193,7 @@ export function createMeeting(host, model, { onPick }) {
   function sync(s) {
     const g = s.g, st = stateOf(g), c = current(g), { done, total } = counts(g);
     s.boss.setStatus(STATUS[st]);
-    const showBadge = speaker !== g.id; // 台上的人不挂牌子：发言区里写着
+    const showBadge = speaker !== g.id; // 台上的人不挂牌子：侧栏的项目看板里写着
     s.boss.badge.visible = showBadge; s.boss.badgeEl.hidden = !showBadge;
     s.members.forEach((f) => f.setStatus(st === 'moving' && c && !c.who.includes(f.person.name) ? 'idle' : STATUS[st]));
     s.el.dataset.state = st;

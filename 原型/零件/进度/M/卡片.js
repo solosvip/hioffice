@@ -21,7 +21,7 @@ export function cardHtml(g) {
   const line = LINES.find((l) => l.id === g.line).name;
   const why = s === 'you' ? `<p class="c-why you"><b>${esc(g.need.who)} 问你</b>${esc(g.need.what)}</p>`
     : s === 'stall' ? `<p class="c-why stall"><b>停了 ${dur(g.last)}</b>${esc(L.doing)}</p>`
-    : r0 ? `<p class="c-why"><b>${ago(r0.at)}</b>${esc(r0.who)} 做完 ${esc(r0.t)}</p>` : '';
+    : r0 ? `<p class="c-why"><b>${ago(r0.at)}</b>做完 ${esc(r0.t)}</p>` : '';
   const ppl = [L, ...members(g)];
   return `<article class="card" data-id="${g.id}" data-state="${s}">
     <button class="c-open" aria-label="${esc(`${g.floor} ${g.name}，${doneCount(g)}/${g.plan.length} 项，正在：${cur ? cur.t : '全部做完'}。打开看总计划`)}"></button>

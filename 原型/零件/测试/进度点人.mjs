@@ -1,4 +1,4 @@
-// 进度（早会）里点人：几组在工作时，挨个点每个座位上的组长都能请他上台，不被别的东西挡掉；场上只有看得见的人。
+// 进度（围坐看进度）里点人：几组在工作时，挨个点每个座位上的组长都能请他上台，不被别的东西挡掉；场上只有看得见的人。
 // 起因（11-07）：没开工的组原来只是藏起来，人还站在老位置，鼠标指过去先碰到看不见的人，指针变手指、点了却没用。
 // 先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度点人.mjs
 import { createRequire } from 'node:module';
@@ -10,7 +10,7 @@ const p = await browser.newPage({ viewport: { width: 1500, height: 860 } });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(PAGE, { timeout: 90000 });
 await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
-await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉自动换人
+await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉演示的进展，画面定住
 // 等所有小人走到位（地上的位置连着半秒没变）；判断写成同步的，waitForFunction 不等 async 函数
 const settle = async () => {
   await p.evaluate(() => { window.__still = null; });
