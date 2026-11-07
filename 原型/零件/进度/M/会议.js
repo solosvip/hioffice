@@ -1,6 +1,6 @@
 // 3D 的早会：在工作的组 5 组以上围成马蹄形坐一圈（开口朝你——镜头就是你的座位），1～4 组排成一排、发言台在后面（摆法.js）；组员站在各自组长身后。
 // 圈中间是发言台（拍板的那块光圈）：轮到谁，他从座位直线走到台上、越走越大；说完直线走回座位、越走越小。
-// 每个工作分类在地上有一片很淡的分区（分区.js），写着分类名；座位底下一圈这组的颜色，同时是这组的进度环：做完几成就亮几成（用户 11-07），人上台了座位就空着亮着。
+// 每个工作分类在地上有一片很淡的分区（分区.js），分区中线上一块圆牌：外圈是这一类做到几成，中间写分类名（用户 11-07，名字最多 4 个字）；座位底下一圈这组的颜色，同时是这组的进度环：做完几成就亮几成（用户 11-07），人上台了座位就空着亮着。
 // 在工作的组变了（syncRoster）：新来的从天上落进座位，走了的消失，其余的人走到新座位，镜头慢慢跟过去。
 // 摆法（用户 11-06）：名字牌在组长正下方、不压脚下的圈；组员排成一段弧站在组长背后（屏幕上方），不挡名字牌、彼此不碰；头顶的牌子和头之间留一段固定的空。
 // 头顶的牌子和楼层一样四种都挂（用户 11-07）：在动「…」、等你「!」、停了「zz」、做完了「✓」；台上的人不挂。名字牌后面写「做完几项/一共几项」。
@@ -15,7 +15,7 @@
 //   frame(opts)       按格子取景；where(id) 那个组长在屏幕上的位置（测试用）
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { setupStage } from './stage.js';
-import { LINES, current, counts, progress, stateOf, lead } from './model.js';
+import { LINES, current, counts, progress, stateOf, lineStats, lead } from './model.js';
 import { layoutFor, SPOT_R } from './摆法.js';
 import { createZone } from './分区.js';
 import { esc } from './shell.js';
@@ -24,7 +24,6 @@ import { esc } from './shell.js';
 const FOV = 20, ELEV0 = 0.68; // ELEV0：一开始（还没量格子）和分座位时按的镜头高低
 const elevFor = (w, h) => { const r = w / (h || 1); return r >= 1.3 ? 0.62 : r >= 1 ? 0.85 - (0.23 * (r - 1)) / 0.3 : r > 0.56 ? 1.05 - (0.2 * (r - 0.56)) / 0.44 : 1.05; };
 const SEAT = 0.6, HERO = 1.05, MEMBER = 0.38; // 坐着的组长、台上的组长、组员多大
-const LN_IN = 0.45; // 线名写在分区里离座位多远（马蹄形往里 / 一排往前）
 const RING_IN = SPOT_R - 0.14; // 脚下进度环的里沿（外沿是 SPOT_R；台上那组按光圈放大）
 const RING_DIM = 0.2, RING_LIT = 0.75; // 进度环没做的那段、做完的那段多亮
 const STEP = 1.4; // 走路一步多远（和拍板一样：快）
@@ -50,11 +49,13 @@ export function createMeeting(host, model, { onPick }) {
   halo.rotation.x = -Math.PI / 2; halo.position.y = 0.006;
   scene.add(disc, halo);
   const discColor = new THREE.Color(tok('--ink')), discTarget = discColor.clone();
+  let stageOn = 0; // 台上有人 1、空着 0（渐变）
 
-  // —— 每个工作分类一片分区：地上一块很淡的底 + 分类名（每一帧按名字牌挪，fitLines）；几成写在顶上那条（main.js） ——
+  // —— 每个工作分类一片分区：地上一块很淡的底 + 中线上一块圆牌（位置摆法.js 给，定死不动：不躲人，人蹦它也不跟着跳） ——
+  // 圆牌外圈：做完的项实心、正在做的那一截淡色、没做的灰（一圈按 100 算，从正上方顺时针）
   const zones = LINES.map((l) => {
-    const el = document.createElement('div'); el.className = 'ln';
-    el.textContent = l.name;
+    const el = document.createElement('div'); el.className = 'ln'; el.setAttribute('role', 'img');
+    el.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="tr" cx="32" cy="32" r="28" pathLength="100"/><circle class="pt" cx="32" cy="32" r="28" pathLength="100"/><circle class="dn" cx="32" cy="32" r="28" pathLength="100"/></svg><b>${esc(l.name)}</b>`;
     const label = new CSS2DObject(el);
     scene.add(label);
     return { l, el, label, shape: null, vis: null };
@@ -122,32 +123,6 @@ export function createMeeting(host, model, { onPick }) {
       if (ray.ray.intersectPlane(ground, _q)) s.label.position.copy(_q);
     }
   }
-  // 线名：先写在弧中间；格子小、名字牌挤过来时，沿着弧挪、再往里收一点，找不压名字牌和台上的人的地方（都压就挑压得最少的）
-  const ALONG = [0.5, 0.36, 0.64, 0.22, 0.78, 0.1, 0.9], LN_RS = [LN_IN, LN_IN + 0.35];
-  const px = (v) => { _q.copy(v).project(stage.camera); return [((_q.x + 1) / 2) * host.clientWidth, ((1 - _q.y) / 2) * host.clientHeight]; };
-  function fitLines() {
-    const tags = seats.map((s) => { const [x, y] = px(s.label.position), w = s.el.offsetWidth, h = s.el.offsetHeight; return [x - w / 2, y, x + w / 2, y + h]; });
-    // 人也要让开：每个人按他现在的位置和大小估一个框（台上的人也在里面）
-    const _r = V(0, 0, 0);
-    for (const s of seats) for (const f of [s.boss, ...s.members]) {
-      const p = f.root.position, k = f.root.scale.x || 1;
-      const ps = [_r.set(p.x - 0.65 * k, 0, p.z), _r.clone().set(p.x + 0.65 * k, 0, p.z), _r.clone().set(p.x, 1.5 * k, p.z - 0.3 * k), _r.clone().set(p.x, 0, p.z + 0.4 * k)].map(px);
-      tags.push([Math.min(...ps.map((q) => q[0])), Math.min(...ps.map((q) => q[1])), Math.max(...ps.map((q) => q[0])), Math.max(...ps.map((q) => q[1]))]);
-    }
-    for (const a of zones) {
-      if (!a.shape) continue;
-      const w = a.el.offsetWidth / 2 + 4, h = a.el.offsetHeight / 2 + 4;
-      // 压住的面积：0 就是完全不压
-      const hit = (v) => { const [x, y] = px(v); return tags.reduce((n, [l, t, r, b]) => n + Math.max(0, Math.min(x + w, r) - Math.max(x - w, l)) * Math.max(0, Math.min(y + h, b) - Math.max(y - h, t)), 0); };
-      let best = null, bestHit = Infinity;
-      search: for (const r of LN_RS) for (const k of ALONG) {
-        const v = a.shape.pointAt(k, r), n = hit(v);
-        if (n < bestHit) { best = v; bestHit = n; }
-        if (!n) break search;
-      }
-      a.label.position.copy(best);
-    }
-  }
   // 头顶的牌子：按屏幕摆——牌子底边在头顶轮廓（从斜上方看，方块的顶面、圆球的上沿都比头顶那一点高）上面 BADGE_GAP_PX
   const _v = V(0, 0, 0), _w = V(0, 0, 0);
   const tops = new Map(); // 组长 → 身体上半截的顶点（第一次用时取一次）
@@ -176,7 +151,6 @@ export function createMeeting(host, model, { onPick }) {
   stage.onFrame((dt, t) => {
     clock = t;
     placeTags();
-    fitLines();
     for (const s of seats) if (s.boss.badge.visible) placeBadge(s);
     const ef = eagerId && seatOf(eagerId)?.boss;
     if (ef && !ef.jump && !ef.path && t >= eagerNext) ef.hop({ height: EAGER_HOP, onLand: () => { eagerNext = clock + EAGER_REST; } });
@@ -194,8 +168,10 @@ export function createMeeting(host, model, { onPick }) {
     discColor.lerp(discTarget, 1 - Math.exp(-6 * dt));
     disc.material.color.copy(discColor); halo.material.color.copy(discColor);
     const k = (t * 0.7) % 1;
-    const on = speaker ? 1 : 0; // 台上没人时光圈也不亮
-    halo.scale.setScalar(1 + k * 0.35); halo.material.opacity = 0.55 * (1 - k) * on; disc.material.opacity = 0.22 * on;
+    // 台上没人时光圈照样一圈圈往外扩，颜色和分区一样淡（用户 11-07）
+    stageOn += ((speaker ? 1 : 0) - stageOn) * (1 - Math.exp(-6 * dt));
+    halo.scale.setScalar(1 + k * 0.35);
+    halo.material.opacity = (0.12 + 0.43 * stageOn) * (1 - k); disc.material.opacity = 0.05 + 0.17 * stageOn;
   });
 
   // —— 状态：头顶的牌子、做这一项的组员醒着、座位牌、进度环 ——
@@ -211,7 +187,16 @@ export function createMeeting(host, model, { onPick }) {
     s.el.innerHTML = `<small>${g.floor}</small><b>${esc(g.name)}</b><i>${done}/${total}</i>`;
     s.ring.target = progress(g);
   }
-  const syncAll = () => seats.forEach(sync);
+  function syncAll() {
+    seats.forEach(sync);
+    for (const a of zones) {
+      if (!a.shape) continue;
+      const { done, total, p } = lineStats(model.groups, a.l.id), dn = total ? (done / total) * 100 : 0;
+      a.el.querySelector('.dn').style.strokeDasharray = `${dn} 100`;
+      a.el.querySelector('.pt').style.strokeDasharray = `${p * 100} 100`;
+      a.el.setAttribute('aria-label', `${a.l.name}：做完 ${done}/${total} 项，${Math.round(p * 100)}%`);
+    }
+  }
 
   // —— 换人：台上的人直线走回座位，被请的人直线走上台。两条线只在台上碰头；
   //     万一走得太近，走回座位的人原地停下让行，等上台的人过去再走（拍板的规矩） ——
@@ -223,6 +208,7 @@ export function createMeeting(host, model, { onPick }) {
     speaker = id;
     if (out) { out.boss.leaving = true; giveWay(out, up?.boss, me); }
     if (up) { up.boss.leaving = false; stage.walkVia(up.boss, [L.stage], { step: STEP, face: 0 }); discTarget.set(tok(`--c-${up.g.color}`)); }
+    else discTarget.set(tok('--ink')); // 台上空着：和分区一样的灰
     seats.forEach(sync);
   }
   async function giveWay(s, upFig, me) {
@@ -266,7 +252,7 @@ export function createMeeting(host, model, { onPick }) {
   // —— 取景：所有座位（连组员和名字牌）+ 台上的人（连头顶）都进画面 ——
   function frame(opts = {}) {
     const c = L.stage, pts = [V(c.x, HERO * 1.9, c.z), V(c.x - 0.8, 0, c.z + 0.9), V(c.x + 0.8, 0, c.z + 0.9), ...L.span];
-    for (const a of zones) if (a.shape) pts.push(a.shape.pointAt(0.5, LN_IN + 0.3)); // 线名
+    for (const a of zones) if (a.shape) pts.push(a.shape.labelAt.clone().add(V(0, 0, 0.45)), a.shape.labelAt.clone().add(V(0, 0, -0.45))); // 圆牌上下沿
     for (const a of zones) if (a.shape?.kind === 'bar') pts.push(V(a.shape.x0, 0, a.shape.z), V(a.shape.x1, 0, a.shape.z)); // 一排时分区的两头
     for (const s of seats) {
       pts.push(s.pos.clone().add(V(0, 0, s.rim + 0.9))); // 名字牌挂在圈下面，多留一截
@@ -303,7 +289,7 @@ export function createMeeting(host, model, { onPick }) {
       a.shape = L.lines.find((x) => x.line === a.l.id) ?? null;
       a.vis = a.shape && createZone(THREE, scene, a.shape, { color: tok('--ink'), opacity: 0.045 });
       a.label.visible = !!a.shape;
-      if (a.shape) a.label.position.copy(a.shape.pointAt(0.5, LN_IN));
+      if (a.shape) a.label.position.copy(a.shape.labelAt);
     }
     syncAll();
     frame({ smooth: !first });

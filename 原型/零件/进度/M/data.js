@@ -5,10 +5,11 @@
 // SCRIPT 是演示用的进展顺序：每隔一会儿（或点「快进一步」）走一条
 const MIN = 60 * 1000;
 
+// 工作分类：名字最多 4 个字（用户 11-07：早会里写在圆牌中间）
 export const LINES = [
   { id: 'dev', name: '项目开发' },
   { id: 'research', name: '探索研究' },
-  { id: 'kb', name: '知识库整理' },
+  { id: 'kb', name: '知识库' },
 ];
 
 export function sample(now = Date.now()) {

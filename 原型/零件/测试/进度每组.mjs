@@ -1,5 +1,5 @@
 // 进度（早会）每组的进度和牌子（用户 11-07）：组长头上和楼层一样四种牌子都挂（台上的不挂）、名字牌写「做完几项/一共几项」、
-// 脚下的进度环亮的那段等于这组做到几成、地上的分类名不写几成（几成写在顶上那条）。
+// 脚下的进度环亮的那段等于这组做到几成；每个分类一块圆牌（名字最多 4 个字），圆心在分区中线上，人蹦、换人上台都不动，外圈长度等于这一类做完几成；台上空着时光圈照样闪。
 // 先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度每组.mjs
 import { createRequire } from 'node:module';
 const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
@@ -14,6 +14,7 @@ await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearT
 await p.waitForTimeout(4000); // 等进度环慢慢填到位
 const r = await p.evaluate(async () => {
   const { stateOf, counts, progress, lineStats, LINES } = await import('./model.js');
+  const box = () => [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top]; });
   const { meeting, model } = window.__m;
   const WANT = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
   return {
@@ -27,6 +28,14 @@ const r = await p.evaluate(async () => {
     }),
     floor: [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => e.textContent),
     top: [...document.querySelectorAll('.sum .ln')].map((e) => e.textContent),
+    names: LINES.map((l) => l.name),
+    mid: meeting.layout.kind !== 'arc' ? [] : meeting.layout.lines.map((x) => { const a = Math.atan2(x.labelAt.x, -x.labelAt.z); return Math.abs(a - (x.a0 + x.a1) / 2); }),
+    rings: meeting.layout.lines.map((x) => { const z = [...document.querySelectorAll('#people .ln')].find((e) => e.getAttribute('aria-label')?.startsWith(LINES.find((l) => l.id === x.line).name + '：')); const st = lineStats(model.groups, x.line);
+      return { want: st.total ? (st.done / st.total) * 100 : 0, got: parseFloat(z?.querySelector('.dn').style.strokeDasharray) }; }),
+    still: await (async () => { const a = box(); meeting.seats.forEach((s) => meeting.cheer(s.g.id)); meeting.setSpeaker(meeting.seats.at(-1).g.id); await new Promise((r) => setTimeout(r, 350)); const b = box();
+      return a.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 0.5); })(),
+    pulse: await (async () => { meeting.setSpeaker(null); const halo = meeting.stage.scene.children.find((o) => o.geometry?.parameters?.innerRadius === 0.77); let m = 0;
+      for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 120)); m = Math.max(m, halo.material.opacity); } return m; })(),
     topWant: LINES.filter((l) => model.groups.some((g) => g.line === l.id)).map((l) => `${l.name} ${Math.round(lineStats(model.groups, l.id).p * 100)}%`),
   };
 });
@@ -41,6 +50,11 @@ ok('名字牌写着「做完几项/一共几项」', r.seats.every((s) => s.tag.
 ok('脚下进度环亮的那段 = 这组做到几成', r.seats.every((s) => Math.abs(s.lit - s.p) < 0.02), r.seats.map((s) => `${s.id} ${Math.round(s.lit * 100)}/${Math.round(s.p * 100)}`).join('，'));
 ok('地上的分类名不写几成', r.floor.length > 0 && r.floor.every((t) => !/%/.test(t)), r.floor.join('、'));
 ok('顶上那条写着每个分类做到几成', r.top.join() === r.topWant.join(), r.top.join('、'));
+ok('分类名都不超过 4 个字', r.names.every((n) => [...n].length <= 4), r.names.join('、'));
+ok('圆牌圆心在分区中线上', r.mid.length > 0 && r.mid.every((d) => d < 1e-6), r.mid.map((d) => d.toFixed(4)).join('，'));
+ok('圆牌外圈实心那段 = 这一类做完几项', r.rings.every((x) => Math.abs(x.got - x.want) < 0.01), r.rings.map((x) => `${Math.round(x.got)}/${Math.round(x.want)}`).join('，'));
+ok('人蹦、换人上台时圆牌一动不动', r.still);
+ok('台上空着时光圈照样一圈圈闪', r.pulse > 0.05, `最亮 ${r.pulse.toFixed(2)}`);
 ok('页面没有报错', !errs.length, errs.join('；'));
 await browser.close();
 for (const [n, pass, info] of checks) console.log(`${pass ? '✓' : '✗'} ${n}${info ? `  · ${info}` : ''}`);

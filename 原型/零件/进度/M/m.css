@@ -67,9 +67,10 @@
 .seat small { flex: none; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 999px;
   background: var(--ink); color: var(--white); font-family: var(--font-num); font-size: 10px; font-weight: 750; letter-spacing: 0; }
 .seat b { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* 做完几项/一共几项（用户 11-07）：和脚下的进度环对着看 */
-.seat i { flex: none; font-style: normal; font-family: var(--font-num); font-size: 11px; font-weight: 650; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.seat.speaking i { color: inherit; opacity: 0.75; }
+/* 做完几项/一共几项（用户 11-07 选乙）：这组颜色的淡底小胶囊，和脚下的进度环同色 */
+.seat i { flex: none; margin-right: -8px; padding: 0 7px; height: 22px; display: grid; place-items: center; border-radius: 999px; box-sizing: border-box;
+  background: color-mix(in srgb, var(--g) 24%, var(--white)); color: var(--ink); font-style: normal; font-family: var(--font-num); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.seat.speaking i { background: color-mix(in srgb, var(--g) 45%, var(--ink)); color: var(--white); }
 .seat:hover, .seat.hover { box-shadow: var(--shadow-2); }
 .seat[data-state="need"] { background: color-mix(in srgb, var(--st-waiting) 24%, var(--white)); }
 .seat[data-state="stuck"] { color: var(--ink-stuck); }
@@ -80,12 +81,20 @@
 #board.small .seat { gap: 4px; padding: 2px 8px 2px 2px; max-width: 8em; }
 #board.small .seat small { min-width: 20px; height: 20px; }
 #board.small .seat b { font-size: 12px; }
-#board.small .seat i { font-size: 10px; }
+#board.small .seat i { height: 20px; margin-right: -6px; padding: 0 5px; font-size: 10px; }
 
-/* 地上分区里的分类名：像印在地上，不要底（用户 11-07）；几成写在上面那条。小格子地上放不下，只留上面那条 */
-.ln { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-2); white-space: nowrap; padding: 2px 8px; }
+/* 分区中线上的分类圆牌（用户 11-07）：外圈是这一类做到几成（做完的实心、正在做的淡色、没做的灰），中间填色、写分类名（最多 4 个字）。
+   圆的：圆心在中线上，看着一定是对齐的。小格子地上放不下，只留顶上那条 */
+#people .ln { position: relative; width: 70px; height: 70px; border-radius: 50%; box-shadow: var(--shadow-1);
+  background: radial-gradient(circle at 50% 30%, var(--white), color-mix(in srgb, var(--st-done) 16%, var(--white))); }
+#people .ln svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+#people .ln circle { fill: none; stroke-width: 6; transition: stroke-dasharray 0.8s; }
+#people .ln .tr { stroke: color-mix(in srgb, var(--ink) 10%, var(--white)); }
+#people .ln .pt { stroke: color-mix(in srgb, var(--st-done) 40%, var(--white)); stroke-dasharray: 0 100; }
+#people .ln .dn { stroke: var(--st-done); stroke-dasharray: 0 100; }
+#people .ln b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 750; color: var(--ink); white-space: nowrap; }
 #board.small .labels .ln { display: none; }
-.ln.hd { font-size: 11px; letter-spacing: 0; padding: 1px 6px; border-radius: 999px; background: var(--fill); }
+.ln.hd { font-size: 11px; font-weight: 700; color: var(--ink-2); white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: var(--fill); }
 .ln.hd b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .who { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; --g: var(--ink); }
