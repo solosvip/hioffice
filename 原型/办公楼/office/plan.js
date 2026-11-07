@@ -1,6 +1,6 @@
 // 总计划：画面正下方一条，点开往上展开整组的计划表（组长维护，看板只读）。
 //   收起时：计划名、每项一个小圆点、做到第几项、有几件等你定
-//   展开时：一项一行，做完的打勾、正在做的展开；每项下面挂着「等你定」（点了打开查看页）和「你定过的事」
+//   展开时：一项一行，做完的打勾、正在做的展开；每项下面挂着「等你定」（点了打开查看页）和「定过的事」
 // 跟着右边本层卡片看的那一层走；手机上贴在底部抽屉上面
 import { needsYou, clock } from './board.js';
 
@@ -53,7 +53,7 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
             <div class="pl-ask"><i class="dot" data-status="${m.status}"></i>
               <span><b>${esc(m.name)}</b> ${m.ask?.permit ? '要你确认' : '等你定'}<small>${esc(m.doing)}</small></span>
               <button class="go" data-look data-floor="${esc(floorId)}" data-name="${esc(m.name)}">查看</button></div>`).join('')}
-          ${it.decisions.length ? `<p class="pl-sub">你定过的事</p><ul class="pl-dec">${it.decisions.map((d) => `
+          ${it.decisions.length ? `<p class="pl-sub">定过的事</p><ul class="pl-dec">${it.decisions.map((d) => `
             <li><time>${clock(d.at)}</time><span>${esc(d.text)}${d.to ? `<small> · 回给 ${esc(d.to)}</small>` : ''}</span></li>`).join('')}</ul>` : ''}
         </div>` : '';
       return `
