@@ -1,7 +1,7 @@
 // 示例数据：7 个组（一组一层楼、一个项目），分在三条线上；每组的总计划 3～8 项。
 // plan 每项：t 名字、st done/doing/todo、at 做完的时间；正在做的那项多几样：
 //   steps 这一项分几步、step 做到第几步、why 为什么做、decided 前面定过的事（你定过的事）、who 谁在做
-// need 是「需要你」：组长在问你的事（问题、为什么问、选项、推荐哪个；page 有手工做好的查看页）；lastMove 最近一次有进展的时间，好久没动就算「停了」
+// need 是「在等你」：组长在问你的事（问题、为什么问、选项、推荐哪个；page 有手工做好的查看页）；lastMove 最近一次有进展的时间，好久没动就算「停了」
 // SCRIPT 是演示用的进展顺序：每隔一会儿（或点「快进一步」）走一条
 const MIN = 60 * 1000;
 
@@ -145,7 +145,7 @@ export function sample(now = Date.now()) {
   ];
 }
 
-// 演示顺序。do：step 往前一步、finish 这一项做完换下一项、need 冒出一件需要你的事、answer 你定了
+// 演示顺序。do：step 往前一步、finish 这一项做完换下一项、need 冒出一件在等你的事、answer 你定了
 export const SCRIPT = [
   { id: 'infogfx', do: 'step', now: '已下 1,640 张，还剩约 400 张' },
   { id: 'library', do: 'finish', now: '把 6 千条推文切块、算向量' },

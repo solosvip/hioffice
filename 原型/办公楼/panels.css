@@ -1,4 +1,4 @@
-/* 信息面板：顶栏、左栏（楼层 / 收起的两块 / 活动流水）、右栏（需要你 / 本层卡片）、小人气泡、提醒条、调试控制条；
+/* 信息面板：顶栏、左栏（楼层 / 收起的两块 / 活动流水）、右栏（在等你 / 本层卡片）、小人气泡、提醒条、调试控制条；
    手机上两栏合成底部抽屉。颜色、圆角、阴影都引用 base.css 的令牌；状态色统一走 --st（由 data-status 决定） */
 :root {
   --gap: 16px;
@@ -79,7 +79,7 @@
 .card-p.fold.hot { --st: var(--st-waiting); border-color: color-mix(in srgb, var(--st) 32%, transparent); }
 .card-p.fold.hot h2 { color: color-mix(in srgb, var(--st) 50%, var(--ink)); }
 
-/* 1. 需要你：有人时整块变暖，每行一个黑色「切过去」 */
+/* 1. 在等你：有人时整块变暖，每行一个黑色「切过去」 */
 .card-p[data-sec="need"].hot { --st: var(--st-waiting); background: color-mix(in srgb, var(--st) 8%, var(--glass-bg-strong)); border-color: color-mix(in srgb, var(--st) 30%, transparent); }
 .card-p[data-sec="need"].hot > header h2 { color: color-mix(in srgb, var(--st) 50%, var(--ink)); }
 .card-p[data-sec="need"].hot .count { padding: 0 7px; line-height: 18px; border-radius: 99px; font-weight: 700; background: color-mix(in srgb, var(--st) 22%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }

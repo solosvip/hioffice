@@ -33,7 +33,7 @@ const plans = (now) => ({
     items: [
       { title: '3D 画面技术选型', status: 'done', who: ['主控'], decisions: [{ at: ago(now, 2900), text: '直接做 3D 办公室' }, { at: ago(now, 2880), text: '画面用 Three.js' }] },
       { title: '小人外观', status: 'done', who: ['Codex 2'], decisions: [{ at: ago(now, 1500), text: '哑光黏土小人、胶囊眼睛' }, { at: ago(now, 1490), text: '组长比组员大一号' }, { at: ago(now, 1400), text: '只做白天' }] },
-      { title: '信息面板', status: 'done', who: ['Codex 2', 'Claude 2'], decisions: [{ at: ago(now, 400), text: '两侧分栏，「需要你」放右上' }, { at: ago(now, 380), text: '点人：飞过去，冒气泡' }] },
+      { title: '信息面板', status: 'done', who: ['Codex 2', 'Claude 2'], decisions: [{ at: ago(now, 400), text: '两侧分栏，「在等你」放右上' }, { at: ago(now, 380), text: '点人：飞过去，冒气泡' }] },
       { title: '「查看」页和从看板回复', status: 'doing', who: ['主控', 'Codex 1', 'Claude 3'], decisions: [{ at: ago(now, 90), text: '选项放在页面最下面' }, { at: ago(now, 40), text: '页面重新设计：毛玻璃、拉开层级' }] },
       { title: '楼层怎么分', status: 'todo', who: [], decisions: [] },
       { title: '状态钩子装在哪', status: 'todo', who: [], decisions: [] },

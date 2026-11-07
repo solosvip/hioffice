@@ -30,7 +30,7 @@ export function setupNotice({ onLook, onGo }) {
   el.addEventListener('pointerleave', () => { if (!el.hidden) timer = setTimeout(close, STAY / 2); });
 
   return {
-    // 有人需要你：m 是看板里的成员，floorLabel 是楼层号
+    // 有人在等你：m 是看板里的成员，floorLabel 是楼层号
     need(floor, m, floorLabel) {
       cur = { floor, name: m.name };
       el.dataset.kind = 'need';

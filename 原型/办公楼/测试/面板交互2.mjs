@@ -12,10 +12,10 @@ p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3000);
 await q(p, () => { window.__office.crew.demo = false; });
 await shot(p, '开场');
-// 点「需要你」里的 Codex 1：镜头飞过去，气泡跟着它
+// 点「在等你」里的 Codex 1：镜头飞过去，气泡跟着它
 await p.click('[data-sec="need"] .hit[data-name="Codex 1"]');
 await p.waitForTimeout(9000);
-await shot(p, '点需要你');
+await shot(p, '点在等你');
 await p.click('#bubble [data-s="working"]'); await p.waitForTimeout(400);
 console.log('换状态后', JSON.stringify(await q(p, () => ({
   need: [...document.querySelectorAll('[data-sec="need"] .hit')].map((e) => e.dataset.name),

@@ -45,7 +45,7 @@ body.bare #room { inset: 0; }
 }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } 10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 4px); } }
 
-/* 状态小牌：需要你 / 停了 / 在动 / 做完了 */
+/* 状态小牌：在等你 / 停了 / 在动 / 做完了 */
 .st { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .st.need { background: color-mix(in srgb, var(--st-waiting) 24%, transparent); color: var(--ink-need); }

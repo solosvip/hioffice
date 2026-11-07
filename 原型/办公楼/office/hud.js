@@ -136,7 +136,7 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
   const plan = setupPlan({ board, bounds, onLook: look, onShow: onPlan });
   plan.place();
 
-  // 需要你本人的事刚冒出来：顶上弹提醒（组员等组长审的不弹）
+  // 只有你能处理的事刚冒出来：顶上弹提醒（组员等组长审的不弹）
   board.onStatus((floor, m) => {
     if (needsYou(m)) notice.need(floor, m, board.floor(floor).label);
   });

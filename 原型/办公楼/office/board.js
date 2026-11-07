@@ -17,7 +17,7 @@ export class Board {
   constructor({ floors, finished = [], activity = [], locks = [], current }) {
     Object.assign(this, { floors, finished, activity, locks, current });
     this.subs = new Set();
-    this.changes = new Set(); // 有人状态变了：(floorId, member) → 用来弹「需要你」提醒
+    this.changes = new Set(); // 有人状态变了：(floorId, member) → 用来弹「在等你」提醒
   }
 
   onStatus(fn) { this.changes.add(fn); }
@@ -70,7 +70,7 @@ export class Board {
     for (const m of members) c[m.status]++;
     return c;
   }
-  // 需要你：所有楼层里需要你本人的，等得最久的排最前（组员等组长审的不算，见 needsYou）
+  // 在等你：所有楼层里只有你能处理的，等得最久的排最前（组员等组长审的不算，见 needsYou）
   get attention() { return this.all.filter(needsYou).sort((a, b) => a.since - b.since); }
 
   // 你回复了：记进总计划对应那一项「你定过的事」
@@ -80,7 +80,7 @@ export class Board {
   }
 }
 
-// 需要你本人的只有两种：组长在等你 / 组长出错了；任何人卡在只有你能点的确认上（比如「要不要允许运行这条命令」）。
+// 只有你能处理的事只有两种：组长在等你 / 组长出错了；任何人卡在只有你能点的确认上（比如「要不要允许运行这条命令」）。
 // 组员交了活在等、组员出错，都是组长去处理，算「等组长」
 export const needsYou = (m) => (m.status === 'waiting' || m.status === 'error') && (m.lead || !!m.ask?.permit);
 export const waitsLead = (m) => m.status === 'waiting' && !needsYou(m);
