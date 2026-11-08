@@ -37,6 +37,7 @@
 .w-go, .w-next { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 99px; font: 650 13px var(--font); cursor: pointer; white-space: nowrap; }
 .w-go { background: var(--ink); color: var(--white); }
 .w-go:hover { background: var(--ink-2); }
+/* 「下一个」保持灰色（用户 11-07 定）：它是「这件先跳过、等会儿再说」，属于次要操作，和查看面板里的「切过去」「原话」一样用灰色；不改黑 */
 .w-next { background: var(--fill); color: var(--ink); }
 .w-next:hover { background: var(--fill-hover); }
 .w-go:focus-visible, .w-next:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
