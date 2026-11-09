@@ -5,9 +5,9 @@
 //   px(v)  地上一点在画面里的像素 [x, y]；phi 圆牌在哪个方向（0 是台后）；rIn 台边（分区的里沿）
 //   rSide  正左、正右那样离台多远；rMax 最远放到哪；radius 圆牌在屏幕上的半径（连留白）；tags 名字牌在画面里的框
 import * as THREE from 'three';
+import { onGround } from './摆法.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-const onGround = (v, phi, r) => v.set(r * Math.sin(phi), 0, -r * Math.cos(phi));
 
 export function badgeR({ px, phi, rIn, rSide, rMax, radius, tags }) {
   // 从台边往外到 r，屏幕上看着多长

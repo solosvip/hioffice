@@ -16,7 +16,7 @@
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { setupStage } from './stage.js';
 import { LINES, current, counts, progress, stateOf, lineStats, lead } from './model.js';
-import { layoutFor, SPOT_R, LABEL_R, ZONE_IN } from './摆法.js';
+import { layoutFor, onGround, SPOT_R, LABEL_R, ZONE_IN } from './摆法.js';
 import { badgeR } from './圆牌摆位.js';
 import { createZone } from './分区.js';
 import { createBadge } from './圆牌.js';
@@ -189,7 +189,7 @@ export function createMeeting(host, model, { onPick }) {
         const phi = (a.shape.a0 + a.shape.a1) / 2;
         const r = badgeR({ px, phi, rIn: ZONE_IN, rSide: LABEL_R, rMax: LABEL_R * 1.6, radius: BADGE_PX / 2 + 6, tags });
         a.r = a.r == null ? r : a.r + (r - a.r) * (1 - Math.exp(-6 * dt));
-        a.shape.labelAt.set(a.r * Math.sin(phi), 0, -a.r * Math.cos(phi));
+        onGround(a.shape.labelAt, phi, a.r);
         a.label.position.copy(a.shape.labelAt); // 读屏和测试用的网页块跟着
       }
     }

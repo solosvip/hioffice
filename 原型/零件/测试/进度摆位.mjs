@@ -58,9 +58,9 @@ for (const [mode, n, empty] of MODES) {
       }
     }
     // 马蹄形：每块圆牌离台边多远（屏幕上，从台边到圆牌中心）
-    const { ZONE_IN } = await import('./摆法.js');
+    const { ZONE_IN, WIDE, onGround } = await import('./摆法.js'); // 马蹄形左右收窄了（WIDE），角度和台边都按收窄后的椭圆算
     const reach = meeting.layout.kind !== 'arc' ? [] : meeting.badges().map((b) => {
-      const phi = Math.atan2(b.at.x, -b.at.z), e = toS(new THREE.Vector3(ZONE_IN * Math.sin(phi), 0, -ZONE_IN * Math.cos(phi))), c = toS(b.at);
+      const phi = Math.atan2(b.at.x / WIDE, -b.at.z), e = toS(onGround(new THREE.Vector3(), phi, ZONE_IN)), c = toS(b.at);
       return { name: b.name, len: Math.hypot(c.x - e.x, c.y - e.y) };
     });
     return { seats, lns, walks, reach };

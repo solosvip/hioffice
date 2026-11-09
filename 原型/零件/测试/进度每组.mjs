@@ -15,6 +15,7 @@ await p.evaluate(() => { const { model, open } = window.__m; open((model.groups.
 await p.waitForTimeout(4000); // 等进度环慢慢填到位
 const r = await p.evaluate(async () => {
   const { stateOf, counts, progress, lineStats, current, LINES } = await import('./model.js');
+  const { WIDE } = await import('./摆法.js'); // 马蹄形左右收窄了，算角度先把 x 还原
   const box = () => [...document.querySelectorAll('#people .ln')].filter((e) => e.offsetParent).map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top]; });
   const { meeting, model } = window.__m;
   const WANT = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
@@ -31,7 +32,7 @@ const r = await p.evaluate(async () => {
     noTop: !document.querySelector('.sum'),
     board: { mode: document.querySelector('.side').dataset.mode, name: document.querySelector('.side .pb-head h2')?.firstChild?.textContent ?? '', want: model.byId(meeting.speaker)?.name ?? '' },
     names: LINES.map((l) => l.name),
-    mid: meeting.layout.kind !== 'arc' ? [] : meeting.layout.lines.map((x) => { const a = Math.atan2(x.labelAt.x, -x.labelAt.z); return Math.abs(a - (x.a0 + x.a1) / 2); }),
+    mid: meeting.layout.kind !== 'arc' ? [] : meeting.layout.lines.map((x) => { const a = Math.atan2(x.labelAt.x / WIDE, -x.labelAt.z); return Math.abs(a - (x.a0 + x.a1) / 2); }),
     rings: meeting.badges().map((b) => { const st = lineStats(model.groups, LINES.find((l) => l.name === b.name).id); const doing = st.groups.filter((g) => current(g)).length; return { want: st.total ? st.done / st.total : 0, got: b.shown[0], wantP: st.total ? (st.done + doing) / st.total : 0, gotP: b.shown[1] }; }),
     // 圆牌画在 3D 里：在扇形之后画、在每个人后面（人挡得住它），屏幕上正好在它地上的位置
     layer: (() => { const { scene, camera } = meeting.stage, cam = camera.position, sprites = scene.children.filter((o) => o.isSprite), zones = scene.children.filter((o) => o.renderOrder === -2);
