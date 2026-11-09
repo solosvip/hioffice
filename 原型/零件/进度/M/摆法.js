@@ -38,8 +38,12 @@ const ASIDE = { 1: [42], 2: [42, 90], 3: [42, 76, 110] }, ASIDE_MID = { 1: [80],
 // 围一圈时组员站在组长背后的角度（0 是正后方，正数往右）：正后方的人会被头顶的「!」挡住，所以让到右后方，右边那个再往外让一点
 const BEHIND = { 1: [30], 2: [-55, 55], 3: [-55, 22, 80] };
 
-// φ=0 在圈的最里面（离你最远），往两边张开
-const at = (phi, r) => V(r * Math.sin(phi), 0, -r * Math.cos(phi));
+// φ=0 在圈的最里面（离你最远），往两边张开。
+// 马蹄形左右收成八成（用户 11-08：在 MacBook 上整个场子太扁、两侧铺到边上）：地上是一个竖一点的椭圆，镜头取景时空出来的地方用来把人放大。
+// 座位、分类圆牌、地上的分区都按它摆（圆牌摆位.js、分区.js、会议.js 用 onGround / WIDE）
+export const WIDE = 0.8;
+export const onGround = (v, phi, r) => v.set(WIDE * r * Math.sin(phi), 0, -r * Math.cos(phi));
+const at = (phi, r) => onGround(V(0, 0, 0), phi, r);
 
 // 组员站哪：tilt 0 是在组长背后排一段弧，±1 是整段排到左边 / 右边
 function crewOf(pos, n, tilt, k = 1) {
@@ -153,7 +157,7 @@ function arc(order, eye, elev) {
   const lines = groupsOf.map(({ line, groups }) => {
     const a0 = angles.get(groups[0].id) - 0.28, a1 = angles.get(groups.at(-1).id) + 0.28;
     const mid = (a0 + a1) / 2;
-    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, LABEL_R), zone: { rIn: ZONE_IN, rOut: ZONE_OUT } };
+    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, LABEL_R), zone: { rIn: ZONE_IN, rOut: ZONE_OUT, wide: WIDE } };
   });
   return { kind: 'arc', stage: V(0, 0, 0), reach: R, seats, lines, span: [] };
 }
