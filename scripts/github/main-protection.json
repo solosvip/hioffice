@@ -38,11 +38,11 @@
   "workflow": ".github/workflows/检查.yml",
   "lockMain": true,
   "lockMainNote": "",
-  "repoSettingsNote": "只留压缩合并、合并后自动删分支：2026-11-03 商定（AGENTS.md H 段「当前阶段工作方式」，一件事在 main 上一个提交）。合并前不要求先同步最新 main（strict 关着）：GitHub 上一直这样；2026-12-11 规则升级时照现状写，发问答台等用户定，定之前不改 GitHub",
+  "repoSettingsNote": "只留压缩合并、合并后自动删分支：2026-11-03 商定（AGENTS.md H 段「当前阶段工作方式」，一件事在 main 上一个提交）。合并前要求先同步最新 main（strict 开着）：2026-12-11 用户在问答台定（原来关着，规则升级时问的），这条 PR 合并后照约定改 GitHub",
   "localOnlyNote": "",
   "protection": {
     "required_status_checks": {
-      "strict": false,
+      "strict": true,
       "checks": [{ "context": "全部检查", "app_id": 15368 }]
     },
     "enforce_admins": true,
