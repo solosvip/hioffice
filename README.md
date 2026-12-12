@@ -78,13 +78,15 @@ npm install --prefix 原型/办公楼/测试/pw
 所有检查从一个入口跑（在仓库根目录）：
 
 ```bash
-zsh 工具/跑检查.sh          # 全部检查（CI 也跑这个）
-zsh 工具/跑检查.sh 快        # 只查这次要提交的文件，提交前钩子自动跑
+zsh 工具/跑检查.sh          # 全部检查（CI 也跑这个）：规则、电梯、排队、在等你
+zsh 工具/跑检查.sh 规则      # 只跑列出的部分
 ```
 
-目前的检查：源码文件行数（超过 900 行不行，超过 500 行只许变短；`vendor/` 里的第三方库不查）、文档只能放在 `工具/文档位置.txt` 列的位置。
+「规则」是护栏套件（sxx-project-init）的检查 `python3 scripts/check.py --base origin/main`：从分叉起逐个提交查源码文件行数（超过 900 行不行，超过 500 行只许变短）、新写和改过的行不超过 160 个字、像密钥的字串，再查文档只放在文档地图登记的位置、规则文件、会话钩子登记、main 的锁约定，最后跑套件自己的测试（`tests/guard/`）。数字和名单都在 `scripts/guard/guard.json`，`vendor/` 里的第三方库不查。
 
-克隆仓库后启用一次提交前钩子：
+每次 `git commit` 前，`.githooks/pre-commit` 查这次要提交的改动：行数、行宽、密钥和忘了删的调试标记、删了 `.scratch/` 或 `docs/adr/` 里的文件；另外两个 git 钩子拦在 main 上直接提交、往 main 推。AI（Claude Code、Codex）提交时还会被「提交前拷问」拦一次，回答写进给你的汇报再提交（登记在 `docs/agents/钩子登记册.md`）。
+
+克隆仓库后启用一次 git 钩子（开 Claude Code 会话时也会自动启用）：
 
 ```bash
 git config core.hooksPath .githooks
