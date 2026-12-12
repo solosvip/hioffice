@@ -5,3 +5,7 @@ __pycache__/
 # 原型测试用的浏览器控制工具（装法见 README）和截图
 原型/办公楼/测试/pw/node_modules/
 原型/办公楼/测试/截图/
+
+# 护栏套件：交换区（几个 AI 之间传临时材料，AGENTS.md D 段）、Claude Code 的本机设置，只在本机
+/项目测试文件/
+.claude/settings.local.json

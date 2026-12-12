@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 带上全部历史：护栏（scripts/check.py --base origin/main，在「规则」里跑）要从分叉起逐个提交和它的上一个比
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
