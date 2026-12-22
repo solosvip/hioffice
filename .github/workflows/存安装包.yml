@@ -1,0 +1,20 @@
+# 合进 main 时把 zsh 安装包存一份。GitHub 规定：一个 PR 存的东西别的 PR 拿不到，main 存的大家都能拿，
+# 所以要在 main 上存，不然每个新 PR 的第一轮都要重新下载（最慢见过 55 秒）。
+name: 存安装包
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zsh:
+    name: 存 zsh 安装包
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/zsh

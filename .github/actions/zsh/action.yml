@@ -1,0 +1,26 @@
+# GitHub 的 Linux 机器上没有 zsh，每次现下现装要十几秒到一分钟。安装包存起来，下次直接装，两秒。
+# 用它的：检查.yml（每个 PR），存安装包.yml（合进 main 时）。
+name: 装 zsh
+description: 从存着的安装包装 zsh，没有存着的才下载
+
+runs:
+  using: composite
+  steps:
+    - name: 取存着的 zsh 安装包
+      id: zsh
+      uses: actions/cache@v4
+      with:
+        path: ~/zsh安装包
+        key: zsh-ubuntu-24.04-1
+    - name: 没有存着的才下载
+      if: steps.zsh.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/zsh安装包 && cd ~/zsh安装包
+        sudo apt-get update -qq
+        apt-get download zsh zsh-common
+    - name: 装上
+      shell: bash
+      run: |
+        sudo rm -f /var/lib/man-db/auto-update
+        sudo dpkg --force-unsafe-io -i ~/zsh安装包/*.deb > /dev/null
