@@ -14,35 +14,35 @@ export const STATUS = {
 };
 
 export const FLOORS = [
-  { id: 'xiaohuai', name: 'XiaoHuAI_OS', tab: 'XIAOHU-AI' },
-  { id: 'aioffice', name: 'ai-office', tab: 'XIAOHU-AI' },
-  { id: 'histyle', name: 'histyle-next', tab: 'HI-STYLE' },
+  { id: 'xiaoluzi', name: 'XiaoLuZi_OS', tab: 'XIAOLU-AI' },
+  { id: 'aioffice', name: 'ai-office', tab: 'XIAOLU-AI' },
+  { id: 'papyrus', name: 'papyrus-next', tab: 'PAPYRUS' },
 ];
 
 export function initialAgents() {
   return [
-    { id: 'a1', name: 'histyle-next-10', type: 'claude', floor: 'histyle', status: 'working', task: '复核 PR87，准备部署测试站' },
-    { id: 'a2', name: 'histyle-next-测试', type: 'claude', floor: 'histyle', status: 'waiting', task: '测试站手动测试：等你确认第 3 步' },
-    { id: 'a3', name: 'histyle-next-codex', type: 'codex', floor: 'histyle', status: 'working', task: '094 第四批：后台清理，生产构建中' },
-    { id: 'a4', name: 'histyle-next-codex-2', type: 'codex', floor: 'histyle', status: 'working', task: '084 全套检查复跑' },
-    { id: 'a5', name: 'histyle-next-codex-3', type: 'codex', floor: 'histyle', status: 'error', task: '099 图片压缩：两条验收超时' },
-    { id: 'a9', name: 'histyle-next-opencode', type: 'opencode', floor: 'histyle', status: 'idle', task: '空闲' },
-    { id: 'a6', name: 'xiaohuai-os-79', type: 'claude', floor: 'xiaohuai', status: 'working', task: '初始化 ai-office，做设计方向原型' },
-    { id: 'a7', name: 'xiaohuai-os-codex', type: 'codex', floor: 'xiaohuai', status: 'idle', task: '空闲' },
+    { id: 'a1', name: 'papyrus-next-10', type: 'claude', floor: 'papyrus', status: 'working', task: '复核 PR87，准备部署测试站' },
+    { id: 'a2', name: 'papyrus-next-测试', type: 'claude', floor: 'papyrus', status: 'waiting', task: '测试站手动测试：等你确认第 3 步' },
+    { id: 'a3', name: 'papyrus-next-codex', type: 'codex', floor: 'papyrus', status: 'working', task: '094 第四批：后台清理，生产构建中' },
+    { id: 'a4', name: 'papyrus-next-codex-2', type: 'codex', floor: 'papyrus', status: 'working', task: '084 全套检查复跑' },
+    { id: 'a5', name: 'papyrus-next-codex-3', type: 'codex', floor: 'papyrus', status: 'error', task: '099 图片压缩：两条验收超时' },
+    { id: 'a9', name: 'papyrus-next-opencode', type: 'opencode', floor: 'papyrus', status: 'idle', task: '空闲' },
+    { id: 'a6', name: 'xiaoluzi-os-79', type: 'claude', floor: 'xiaoluzi', status: 'working', task: '初始化 ai-office，做设计方向原型' },
+    { id: 'a7', name: 'xiaoluzi-os-codex', type: 'codex', floor: 'xiaoluzi', status: 'idle', task: '空闲' },
     { id: 'a8', name: 'ai-office-codex', type: 'codex', floor: 'aioffice', status: 'waiting', task: '等你决定楼层怎么分' },
     { id: 'a10', name: 'ai-office-opencode', type: 'opencode', floor: 'aioffice', status: 'closed', task: '窗口已关闭' },
   ];
 }
 
 export const FINISHED = [
-  { name: 'histyle-next-codex-2', text: '091 已合 main，云端全绿', ago: '12 分钟前' },
-  { name: 'xiaohuai-os-79', text: 'ai-office 建仓并锁住 main', ago: '20 分钟前' },
-  { name: 'histyle-next-10', text: '部署 091 + 094 第一批', ago: '41 分钟前' },
+  { name: 'papyrus-next-codex-2', text: '091 已合 main，云端全绿', ago: '12 分钟前' },
+  { name: 'xiaoluzi-os-79', text: 'ai-office 建仓并锁住 main', ago: '20 分钟前' },
+  { name: 'papyrus-next-10', text: '部署 091 + 094 第一批', ago: '41 分钟前' },
 ];
 
 export const OCCUPANCY = [
-  { res: 'histyle-next check:all', who: 'histyle-next-codex-3', until: '07:37', queue: 1 },
-  { res: 'histyle-next 测试站部署', who: 'histyle-next-10', until: '07:26', queue: 0 },
+  { res: 'papyrus-next check:all', who: 'papyrus-next-codex-3', until: '07:37', queue: 1 },
+  { res: 'papyrus-next 测试站部署', who: 'papyrus-next-10', until: '07:26', queue: 0 },
 ];
 
 const NEXT = { working: ['idle', 'waiting', 'working'], waiting: ['working'], error: ['working'], idle: ['working'] };

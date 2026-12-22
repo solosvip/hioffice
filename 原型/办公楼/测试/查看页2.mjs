@@ -9,7 +9,7 @@ const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(PAGE, { timeout: 90000 }); await p.waitForTimeout(3500);
 await p.evaluate(() => { window.__office.crew.demo = false; });
-for (const n of (only ? [only] : ['histyle-next-10', 'histyle-next-codex-2', 'Codex 1', 'Claude 3'])) {
+for (const n of (only ? [only] : ['papyrus-next-10', 'papyrus-next-codex-2', 'Codex 1', 'Claude 3'])) {
   await p.evaluate((n) => [...document.querySelectorAll('[data-sec="need"] .need')].find((r) => r.querySelector('b').textContent === n).querySelector('.go').click(), n);
   await p.waitForTimeout(3000);
   await p.screenshot({ path: `${S}/截图/页2-${n}-上.png`, timeout: 180000 });

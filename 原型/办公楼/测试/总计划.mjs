@@ -39,15 +39,19 @@ console.log('答完两件', await p.evaluate(() => { const it = window.__office.
 await p.waitForTimeout(11000);
 console.log('过一会儿', await p.evaluate(() => ({ 第4项: window.__office.board.floor('hioffice').plan.items[3].status, 第5项: window.__office.board.floor('hioffice').plan.items[4].status, 提示: document.getElementById('notice').textContent.trim(), 计划条: document.querySelector('.plan-bar').textContent.replace(/\s+/g, ' ').trim() })));
 // 8F：答 CI → 过一会儿来下一件（导出），页面先整理中
-await p.evaluate(() => [...document.querySelectorAll('[data-sec="need"] .need')].find((r) => r.querySelector('b').textContent === 'histyle-next-10').querySelector('.go').click());
+await p.evaluate(() => [...document.querySelectorAll('[data-sec="need"] .need')]
+  .find((r) => r.querySelector('b').textContent === 'papyrus-next-10').querySelector('.go').click());
 await p.waitForTimeout(6000);
 await p.frameLocator('#ask iframe').locator('.opt.pick button:text-is("就用测试机")').click();
 console.log('倒数', await p.evaluate(() => document.querySelector('.ask-sending .txt').textContent));
 await p.evaluate(() => document.querySelector('[data-now]')?.click());
 await p.waitForTimeout(9000);
-console.log('8F 下一件', await p.evaluate(() => { const m = window.__office.board.member('histyle-next', 'histyle-next-10'); return { 状态: m.status, 页面: m.ask?.page, 第几项: m.ask?.item }; }));
+console.log('8F 下一件', await p.evaluate(() => {
+  const m = window.__office.board.member('papyrus-next', 'papyrus-next-10');
+  return { 状态: m.status, 页面: m.ask?.page, 第几项: m.ask?.item };
+}));
 await p.waitForTimeout(5000);
-console.log('8F 页面好了', await p.evaluate(() => window.__office.board.member('histyle-next', 'histyle-next-10').ask?.page));
+console.log('8F 页面好了', await p.evaluate(() => window.__office.board.member('papyrus-next', 'papyrus-next-10').ask?.page));
 console.log('在等你', await p.evaluate(() => [...document.querySelectorAll('[data-sec="need"] .need b')].map((b) => b.textContent)));
 console.log('errors', errs);
 await browser.close();

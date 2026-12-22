@@ -42,10 +42,10 @@ function raw() {
       ],
     },
     {
-      id: 'histyle', floor: '8F', name: 'histyle-next', line: 'dev', goal: '规格-04：样式库后台', last: 12,
-      need: { who: 'histyle-next-10', what: 'CI 放在哪台机器上跑？' },
+      id: 'papyrus', floor: '8F', name: 'papyrus-next', line: 'dev', goal: '规格-04：样式库后台', last: 12,
+      need: { who: 'papyrus-next-10', what: 'CI 放在哪台机器上跑？' },
       people: [
-        p('histyle-next-10', 'Claude Code', 'you', '问你 CI 放哪跑', true),
+        p('papyrus-next-10', 'Claude Code', 'you', '问你 CI 放哪跑', true),
         p('codex-3', 'Codex', 'idle', '待命'),
         p('codex-4', 'Codex', 'idle', '待命'),
         p('测试助手', 'Claude Code', 'working', '汇总 4 张工单的测试结论'),
@@ -61,15 +61,15 @@ function raw() {
         { t: '发版', s: 'todo', why: '给团队推送更新' },
       ],
       recent: [
-        { t: '105 号工单合并部署', who: 'histyle-next-10', at: 1300 },
+        { t: '105 号工单合并部署', who: 'papyrus-next-10', at: 1300 },
         { t: '097、103 测试结论', who: '测试助手', at: 40 },
         { t: '104 测试结论', who: '测试助手', at: 12 },
       ],
     },
     {
-      id: 'rongyue', floor: '9F', name: '荣悦台', line: 'dev', goal: '三端设计原型', last: 190, need: null,
+      id: 'theatre', floor: '9F', name: '小剧场', line: 'dev', goal: '三端设计原型', last: 190, need: null,
       people: [
-        p('荣悦台主控', 'Claude Code', 'idle', '上一项交了，没接下一件', true),
+        p('小剧场主控', 'Claude Code', 'idle', '上一项交了，没接下一件', true),
         p('设计助手', 'Codex', 'idle', '空闲'),
       ],
       plan: [
@@ -81,13 +81,13 @@ function raw() {
         { t: '定稿交给开发', s: 'todo', why: '风格定了才能开工' },
       ],
       recent: [
-        { t: '电脑端精修', who: '荣悦台主控', at: 900 },
+        { t: '电脑端精修', who: '小剧场主控', at: 900 },
         { t: '辨认测试的题目', who: '设计助手', at: 195 },
       ],
     },
     {
-      id: 'vc', floor: '6F', name: '信息图收集', line: 'kb', goal: 'Visual Capitalist 全站信息图', last: 1, need: null,
-      people: [p('xiaohuai-os-codex-2', 'Codex', 'working', '去重下载第 3 批', true)],
+      id: 'vc', floor: '6F', name: '信息图收集', line: 'kb', goal: 'Weekend Postcards 全站信息图', last: 1, need: null,
+      people: [p('xiaoluzi-os-codex-2', 'Codex', 'working', '去重下载第 3 批', true)],
       plan: [
         { t: '摸清网站目录', s: 'done', at: 120, why: '先知道一共有多少张' },
         { t: '写下载和去重规则', s: 'done', at: 75, why: '同一张图常在几个栏目重复出现' },
@@ -98,13 +98,13 @@ function raw() {
         { t: '抽查 50 张', s: 'todo', why: '确认没有下坏、下重' },
       ],
       recent: [
-        { t: '第 1 批 400 张', who: 'xiaohuai-os-codex-2', at: 38 },
-        { t: '第 2 批 400 张', who: 'xiaohuai-os-codex-2', at: 14 },
-        { t: '去掉 37 张重复', who: 'xiaohuai-os-codex-2', at: 1 },
+        { t: '第 1 批 400 张', who: 'xiaoluzi-os-codex-2', at: 38 },
+        { t: '第 2 批 400 张', who: 'xiaoluzi-os-codex-2', at: 14 },
+        { t: '去掉 37 张重复', who: 'xiaoluzi-os-codex-2', at: 1 },
       ],
     },
     {
-      id: 'xhai', floor: '5F', name: 'XiaoHuAI_OS', line: 'kb', goal: '推文入库', last: 115, need: null,
+      id: 'xlzi', floor: '5F', name: 'XiaoLuZi_OS', line: 'kb', goal: '推文入库', last: 115, need: null,
       people: [
         p('小虎组长', 'Claude Code', 'idle', '等组员', true),
         p('入库助手', 'Codex', 'error', 'Ego 登录失效，抓不到推文'),

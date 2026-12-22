@@ -17,8 +17,8 @@ const floors = [
     { name: 'Codex 3', tool: 'Codex', status: 'working', doing: '整理在岗登记的字段' },
     { name: '测试', tool: 'Claude Code', status: 'idle', doing: '空闲，等下一件要测的' },
   ] },
-  { id: 'histyle', label: '8F', name: 'histyle-next', line: '项目开发', accent: 'ocean', members: [
-    { name: 'histyle-10', tool: 'Codex', status: 'waiting', doing: 'CI 放在哪跑，等你定', lead: true },
+  { id: 'papyrus', label: '8F', name: 'papyrus-next', line: '项目开发', accent: 'ocean', members: [
+    { name: 'papyrus-10', tool: 'Codex', status: 'waiting', doing: 'CI 放在哪跑，等你定', lead: true },
     { name: 'codex-3', tool: 'Codex', status: 'done', doing: '工单 097 第三批交了 PR #118' },
     { name: 'codex-2', tool: 'Codex', status: 'working', doing: '复制卡在第 8 项：隔离环境复现' },
     { name: '测试', tool: 'Claude Code', status: 'working', doing: '测试站手动测试' },
@@ -28,8 +28,8 @@ const floors = [
     { name: 'Grok 调研', tool: 'Grok Bot', status: 'working', doing: '抓 3D 微缩场景的参考作品' },
     { name: 'MUSE', tool: 'MUSE', status: 'done', doing: '本地语音识别方案对比写完了' },
   ] },
-  { id: 'xiaohu', label: '5F', name: 'XiaoHuAI_OS', line: '项目开发', accent: 'apricot', members: [
-    { name: 'xiaohu-79', tool: 'Claude Code', status: 'idle', doing: '等你下一步指示', lead: true },
+  { id: 'xiaolu', label: '5F', name: 'XiaoLuZi_OS', line: '项目开发', accent: 'apricot', members: [
+    { name: 'xiaolu-79', tool: 'Claude Code', status: 'idle', doing: '等你下一步指示', lead: true },
   ] },
   { id: 'library', label: '3F', name: '资料馆', line: '知识库整理', accent: 'sage', members: [
     { name: '馆长', tool: 'Claude Code', status: 'waiting', doing: '5 篇推文拿不准分到哪类', lead: true },
@@ -38,7 +38,7 @@ const floors = [
   { id: 'duty', label: '1F', name: '值班室', line: '定时任务', accent: 'ocean', members: [
     { name: '推文保存', tool: '本机定时', status: 'error', doing: '凌晨 3:00 那次失败：登录过期' },
     { name: '每日情报', tool: 'Grok Bot', status: 'done', doing: '今天的情报 8:00 发了' },
-    { name: 'mytv 发布', tool: '本机定时', status: 'idle', doing: '下一次 21:00' },
+    { name: 'kino 发布', tool: '本机定时', status: 'idle', doing: '下一次 21:00' },
   ] },
 ];
 
@@ -52,7 +52,7 @@ export function sample(now = Date.now()) {
       { floor: 'hioffice', who: 'Claude 3', tool: 'Claude Code', kind: '权限', since: ago(2), urgent: true,
         title: '要关掉占着 8794 端口的程序，允许吗？', why: '不关的话新预览起不来；那个程序是旧预览，没人在用',
         options: ['允许', '不允许'], rec: 0 },
-      { floor: 'histyle', who: 'histyle-10', tool: 'Codex', kind: '拍板', since: ago(6),
+      { floor: 'papyrus', who: 'papyrus-10', tool: 'Codex', kind: '拍板', since: ago(6),
         title: 'CI 放在哪跑？', why: '云端免费额度够用、不占家里电脑；家里测试机能测真实复制',
         options: ['云端', '家里测试机', '两边都跑'], rec: 0 },
       { floor: 'hioffice', who: '主控', tool: 'Claude Code', kind: '拍板', since: ago(18),
@@ -69,7 +69,7 @@ export function sample(now = Date.now()) {
     problems: [
       { floor: 'duty', who: '推文保存', tool: '本机定时', level: 'error', since: at(3), title: '凌晨 3:00 保存推文失败',
         detail: '登录过期，已自动重试 2 次都没成', fix: '要你重新登录一次' },
-      { floor: 'histyle', who: 'codex-2', tool: 'Codex', level: 'stuck', since: ago(42), title: '42 分钟没有新动静',
+      { floor: 'papyrus', who: 'codex-2', tool: 'Codex', level: 'stuck', since: ago(42), title: '42 分钟没有新动静',
         detail: '一直在跑同一个测试，可能卡死了', fix: '总控建议：叫它停下汇报' },
       { floor: 'me', who: 'Codex', tool: 'Codex', level: 'quota', since: ago(10), title: 'Codex 本周额度只剩 8%',
         detail: '照现在的速度明天中午用完', fix: '总控建议：把 2 个不急的活挪到 Claude Code' },
@@ -77,7 +77,7 @@ export function sample(now = Date.now()) {
     // 刚做完、等你验收的
     accepts: [
       { floor: 'hioffice', who: '主控', tool: 'Claude Code', since: ago(25), title: 'v0.0.18 玻璃电梯夜里亮灯', how: '打开楼层，拖到夜里看电梯' },
-      { floor: 'histyle', who: 'codex-3', tool: 'Codex', since: ago(55), title: 'PR #118 新手引导第三批', how: '测试站走一遍新手引导' },
+      { floor: 'papyrus', who: 'codex-3', tool: 'Codex', since: ago(55), title: 'PR #118 新手引导第三批', how: '测试站走一遍新手引导' },
       { floor: 'lab', who: 'MUSE', tool: 'MUSE', since: ago(130), title: '报告：本地语音识别方案对比', how: '读结论页，定用哪个' },
       { floor: 'library', who: '入库员', tool: 'Codex', since: ago(200), title: '本周入库 46 篇，生成 2 个选题母体', how: '扫一眼选题母体' },
     ],
@@ -85,8 +85,8 @@ export function sample(now = Date.now()) {
     lines: [
       { name: '项目开发', items: [
         { floor: 'hioffice', title: 'hioffice 看板第一版', done: 3, total: 8, now: '「我的办公室」原型' },
-        { floor: 'histyle', title: 'histyle-next 排版与复制', done: 2, total: 6, now: 'CI、复制卡在第 8 项' },
-        { floor: 'xiaohu', title: 'XiaoHuAI_OS', done: 5, total: 9, now: '停着，等你下一步' },
+        { floor: 'papyrus', title: 'papyrus-next 排版与复制', done: 2, total: 6, now: 'CI、复制卡在第 8 项' },
+        { floor: 'xiaolu', title: 'XiaoLuZi_OS', done: 5, total: 9, now: '停着，等你下一步' },
       ] },
       { name: '探索研究', items: [
         { floor: 'lab', title: 'AI 编程工具横评', done: 3, total: 5, now: '第 4 家' },
@@ -102,26 +102,26 @@ export function sample(now = Date.now()) {
     routines: [
       { floor: 'duty', name: '推文保存', tool: '本机定时', runs: [[0, 'ok'], [3, 'fail'], [6, 'ok'], [9, 'ok'], [12, 'ok'], [15], [18], [21]] },
       { floor: 'duty', name: '每日情报', tool: 'Grok Bot', runs: [[8, 'ok'], [20]] },
-      { floor: 'duty', name: 'mytv 发布', tool: '本机定时', runs: [[9, 'ok'], [21]] },
+      { floor: 'duty', name: 'kino 发布', tool: '本机定时', runs: [[9, 'ok'], [21]] },
       { floor: 'library', name: '知识库体检', tool: 'Claude Code', runs: [[2, 'ok'], [14]] },
       { floor: 'duty', name: '备份记忆', tool: '本机定时', runs: [[1, 'ok'], [13, 'ok']] },
-      { floor: 'histyle', name: '恢复拉取', tool: '本机定时', runs: [[0, 'ok'], [4, 'ok'], [8, 'ok'], [12, 'ok'], [16], [20]] },
+      { floor: 'papyrus', name: '恢复拉取', tool: '本机定时', runs: [[0, 'ok'], [4, 'ok'], [8, 'ok'], [12, 'ok'], [16], [20]] },
     ],
     // 动态：楼里刚发生的事，最新的在上面
     feed: [
       { at: ago(1), floor: 'hioffice', who: 'Claude 2', status: 'working', text: '开始读 Rex 分屏列表' },
       { at: ago(2), floor: 'hioffice', who: 'Claude 3', status: 'waiting', text: '要你点允许' },
       { at: ago(4), floor: 'lab', who: 'Grok 调研', status: 'working', text: '找到 12 个微缩场景参考' },
-      { at: ago(6), floor: 'histyle', who: 'histyle-10', status: 'waiting', text: '问你 CI 放在哪跑' },
+      { at: ago(6), floor: 'papyrus', who: 'papyrus-10', status: 'waiting', text: '问你 CI 放在哪跑' },
       { at: ago(9), floor: 'library', who: '入库员', status: 'working', text: '打完第 23 篇标签' },
       { at: ago(12), floor: 'hioffice', who: 'Codex 2', status: 'done', text: '走位路网做完一轮' },
       { at: ago(25), floor: 'hioffice', who: '主控', status: 'done', text: 'v0.0.18 合进主线' },
-      { at: ago(42), floor: 'histyle', who: 'codex-2', status: 'error', text: '同一个测试跑了 42 分钟' },
+      { at: ago(42), floor: 'papyrus', who: 'codex-2', status: 'error', text: '同一个测试跑了 42 分钟' },
     ],
     // 今日日记：总控每隔一阵替你写一段；decided 是今天你定过的事
     diary: {
       parts: [
-        { when: '上午', text: '电梯改成玻璃外挂，夜里亮灯，合进主线（v0.0.16–18）。histyle 新手引导第三批交了 PR #118。' },
+        { when: '上午', text: '电梯改成玻璃外挂，夜里亮灯，合进主线（v0.0.16–18）。papyrus 新手引导第三批交了 PR #118。' },
         { when: '中午', text: '研究室写完本地语音识别对比报告；资料馆整理了 46 篇推文。' },
         { when: '下午', text: '开始做「我的办公室」。凌晨推文保存失败，还没处理。' },
       ],
@@ -142,7 +142,7 @@ const DEMO = [
   ['hioffice', 'Codex 3', 'working', '在岗登记加了「在做」一栏'],
   ['lab', '研究员', 'working', '横评第 4 家：跑完 3 个用例'],
   ['library', '入库员', 'working', '打完第 24 篇标签'],
-  ['histyle', '测试', 'done', '测试站第 6 项通过'],
+  ['papyrus', '测试', 'done', '测试站第 6 项通过'],
   ['hioffice', 'Codex 2', 'working', '开始画休息区走位'],
   ['me', '总控', 'working', '巡完 12F，汇总进度'],
 ];

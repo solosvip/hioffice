@@ -2,7 +2,7 @@
 // 四种窗口（宽、方、竖、小）各开一次：有没有报错、有没有东西超出格子；再把「进度」要做到的几条走一遍。shot 时存截图
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-const require = createRequire('/Users/solos/Documents/myproject/hioffice/原型/办公楼/测试/pw/package.json');
+const require = createRequire(new URL('../../../办公楼/测试/pw/package.json', import.meta.url));
 const { chromium } = require('playwright-core');
 
 const which = process.argv[2] ?? 'A', shot = process.argv.includes('shot');

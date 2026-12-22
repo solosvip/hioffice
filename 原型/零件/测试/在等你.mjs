@@ -76,10 +76,10 @@ check(s6.open === s5.order[0], '侧栏看板里的「查看」：在会场那块
 await p.fill('#ask textarea', '好'); await p.keyboard.press('Enter'); await p.click('#ask [data-now]'); await p.waitForTimeout(500);
 const s7 = await state();
 check(!s7.order.length && !s7.open && await p.evaluate(() => window.__m.waits.el.hidden), '都回复完了：一叠收起，面板关上');
-// 查看页放不下时：能往下滚，右边一条滚动条看得见、能拖（另开一页，打开有查看页的 histyle-next）
+// 查看页放不下时：能往下滚，右边一条滚动条看得见、能拖（另开一页，打开有查看页的 papyrus-next）
 const q = await browser.newPage({ viewport: { width: 1500, height: 900 } });
 q.on('pageerror', (e) => errs.push(e.message));
-await q.goto(PAGE); await q.waitForFunction(() => window.__m); await q.evaluate(() => window.__m.look('histyle')); await q.waitForTimeout(1500);
+await q.goto(PAGE); await q.waitForFunction(() => window.__m); await q.evaluate(() => window.__m.look('papyrus')); await q.waitForTimeout(1500);
 const fr = q.frames().find((x) => x.url().includes('/asks/ci.html'));
 const sb = fr && await fr.evaluate(() => { const e = document.scrollingElement, bar = document.querySelector('.sbar'); return { long: e.scrollHeight > innerHeight + 1, shown: !!bar && !bar.hidden, t: bar?.firstChild.getBoundingClientRect().toJSON() }; });
 let dragged = 0;

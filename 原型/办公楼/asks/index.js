@@ -57,7 +57,7 @@ A. 只看不回　B. 看和回一起做　C. 分两步：第一版先做 A，汇
 
 Do you want to proceed?
 ❯ 1. Yes
-  2. Yes, and don't ask again for lsof commands in /Users/solos/Documents/myproject/hioffice
+  2. Yes, and don't ask again for lsof commands in ~/Documents/myproject/hioffice
   3. No, and tell Claude what to do differently (esc)`,
 };
 
@@ -65,7 +65,7 @@ export const ASKS = {
   // 组长问你：本层主控
   '主控': [{ page: 'asks/reply.html', raw: T.reply, item: 3 }],
   // 组长问你：8F 主控。答完 CI，接着请你导出项目包
-  'histyle-next-10': [
+  'papyrus-next-10': [
     { page: 'asks/ci.html', raw: T.ci, item: 2 },
     { page: 'asks/export.html', raw: T.export, item: 3 },
   ],

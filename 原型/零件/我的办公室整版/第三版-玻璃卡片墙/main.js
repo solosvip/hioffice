@@ -11,8 +11,8 @@ const ARRIVE_EVERY = 25000;                 // 演示：每隔多久又有人来
 const s = { ...sample(), now: Date.now(), decidedToday: 3, passedToday: 2 };
 
 // 每个来找你的人长什么样（楼层页里有的人用楼层页的样子）
-const LOOK = { 'Claude 3': ['sphere', 'ocean'], 'histyle-10': ['egg', 'grape'], '主控': ['dango', 'coral'], '馆长': ['marshmallow', 'matcha'],
-  'Grok 调研': ['pill', 'lemon'], 'xiaohu-79': ['cube', 'teal'], 'codex-3': ['dango', 'peach'] };
+const LOOK = { 'Claude 3': ['sphere', 'ocean'], 'papyrus-10': ['egg', 'grape'], '主控': ['dango', 'coral'], '馆长': ['marshmallow', 'matcha'],
+  'Grok 调研': ['pill', 'lemon'], 'xiaolu-79': ['cube', 'teal'], 'codex-3': ['dango', 'peach'] };
 const looks = {};
 for (const n of [...s.needs, ...s.arrivals]) {
   const [shape, color] = LOOK[n.who] ?? ['dango', 'cloud'];

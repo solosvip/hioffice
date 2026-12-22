@@ -41,13 +41,13 @@ const plans = (now) => ({
       { title: '端口、开机自启和手机访问', status: 'todo', who: [], decisions: [] },
     ],
   },
-  'histyle-next': {
+  'papyrus-next': {
     title: '排版和公众号复制',
     items: [
-      { title: '新手引导（工单-097）', status: 'done', who: ['histyle-next-codex-3'], decisions: [{ at: ago(now, 300), text: '引导跟着示范走' }] },
-      { title: '压缩包导入（工单-079）', status: 'done', who: ['histyle-next-codex-3'], decisions: [] },
-      { title: '接上 CI（工单-076）', status: 'doing', who: ['histyle-next-10'], decisions: [] },
-      { title: '复制卡在第 8 项（工单-090）', status: 'doing', who: ['histyle-next-codex-2'], decisions: [{ at: ago(now, 70), text: '先在隔离环境里复现' }] },
+      { title: '新手引导（工单-097）', status: 'done', who: ['papyrus-next-codex-3'], decisions: [{ at: ago(now, 300), text: '引导跟着示范走' }] },
+      { title: '压缩包导入（工单-079）', status: 'done', who: ['papyrus-next-codex-3'], decisions: [] },
+      { title: '接上 CI（工单-076）', status: 'doing', who: ['papyrus-next-10'], decisions: [] },
+      { title: '复制卡在第 8 项（工单-090）', status: 'doing', who: ['papyrus-next-codex-2'], decisions: [{ at: ago(now, 70), text: '先在隔离环境里复现' }] },
       { title: '排版版本绑定当时的文章（工单-091）', status: 'todo', who: [], decisions: [{ at: ago(now, 60), text: '选哪个版本就用那个版本当时的文章' }] },
       { title: '部署正式站', status: 'todo', who: [], decisions: [] },
     ],
@@ -62,32 +62,32 @@ export function sampleBoard(now = Date.now()) {
     floors: [
       { id: HOME, label: '12F', name: 'hioffice', members: [], plan: plan[HOME] }, // 人由 3D 里的小人填
       {
-        id: 'histyle-next', label: '8F', name: 'histyle-next', plan: plan['histyle-next'],
+        id: 'papyrus-next', label: '8F', name: 'papyrus-next', plan: plan['papyrus-next'],
         members: [
-          m('histyle-next-10', 'waiting', 6, 'CI 放在哪跑：云端还是家里的测试机', true),
-          m('histyle-next-codex-3', 'waiting', 4, '工单 097 第三批已交 PR #118，等主控审定'),
-          m('histyle-next-codex-2', 'working', 3, '复制卡在第 8 项：在隔离环境里复现'),
-          m('histyle-next-测试', 'working', 15, '陪用户在测试站手动测试'),
+          m('papyrus-next-10', 'waiting', 6, 'CI 放在哪跑：云端还是家里的测试机', true),
+          m('papyrus-next-codex-3', 'waiting', 4, '工单 097 第三批已交 PR #118，等主控审定'),
+          m('papyrus-next-codex-2', 'working', 3, '复制卡在第 8 项：在隔离环境里复现'),
+          m('papyrus-next-测试', 'working', 15, '陪用户在测试站手动测试'),
         ],
       },
       {
-        id: 'xiaohuai-os', label: '5F', name: 'XiaoHuAI_OS',
-        members: [m('xiaohuai-os-79', 'idle', 52, '等用户下一步指示', true)],
+        id: 'xiaoluzi-os', label: '5F', name: 'XiaoLuZi_OS',
+        members: [m('xiaoluzi-os-79', 'idle', 52, '等用户下一步指示', true)],
       },
     ],
     finished: [
       { name: 'Codex 2', floor: HOME, what: '走位路网：过道避让、电梯分流', at: now - 12 * MIN },
-      { name: 'histyle-next-codex-2', floor: 'histyle-next', what: '工单 101：PR #115 已合并', at: now - 55 * MIN },
+      { name: 'papyrus-next-codex-2', floor: 'papyrus-next', what: '工单 101：PR #115 已合并', at: now - 55 * MIN },
     ],
     activity: [
-      { at: now - 4 * MIN, name: 'histyle-next-codex-3', floor: 'histyle-next', status: 'waiting', text: '在等你' },
-      { at: now - 6 * MIN, name: 'histyle-next-10', floor: 'histyle-next', status: 'working', text: '开始干活' },
+      { at: now - 4 * MIN, name: 'papyrus-next-codex-3', floor: 'papyrus-next', status: 'waiting', text: '在等你' },
+      { at: now - 6 * MIN, name: 'papyrus-next-10', floor: 'papyrus-next', status: 'working', text: '开始干活' },
       { at: now - 12 * MIN, name: 'Codex 2', floor: HOME, status: 'done', text: '做完了一轮' },
-      { at: now - 15 * MIN, name: 'histyle-next-测试', floor: 'histyle-next', status: 'working', text: '开始干活' },
+      { at: now - 15 * MIN, name: 'papyrus-next-测试', floor: 'papyrus-next', status: 'working', text: '开始干活' },
     ],
     locks: [
       { res: 'hioffice 端口 8794', holder: 'hioffice-aa', until: '23:39', note: '办公楼原型本地预览', queue: [] },
-      { res: '前台和键鼠', holder: 'histyle-next-测试', until: '23:10', note: '测试站手动测试', queue: ['histyle-next-10'] },
+      { res: '前台和键鼠', holder: 'papyrus-next-测试', until: '23:10', note: '测试站手动测试', queue: ['papyrus-next-10'] },
     ],
   });
 }

@@ -8,8 +8,8 @@ export function sample(now = Date.now()) {
   const ago = (m) => now - m * MIN;
   return [
     ask({
-      id: 'ci', who: 'histyle-next-10', tool: 'Claude Code', lead: true, floor: '8F histyle-next', since: ago(6), look: ['cube', 'ocean'],
-      project: 'histyle-next', plan: '第 4 项 · 接上 CI', page: '../../../办公楼/asks/ci.html',
+      id: 'ci', who: 'papyrus-next-10', tool: 'Claude Code', lead: true, floor: '8F papyrus-next', since: ago(6), look: ['cube', 'ocean'],
+      project: 'papyrus-next', plan: '第 4 项 · 接上 CI', page: '../../../办公楼/asks/ci.html',
       q: 'CI 放在哪台机器上跑？',
       why: '一晚上合了 4 个 PR，把关全靠本机手动跑检查，会漏错。要接 CI，先定检查放在哪里跑。',
       options: [
@@ -76,8 +76,8 @@ export function sample(now = Date.now()) {
 // 过一会儿新来的（演示按钮也从这里拿）
 export const INCOMING = [
   {
-    id: 'sync', who: 'xiaohuai-os-codex', tool: 'Codex', lead: true, floor: '5F XiaoHuAI_OS', look: ['pill', 'mint'],
-    project: 'XiaoHuAI_OS', plan: '第 5 项 · 合同正文',
+    id: 'sync', who: 'xiaoluzi-os-codex', tool: 'Codex', lead: true, floor: '5F XiaoLuZi_OS', look: ['pill', 'mint'],
+    project: 'XiaoLuZi_OS', plan: '第 5 项 · 合同正文',
     q: '合同正文现在同步到测试站吗？',
     why: '本地验收都过了。同步后测试站的人马上能用；你要是还想自己再点一遍，可以先不同步。',
     options: [{ label: '现在同步', note: '测试站今晚就能用' }, { label: '我先自己点一遍', note: '本地 15197 还开着' }], pick: 0,

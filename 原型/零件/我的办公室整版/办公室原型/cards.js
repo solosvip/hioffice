@@ -38,7 +38,7 @@ export const CARDS = {
     leads: 3,
     html: page(`
       <h1>把两批改动部署到测试站</h1>
-      <p class="lead">HiStyle 主管 · 三个 Codex 的活都已合并、检查全绿，等你点头就部署。</p>
+      <p class="lead">Papyrus 主管 · 三个 Codex 的活都已合并、检查全绿，等你点头就部署。</p>
       <div class="row">
         <div class="tile"><span>这次上线</span><div class="big">2 批</div><span>084 上传图清理 · 094 会员准入</span></div>
         <div class="tile"><span>检查</span><div class="big good">215/215</div><span>本机和云端都通过</span></div>
@@ -61,7 +61,7 @@ export const CARDS = {
     ask: '删依赖文件夹',
     html: page(`
       <h1>想删一个文件夹再重新下载</h1>
-      <p class="lead">小互 AI 层 · 它要运行：<span class="tag">rm -rf node_modules &amp;&amp; npm install</span></p>
+      <p class="lead">小鹿 AI 层 · 它要运行：<span class="tag">rm -rf node_modules &amp;&amp; npm install</span></p>
       <div class="row">
         <div class="tile"><b>删的是什么</b><span>项目用到的第三方代码包，1.2 GB，全部能重新下载</span></div>
         <div class="tile"><b>会不会丢东西</b><span class="good">不会。</span><span>你写的文件、文章、配置都不在里面</span></div>
@@ -82,13 +82,13 @@ export const CARDS = {
       <p class="lead">hioffice 层 · 选一个，下面有选项按钮。</p>
       <div class="pair">
         <div class="shot"><h4>A 按项目文件夹</h4>
-          <div class="file"><i></i>histyle-next → HiStyle 层</div>
-          <div class="file"><i></i>histyle-next-wt-087 → 也是 HiStyle 层</div>
-          <div class="file"><i></i>XiaoHuAI_OS → 小互 AI 层</div>
+          <div class="file"><i></i>papyrus-next → Papyrus 层</div>
+          <div class="file"><i></i>papyrus-next-wt-087 → 也是 Papyrus 层</div>
+          <div class="file"><i></i>XiaoLuZi_OS → 小鹿 AI 层</div>
           <p class="good" style="font-size:13px;margin:8px 0 0">和项目一一对应，不用你管</p></div>
         <div class="shot"><h4>B 按 Rex 标签页</h4>
-          <div class="file"><i></i>标签页 HI-STYLE → 一层</div>
-          <div class="file"><i></i>标签页 XIAOHU-AI → 一层（里面混着 hioffice）</div>
+          <div class="file"><i></i>标签页 PAPYRUS → 一层</div>
+          <div class="file"><i></i>标签页 XIAOLU-AI → 一层（里面混着 hioffice）</div>
           <p class="warn" style="font-size:13px;margin:8px 0 0">你挪窗口，楼层就跟着变</p></div>
       </div>
       <div class="note">它的建议：A。</div>
@@ -103,7 +103,7 @@ export const CARDS = {
     ],
     html: page(`
       <h1>拖进一个文件夹时，怎么上传？</h1>
-      <p class="lead">HiStyle 层 · histyle-next-codex-3 自己做的说明页</p>
+      <p class="lead">Papyrus 层 · papyrus-next-codex-3 自己做的说明页</p>
       <div class="pair">
         <div class="shot"><h4>做法一：整个文件夹一次传</h4><div class="drop">📁 拖到这里 · 128 张</div><div class="bar fill" style="width:100%"></div><span class="tag">约 40 秒</span> <span class="tag">断了从头来</span></div>
         <div class="shot"><h4>做法二：一张一张传</h4><div class="drop">📁 拖到这里 · 128 张</div><div class="bar fill" style="width:64%"></div><span class="tag">约 48 秒</span> <span class="tag">断了接着传</span></div>
@@ -116,7 +116,7 @@ export const CARDS = {
     ask: '联网重试抓取',
     html: page(`
       <h1>抓取脚本超时三次，想换个方式重试</h1>
-      <p class="lead">小互 AI 层 · 它要运行一个联网命令，访问 x.com 抓今天的推文</p>
+      <p class="lead">小鹿 AI 层 · 它要运行一个联网命令，访问 x.com 抓今天的推文</p>
       <div class="row">
         <div class="tile"><b>会访问</b><span>x.com（只读，不发帖）</span></div>
         <div class="tile"><b>上次失败</b><span class="bad">连接超时 ×3</span></div>

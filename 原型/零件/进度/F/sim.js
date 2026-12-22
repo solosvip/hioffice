@@ -10,8 +10,8 @@ const SCRIPT = [
   ['hioffice', 'bit', '进度方案 B 的第一版', 'Claude 2'],
   ['models', 'need', '长文本测下来差距不大，文章里要不要放分数？'],
   ['topics', 'next'],
-  ['rongyue', 'wake', '辨认测试找好 5 个人', '设计助手'],
-  ['histyle', 'bit', '4 张工单测试结论汇总完', '测试助手'],
+  ['theatre', 'wake', '辨认测试找好 5 个人', '设计助手'],
+  ['papyrus', 'bit', '4 张工单测试结论汇总完', '测试助手'],
   ['vc', 'bit', '核对第 1 批来源'],
 ];
 

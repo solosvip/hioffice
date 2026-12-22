@@ -43,16 +43,16 @@ export function sample(now = Date.now()) {
       recent: [{ t: '拍板去掉「待定」和「搁置」', at: ago(150) }, { t: '拍板换人改成直线走', at: ago(260) }, { t: '楼层页加上电梯', at: ago(400) }],
     },
     {
-      id: 'histyle', floor: '8F', name: 'histyle-next', line: 'dev', title: '排版和公众号复制', color: 'ocean',
+      id: 'papyrus', floor: '8F', name: 'papyrus-next', line: 'dev', title: '排版和公众号复制', color: 'ocean',
       people: [
-        { name: 'histyle-next-10', tool: 'Claude Code', lead: true, look: ['cube', 'ocean'] },
+        { name: 'papyrus-next-10', tool: 'Claude Code', lead: true, look: ['cube', 'ocean'] },
         { name: 'codex-2', tool: 'Codex', look: ['pill', 'matcha'] },
         { name: 'codex-3', tool: 'Codex', look: ['egg', 'apricot'] },
         { name: '测试', tool: 'Claude Code', look: ['mochi', 'haze'] },
       ],
       plan: [
         done('新手引导', 300), done('压缩包导入', 900),
-        { t: '接上 CI', st: 'doing', steps: 4, step: 1, who: ['histyle-next-10'],
+        { t: '接上 CI', st: 'doing', steps: 4, step: 1, who: ['papyrus-next-10'],
           why: '一晚上合了 4 个 PR，把关全靠本机手动跑检查，会漏错。',
           decided: [{ at: ago(320), text: '先接 CI，再部署正式站' }] },
         todo('复制卡在第 8 项'), todo('排版版本绑定当时的文章'), todo('部署正式站'),
@@ -72,14 +72,14 @@ export function sample(now = Date.now()) {
       recent: [{ t: '工单 105 合并部署', at: ago(70) }, { t: '新手引导第三批', at: ago(300) }],
     },
     {
-      id: 'xiaohuai', floor: '5F', name: '小坏 OS', line: 'dev', title: '小坏 OS 第一版', color: 'grape',
+      id: 'xiaoluzi', floor: '5F', name: '小鹿 OS', line: 'dev', title: '小鹿 OS 第一版', color: 'grape',
       people: [
-        { name: 'xiaohuai-os-79', tool: 'Claude Code', lead: true, look: ['egg', 'grape'] },
-        { name: 'xiaohuai-codex', tool: 'Codex', look: ['cube', 'peach'] },
+        { name: 'xiaoluzi-os-79', tool: 'Claude Code', lead: true, look: ['egg', 'grape'] },
+        { name: 'xiaoluzi-codex', tool: 'Codex', look: ['cube', 'peach'] },
       ],
       plan: [
         done('需求整理', 2000), done('窗口管理', 700),
-        { t: '消息中心', st: 'doing', steps: 4, step: 1, who: ['xiaohuai-codex'],
+        { t: '消息中心', st: 'doing', steps: 4, step: 1, who: ['xiaoluzi-codex'],
           why: '各个 App 的提醒要汇到一个地方，不然每个窗口都要点进去看。',
           decided: [{ at: ago(720), text: '提醒按 App 分组，不按时间混排' }] },
         todo('设置页'), todo('打包发布'),
@@ -113,10 +113,10 @@ export function sample(now = Date.now()) {
     },
     {
       id: 'infogfx', floor: '4F', name: '信息图收集', line: 'research', title: '收齐公开信息图', color: 'teal',
-      people: [{ name: 'xiaohuai-os-codex-2', tool: 'Codex', lead: true, look: ['marshmallow', 'teal'] }],
+      people: [{ name: 'xiaoluzi-os-codex-2', tool: 'Codex', lead: true, look: ['marshmallow', 'teal'] }],
       plan: [
         done('列出全站目录', 50),
-        { t: '下载全站信息图', st: 'doing', steps: 5, step: 3, who: ['xiaohuai-os-codex-2'],
+        { t: '下载全站信息图', st: 'doing', steps: 5, step: 3, who: ['xiaoluzi-os-codex-2'],
           why: '做信息图选题要一个能搜的参考库，先把公开的都存下来、记清来源。',
           decided: [{ at: ago(55), text: '优先直接下载，受阻再用浏览器' }] },
         todo('去重和建索引'),
@@ -160,12 +160,12 @@ export function sample(now = Date.now()) {
 export const SCRIPT = [
   { id: 'infogfx', do: 'step', now: '已下 1,640 张，还剩约 400 张' },
   { id: 'library', do: 'finish', now: '把 6 千条推文切块、算向量' },
-  { id: 'xiaohuai', do: 'step', now: '组员交了一半接口' },
+  { id: 'xiaoluzi', do: 'step', now: '组员交了一半接口' },
   { id: 'hioffice', do: 'step', now: '主控把六个方案拼成对比页' },
-  { id: 'xiaohuai', do: 'step', now: '组员交了接口，组长在审' },
+  { id: 'xiaoluzi', do: 'step', now: '组员交了接口，组长在审' },
   { id: 'infogfx', do: 'finish', now: '按图片指纹去重' },
   { id: 'memory', do: 'step', now: '6 条碎片写进铁律手册' },
-  { id: 'histyle', do: 'step', now: '第一次在测试机上跑通检查' },
+  { id: 'papyrus', do: 'step', now: '第一次在测试机上跑通检查' },
   { id: 'hioffice', do: 'need', now: '对比页拼好了，等你挑', ask: {
     q: '进度方案拼好了，挑哪一个接着打磨？',
     why: '两轮十二个方案和合起来的 M 都放进了对比页。挑定一个，才好放进「我的办公室」往细里做。',
@@ -175,5 +175,5 @@ export const SCRIPT = [
     ], pick: 0 } },
   { id: 'library', do: 'step', now: '向量算完一半' },
   { id: 'memory', do: 'finish', now: '交接文档删掉过期的几段' },
-  { id: 'xiaohuai', do: 'finish', now: '开始画设置页' },
+  { id: 'xiaoluzi', do: 'finish', now: '开始画设置页' },
 ];

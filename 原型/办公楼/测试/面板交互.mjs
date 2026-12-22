@@ -23,7 +23,7 @@ console.log('desktop', JSON.stringify(await p.evaluate(() => ({
   stats: document.getElementById('stats').innerText.replace(/\s+/g, ' '),
 }))));
 // 点楼层 8F：右栏换成 8F 成员
-await p.click('[data-view="histyle-next"]');
+await p.click('[data-view="papyrus-next"]');
 await p.waitForTimeout(300);
 console.log('floor', await p.evaluate(() => document.querySelector('[data-sec="members"] h2').innerText + ' | ' + document.getElementById('floorTitle').innerText + ' | ' + document.querySelectorAll('[data-sec="members"] [data-name]').length));
 await p.click('#btnDebug'); await p.waitForTimeout(300);
