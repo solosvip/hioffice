@@ -28,22 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: 取存着的 zsh 安装包
-        id: zsh
-        uses: actions/cache@v4
-        with:
-          path: ~/zsh安装包
-          key: zsh-ubuntu-24.04-1
-      - name: 第一次才下载 zsh
-        if: steps.zsh.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/zsh安装包 && cd ~/zsh安装包
-          sudo apt-get update -qq
-          apt-get download zsh zsh-common
-      - name: 装 zsh
-        run: |
-          sudo rm -f /var/lib/man-db/auto-update
-          sudo dpkg --force-unsafe-io -i ~/zsh安装包/*.deb > /dev/null
+      - uses: ./.github/actions/zsh
       - name: 跑检查
         run: zsh 工具/跑检查.sh
 
