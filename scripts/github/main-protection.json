@@ -38,7 +38,7 @@
   "workflow": ".github/workflows/检查.yml",
   "lockMain": true,
   "lockMainNote": "",
-  "repoSettingsNote": "只留压缩合并、合并后自动删分支：2026-11-03 商定（AGENTS.md H 段「当前阶段工作方式」，一件事在 main 上一个提交）。合并前要求先同步最新 main（strict 开着）：2026-12-11 用户在问答台定（原来关着，规则升级时问的），这条 PR 合并后照约定改 GitHub",
+  "repoSettingsNote": "只留压缩合并、合并后自动删分支：2026-11-03 商定（AGENTS.md H 段「当前阶段工作方式」，一件事在 main 上一个提交）。合并前要求先同步最新 main（strict 开着）：2026-12-11 用户在问答台定（原来关着，规则升级时问的），这条 PR 合并后照约定改 GitHub。仓库公开：2026-12-22 用户在问答台定并亲自执行（原来是私有的，为了用 GitHub 的机器跑检查）",
   "localOnlyNote": "",
   "protection": {
     "required_status_checks": {
@@ -61,7 +61,7 @@
     "allow_fork_syncing": false
   },
   "repoSettings": {
-    "private": true,
+    "private": false,
     "allow_merge_commit": false,
     "allow_squash_merge": true,
     "allow_rebase_merge": false,
