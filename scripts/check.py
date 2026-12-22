@@ -169,6 +169,8 @@ def check_project_commands():
 def check_tests(config):
     """跑 guard.json 的 test_dirs 下的 unittest（默认 tests）；项目自己的测试另有命令跑的，那里只写套件的 tests/guard"""
     folders = [folder for folder in config.test_dirs if (ROOT / folder).is_dir()]
+    if not config.test_dirs:
+        return [], ['这里不跑：guard.json 的 test_dirs 留空，测试在别处跑']
     if not folders:
         return [], [f'没有 {"、".join(config.test_dirs)} 目录']
     errors, notes = [], []

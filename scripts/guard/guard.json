@@ -120,7 +120,7 @@
     "值": []
   },
   "test_dirs": {
-    "说明": "检查入口「自动测试」那一步跑哪几个目录下的 unittest（python3 -m unittest discover -s 目录 -t .）。项目自己的测试要特别的运行环境（比如模块搜索路径、要先装依赖），已经写进 scripts/check.py 的 PROJECT_CHECKS 用自己的命令跑的，这里只写 tests/guard，免得跑两遍。",
-    "值": ["tests"]
+    "说明": "检查入口「自动测试」那一步跑哪几个目录下的 unittest（python3 -m unittest discover -s 目录 -t .）。项目自己的测试要特别的运行环境（比如模块搜索路径、要先装依赖），已经写进 scripts/check.py 的 PROJECT_CHECKS 用自己的命令跑的，这里只写 tests/guard，免得跑两遍。hioffice 留空：套件自己的测试由 工具/跑检查.sh 的「护栏」部分拆开同时跑。",
+    "值": []
   }
 }
