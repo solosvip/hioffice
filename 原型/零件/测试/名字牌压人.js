@@ -118,7 +118,8 @@ export function namesCut() {
 const long = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g.名}和老客户端后台` })) });
 
 export async function walkTags({ openPage, page, f, push, settled, step, eq, sample, SIZES, shots }) {
-  const seated = () => f.waitForFunction(() => window.__m.meeting.seats.every((s) => !s.boss.jump)); // 蹦起来那一下钻到上面牌子底下不算
+  // 蹦起来、落地压扁那一下碰到牌子不算：等落了地、身子也弹回来（呼吸只动百分之一二，差 3% 以内就是坐稳了）
+  const seated = () => f.waitForFunction(() => window.__m.meeting.seats.every((s) => !s.boss.jump && Math.abs(s.boss.squash.scale.y - 1) < 0.03));
   const look = async (snap, [w, h]) => {
     await page.setViewportSize({ width: w, height: h });
     await push(f, snap);
