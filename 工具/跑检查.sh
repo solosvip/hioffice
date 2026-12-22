@@ -5,7 +5,9 @@
 #   工具/跑检查.sh 规则      只跑列出的部分
 # 各部分：
 #   规则    护栏套件 scripts/check.py --base origin/main：从分叉起逐个提交查行数、行宽、密钥，文档登记、规则文件、
-#           会话钩子登记、锁约定，再跑套件自己的测试（tests/guard/）
+#           会话钩子登记、锁约定
+#   护栏    护栏套件自己的测试 tests/guard/，拆开同时跑（要起几百次 git，电脑忙时会慢，平时留给 GitHub 跑）
+#   工具    工具/测试/：把测试拆开同时跑的 同时跑.py，有一条没过、文件坏了、一条都没找到时报不报
 #   电梯    原型/办公楼/测试/电梯规则.mjs：电梯开门、等人、满员、关门走、回来的规则（只用 node，不用开预览）
 #   排队    原型/零件/测试/排队规则.mjs：拍板排队的定了、待定、搁置、轮转规则（只用 node，不用开预览）
 #   在等你  原型/零件/测试/在等你规则.mjs：我的办公室「在等你」一叠的先后顺序（只用 node，不用开预览）
@@ -17,17 +19,30 @@ cd "$root"
 
 typeset -A command=(
   规则 "python3 -B scripts/check.py --base origin/main"
+  护栏 "python3 -B 工具/同时跑.py tests/guard --从 . --一条一份"
+  工具 "python3 -B -m unittest discover -s 工具/测试"
   电梯 "node 原型/办公楼/测试/电梯规则.mjs"
   排队 "node 原型/零件/测试/排队规则.mjs"
   在等你 "node 原型/零件/测试/在等你规则.mjs"
 )
 parts=("$@")
-(( $#parts )) || parts=(规则 电梯 排队 在等你)
+(( $#parts )) || parts=(规则 护栏 工具 电梯 排队 在等你)
 failed=()
 for part in $parts; do
   [[ -n ${command[$part]-} ]] || { print -r -- "不认识的部分：$part（可选：${(j: :)${(k)command}}）"; exit 2; }
+done
+# 各部分互不相干，同时跑；每部分说的话先记下，按上面的顺序一段一段打印，不混在一起
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+typeset -A pid
+for part in $parts; do
+  eval "${command[$part]}" >"$logs/$part" 2>&1 &
+  pid[$part]=${!}   # 要带花括号：zsh 给带下标的变量赋值时不认 $!
+done
+for part in $parts; do
+  wait ${pid[$part]} || failed+=$part
   print -r -- "━━ $part"
-  eval "${command[$part]}" || failed+=$part
+  cat "$logs/$part"
 done
 if (( $#failed )); then
   print -r -- "━━ 没通过：${(j:、:)failed}"

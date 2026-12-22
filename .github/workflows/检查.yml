@@ -1,4 +1,6 @@
-# 每个 PR 在 GitHub 的机器上自动跑检查入口的全部部分。部分的划分和本机命令见 工具/跑检查.sh。
+# 每个 PR 在 GitHub 的机器上自动跑全部检查。每部分是什么、本机怎么跑，见 工具/跑检查.sh。
+# 求快：各台机器同时跑，每台里面各部分也同时跑，一轮的时间等于最慢的那一台。
+# 「全部检查」是合并必过项（main 的锁里写着这个名字），别改名；它只等前面几台、看是不是都过了。
 name: 检查
 
 on:
@@ -10,11 +12,14 @@ concurrency:
   group: 检查-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  check:
-    name: 全部检查
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  linux:
+    name: 规则和测试
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +28,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: 取存着的 zsh 安装包
+        id: zsh
+        uses: actions/cache@v4
+        with:
+          path: ~/zsh安装包
+          key: zsh-ubuntu-24.04-1
+      - name: 第一次才下载 zsh
+        if: steps.zsh.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/zsh安装包 && cd ~/zsh安装包
+          sudo apt-get update -qq
+          apt-get download zsh zsh-common
       - name: 装 zsh
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo dpkg --force-unsafe-io -i ~/zsh安装包/*.deb > /dev/null
       - name: 跑检查
         run: zsh 工具/跑检查.sh
+
+  check:
+    name: 全部检查
+    needs: [linux]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 每一台都过了才算过
+        run: |
+          echo '各台结果：${{ join(needs.*.result, '，') }}'
+          [[ '${{ join(needs.*.result, ' ') }}' =~ ^(success ?)+$ ]]
