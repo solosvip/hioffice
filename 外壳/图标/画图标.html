@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>hioffice 应用图标</title>
+  <!-- 应用图标用看板里同一套小人画出来（画图标.mjs 打开它、截成透明底的图）。
+       形状照苹果的模板：1024 画布里 824 的圆角方块 -->
+  <style>
+    html, body { margin: 0; background: transparent; }
+    #icon { position: relative; width: 1024px; height: 1024px; }
+    #tile { position: absolute; inset: 100px; border-radius: 186px; overflow: hidden;
+      background: radial-gradient(120% 90% at 50% 8%, #fffdf8 0%, #f8efe1 46%, #ecd9c0 100%); }
+    #shade { position: absolute; inset: 100px; border-radius: 186px; box-shadow: 0 10px 22px rgba(60, 38, 18, 0.28), 0 2px 5px rgba(60, 38, 18, 0.18); }
+    #rim { position: absolute; inset: 100px; border-radius: 186px;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(120, 80, 40, 0.12); }
+    canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+  </style>
+  <script type="importmap">{ "imports": { "three": "/原型/办公楼/vendor/three.module.js", "three/addons/": "/原型/办公楼/vendor/" } }</script>
+</head>
+<body>
+  <div id="icon"><div id="shade"></div><div id="tile"></div><div id="rim"></div></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
+    import { Figure, PALETTE } from '/原型/办公楼/figure.js';
+
+    const S = 1648; // 比成品大一倍画，缩下来边更干净
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(S, S, false);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 0.92;
+    document.getElementById('tile').append(renderer.domElement);
+
+    // 灯光照早会那套（零件/进度/M/stage.js）；不投影子，只留小人脚下自带的那团软影，缩到很小也干净
+    const scene = new THREE.Scene();
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.36;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xe7cfae, 0.8));
+    const sun = new THREE.DirectionalLight(0xfff0dc, 2.3);
+    sun.position.set(-4, 8, 7);
+    scene.add(sun);
+
+    const camera = new THREE.PerspectiveCamera(19, 1, 0.1, 50);
+    camera.position.set(0, 3.05, 7.2);
+    camera.lookAt(0, 0.5, 0);
+
+    // 组长站在最前，两个组员从他身后探出来
+    const cast = [
+      { shape: 'marshmallow', color: 'coral', at: [0, 0, 0.5], size: 1.4, lead: true },
+      { shape: 'dango', color: 'mint', at: [-0.87, 0, -0.95], size: 0.86, yaw: -0.12 },
+      { shape: 'cube', color: 'ocean', at: [0.87, 0, -0.95], size: 0.86, yaw: 0.12 },
+    ];
+    const figures = cast.map((c) => {
+      const f = new Figure({ shape: c.shape, color: PALETTE[c.color].hex, lead: c.lead ?? false, status: 'waiting', eyeStyle: 'pill' });
+      f.body.material.emissive.set(PALETTE[c.color].hex);
+      f.body.material.emissiveIntensity = 0.1;
+      f.placeAt(c.at[0], c.at[2], c.yaw ?? 0);
+      f.root.scale.setScalar(c.size * (c.lead ? 1 / 1.16 : 1));
+      f.badge.visible = false;
+      scene.add(f.root);
+      return f;
+    });
+    for (let i = 0; i < 40; i++) for (const f of figures) f.update(1 / 60, { camera, pointerRay: null });
+    renderer.render(scene, camera);
+    document.title = '画好了';
+  </script>
+</body>
+</html>

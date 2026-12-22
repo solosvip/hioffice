@@ -1,8 +1,9 @@
 // 电梯：核心筒墙（开两个门洞）、墙外面贴着的玻璃电梯井、井里上下走的玻璃轿厢（见 lift-car.js）、门框、会开关的门、
 // 门上的楼层显示和按钮。门是两扇从中间往两边滑的，开的时候滑进墙里藏起来。
 // 对外：liftCore(root) → 两部电梯 [{ show(lift) }]，顺序同 ZONES.lifts；每帧照着那部电梯（lift.js）摆门和轿厢
+// setLiftFloor('7F')：门上楼层屏写的字；楼层重建时沿用最后一次的
 import * as THREE from 'three';
-import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, FONT, roundRect } from './kit.js';
+import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, FONT, roundRect, inkSpan } from './kit.js';
 import { FLOOR, X0, Z0, Z1, ZONES, LIFT, SHAFT_OUT } from './layout.js';
 import { liftCar } from './lift-car.js';
 import { carFade } from './lift.js';
@@ -13,6 +14,10 @@ function spans(a, b, cuts, fn) {
   for (const [c0, c1] of cuts) { if (c0 > at) fn(at, c0); at = c1; }
   if (b > at) fn(at, b);
 }
+
+// 楼层屏只写数字（看板给的是 '7F' 这样的）；数据没到、没有项目时空着，只剩箭头。两部电梯共用一张贴图
+let floorNo = '';
+let screen = null;
 
 export function liftCore(root) {
   const { h, core } = FLOOR;
@@ -37,6 +42,7 @@ export function liftCore(root) {
   spans(L[0] - 0.95, L[L.length - 1] + 0.95, doorCuts, (z0, z1) => slab(0.04, h, z0, z1, stone, X0 + 0.02, 0, 0.01));
   for (const [z0, z1] of doorCuts) slab(0.04, h - DH, z0, z1, stone, X0 + 0.02, DH);
   buttons(root, (L[0] + L[1]) / 2);
+  screen = canvasTex(256, 96, drawScreen);
   return L.map((zc) => {
     const doors = doorway(root, zc), car = liftCar(root, zc);
     return { show(lift) { doors.set(lift.open); const y = lift.y; car.move(y, carFade(y)); } };
@@ -90,7 +96,7 @@ function doorway(root, zc) {
   for (const s of [-1, 1]) box(root, 0.07, DH + 0.07, 0.07, frame, X0 + 0.035, 0, zc + s * (DW / 2 + 0.035), 0.01);
   box(root, 0.07, 0.07, DW + 0.14, frame, X0 + 0.035, DH, zc, 0.01);
   box(root, FLOOR.core + 0.04, 0.012, DW, metal(C.steel, 0.3), X0 - FLOOR.core / 2 + 0.02, 0, zc, 0.004, { cast: false });
-  display(root, zc);
+  display(root, zc, screen);
   // 两扇门藏在墙面里面一点，从中间往两边滑；开到底时整扇滑进墙里。会动，不拼进大网格
   const leaf = mat(0xe6e3de, { metal: 0.15, rough: 0.3 });
   const g = group(root, X0 - 0.05, 0, zc);
@@ -101,15 +107,32 @@ function doorway(root, zc) {
   };
 }
 
-function display(root, zc) {
-  const tex = canvasTex(256, 96, (c, W, H) => {
-    c.fillStyle = '#16181c'; roundRect(c, 0, 0, W, H, 18); c.fill();
-    c.fillStyle = '#f5f7fa'; c.font = `600 56px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'center';
-    c.fillText('12', W / 2 + 14, H / 2 + 2);
-    c.fillStyle = '#5fd39a';
-    c.beginPath(); c.moveTo(60, 30); c.lineTo(74, 56); c.lineTo(46, 56); c.closePath(); c.fill();
-  });
-  const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), new THREE.MeshBasicMaterial({ map: tex }));
+function drawScreen(c, W, H) {
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#16181c'; roundRect(c, 0, 0, W, H, 18); c.fill();
+  const font = `600 56px ${FONT}`;
+  c.font = font; c.textBaseline = 'middle'; c.textAlign = 'left';
+  // 箭头和数字当一组摆正中。按字实际画到的地方量（数字两边自带的空白不一样），一位、两位数都不偏
+  const [a, b] = floorNo ? inkSpan(font, floorNo) : [0, 0];
+  const arrow = 28, tall = 26, gap = 32;
+  const x = (W - arrow - (floorNo ? gap + b - a : 0)) / 2, top = (H - tall) / 2;
+  if (floorNo) { c.fillStyle = '#f5f7fa'; c.fillText(floorNo, x + arrow + gap - a, H / 2 + 2); }
+  c.fillStyle = '#5fd39a';
+  c.beginPath(); c.moveTo(x + arrow / 2, top); c.lineTo(x + arrow, top + tall); c.lineTo(x, top + tall); c.closePath(); c.fill();
+}
+
+export function setLiftFloor(label) {
+  const next = String(label ?? '').replace(/F$/, '').trim();
+  if (next === floorNo) return;
+  floorNo = next;
+  if (!screen) return;
+  drawScreen(screen.image.getContext('2d'), screen.image.width, screen.image.height);
+  screen.needsUpdate = true;
+}
+
+function display(root, zc, tex) {
+  // 画布圆角外面是空的：按透明度挑掉，不然四个角画成黑的，圆角屏看着是个方块
+  const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5 }));
   disp.position.set(X0 + 0.05, LIFT.doorH + 0.3, zc);
   disp.rotation.y = Math.PI / 2;
   root.add(disp);

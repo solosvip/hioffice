@@ -1,0 +1,125 @@
+// 真数据下的早会：打开就是现在真有动静的项目。快照从 办公楼/office/feed.js 来，翻成 model（真数据.js），会场、「在等你」一叠照旧用；
+// 右边换成 真数据侧栏.js；「查看」用 办公楼/office/answer.js。没有演示按钮、没有「调一调」。约定见 .scratch/看板第一版/真数据接口.md。
+import { subscribe } from '../../../办公楼/office/feed.js';
+import { createLiveModel } from './真数据.js';
+import { mountShell } from './shell.js';
+import { createMeeting } from './会议.js';
+import { createWaits } from './在等你.js';
+import { createLiveSide } from './真数据侧栏.js';
+
+for (const href of ['../../../办公楼/answer.css', './真数据.css']) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${href}">`);
+
+const model = createLiveModel();
+let answer = null; // 答题面板在下面装；版式回调可能比它早，先按没有处理
+const { board } = mountShell({ title: '早会', model, onSize: layout, demo: false });
+board.innerHTML = `<div id="people"></div><aside id="content" class="side" aria-live="polite"></aside><button class="open-side">概况</button>
+  <p class="link-banner" role="status" hidden><i aria-hidden="true"></i><span></span></p>
+  <div class="empty-card" hidden><b>现在没有人在岗</b><span>有窗口登记在岗，或者有事在等你时，这里就会站上人</span></div>`;
+const people = board.querySelector('#people'), sideEl = board.querySelector('#content');
+const banner = board.querySelector('.link-banner'), empty = board.querySelector('.empty-card');
+const BANNER = { wait: '正在接上看板…', down: '连不上问答台', lost: '和看板断开了，正在重连' };
+
+const meeting = createMeeting(people, model, { onPick: (id) => open(id), headroom: 64, spread: true });
+const side = createLiveSide(sideEl, model, { onSelect: (id) => (id ? open(id) : close()), onLook: (no) => look(no), onHover: (id) => meeting.eager(id) });
+const waits = createWaits(board, {
+  onOpen: (no) => look(no), onNext: (no) => look(no),
+  items: () => model.waits.map((w) => ({
+    key: w.id, id: w.id, who: w.who, since: w.since, sub: `${w.floor} ${w.name} · ${w.q}`, urgent: w.urgent, risk: w.risk,
+  })),
+});
+
+function layout({ w, h }) {
+  board.dataset.layout = h <= 520 && w <= 820 ? 'float' : w / h >= 1.25 ? 'lr' : 'tb';
+  // 版式定下来之后会场那块才是新的大小：镜头重新取景，开着的答题面板跟着挪
+  requestAnimationFrame(() => { meeting?.frame(); answer?.place(); });
+}
+board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');
+
+// —— 点哪组看哪组 ——
+function open(id) {
+  meeting.setSpeaker(id);
+  side.show(id);
+  board.classList.add('side-open');
+}
+function close() {
+  meeting.setSpeaker(null);
+  side.show(null);
+}
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || answer?.current) return; // 答题面板开着：Esc 归它
+  if (meeting.speaker) close(); else board.classList.remove('side-open');
+});
+
+// —— 「查看」：面板摆在会场那块里、那一叠的下面 ——
+function bounds() {
+  const r = people.getBoundingClientRect(), w = waits.el.getBoundingClientRect();
+  return { left: r.left, right: r.right, top: (waits.el.hidden ? r.top : w.bottom) + 8, bottom: r.bottom - 12 };
+}
+answer = await import('../../../办公楼/office/answer.js')
+  .then(({ setupAnswer }) => setupAnswer({ bounds, onSent, onClose: () => waits.opened(null) }))
+  .catch(() => null);
+function look(no) {
+  const w = model.waits.find((x) => x.id === no);
+  if (!w) return;
+  waits.front(no);
+  if (meeting.speaker !== w.group) open(w.group);
+  answer?.open(no, { 项目: w.name, 楼: w.楼, 窗口: w.who });
+  waits.opened(no);
+}
+// 交了一件：先从画面上拿掉（快照要几秒才跟上）。用户还停在这件上，才接着开下一件、没有了就关掉；
+// 带大图时要交几秒，这期间可能已经点开别的或关了面板——眼前的不能动
+function onSent(no) {
+  const w = model.waits.find((x) => x.id === no);
+  if (w) apply(model.sent(w.key));
+  if (answer.current !== no) return;
+  const next = waits.order[0];
+  if (next) return look(next);
+  answer.close();
+  waits.opened(null);
+}
+
+// —— 快照变了：只动变了的地方 ——
+function apply({ roster, raised, cheered }) {
+  if (roster) meeting.syncRoster(); else meeting.syncAll();
+  if (side.current && !model.byId(side.current)) side.show(null); // 正看着的那组不在了
+  for (const id of raised) if (meeting.speaker !== id) meeting.raise(id); // 冒出新的要你定的事：组长跳一下
+  for (const id of cheered) meeting.cheer(id); // 刚做完一项：一组人都跳一下
+  waits.sync(model.groups);
+  side.render();
+  status();
+}
+function status() {
+  const link = model.link;
+  board.dataset.link = link;
+  banner.hidden = link === 'ok';
+  banner.querySelector('span').textContent = BANNER[link] ?? '';
+  empty.hidden = !(link === 'ok' && !model.groups.length);
+}
+
+// —— 从系统通知点进来：最外层网页的 #查看=<事号>（网页已经开着时只改 #） ——
+const outer = (() => { try { return window.top.location.href && window.top; } catch { return window; } })();
+let wanted = null, deadline = 0;
+function readHash() {
+  const m = /^#查看=(.+)$/.exec(decodeURIComponent(outer.location.hash));
+  if (!m) return;
+  [wanted, deadline] = [m[1], 0];
+  outer.history.replaceState(null, '', outer.location.pathname + outer.location.search);
+  openWanted();
+}
+function openWanted() {
+  if (!wanted || model.link !== 'ok') return; // 快照还没到、连不上：先记着
+  if (model.waits.some((w) => w.id === wanted)) { look(wanted); wanted = null; return; }
+  deadline ||= Date.now() + 5000; // 刚叫过你的事，快照可能晚几秒；等一会儿还没有就是已经没了
+  if (Date.now() > deadline) wanted = null;
+}
+outer.addEventListener('hashchange', readHash);
+addEventListener('pagehide', () => outer.removeEventListener('hashchange', readHash));
+
+status();
+side.render();
+readHash();
+subscribe((快照) => { apply(model.load(快照)); openWanted(); });
+setInterval(() => { waits.sync(model.groups); side.render(); openWanted(); }, 5000); // 「几分钟前」和时钟随时间走
+
+// 测试脚本用
+window.__m = { model, meeting, side, open, close, waits, answer, look };

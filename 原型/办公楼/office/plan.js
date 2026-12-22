@@ -25,21 +25,26 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
     const plan = f?.plan;
     onShow?.(f, (i) => waiting(f, i).length); // 大屏跟着显示同一层的计划
     el.classList.toggle('open', open && !!plan);
+    if (!f) { paint(''); return; } // 没有可看的层（一个项目都没有）
     if (!plan) {
-      paint(`<div class="plan-bar empty"><span class="pl-t">总计划</span><span class="pl-now">${esc(f?.label ?? '')} 还没有总计划，组长建好后显示在这里</span></div>`);
+      paint(`<div class="plan-bar empty"><span class="pl-t">总计划</span><span class="pl-now">${esc(f.planNote ?? `${f.label} 还没有总计划，组长建好后显示在这里`)}</span></div>`);
       return;
     }
     const items = plan.items;
     const done = items.filter((it) => it.status === 'done').length;
     const nowIdx = items.findIndex((it) => it.status === 'doing');
+    const nextIdx = items.findIndex((it) => it.status === 'todo');
+    const count = (it) => (it.count ? `${it.count[0]}/${it.count[1]} 件` : ''); // 这一项做完几件 / 一共几件
     const needN = f.members.filter((m) => needsYou(m) && m.ask?.item !== undefined).length;
-    const dots = items.map((it, i) => `<i data-s="${it.status}" title="第 ${i + 1} 项：${esc(it.title)}"></i>`).join('');
+    const dots = items.map((it, i) => `<i data-s="${it.status}" title="第 ${i + 1} 项：${esc(it.title)}${it.count ? `（${count(it)}）` : ''}"></i>`).join('');
+    const now = nowIdx >= 0 ? `现在：第 ${nowIdx + 1} 项 ${items[nowIdx].title}${items[nowIdx].count ? ` · ${count(items[nowIdx])}` : ''}`
+      : nextIdx >= 0 ? `下一项：第 ${nextIdx + 1} 项 ${items[nextIdx].title}` : '全部做完了';
 
     const bar = `
       <button class="plan-bar" aria-expanded="${open}">
-        <span class="pl-t">总计划</span><b class="pl-name">${esc(plan.title)}</b>
+        <span class="pl-t">总计划</span><b class="pl-name${plan.title === f.name ? ' dup' : ''}" title="${esc(plan.title)}">${esc(plan.title)}</b>
         <span class="pl-dots">${dots}</span><span class="pl-n"><b>${done}</b>/${items.length}</span>
-        ${nowIdx >= 0 ? `<span class="pl-now">现在：第 ${nowIdx + 1} 项 ${esc(items[nowIdx].title)}</span>` : '<span class="pl-now">全部做完了</span>'}
+        <span class="pl-now" title="${esc(now)}">${esc(now)}</span>
         ${needN ? `<span class="pl-need">${needN} 件等你</span>` : ''}${chev}
       </button>`;
 
@@ -47,8 +52,9 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
       const key = `${floorId}:${i}`;
       const isOpen = touched.has(key) ? opened.has(key) : it.status === 'doing';
       const asks = waiting(f, i);
-      const detail = (asks.length || it.decisions.length) ? `
+      const detail = (asks.length || it.decisions.length || it.note) ? `
         <div class="pl-detail">
+          ${it.note ? `<p class="pl-note">${esc(it.note)}</p>` : ''}
           ${asks.map((m) => `
             <div class="pl-ask"><i class="dot" data-status="${m.status}"></i>
               <span><b>${esc(m.name)}</b> ${m.ask?.permit ? '要你确认' : '等你定'}<small>${esc(m.doing)}</small></span>
@@ -60,20 +66,26 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
         <li class="pl-item" data-s="${it.status}" data-open="${isOpen && !!detail}">
           <button class="pl-row" data-item="${i}" ${detail ? '' : 'disabled'}>
             <span class="pl-mark">${MARK[it.status] ?? i + 1}</span>
-            <span class="pl-title"><small>第 ${i + 1} 项</small>${esc(it.title)}</span>
+            <span class="pl-title" title="${esc(it.title)}"><small>第 ${i + 1} 项</small>${esc(it.title)}</span>
             ${asks.length ? `<span class="pl-pip">${asks.length} 件等你</span>` : ''}
             ${it.who.length ? `<span class="pl-who">${it.who.map(esc).join('、')}</span>` : ''}
-            ${detail ? chev : ''}
+            ${it.count ? `<span class="pl-who">${count(it)}</span>` : ''}
+            ${detail ? chev : it.count ? '<span class="chev"></span>' : ''}
           </button>${detail}
         </li>`;
     }).join('');
 
+    // 定过的事不分项（真数据）：排在各项后面
+    const decided = plan.decided?.length ? `<li class="pl-decided"><p class="pl-sub">定过的事</p><ul class="pl-dec">${plan.decided.map((d) => `
+      <li><time>${esc(d.time)}</time><span>${esc(d.text)}</span></li>`).join('')}</ul></li>` : '';
+    const where = [f.label, plan.title === f.name ? '' : f.name].filter(Boolean).join(' '); // 计划名就是项目名时不写两遍
+
     paint(`
       <div class="plan-panel" ${open ? '' : 'hidden'}>
-        <header><div><small>${esc(f.label)} ${esc(f.name)} · 总计划 · 组长维护</small><h2>${esc(plan.title)}</h2></div>
+        <header><div><small>${esc(where)} · 总计划 · 组长维护</small><h2>${esc(plan.title)}</h2></div>
           <span class="pl-prog"><b>${done}</b> / ${items.length} 项做完</span></header>
         <div class="pl-track">${items.map((it) => `<i data-s="${it.status}"></i>`).join('')}</div>
-        <ol class="pl-list">${list}</ol>
+        <ol class="pl-list">${list}${decided}</ol>
       </div>${bar}`);
   }
 
@@ -117,7 +129,9 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
     const B = bounds();
     el.style.left = `${B.left + 16}px`;
     el.style.right = `${innerWidth - B.right + 16}px`;
-    el.style.setProperty('--plan-max', `${Math.max(240, B.bottom - B.top - 90)}px`);
+    // 长到顶时上沿和两栏齐：高度从底条上边 8px 算到两栏上沿（底条被收起时按它平常的高度估）
+    const bar = el.querySelector('.plan-bar')?.getBoundingClientRect();
+    el.style.setProperty('--plan-max', `${Math.max(240, (bar?.height ? bar.top - 8 : B.bottom - 72) - B.top)}px`);
   }
   addEventListener('resize', place);
   board.subscribe(render);

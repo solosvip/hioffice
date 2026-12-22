@@ -50,7 +50,7 @@ export function state(g, now = Date.now()) {
   return 'move';
 }
 export function ago(t, now = Date.now()) {
-  const m = Math.max(0, Math.round((now - t) / M));
+  const m = Math.max(0, Math.floor((now - t) / M)); // 舍掉零头，和问答台一样
   if (m < 1) return '刚刚';
   if (m < 60) return `${m} 分钟前`;
   const h = Math.floor(m / 60);
@@ -58,7 +58,7 @@ export function ago(t, now = Date.now()) {
   return `${Math.floor(h / 24)} 天前`;
 }
 export function dur(t, now = Date.now()) {
-  const m = Math.max(1, Math.round((now - t) / M));
+  const m = Math.max(1, Math.floor((now - t) / M));
   if (m < 60) return `${m} 分钟`;
   const h = Math.floor(m / 60);
   return h < 24 ? `${h} 小时${m % 60 >= 30 ? '半' : ''}` : `${Math.floor(h / 24)} 天`;

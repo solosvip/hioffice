@@ -12,6 +12,7 @@
 [data-status="done"] { --st: var(--st-done); }
 [data-status="idle"] { --st: var(--st-idle); }
 [data-status="error"] { --st: var(--st-error); }
+[data-status="duty"] { --st: var(--st-working); }
 /* 等组长：组员交了活在等审，不归你管，用淡一号的等待色 */
 [data-status="lead"] { --st: color-mix(in srgb, var(--st-waiting) 45%, var(--st-idle)); }
 /* 状态色上的字：浅底深字，保证对比度 */
@@ -97,6 +98,8 @@
 .go:active { transform: scale(0.97); }
 .calm { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; font-size: 13px; color: var(--ink-2); }
 .calm svg { width: 18px; height: 18px; fill: none; stroke: var(--st-working); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* 看不到谁在等你的时候（连不上、断开），前面不打勾 */
+.card-p.blind .calm svg { display: none; }
 
 /* 2. 楼层：一行一层，3/7 */
 .floor, .row, .log { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--r-m); background: transparent; text-align: left; cursor: pointer; }
@@ -112,6 +115,12 @@
 .ratio b { font-size: 13px; color: var(--ink); }
 .pip { font-style: normal; min-width: 18px; padding: 0 5px; line-height: 18px; border-radius: 99px; text-align: center; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--st) 20%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
 
+/* 左栏挤的时候谁让谁：展开的那个列表先缩（它本来就要滚），缩到底了楼层才缩；两块都至少留两行多 */
+@media (min-width: 761px) {
+  .card-p[data-sec="floors"]:has(.floor:nth-child(3)) { flex-shrink: 1; min-height: 132px; }
+  .card-p.fold.open:has(.body > :nth-child(3)) { flex-shrink: 1000; min-height: 132px; }
+}
+
 /* 3. 这一层：顶上大字，下面每人一行 */
 .fl-head { display: grid !important; gap: 2px; padding: 14px 16px 10px !important; border-bottom: 1px solid var(--line); }
 .fl-name { font-size: 12px; font-weight: 600; color: var(--ink-3); }
@@ -120,16 +129,20 @@
 .fl-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); }
 .fl-sub span { display: inline-flex; align-items: center; gap: 5px; }
 .floor-card .body { padding-top: 4px; }
+/* 一层没人：名单是空的，别留一条分隔线和一截空白 */
+.floor-card > .body:empty { display: none; }
+.floor-card:has(> .body:empty) > .fl-head { border-bottom: 0 !important; }
 .row > .dot { align-self: flex-start; margin-top: 6px; }
 .row .main { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .row b { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
+.row b .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row small { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .st { color: color-mix(in srgb, var(--st) 50%, var(--ink)); font-weight: 600; }
 .row[aria-current="true"] { background: var(--fill); }
 .row .meta { align-self: flex-start; margin-top: 2px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
 
 /* 活动流水：沉在左栏底部，字小 */
-.log-card { margin-top: auto; flex-shrink: 1; overflow: hidden; }
+.log-card { margin-top: auto; flex-shrink: 0; overflow: hidden; } /* 放几行由 panels.js 量着定 */
 .log { min-height: 30px; padding: 4px 8px; gap: 8px; font-size: 12px; color: var(--ink-2); }
 .log time { flex: none; width: 36px; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .log .dot { width: 6px; height: 6px; }
@@ -139,7 +152,8 @@
 
 .lock { display: grid; gap: 2px; margin: 0 2px; padding: 8px 8px; font-size: 12px; color: var(--ink-2); }
 .lock + .lock { border-top: 1px solid var(--line); }
-.lock b { font-size: 12.5px; color: var(--ink); }
+.lock b { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.lock > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lock .queue { --st: var(--st-waiting); color: color-mix(in srgb, var(--st) 50%, var(--ink)); font-weight: 600; }
 
 /* —— 小人气泡：跟着小人头顶走，带一个小尾巴指向它 —— */
@@ -169,7 +183,13 @@
 .bubble .now { display: grid; gap: 4px; }
 .bubble .state { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 18px; font-weight: 650; color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
 .bubble .doing { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); text-spacing-trim: trim-start; } /* 开头的「」括号不留半格空，贴齐左边线 */
+html.live .bubble .doing { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .bubble .go { min-height: 40px; border-radius: var(--r-m); font-size: 13px; }
+/* 矮窗口：气泡收紧一些（问的话留三行），多数时候就能整个放在头顶上 */
+@media (max-height: 700px) {
+  .bubble { gap: 8px; padding: 12px; }
+  html.live .bubble .doing { -webkit-line-clamp: 3; }
+}
 .x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -8px -8px -8px auto; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
 .x:hover { background: var(--fill-hover); color: var(--ink); }
 .x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
@@ -195,7 +215,7 @@ body:not(.debug-on) .dbg { display: none; }
 @keyframes drop-in { from { opacity: 0; transform: translate(-50%, -10px); } }
 .notice .dot { width: 10px; height: 10px; }
 .notice .txt { min-width: 0; display: grid; font-size: 13px; color: var(--ink); }
-.notice .txt b { font-weight: 650; }
+.notice .txt b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice .txt small { font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice .go { min-height: 36px; }
 .ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--fill); font-size: 12.5px; font-weight: 600; cursor: pointer; }

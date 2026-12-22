@@ -13,13 +13,13 @@ export function counts(g) {
   const done = g.plan.filter((p) => p.st === 'done').length;
   return { done, total: g.plan.length };
 }
-// 0～1：做完的项 + 正在做的那项做到几分之几
+// 0～1：做完的项算 1，正在做的项按做到几分之几（真数据里可能同时几项在做）；没有总计划是 0
 export function progress(g) {
-  const c = current(g), { done, total } = counts(g);
-  return (done + (c ? c.step / c.steps : 0)) / total;
+  return g.plan.length ? g.plan.reduce((s, p) => s + (p.st === 'done' ? 1 : p.st === 'doing' ? p.step / p.steps : 0), 0) / g.plan.length : 0;
 }
 // need 在等你、stuck 停了、moving 在动、done 全做完
 export function stateOf(g, now = Date.now()) {
+  if (g.state) return g.state; // 真数据直接给（见 真数据.js：没有来源的状态不猜）
   if (!current(g)) return 'done';
   if (g.need) return 'need';
   if (now - g.lastMove > STUCK_MIN * MIN) return 'stuck';
@@ -30,7 +30,7 @@ export const STATE_TEXT = { need: '在等你', stuck: '停了', moving: '在动'
 export const ATTENTION = { need: 0, stuck: 1, moving: 2, done: 3 };
 
 export function ago(t, now = Date.now()) {
-  const m = Math.round((now - t) / MIN);
+  const m = Math.floor((now - t) / MIN); // 舍掉零头，和问答台一样（答题面板里两边的时间并排摆着）
   if (m < 1) return '刚刚';
   if (m < 60) return `${m} 分钟前`;
   const h = Math.floor(m / 60);
@@ -109,7 +109,7 @@ export function createModel() {
     return out;
   }
 
-  return { get groups() { return groups; }, all, byId, next, answer, setWorking, on: (fn) => subs.push(fn) };
+  return { get groups() { return groups; }, lines: LINES, all, byId, next, answer, setWorking, on: (fn) => subs.push(fn) };
 }
 
 const nextWhy = (p) => `上一项做完了，按总计划顺序轮到「${p.t}」。`;

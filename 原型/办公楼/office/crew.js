@@ -14,7 +14,7 @@ import { SEATS, LEAD_SEAT } from './layout.js';
 import { SEAT_ORDER, SPOTS, route, placeAt } from './routes.js';
 import { keepRight, advance, jumpBlocked } from './traffic.js';
 import { leadDecide, askReport } from './lead.js';
-import { setupLifts, rideUp, dropPending, leaveByLift, unqueue, tickLifts } from './lift-ride.js';
+import { setupLifts, rideUp, dropPending, leaveByLift, unqueue, forget, tickLifts } from './lift-ride.js';
 
 const STEP = 0.4; // 走路时一跳多远
 const NAME_FAR = 30; // 镜头比这更远就不显示名字
@@ -38,7 +38,9 @@ function steps(from, pts) {
 function nameTag(name) {
   const el = document.createElement('div');
   el.className = 'name-tag';
-  el.innerHTML = `<span>${name}</span>`;
+  const span = document.createElement('span');
+  span.textContent = name; // 名字是别人起的（真数据里是窗口名），当文字放进去
+  el.appendChild(span);
   return el;
 }
 
@@ -51,6 +53,7 @@ export class Crew {
     this.meeting = null; // 正在进行的汇报：{ reporter, state: 'wait' 等组长停下 | 'on' 进行中 }
     this.lifts = setupLifts(this);
     this.showNames = true;
+    this.keepSeats = false; // 真数据：有人走了别人不挪座位（快照变了只动变了的地方）
     this.onChange = null; // (kind, m)：'status' | 'join' | 'leave'，信息面板靠它同步
   }
 
@@ -78,11 +81,53 @@ export class Crew {
     return { f, def, tag, name: def.name, status: def.status ?? 'working', place: null, legs: [], leg: null, reported: true };
   }
 
-  setLead(def) {
+  // 组长：直接坐在组长桌（默认），或者先坐电梯上来再走过去
+  setLead(def, { fromLift = false } = {}) {
     const m = this.make(def, true);
-    m.place = { lead: true };
-    this.sit(m, LEAD_SEAT);
     this.lead = m;
+    if (fromLift) rideUp(this, m);
+    else {
+      m.place = { lead: true };
+      this.sit(m, LEAD_SEAT);
+    }
+    return m;
+  }
+
+  // 组长下班：和组员一样走到电梯下楼，桌子空出来
+  dismissLead() {
+    const m = this.lead;
+    if (!m) return;
+    this.lead = null;
+    m.leaving = true;
+    m.seat = null;
+    this.members.push(m);
+  }
+
+  // 马上拿掉一个人（不坐电梯），连同它头顶的网页元素和自己的显卡内存
+  drop(m) {
+    this.scene.remove(m.f.root);
+    m.f.root.traverse((o) => { if (o.isCSS2DObject) o.element.remove(); });
+    m.f.body.material.dispose();
+    m.f.shadow.geometry.dispose();
+    m.f.shadow.material.dispose();
+  }
+
+  // 只拿掉某一个（换座位、换组长时用）
+  take(m) {
+    if (this.lead === m) this.lead = null;
+    this.members = this.members.filter((o) => o !== m);
+    forget(this, m);
+    this.drop(m);
+  }
+
+  // 整层换人：所有人马上拿掉，电梯回到初始状态
+  clear() {
+    for (const m of [this.lead, ...this.members]) if (m) this.drop(m);
+    this.lead = null;
+    this.members = [];
+    this.meeting = null;
+    this.reportBusy = false;
+    this.lifts = setupLifts(this);
   }
 
   // 新来一个：一开始就坐好（first）或从电梯出来走过去
@@ -127,6 +172,7 @@ export class Crew {
 
   // 排在前面的位子空出来、后面还有人时，最后面那个人挪过来补上
   rebalance() {
+    if (this.keepSeats) return;
     const active = this.members.filter((m) => !m.leaving);
     const rank = (s) => SEAT_ORDER.indexOf(s);
     for (;;) {
@@ -199,12 +245,12 @@ export class Crew {
     }
     if (this.lead) this.faceCamera(this.lead, camera);
     // 走完离开的从场景里拿掉
-    for (const m of this.members.filter((o) => o.gone)) {
-      this.onChange?.('leave', m);
-      this.scene.remove(m.f.root);
-      m.f.root.traverse((o) => { if (o.isCSS2DObject) o.element.remove(); });
-    }
+    const gone = this.members.filter((o) => o.gone);
     this.members = this.members.filter((o) => !o.gone);
+    for (const m of gone) {
+      this.drop(m);
+      this.onChange?.('leave', m);
+    }
     if (this.demo) this.runDemo(dt);
   }
 
@@ -251,8 +297,8 @@ export class Crew {
 
   // 空闲时按状态决定去哪
   decide(m, dt) {
-    if (m === this.lead) { leadDecide(this, m, dt); return; }
     if (m.riding) return; // 在轿厢里
+    if (m === this.lead) { leadDecide(this, m, dt); return; }
     const p = m.place;
     if (m.leaving) { leaveByLift(this, m); return; }
     if (m.holdOut) return; // 刚从队里叫回来，等后面的人先走

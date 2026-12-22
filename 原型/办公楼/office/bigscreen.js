@@ -55,7 +55,7 @@ export function bigScreen(root) {
 // 把一层的总计划画到屏上。floor 是看板里的一层（有 label、name、plan、members）
 export function showPlan(floor, needOf) {
   const plan = floor?.plan;
-  const key = JSON.stringify([floor?.label, floor?.name, plan?.title, plan?.items.map((it, i) => [it.title, it.status, needOf(i)])]);
+  const key = JSON.stringify([floor?.label, floor?.name, floor?.planNote, plan?.title, plan?.items.map((it, i) => [it.title, it.status, needOf(i), it.count])]);
   if (key === lastKey) return;
   lastKey = key;
   const cv = screenTex().image, g = cv.getContext('2d');
@@ -76,13 +76,15 @@ function draw(g, floor, plan, needOf) {
   g.fillStyle = bg; g.fillRect(0, 0, PX, PY);
   g.textBaseline = 'middle';
   const M = 56;
+  if (!floor) return; // 没有可看的层：屏上只有底色
   g.fillStyle = INK3; g.font = `600 22px ${FONT}`; g.textAlign = 'left';
   g.fillText(`${floor?.label ?? ''} ${floor?.name ?? ''} · 总计划`, M, 54);
   if (!plan) {
     g.fillStyle = INK2; g.font = `600 40px ${FONT}`;
     g.fillText('还没有总计划', M, PY / 2);
     g.fillStyle = INK3; g.font = `500 24px ${FONT}`;
-    g.fillText('组长建好后显示在这里', M, PY / 2 + 50);
+    const why = floor.planNote?.startsWith('连不上') ? '问答台回来后自动显示' : '这个项目在问答台上还没开进度';
+    g.fillText(floor.planNote ? why : '组长建好后显示在这里', M, PY / 2 + 50);
     return;
   }
   const items = plan.items;
@@ -124,10 +126,17 @@ function draw(g, floor, plan, needOf) {
     }
     const need = needOf(i);
     const pipW = need ? 120 : 0;
+    let countW = 0;
+    if (it.count) { // 这一项做完几件 / 一共几件，靠右
+      const t = `${it.count[0]}/${it.count[1]}`;
+      g.textAlign = 'right'; g.fillStyle = INK3; g.font = `600 24px ${FONT}`;
+      g.fillText(t, x + colW - pipW, cy + 1);
+      countW = g.measureText(t).width + 16;
+    }
     g.textAlign = 'left';
     g.fillStyle = it.status === 'todo' ? INK2 : INK;
     g.font = `${it.status === 'doing' ? 700 : 600} 28px ${FONT}`;
-    g.fillText(fit(g, it.title, colW - 56 - pipW), x + 52, cy + 1);
+    g.fillText(fit(g, it.title, colW - 56 - pipW - countW), x + 52, cy + 1);
     if (need) {
       g.fillStyle = 'rgba(244,162,31,0.2)'; roundRect(g, x + colW - pipW + 8, cy - 18, pipW - 8, 36, 18); g.fill();
       g.fillStyle = ORANGE; g.font = `700 20px ${FONT}`; g.textAlign = 'center';

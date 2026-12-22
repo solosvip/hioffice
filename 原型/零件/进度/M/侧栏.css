@@ -74,7 +74,16 @@
 
 /* 最上面：楼层 · 分类 · 多久前推进 / 项目名 + 状态 / 计划名 ……… 几项做完 / 分段进度条（一项一段，和楼层页总计划一样） */
 .side .pb-head small { display: block; font-size: var(--pb-fs-label); line-height: 16px; color: var(--ink-3); }
-.side .pb-head h2 { display: flex; align-items: center; gap: var(--pb-sp-2); margin: var(--pb-sp-1) 0 0; font-size: var(--pb-fs-title); line-height: 28px; font-weight: 750; letter-spacing: -0.01em; }
+.side .pb-head h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-sp-2);
+  margin: var(--pb-sp-1) 0 0;
+  font-size: var(--pb-fs-title);
+  line-height: 28px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
 .side .pb-prog { display: flex; justify-content: space-between; align-items: baseline; gap: var(--pb-sp-3); margin-top: var(--pb-sp-2); font-size: var(--pb-fs-body); line-height: 20px; color: var(--ink-2); }
 .side .pb-prog > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side .pb-prog > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
@@ -104,7 +113,16 @@
 
 /* 一块：浅灰底，标题（加粗、深色、旁边一个数字）+ 内容 */
 .side .pb-sec { margin-top: var(--pb-sp-4); padding: var(--pb-sp-3) var(--pb-sp-2) var(--pb-sp-2); border-radius: var(--r-l); background: var(--f-col); }
-.side .pb-sec h3 { display: flex; align-items: center; gap: var(--pb-sp-2); margin: 0 var(--pb-sp-3) var(--pb-sp-2); font-size: var(--pb-fs-item); line-height: 22px; font-weight: 750; color: var(--ink); }
+.side .pb-sec h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-sp-2);
+  margin: 0 var(--pb-sp-3) var(--pb-sp-2);
+  font-size: var(--pb-fs-item);
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
 .side .pb-sec h3 b { font-weight: inherit; }
 .side .pb-sec h3 .n { min-width: 20px; padding: 0 6px; line-height: 18px; text-align: center; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650; font-variant-numeric: tabular-nums; background: var(--fill-strong); }
 .side .pb-sec h3 .n[data-zero] { opacity: 0.45; }
@@ -162,7 +180,8 @@
    卡片能点：鼠标经过浮起一点、阴影变深，按下往下沉一点，键盘选中时一圈描边 */
 .side .cols { display: grid; gap: 20px; margin-top: 20px; }
 .side .col { display: flex; flex-direction: column; padding: 10px 8px 8px; border-radius: var(--r-l); background: var(--f-col); }
-.side .col h3 { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.side .col h3 { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
+.side .col h3 b { font-weight: inherit; }
 .side .col h3 .n { min-width: 20px; padding: 0 6px; line-height: 18px; text-align: center; border-radius: var(--r-pill); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums;
   background: var(--fill-strong); color: var(--ink); }
 /* 数字的圆底和这一栏楼层块同色：在等你橙、停住了灰、往前走浅灰；是 0 就淡下去 */

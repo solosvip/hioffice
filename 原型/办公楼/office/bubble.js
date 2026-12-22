@@ -13,6 +13,7 @@ const TAIL = 16; // 跟着小人时气泡底边离头顶状态牌多远：箭头
 export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, bounds }) {
   const el = document.getElementById('bubble');
   let cur = null; // { floor, name, debug, locate, rect }
+  let last = ''; // 上一次画的内容
   let over = false; // 鼠标在气泡上
   const hover = (on) => { if (cur && over !== on) { over = on; onHover?.(cur.floor, cur.name, on); } };
   el.addEventListener('pointerenter', () => hover(true));
@@ -25,18 +26,20 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
     const f = board.floor(cur.floor);
     const since = ago(m.since);
     el.dataset.status = m.status;
+    const sub = [`${f.label} ${f.name}`, m.tool].filter(Boolean).join(' · ');
     // 三组：是谁（名字、哪层用什么）/ 现在怎样（状态、在做什么）/ 按钮；所有内容靠同一条左边线
-    el.innerHTML = `
-      <header><div class="who"><p class="name"><b>${esc(m.name)}</b>${m.lead ? '<em class="tag lead">组长</em>' : ''}</p>
-        <p class="sub">${esc(f.label)} ${esc(f.name)} · ${esc(m.tool)}</p></div>
+    const html = `
+      <header><div class="who"><p class="name"><b title="${esc(m.name)}">${esc(m.name)}</b>${m.lead ? '<em class="tag lead">组长</em>' : ''}</p>
+        <p class="sub">${esc(sub)}</p></div>
         <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
       <div class="now"><p class="state" data-status="${waitsLead(m) ? 'lead' : m.status}"><i class="dot"></i>${statusText(m)} · ${since === '刚刚' ? '刚刚开始' : `已经 ${since}`}</p>
-        <p class="doing">${esc(m.doing)}</p></div>
+        <p class="doing" title="${esc(m.doing)}">${esc(m.doing)}</p></div>
       ${needsYou(m)
     ? '<div class="acts"><button class="go" data-look>查看它在问什么</button><button class="ghost-s" data-go>切过去</button></div>'
     : '<button class="go" data-go>切过去</button>'}
       ${cur.debug ? `<div class="dbg" aria-label="调试：换状态">${STATUSES.map((s) =>
         `<button data-s="${s}" aria-pressed="${m.status === s}" title="调试：换成${STATUS_NAME[s]}"><i class="dot" data-status="${s}"></i></button>`).join('')}</div>` : ''}`;
+    if (html !== last) el.innerHTML = last = html; // 内容没变就不重画，免得气泡闪
   }
 
   function show(floor, name, { debug = false, locate = null, rect = null } = {}) {
@@ -58,7 +61,7 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
     onClose?.(was);
   }
 
-  // 摆位置：跟着小人时放在头顶状态牌上方（头顶上面放不下就放脚下），人走出画面气泡跟着出去；
+  // 摆位置：跟着小人时放在头顶状态牌上方（头顶上面放不下就放脚下，脚下也放不下就贴上沿），人走出画面气泡跟着出去；
   // 贴着行时放在那一行旁边，不出画面中间那块
   // 外形：大小或尖角方向变了才重新算轮廓
   let shapeKey = '';
@@ -75,24 +78,26 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
     if (!cur) return;
     if (matchMedia('(max-width: 760px)').matches) { el.style.left = el.style.top = ''; el.classList.remove('tail'); reshape(null); return; }
     const w = el.offsetWidth, h = el.offsetHeight, B = bounds();
-    let x, y, below = false;
+    let x, y, below = false, pinned = false;
     const p = cur.locate?.();
     if (p) {
       x = p.x - w / 2;
       y = p.top - h - TAIL;
-      if (y < B.top + 8 && p.top > B.top) { y = p.bottom + TAIL; below = true; }
+      if (y < B.top && p.top > B.top) { y = p.bottom + TAIL; below = true; }
+      // 小窗口里头顶、脚下都放不下：贴着上沿放（盖住一点小人也要让整个气泡和按钮看得见）
+      if (below && y + h > B.bottom - 8) { y = B.top; below = false; pinned = true; }
     } else if (cur.rect) {
       const r = cur.rect;
       x = r.left < innerWidth / 2 ? r.right + GAP : r.left - w - GAP;
       y = r.top;
       x = Math.min(B.right - w - 8, Math.max(B.left + 8, x));
-      y = Math.min(B.bottom - h - 8, Math.max(B.top + 8, y));
+      y = Math.min(B.bottom - h - 8, Math.max(B.top, y));
     } else return;
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     el.classList.toggle('below', below);
-    el.classList.toggle('tail', !!p);
-    reshape(p ? (below ? 'up' : 'down') : null);
+    el.classList.toggle('tail', !!p && !pinned);
+    reshape(p && !pinned ? (below ? 'up' : 'down') : null);
   }
 
   el.addEventListener('click', (e) => {

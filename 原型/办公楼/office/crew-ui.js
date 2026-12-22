@@ -15,22 +15,10 @@ const ROSTER = [
 
 export function setupCrew({ scene, camera, dom, onPick }) {
   const crew = new Crew(scene);
-  crew.setLead(LEAD);
-  ROSTER.forEach((d) => crew.add({ ...d }));
-  crew.demo = true;
 
-  // —— 人数：多了从电梯出来，少了走回电梯 ——
-  const seg = document.getElementById('segCount');
-  seg.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<button data-v="${n}" aria-pressed="${n === 6}">${n}</button>`).join('');
-  seg.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    setCount(Number(b.dataset.v));
-  });
   // 要几个人：少了让最后来的先走；多了先把正往电梯走的人叫回来，还不够再让名单里的人坐电梯上来。
-  // 已经进了下楼电梯的人叫不回来：记住要的人数，等他们走了再补（每帧看一眼）
-  let want = ROSTER.length;
+  // 已经进了下楼电梯的人叫不回来：记住要的人数，等他们走了再补（每帧看一眼）。真数据那条路不补人，一直是 0
+  let want = 0;
   const count = () => crew.members.filter((m) => !m.leaving).length;
   function setCount(n) {
     want = n;
@@ -46,8 +34,23 @@ export function setupCrew({ scene, camera, dom, onPick }) {
     }
   }
 
-  toggle('btnDemo', true, (v) => { crew.demo = v; });
-  toggle('btnNames', true, (v) => crew.setShowNames(v));
+  // 示例数据那一组人：组长 + 名单，调试栏里能改人数、开关自动演示和名字
+  function sample() {
+    crew.setLead(LEAD);
+    ROSTER.forEach((d) => crew.add({ ...d }));
+    crew.demo = true;
+    want = ROSTER.length;
+    const seg = document.getElementById('segCount');
+    seg.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<button data-v="${n}" aria-pressed="${n === 6}">${n}</button>`).join('');
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      setCount(Number(b.dataset.v));
+    });
+    toggle('btnDemo', true, (v) => { crew.demo = v; });
+    toggle('btnNames', true, (v) => crew.setShowNames(v));
+  }
 
   // —— 点小人：交给外面弹详情卡（换状态的调试按钮在卡片里） ——
   const raycaster = new THREE.Raycaster();
@@ -78,6 +81,7 @@ export function setupCrew({ scene, camera, dom, onPick }) {
   const ctx = { camera, pointerRay: null };
   return {
     crew,
+    sample,
     update(dt) {
       crew.update(dt, camera);
       if (count() < want) fill();

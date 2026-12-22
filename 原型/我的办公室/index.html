@@ -31,7 +31,9 @@
   <footer aria-label="去别处"><a href="../办公楼/office.html">去楼层页</a><a href="../零件/index.html">零件库</a></footer>
   <script type="module">
     // 办公室里有哪几块、按什么顺序排：src 有值就把那个零件嵌进来（拼进办公室时不显示它自己的「调一调」），没有就先放占位条。
-    // 做好一块：在零件库里选中方案，把它的地址填进 src（相对 原型/零件/）。part 是零件库里这一块的名字，占位条点过去看方案
+    // 做好一块：在零件库里选中方案，把它的地址填进 src（相对 原型/零件/）。part 是零件库里这一块的名字，占位条点过去看方案。
+    // 看板服务发的网页（真数据）：只留已经接上真数据的第一块，占满一屏；没做的占位条、去零件库的链接都是给开发看的，不露出来
+    import { live } from '../办公楼/office/feed.js';
     const BLOCKS = [
       { name: '各组进度', part: '进度', src: '进度/M/index.html' },
       { name: '拍板', part: '拍板', note: '方案 D 打磨中，还没定要不要单独占一块' },
@@ -45,13 +47,15 @@
     ];
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const partUrl = (b) => `../零件/index.html#${encodeURIComponent(b.part)}`;
-    const live = BLOCKS.filter((b) => b.src), wait = BLOCKS.filter((b) => !b.src);
+    const done = live ? BLOCKS.slice(0, 1) : BLOCKS.filter((b) => b.src), wait = live ? [] : BLOCKS.filter((b) => !b.src);
+    const frame = (b) => `<iframe src="../零件/${b.src}?embed&nopolish" title="${esc(b.name)}"></iframe>`;
     document.getElementById('blocks').innerHTML =
-      live.map((b) => `<section class="block live" data-block="${esc(b.name)}" aria-label="${esc(b.name)}"><iframe src="../零件/${b.src}?embed&nopolish" title="${esc(b.name)}"></iframe></section>`).join('') +
-      `<div class="rest">${wait.map((b) => `<section class="block slot" data-block="${esc(b.name)}" aria-label="${esc(b.name)}">
+      done.map((b) => `<section class="block live" data-block="${esc(b.name)}" aria-label="${esc(b.name)}">${frame(b)}</section>`).join('') +
+      (wait.length ? `<div class="rest">${wait.map((b) => `<section class="block slot" data-block="${esc(b.name)}" aria-label="${esc(b.name)}">
         <div><b>${esc(b.name)}</b>${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}</div>
         <span class="st" data-st="${b.note ? 'pick' : 'todo'}">${b.note ? '打磨中' : '还没做'}</span>
-        <a class="go" href="${partUrl(b)}">看方案</a></section>`).join('')}</div>`;
+        <a class="go" href="${partUrl(b)}">看方案</a></section>`).join('')}</div>` : '');
+    if (live) document.querySelector('footer').remove();
 
     // 嵌进来的零件自己不滚（整页定死一屏），滚轮到了它那里就停了；转给办公室这一页往下滚。
     // 鼠标所在的地方自己还能往这个方向滚（比如进度的侧栏），先让它滚

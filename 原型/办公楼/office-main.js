@@ -10,6 +10,8 @@ import { setupLightUI } from './office/light-ui.js';
 import { ACCENTS, put, group, torGeo, canvasTex, FONT } from './office/kit.js';
 import { X0, ZONES, SEATS, LEAD_SEAT, REPORT_SPOT } from './office/layout.js';
 import { setFloorLabel } from './office/floor-sign.js';
+import { setWallSign } from './office/wall-sign.js';
+import { setLiftFloor } from './office/lift-shaft.js';
 import { buildFloor } from './office/floor-build.js';
 import { showPlan, wireBigScreen } from './office/bigscreen.js';
 import { mergeStatic } from './office/merge.js';
@@ -191,7 +193,7 @@ let firstInsets = true;
 const _p = new THREE.Vector3();
 const project = (v) => { _p.copy(v).project(camera); return _p.z < 1 ? { x: (_p.x + 1) / 2 * innerWidth, y: (1 - _p.y) / 2 * innerHeight } : null; };
 hud = setupHud({
-  crew: people.crew,
+  people,
   focusOn,
   project,
   setInsets(v) {
@@ -202,7 +204,9 @@ hud = setupHud({
   },
   onPlan: showPlan,
 });
-setFloorLabel(hud.board.floor(hud.board.current)?.label); // 楼板上的发光楼层号用看板里这一层的楼层号
+setFloorLabel(hud.board.floor(hud.board.current)?.label ?? ' '); // 楼板上的发光楼层号用看板里这一层的楼层号（真数据还没到时空着）
+setWallSign(hud.board.floor(hud.board.current)); // 墙上那块牌子同理
+setLiftFloor(hud.board.floor(hud.board.current)?.label); // 电梯门上的楼层屏同理
 build();
 setupLightUI({ daylight });
 wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.figures.map((f) => f.body), onOpen: () => hud.openPlan() });
@@ -211,14 +215,15 @@ wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.fi
 const showLifts = () => { lifts[0]?.show(people.crew.lifts.down); lifts[1]?.show(people.crew.lifts.up); };
 
 // 每秒最多画 30 帧：小人的动作慢，30 帧看着一样顺，电脑的活少一半。
-// 页面切到后台时浏览器自己会停掉这个循环
-const FRAME = 1 / 30;
+// 页面切到后台时浏览器自己会停掉这个循环；可装进应用后，只是被别的窗口盖住时系统仍当它看得见，不会停——
+// 所以不是当前窗口时降到 20 帧（摆在另一块屏幕上看着还顺，开一整天省三分之一）
+const FRAME = 1 / 30, FRAME_AWAY = 1 / 20;
 const clock = new THREE.Clock();
 let wait = 0, drawn = 0;
 renderer.setAnimationLoop(() => {
   wait += clock.getDelta();
   // 不画的这一帧也算一下镜头惯性，拖动后的手感和不限帧时一样（只改镜头位置，很便宜）
-  if (wait < FRAME - 0.002) { controls.update(); return; }
+  if (wait < (document.hasFocus() ? FRAME : FRAME_AWAY) - 0.002) { controls.update(); return; }
   const dt = Math.min(wait, 0.05);
   wait = 0;
   drawn++;
@@ -242,4 +247,8 @@ renderer.setAnimationLoop(() => {
 // fps()：从上次调用到现在实际画了几帧每秒
 let fpsAt = performance.now(), fpsDrawn = 0;
 const fps = () => { const t = performance.now(), v = ((drawn - fpsDrawn) * 1000) / Math.max(1, t - fpsAt); fpsAt = t; fpsDrawn = drawn; return Math.round(v); };
-window.__office = { fps, get markers() { return markerGroup; }, get floor() { return floor; }, camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; }, step: (dt) => { people.update(dt); showLifts(); }, get board() { return hud.board; } };
+window.__office = {
+  fps, get flying() { return !!tween; }, get markers() { return markerGroup; }, get floor() { return floor; },
+  camera, controls, goView, focusOn, scene, renderer, get crew() { return people.crew; },
+  step: (dt) => { people.update(dt); showLifts(); }, get board() { return hud.board; },
+};

@@ -1,0 +1,43 @@
+# 合进 main 以后，在 GitHub 的 Mac 机器上再查一遍：外壳的规则测试，楼层页和早会开浏览器真的点一遍。
+# 不挡合并：Mac 机器常要排队好几分钟（名额和别的项目共用），真正跑只要一两分钟；Linux 机器没有显卡，画 3D 慢到走不完。
+# 没过会在提交旁边标红，截图留 3 天。开 PR 前改到哪一页，照旧在本机先走查一遍（见 README）。
+name: 合并后走查
+
+on:
+  push:
+    branches: [main]
+    paths: ['外壳/**', '看板/**', '原型/**', '工具/跑检查.sh', '.github/workflows/合并后走查.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: 合并后走查-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [外壳, 走查楼层, 走查早会]
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 装浏览器控制工具（浏览器用机器上自带的 Chrome）
+        if: startsWith(matrix.part, '走查')
+        run: npm ci --prefix 原型/办公楼/测试/pw --no-audit --no-fund --silent
+      - name: 跑检查
+        run: zsh 工具/跑检查.sh ${{ matrix.part }}
+      - name: 没过就把截图留下来看
+        if: failure() && startsWith(matrix.part, '走查')
+        uses: actions/upload-artifact@v4
+        with:
+          name: 截图-${{ matrix.part }}
+          path: |
+            原型/办公楼/测试/截图
+            项目测试文件
+          retention-days: 3

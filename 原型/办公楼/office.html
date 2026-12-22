@@ -11,6 +11,11 @@
   <link rel="stylesheet" href="panels.css">
   <link rel="stylesheet" href="ask.css">
   <link rel="stylesheet" href="plan.css">
+  <link rel="stylesheet" href="real.css">
+  <script>
+    // 看板服务发的网页带着 window.__真数据：整页换成真数据的样子（要在画第一帧之前）
+    if (window.__真数据) document.documentElement.classList.add('live');
+  </script>
   <script>
     // 跨页淡入淡出被浏览器中止时（比如新页面第一帧来得太慢）会抛一个没人接的错；接住它，只是不淡，页面照常
     addEventListener('pagereveal', (e) => { const v = e.viewTransition; if (v) for (const k of ['ready', 'updateCallbackDone', 'finished']) v[k].catch(() => {}); });
@@ -23,13 +28,18 @@
   <div id="stage" class="stage grab"></div>
 
   <header class="hud-top" id="hudTop">
-    <div class="title">
-      <span class="eyebrow">hioffice 实时看板 · 示例数据</span>
-      <h1 id="floorTitle">hioffice · 12F</h1>
+    <div class="lead-bar">
+      <a class="ghost" id="backRoom" href="../我的办公室/index.html" title="我的办公室">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>我的办公室</span>
+      </a>
+      <div class="title">
+        <span class="eyebrow">hioffice 实时看板 · 示例数据</span>
+        <h1 id="floorTitle">hioffice</h1>
+      </div>
     </div>
     <div class="stats" id="stats" aria-label="所有楼层的总数"></div>
     <div class="live">
-      <span class="live-pill"><i></i>实时 <time id="clock"></time></span>
+      <span class="live-pill"><i></i><span class="live-word">实时</span><time id="clock"></time></span>
       <a class="ghost" id="toRoom" href="../我的办公室/index.html?from=">← 我的办公室</a>
       <button class="ghost" id="btnDebug" aria-pressed="false">调试</button>
     </div>
@@ -55,6 +65,8 @@
     </div>
   </div>
 
+  <div class="state-banner" id="stateBanner" role="status" hidden></div>
+  <div class="state-card" id="stateCard" role="status" hidden></div>
   <section class="plan" id="plan" aria-label="总计划"></section>
   <aside class="bubble" id="bubble" hidden aria-live="polite"></aside>
   <div class="notice" id="notice" hidden role="status"></div>
@@ -111,6 +123,9 @@
   <script>
     // 回我的办公室：带上从哪层回去的，办公室那边让镜头从这层飞出来（放在页面最后：要等按钮先有；不能写在 importmap 前面）
     document.getElementById('toRoom').href += encodeURIComponent(new URLSearchParams(location.search).get('floor') || 'hioffice');
+    // 真数据的入口在左上角：点的那一刻带上正看着哪一层
+    document.getElementById('backRoom').addEventListener('click', (e) => { e.currentTarget.href = `../我的办公室/index.html?from=${location.hash.slice(1)}`; });
+    if (window.__真数据) document.querySelector('.hud-top .eyebrow').textContent = 'hioffice 实时看板';
   </script>
 </body>
 </html>

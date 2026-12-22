@@ -2,11 +2,12 @@
 // 放进 iframe、或网址带 ?embed / ?bare 时不显示演示按钮，整页就是这一格（给对比页用）。
 // 对外：mountShell({ title, model, onSize }) → { board, toast }
 //   onSize({ w, h, shape: 'wide'|'square'|'tall', small }) 格子变了就调
+//   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
 const SHAPES = { full: ['铺满', null], wide: ['宽 16:9', 16 / 9], square: ['方', 1], tall: ['竖', 9 / 16], small: ['小格子', 'small'] };
 
-export function mountShell({ title, model, onSize, tickMs = 7000 }) {
+export function mountShell({ title, model, onSize, tickMs = 7000, demo = true }) {
   const qs = new URLSearchParams(location.search);
-  const bare = qs.has('bare') || qs.has('embed') || window.self !== window.top;
+  const bare = !demo || qs.has('bare') || qs.has('embed') || window.self !== window.top;
   document.body.classList.toggle('bare', bare);
   const room = document.createElement('div'); room.id = 'room';
   const board = document.createElement('div'); board.id = 'board';
@@ -46,7 +47,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000 }) {
   new ResizeObserver(size).observe(room);
 
   // 自动演示：每隔一会儿有一组往前走
-  setInterval(() => { if (auto && !document.hidden) model.next(); }, tickMs);
+  if (demo) setInterval(() => { if (auto && !document.hidden) model.next(); }, tickMs);
 
   function toast(text) {
     const el = document.createElement('div'); el.className = 'toast'; el.textContent = text;
