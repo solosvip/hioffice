@@ -1,43 +1,33 @@
 // 把信息面板、气泡、提醒条和 3D 小人接在一起：
-//   小人换状态 / 进出楼层 → 写进看板快照 → 面板跟着变；有人开始等你或出错 → 顶上弹提醒
 //   点某个 AI（面板里、提醒条里、3D 里）→ 镜头飞过去、小人跳一下、冒气泡（别的楼层的人只冒气泡）
-//   「切过去」→ 以后切到它的 Rex 分屏；原型里先飞过去，再提示一句还不能切
-//   「查看」→ 打开一页说清它在问什么；点选项或写几句发回给它，它就接着干活（原型里不真的送进终端）
-//   你的回复记进总计划对应那一项；原型里它过一会儿会来问下一件，一项的事都定完了，那一项过一会儿算做完
+//   「查看」→ 打开一页说清它在问什么
+// 数据从哪来、小人怎么跟着数据走分两套：示例数据（sample-source.js）、真数据（real-source.js），这里只管两套共用的接线
 import * as THREE from 'three';
-import { sampleBoard, demoOtherFloors, DOING, toolOf, HOME, asksOf } from './sample.js';
 import { needsYou } from './board.js';
+import { live } from './feed.js';
 import { setupPlan } from './plan.js';
 import { setupPanels } from './panels.js';
 import { setupBubble } from './bubble.js';
 import { setupNotice } from './notice.js';
-import { setupAsk } from './ask.js';
+import { sampleSource } from './sample-source.js';
+import { realSource } from './real-source.js';
 
-const MIN = 60 * 1000;
-const NEXT_ASK_MS = 7000; // 原型：回答完多久它来问下一件
-const PAGE_MS = 4500;     // 原型：下一件的页面要「整理」多久
-const ITEM_DONE_MS = 9000; // 原型：一项的事都定完了，多久算这一项做完
 const _v = new THREE.Vector3();
 
-export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
-  const board = sampleBoard();
-  const asMember = (m, lead = false, minsAgo = 0) => ({
-    name: m.name, tool: toolOf(m.name), status: m.status, since: Date.now() - minsAgo * MIN, doing: DOING[m.name] ?? '', lead, ...asksOf(m.name),
-  });
-  // 本层现在有谁：照 3D 里的小人填（开场时各自已经在这个状态待了一会儿）
-  const start = [9, 3, 21, 7, 2, 14, 30];
-  board.floor(HOME).members = [crew.lead, ...crew.members].filter(Boolean).map((m, i) => asMember(m, m === crew.lead, start[i % start.length]));
-  for (const m of crew.members) m.asking = !!asksOf(m.name).ask;
-
-  crew.onChange = (kind, m) => {
-    if (kind === 'status') board.setStatus(HOME, m.name, m.status);
-    else if (kind === 'join') board.join(HOME, asMember(m));
-    else if (kind === 'leave') board.leave(HOME, m.name);
-  };
+export function setupHud({ people, focusOn, setInsets, project, onPlan }) {
+  const crew = people.crew;
+  const source = (live ? realSource : sampleSource)({ people });
+  const { board } = source;
 
   let insets = { top: 0, bottom: 0, left: 0, right: 0 };
-  const bounds = () => ({ left: insets.left, right: innerWidth - insets.right, top: insets.top, bottom: innerHeight - insets.bottom });
-  const inScene = (floor, name) => (floor === HOME ? crew.byName(name) : null);
+  // 中间这块给弹层用：上沿和两栏齐（3D 取景仍按顶栏底边算，见 setInsets）
+  const bounds = () => ({ left: insets.left, right: innerWidth - insets.right, top: insets.panelTop ?? insets.top, bottom: innerHeight - insets.bottom });
+  // 气泡另外还得让开底下那条总计划（它没显示时不算）
+  const bubbleBounds = () => {
+    const B = bounds(), bar = document.querySelector('.plan-bar')?.getBoundingClientRect();
+    return bar?.height ? { ...B, bottom: Math.min(B.bottom, bar.top) } : B;
+  };
+  const inScene = (floor, name) => (floor === board.current ? crew.byName(name) : null);
   // 气泡跟着小人走：横向对准小人中线；平时摆在状态牌上边的上方，翻到下面时摆在脚下
   const locator = (name) => () => {
     const m = crew.byName(name);
@@ -59,65 +49,22 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
       m.f.react();
     }
   }
+  // 「切过去」（真数据里这个按钮不露出来，见 real.css）
   function go(floor, name, rect) {
-    ask.close();
+    source.ask.close();
     select(floor, name, rect);
-    notice.hint('原型里还不能切分屏：接上汇总程序后，「切过去」会直接切到它的 Rex 分屏');
+    notice.hint(source.goHint);
   }
 
   // 「查看」：气泡收起，在中间打开说明页
   function look(floor, name) {
     bubble.hide();
-    ask.open(floor, name);
+    source.ask.open(floor, name);
     panels.setPicked({ floor, name });
   }
-  // 发回给它：问题清掉，它回到干活（以后由汇总程序送进它的 Rex 分屏）
-  function reply(floor, name, text) {
-    const mb = board.member(floor, name);
-    if (!mb) return;
-    const was = mb.ask;
-    mb.ask = null;
-    if (was?.item !== undefined) board.decide(floor, was.item, text, name);
-    const m = inScene(floor, name);
-    if (m) { m.asking = !!mb.queue?.length; crew.setStatus(m, 'working'); } else board.setStatus(floor, name, 'working');
-    board.log({ at: Date.now(), name, floor, status: 'working', text: `收到你的回复：${text.length > 24 ? `${text.slice(0, 24)}…` : text}` });
-    board.emit();
-    panels.setPicked(null);
-    notice.hint(`已发给 ${name}（原型：没有真的送进终端）`);
-    if (mb.queue?.length) setTimeout(() => nextAsk(floor, name), NEXT_ASK_MS);
-    else if (was?.item !== undefined) maybeFinish(floor, was.item);
-  }
-  // 原型：它接着干了一会儿，又来问下一件；页面先「整理中」几秒再出来
-  function nextAsk(floor, name) {
-    const mb = board.member(floor, name);
-    if (!mb?.queue?.length) return;
-    const next = mb.queue.shift();
-    mb.ask = { ...next, page: null };
-    setTimeout(() => { if (mb.ask?.raw === next.raw) { mb.ask.page = next.page; board.emit(); } }, PAGE_MS);
-    const m = inScene(floor, name);
-    if (m) { m.asking = true; crew.setStatus(m, 'waiting'); } else board.setStatus(floor, name, 'waiting');
-  }
-  // 原型：一项里等你定的事都定完了，过一会儿组长把这一项标成做完，下一项开始
-  function maybeFinish(floor, i) {
-    const f = board.floor(floor);
-    const it = f?.plan?.items[i];
-    if (!it || it.status !== 'doing') return;
-    const left = f.members.some((m) => (m.ask?.item === i) || m.queue?.some((q) => q.item === i));
-    if (left) return;
-    setTimeout(() => {
-      if (it.status !== 'doing') return;
-      it.status = 'done';
-      const next = f.plan.items.find((x) => x.status === 'todo');
-      if (next && !f.plan.items.some((x) => x.status === 'doing')) next.status = 'doing';
-      const n = f.plan.items.indexOf(next);
-      board.emit();
-      notice.hint(`${f.label} 第 ${i + 1} 项做完了：${it.title}${next ? `　下一项：第 ${n + 1} 项 ${next.title}` : '　总计划全部做完'}`);
-    }, ITEM_DONE_MS);
-  }
 
-  const ask = setupAsk({ board, bounds, onSend: reply, onGo: (floor, name) => go(floor, name), onClose: () => panels.setPicked(null) });
   const bubble = setupBubble({
-    board, bounds,
+    board, bounds: bubbleBounds,
     onStatus: (floor, name, s) => { const m = crew.byName(name); if (m) crew.setStatus(m, s); },
     onGo: (floor, name) => go(floor, name),
     onLook: look,
@@ -127,11 +74,11 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
   const notice = setupNotice({ onLook: look, onGo: (f, n) => go(f, n) });
   const panels = setupPanels({
     board,
-    onInsets(v) { insets = v; setInsets(v); ask.place(); plan.place(); },
+    onInsets(v) { insets = v; setInsets(v); source.ask.place(); plan.place(); source.place?.(); },
     onSelect: select,
     onGo: go,
     onLook: look,
-    onView: (id) => plan.setFloor(id),
+    onView: (id) => source.view(id),
   });
   const plan = setupPlan({ board, bounds, onLook: look, onShow: onPlan });
   plan.place();
@@ -141,20 +88,11 @@ export function setupHud({ crew, focusOn, setInsets, project, onPlan }) {
     if (needsYou(m)) notice.need(floor, m, board.floor(floor).label);
   });
 
-  demoOtherFloors(board, () => crew.demo);
-
-  // 调试控制条：平时收起，点「调试」展开
-  const dbg = document.getElementById('btnDebug');
-  const controls = document.getElementById('controls');
-  dbg.addEventListener('click', () => {
-    controls.hidden = !controls.hidden;
-    dbg.setAttribute('aria-pressed', String(!controls.hidden));
-    document.body.classList.toggle('debug-on', !controls.hidden); // 气泡里换状态的小圆点跟着显示
-  });
+  source.start({ bounds, notice, panels, plan, bubble, inScene, go });
 
   return {
     board,
-    pick(m) { select(HOME, m.name, null, { fly: false }); },
+    pick(m) { select(board.current, m.name, null, { fly: false }); },
     openPlan: () => plan.open(),
     frame() { if (bubble.current) bubble.place(); },
   };

@@ -1,10 +1,11 @@
 // 小人坐电梯。电梯自己什么时候开门、关门、走、回来，规则在 lift.js；这里管人怎么进出：
 //   离开的人：走到下楼那部电梯门口排队（第一个站门口，后面的往标识墙方向排）；门开着又没满，门口那个就走进去站好，
 //            后面的人往前挪一个位置；门关上，里面的人就走了
-//   新来的人：坐上来那部电梯到这层（一趟最多 4 个），门开了，靠门的先出来，门口空了下一个再出来，出来后去自己的工位
+//   新来的人：坐上来那部电梯到这层（一趟最多 4 个），门开了，靠门的先出来，门口空了下一个再出来，出来后去自己的工位；
+//            轿厢里的人没出完，门不关（门口被人挡着就等，不把人带下去）
 //   轿厢是玻璃的：里面的人跟着轿厢上下、隔着玻璃看得见；走的人等轿厢往下走出视野才算走了，来的人在轿厢升上来时就站在里面
 // 对外：setupLifts(crew) → { down, up }；rideUp(crew, m) 新来的人上电梯；leaveByLift(crew, m) 离开的人去排队；
-//      unqueue(crew, m) 被叫回来的人出队；tickLifts(crew, dt) 每帧推进
+//      unqueue(crew, m) 被叫回来的人出队；forget(crew, m) 马上拿掉的人从两部电梯里除名；tickLifts(crew, dt) 每帧推进
 //   被叫回来的几个人从队尾开始一个一个离开，隔 OUT_GAP 秒走一个，免得一起挤向过道
 import * as THREE from 'three';
 import { X0, FLOOR, ZONES } from './layout.js';
@@ -21,6 +22,8 @@ const queueSpot = (k) => (k === 0 ? 'lift' : 'liftQ' + k);
 const still = (m) => !m.leg && !m.legs.length;
 const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
 const OUT_GAP = 0.8; // 被叫回来的人隔多久走一个
+// 站第几个位置：挑没人的（里面有人被拿掉过，按人数往后排会站到别人身上）
+const freeSlot = (L) => [0, 1, 2, 3].find((k) => !L.riders.some((o) => o.slot === k));
 
 export function setupLifts(crew) {
   const down = Object.assign(new Lift(), { zc: ZONES.lifts[0], queue: [], boarding: null, out: [], outGap: 0, seq: 0 });
@@ -52,10 +55,24 @@ export function dropPending(crew, m) {
   m.gone = true;
 }
 
+// 马上拿掉某个人时（换座位、换组长），两部电梯也得忘掉他：不然门口一直算有人在进出，门关不上，
+// 后来的人永远出不来、要走的人永远走不掉；还在楼下等着的，电梯到了还会把他放回场里
+export function forget(crew, m) {
+  const { down, up } = crew.lifts;
+  for (const list of [up.pending, up.riders, down.queue, down.out, down.riders]) {
+    const i = list.indexOf(m);
+    if (i >= 0) list.splice(i, 1);
+  }
+  if (up.exiting === m) up.exiting = null;
+  if (down.boarding === m) down.boarding = null;
+}
+
 function load(crew, L) {
   const S = slots(L.zc);
-  for (const m of L.pending.splice(0, CAP)) {
-    const [x, z] = S[L.riders.length];
+  // 只接装得下的，剩下的等下一趟
+  for (const m of L.pending.splice(0, CAP - L.riders.length)) {
+    m.slot = freeSlot(L);
+    const [x, z] = S[m.slot];
     m.inLift = false; m.riding = L; m.place = { riding: true };
     m.f.placeAt(x, z, INSIDE);
     m.f.root.position.y = L.y;
@@ -100,7 +117,8 @@ export function unqueue(crew, m) {
 function board(L, m) {
   L.queue.shift();
   L.boarding = m;
-  const [sx, sz] = slots(L.zc)[L.riders.length];
+  m.slot = freeSlot(L);
+  const [sx, sz] = slots(L.zc)[m.slot];
   const p = m.f.root.position;
   m.place = { moving: true };
   m.qpos = undefined;
@@ -143,7 +161,8 @@ export function tickLifts(crew, dt) {
   // 上来：门开着，靠门的先出；门口空了下一个再出
   const last = up.riders[up.riders.length - 1];
   if (up.state === 'open' && !up.exiting && last && liftClear(crew, last, SPOTS.liftOut.at)) exit(up, last);
-  up.update(dt, { want: up.riders.length > 0, busy: !!up.exiting });
+  // 轿厢里还有人就算「正在进出」：电梯自己的规矩是满了马上关（下行那部照旧），上来的这部不能关着人走
+  up.update(dt, { want: up.riders.length > 0, busy: up.riders.length > 0 });
   if (up.state === 'idle' && !up.riders.length && up.pending.length) up.call(1.2);
 
   // 轿厢里的人跟着轿厢上下；轿厢走到楼下淡出去时人也一起淡
@@ -152,7 +171,8 @@ export function tickLifts(crew, dt) {
     for (const m of L.riders) { m.f.root.position.y = y; m.f.root.visible = k > 0.01; fadeFigure(m.f, k); }
   }
   // 头顶的状态牌和名字是网页元素，会透过墙显示：人走进门洞以里就收起来
-  for (const m of crew.members) {
+  for (const m of [crew.lead, ...crew.members]) {
+    if (!m) continue;
     const inside = m.f.root.position.x < X0 - 0.15;
     if (m.tag.visible === inside) m.f.badge.visible = m.tag.visible = !inside;
   }

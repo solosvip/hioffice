@@ -1,0 +1,62 @@
+/* 只在看真数据时起作用（<html> 有 live 类）：收掉示例和调试的东西，加左上角回「我的办公室」的入口、四种特殊画面。
+   颜色、圆角、阴影引用 base.css 的令牌 */
+html.live #btnDebug, html.live #toRoom, html.live .hud-top .eyebrow, html.live [data-go], html.live .controls { display: none !important; }
+html:not(.live) #backRoom, html:not(.live) .state-banner, html:not(.live) .state-card { display: none; }
+
+/* 左上角：回我的办公室 + 正在看哪一层，两个同样高的胶囊排成一行 */
+.lead-bar { display: flex; gap: 8px; min-width: 0; }
+.lead-bar .title { flex: 1; min-width: 0; }
+html.live .lead-bar .title { display: flex; align-items: center; height: var(--tap); padding: 0 16px; border-radius: 99px; }
+html.live .lead-bar .title h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#backRoom { flex: none; gap: 6px; padding: 0 16px 0 12px; color: var(--ink); text-decoration: none; }
+#backRoom svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 断开和连不上时右上角不再说「实时」 */
+.live-pill.off i { background: var(--st-idle); animation: none; }
+.live-pill.off time { display: none; }
+
+/* 顶上一条：连不上问答台 / 和看板断开 */
+.state-banner {
+  position: fixed; z-index: 5; top: var(--top-h); left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 100%;
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border-radius: 99px;
+  background: var(--glass-bg-strong); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); font-size: 13px; white-space: nowrap;
+}
+.state-banner .dot { --st: var(--st-waiting); width: 10px; height: 10px; }
+.state-banner span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-3); font-size: 12px; }
+
+/* 画面正中一张卡片：没人可看的时候 */
+.state-card {
+  position: fixed; z-index: 1; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: min(360px, 100%); transform: translateY(-50%);
+  display: grid; justify-items: center; gap: 8px; padding: 26px 32px 24px; border-radius: 24px; text-align: center;
+  background: var(--glass-bg); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); pointer-events: none;
+}
+.state-card svg { width: 40px; height: 40px; fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.state-card[data-kind="loading"] svg { stroke: var(--st-working); stroke-width: 2.2; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.state-card b { font-size: 17px; font-weight: 650; }
+.state-card p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+
+/* 和看板断开：画面褪色，提醒眼前是旧的 */
+html.live body.stale .stage { filter: saturate(0.25) opacity(0.8); }
+
+/* 在岗的小人头顶不挂牌子，名字摆在头顶正中 */
+.fig-badge.quiet .b-face { visibility: hidden; }
+.name-tag.quiet span { transform: none; }
+
+/* 真数据里名字和话都长：放不下的收成省略号，停上去看全 */
+html.live .name-tag span { max-width: 168px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+html.live .row:disabled, html.live .log:disabled { cursor: default; background: transparent; }
+html.live .card-p > .body.more {
+  -webkit-mask-image: linear-gradient(var(--white) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(var(--white) calc(100% - 28px), transparent);
+}
+.tag.risk { background: color-mix(in srgb, var(--st-error) 14%, var(--white)); color: color-mix(in srgb, var(--st-error) 55%, var(--ink)); }
+
+@media (max-width: 760px) {
+  html.live .lead-bar .title { padding: 0 4px; }
+  .state-banner { left: var(--gap) !important; right: var(--gap) !important; }
+  .state-banner span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .state-card[data-kind="loading"] svg { animation: none; } }

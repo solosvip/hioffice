@@ -1,0 +1,79 @@
+// 名字牌要躲开小人：座位上组长的脸、身子和头顶的「!」「✓」在屏幕上占哪几块（身子网格最外圈的几十个点投到屏幕上算框）。
+// 全按「坐定在座位上」的样子算，不看他此刻在哪、也不读画面上那块正在晃的牌子：呼吸、走动、蹦的时候框都不动，
+// 名字牌停稳了就一动不动，换了座位也不会还躲着老地方。
+// 脸按身子中间那一块算，不跟着眼珠转（不然他一瞟，旁边的牌子就跟着挪）。
+// 对外：createFigureBlocks(THREE, camera, sizeOf) → (seats, W, H, { exact, gap }) → [{ l, r, t, b, of: 组 id, give, pts }]
+//   gap    头顶的牌子挂在头顶轮廓上面几像素。有牌子的另给一个框（排在最前面；不带 of、give：谁的名字牌都不能压它）
+//   exact：脸那个框另带 pts——他能转到的几个朝向下身上几百个点，判断牌子是不是真盖到了他（用到才算）
+//   sizeOf(seat) 他坐定时放大几倍；give 是实在没地方时肯让压的先后（名字牌让位.js）。台上那组不要传进来，他的座位空着。
+const SIDE = 0.18; // 脸和头顶那一截比身子两边各窄几成：小人是圆的，框的四个角是空的
+const PAD = 1; // 框四周多留几像素：小人一呼一吸
+const SWAY = 3; // 头顶牌子的框往下多留几像素：它跟着头顶的呼吸起伏（左右是算准的，不留）
+const BREATH = 1.02; // 呼吸时身子最多胀出来这么多
+const SAMPLES = 600; // 一个小人身上取多少个点
+const TURN = 0.6; // 小人跟着眼神最多转这么多弧度（figure.js）：两头和正中各算一次，方身子转起来宽出来的也算上
+
+export function createFigureBlocks(THREE, camera, sizeOf) {
+  const v = new THREE.Vector3(), head = new THREE.Vector3(), extremes = new WeakMap();
+  const pose = new THREE.Matrix4(), turn = new THREE.Quaternion(), grow = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const DIRS = [];
+  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) DIRS.push([x, y, z]);
+  // 朝 26 个方向各找一个最靠外的顶点：投出来的框和整个网格的差不到一两个像素
+  function outline(geometry) {
+    let points = extremes.get(geometry);
+    if (points) return points;
+    const a = geometry.attributes.position;
+    const picked = new Set(DIRS.map(([x, y, z]) => {
+      let best = 0, far = -Infinity;
+      for (let i = 0; i < a.count; i++) {
+        const d = x * a.getX(i) + y * a.getY(i) + z * a.getZ(i);
+        if (d > far) { far = d; best = i; }
+      }
+      return best;
+    }));
+    points = [...picked].map((i) => new THREE.Vector3().fromBufferAttribute(a, i));
+    extremes.set(geometry, points);
+    return points;
+  }
+  const screen = (p, W, H) => { v.copy(p).applyMatrix4(pose).project(camera); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]; };
+  function sample(s, W, H) {
+    const { body } = s.boss;
+    const a = body.geometry.attributes.position, step = Math.max(1, Math.floor(a.count / SAMPLES)), at = new THREE.Vector3(), out = [];
+    body.updateMatrix();
+    for (const yaw of [s.yaw - TURN, s.yaw, s.yaw + TURN]) {
+      pose.compose(s.pos, turn.setFromAxisAngle(UP, yaw), grow.setScalar(sizeOf(s) * BREATH)).multiply(body.matrix);
+      for (let i = 0; i < a.count; i += step) out.push(screen(at.fromBufferAttribute(a, i), W, H));
+    }
+    return out;
+  }
+  const withPts = (box, make) => { let pts; return Object.defineProperty(box, 'pts', { get: () => (pts ??= make()) }); };
+  // 头顶牌子占的框：左右对准头顶正中，底边在头顶轮廓（top）上面 gap 像素（会议.js 的 placeBadge 就这么挂）
+  function sign(s, W, H, top, gap) {
+    const el = s.boss.badge.visible && s.boss.badgeEl, w = el ? el.offsetWidth : 0;
+    if (!w) return [];
+    // 画面有透视：挂得越高，横坐标越偏。按它实际挂的那个高度算
+    const [x0, y0] = screen(head.set(0, s.boss.shape.top, 0), W, H), [x1, y1] = screen(head.setY(s.boss.shape.top + 1), W, H);
+    const b = top - gap, x = x0 + ((x1 - x0) * (b - y0)) / (y1 - y0 || 1);
+    return [{ l: x - w / 2, r: x + w / 2, t: b - el.offsetHeight - PAD, b: b + SWAY }];
+  }
+  function measure(s, W, H, exact, gap) {
+    const size = sizeOf(s), points = outline(s.boss.body.geometry);
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const yaw of [s.yaw - TURN, s.yaw, s.yaw + TURN]) {
+      pose.compose(s.pos, turn.setFromAxisAngle(UP, yaw), grow.setScalar(size));
+      for (const p of points) {
+        const [x, y] = screen(p, W, H);
+        l = Math.min(l, x - PAD); r = Math.max(r, x + PAD); t = Math.min(t, y - PAD); b = Math.max(b, y + PAD);
+      }
+    }
+    const side = SIDE * (r - l), h = b - t, of = s.g.id;
+    return [
+      ...sign(s, W, H, t + PAD, gap),
+      exact ? withPts({ l: l + side, r: r - side, t: t + 0.25 * h, b: t + 0.75 * h, of, give: 1 }, () => sample(s, W, H))
+        : { l: l + side, r: r - side, t: t + 0.25 * h, b: t + 0.75 * h, of, give: 1 },
+      { l, r, t: t + 0.15 * h, b: b - 0.1 * h, of, give: 2 },
+      { l: l + side, r: r - side, t, b, of, give: 2 },
+    ];
+  }
+  return (seats, W, H, { exact = false, gap = 0 } = {}) => seats.flatMap((s) => measure(s, W, H, exact, gap));
+}

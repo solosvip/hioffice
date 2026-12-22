@@ -18,6 +18,10 @@
 </script>
 </head>
 <body>
-<script type="module" src="main.js"></script>
+<!-- 看板服务发的网页走真数据（真数据页.js），别处打开的还是示例数据（main.js） -->
+<script type="module">
+  import { live } from '../../../办公楼/office/feed.js';
+  await import(live ? './真数据页.js' : './main.js');
+</script>
 </body>
 </html>

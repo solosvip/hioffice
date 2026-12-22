@@ -25,6 +25,19 @@
 .w-card.in { animation: w-in 0.36s cubic-bezier(0.2, 1.1, 0.4, 1); }
 @keyframes w-in { from { opacity: 0; } }
 .w-card.out { opacity: 0; transform: translateY(16px) scale(0.96); pointer-events: none; }
+/* 高危（真数据里会删数据、花钱、对外发的那种）：整张红边，名字前一个红小牌 */
+.w-card[data-risk] { border-color: color-mix(in srgb, var(--st-error) 60%, transparent); }
+.w-card[data-risk] .dot { background: var(--st-error); }
+.w-risk {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font: 600 11px/16px var(--font);
+  vertical-align: 1px;
+  color: var(--white);
+  background: color-mix(in srgb, var(--st-error) 76%, var(--ink));
+}
 .w-card .dot { width: 10px; height: 10px; }
 /* 圆点和名字在同一行，下面那行小字和名字对齐（用户 11-07） */
 .w-tx { flex: 1; min-width: 0; display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 10px; align-items: center; font-size: 13px; line-height: 18px; color: var(--ink); }

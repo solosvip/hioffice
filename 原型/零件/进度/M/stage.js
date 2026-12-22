@@ -67,12 +67,13 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
 
   // 取景：镜头只看这一块盒子（host）多大，不看整个窗口——让 pts 这些点都落进画面、四周留 margin。
   // room < 1：只用左边那一截取景（右边留给浮在上面的卡片），画面照样铺满整块
+  // top：顶上空出这么多像素（上面叠着别的东西），只在下面那块里取景，画面照样铺到顶
   // glide：镜头慢慢挪过去（队伍变长变短时）；格子大小变了就直接到位
   let framing = null, glide = null;
   const _p = new THREE.Vector3(), _c = new THREE.Vector3();
   // elev（可选）：镜头从多高往下看（弧度），也可以给个函数 (宽, 高) → 弧度，格子变了按新形状重算
-  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null } = {}) {
-    framing = { pts, room, margin, elev };
+  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, top: headroom = 0 } = {}) {
+    framing = { pts, room, margin, elev, headroom };
     const from = smooth && { pos: camera.position.clone(), look: target.clone() };
     refit();
     if (from) { glide = { pos: camera.position.clone(), look: target.clone() }; camera.position.copy(from.pos); target.copy(from.look); camera.lookAt(target); }
@@ -82,9 +83,10 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     const w = host.clientWidth, h = host.clientHeight;
     camera.clearViewOffset();
     if (!framing || !w || !h) { camera.aspect = w / h || 1; camera.updateProjectionMatrix(); return; }
-    const { pts, room, margin, elev } = framing;
+    const { pts, room, margin, elev, headroom } = framing;
+    const H = Math.max(1, h - headroom); // 取景用的高：顶上留出的那条不算
     if (elev != null) { const e = typeof elev === 'function' ? elev(w, h) : elev; viewDir.set(0, Math.sin(e), Math.cos(e)); }
-    camera.aspect = (w * room) / h;
+    camera.aspect = (w * room) / H;
     const box = new THREE.Box3().setFromPoints(pts);
     box.getCenter(_c);
     const fits = (d) => {
@@ -98,11 +100,11 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     for (let i = 0; i < 28; i++) { const d = (lo + hi) / 2; if (fits(d)) hi = d; else lo = d; }
     fits(hi);
     target.copy(_c);
-    if (room < 1) { camera.setViewOffset(w * room, h, 0, 0, w, h); camera.updateProjectionMatrix(); return; }
+    if (room < 1) { camera.setViewOffset(w * room, H, 0, -headroom, w, h); camera.updateProjectionMatrix(); return; }
     // 俯视时近处的东西落在画面下半、远处的在上半，上下留白不一样：把画面往上或往下挪，让东西上下居中（M 方案加的，照 G 的做法）
     let top = -1, bot = 1;
     for (const p of pts) { _p.copy(p).project(camera); top = Math.max(top, _p.y); bot = Math.min(bot, _p.y); }
-    camera.setViewOffset(w, h, 0, -(((top + bot) / 2) * h) / 2, w, h);
+    camera.setViewOffset(w, H, 0, -(((top + bot) / 2) * H) / 2 - headroom, w, h);
     camera.updateProjectionMatrix();
     // 挪完再按上下实际占了多少，把镜头再推近一点，空出来的地方用上
     const span = (top - bot) / 2;
@@ -119,7 +121,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
       fits2(hi2);
       top = -1; bot = 1;
       for (const p of pts) { _p.copy(p).project(camera); top = Math.max(top, _p.y); bot = Math.min(bot, _p.y); }
-      camera.setViewOffset(w, h, 0, -(((top + bot) / 2) * h) / 2, w, h);
+      camera.setViewOffset(w, H, 0, -(((top + bot) / 2) * H) / 2 - headroom, w, h);
       camera.updateProjectionMatrix();
     }
   }
@@ -147,6 +149,8 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     f.labelObj?.element.remove();
     f.badgeEl.remove();
     f.body.material.dispose();
+    f.shadow.geometry.dispose(); // 脚下那块影子是每人一份的，不放掉的话组来来去去越攒越多（身子和眼睛是大家共用的）
+    f.shadow.material.dispose();
     figs.delete(f);
     if (hovered === f) { hovered = null; host.style.cursor = ''; onHover?.(null); } // 鼠标正指着他时被拿走
   }
@@ -223,9 +227,16 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   const hooks = new Set();
   let last = performance.now();
   const ctx = { camera, pointerRay: null };
+  // 不是当前窗口时降到 20 帧（办法和数字照楼层页）：装进应用后只是被盖住一部分，系统仍当它看得见、照满帧画。
+  // 问最外层页面有没有焦点——早会嵌在「我的办公室」的框里，焦点在外层或答题框时，这个框自己会说没有
+  const FRAME_AWAY = 1 / 20;
+  const away = () => { try { return !window.top.document.hasFocus(); } catch { return !document.hasFocus(); } };
   function loop(t) {
     requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (t - last) / 1000);
+    const idle = away(), gap = (t - last) / 1000;
+    if (idle && gap < FRAME_AWAY - 0.002) return;
+    // 画得稀了每步就得迈大些，走路、转身、镜头才不变慢；当前窗口照旧一步最多 0.05 秒，切回来第一下不会猛跳
+    const dt = Math.min(idle ? 1 / 15 : 0.05, gap);
     last = t;
     for (const tw of tweens) {
       tw.t += dt * 1000;

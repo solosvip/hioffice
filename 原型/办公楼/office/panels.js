@@ -5,9 +5,9 @@
 //   已完成、占用白板平时收成一行（白板有人排队时标题变暖、写「有人排队」）；活动流水在左栏底部，只留最近 5 条。
 // 手机上两栏合成底部抽屉，用页签切换（摆法全在 panels.css）。
 // 只读看板快照（board.js）；点到人时调用 onSelect（看详情）或 onGo（切过去），镜头和气泡由外面管
+// 真数据只有「等你」「在岗」两种状态，说法不一样（下面 WORDS），看板快照的 mode 决定用哪一套
 import { STATUS_NAME } from '../badge.js';
 import { ago, clock, needsYou, waitsLead, statusText } from './board.js';
-import { HOME } from './sample.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const dot = (status) => `<i class="dot" data-status="${status}"></i>`;
@@ -15,6 +15,30 @@ const TABS = [['need', '在等你'], ['floor', '本层'], ['floors', '楼层'], 
 const ORDER = { waiting: 0, error: 1, working: 2, done: 3, idle: 4 };
 const ACTIVITY_SHOWN = 5;
 const PHONE = '(max-width: 760px)';
+
+const WORDS = {
+  full: {
+    stats: (b, all, c) => [['working', c.working, '在干活'], ['waiting', b.attention.length, '等你'], ['lead', all.filter(waitsLead).length, '等组长'],
+      ['error', c.error, '出错'], ['idle', c.idle, '空闲']],
+    needCount: (b, need) => need.length,
+    more: () => '',
+    ratio: (members, c) => `<b>${c.working}</b>/${members.length}`,
+    big: (members, c) => `<b>${c.working}</b> 在干活`,
+    sub: (c, you, lead) => [['waiting', you, '等你'], ['lead', lead, '等组长'], ['error', c.error, '出错'], ['done', c.done, '做完了'], ['idle', c.idle, '空闲']],
+    calm: () => '没人在等你',
+    missing: () => false, // 名单里找不到的人，行照样能点
+  },
+  duty: {
+    stats: (b, all) => [['waiting', b.blind ? '—' : b.waitingItems, '等你'], ['duty', b.blind === 'wait' ? '—' : all.length, '在岗']],
+    needCount: (b) => b.waitingItems,
+    more: (m) => (m.queue?.length ? ` · 共 ${m.queue.length + 1} 件` : ''),
+    ratio: (members) => `<b>${members.length}</b> 人`,
+    big: (members) => `<b>${members.length}</b> 在岗`,
+    sub: (c, you) => [['waiting', you, '等你']],
+    calm: (b) => ({ desk: '连不上问答台，看不到谁在等你', lost: '和看板断开了，看不到谁在等你' })[b.blind] ?? '没人在等你',
+    missing: (b, floor, name) => !b.member(floor, name),
+  },
+};
 
 export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets }) {
   const $ = (id) => document.getElementById(id);
@@ -24,6 +48,15 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
   const count = (k) => sec(k).querySelector('.count');
   let view = board.current; // 右边卡片在看哪一层
   let picked = null;        // 气泡正开着的那个人，在列表里高亮
+  // 内容没变就不碰，免得整块重画、毛玻璃闪一下；真要重画时保住滚到的位置
+  const painted = new WeakMap();
+  function paint(el, html) {
+    if (painted.get(el) === html) return;
+    const top = el.scrollTop;
+    painted.set(el, html);
+    el.innerHTML = html;
+    el.scrollTop = top;
+  }
 
   // —— 手机抽屉 ——
   const tabs = $('sheetTabs');
@@ -37,6 +70,40 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
     measure();
   }
   setTab(board.attention.length ? 'need' : 'floor');
+
+  // 列表装不下时底下那截淡出去（样子在 real.css）：看得出下面还有，也不像是被切坏了
+  const fade = (box) => box.classList.toggle('more', box.scrollHeight - box.scrollTop - box.clientHeight > 1);
+  root.addEventListener('scroll', (e) => { if (e.target.classList?.contains('body')) fade(e.target); }, true);
+  const fadeAll = () => root.querySelectorAll('.card-p > .body').forEach(fade);
+  // 左栏四块里活动流水最不要紧：别的摆完还剩多少地方就放几整行，一行都放不下就整块收起，不露半行
+  function fitLog() {
+    const card = sec('activity');
+    const rows = [...body('activity').children];
+    card.hidden = false;
+    for (const row of rows) row.hidden = false;
+    if (matchMedia(PHONE).matches) return fadeAll();
+    const col = card.parentElement;
+    const gap = parseFloat(getComputedStyle(col).rowGap) || 0;
+    let free = col.clientHeight;
+    for (const other of col.children) {
+      if (other === card || other.hidden) continue;
+      const inner = other.querySelector('.body');
+      free -= other.offsetHeight - inner.clientHeight + inner.scrollHeight + gap; // 按它不被挤时的高度算
+    }
+    let shown = rows.length;
+    while (shown && card.offsetHeight > free) rows[--shown].hidden = true;
+    card.hidden = !shown;
+    fadeAll(); // 各块的高低定了，再看谁装不下
+  }
+  // 楼层那块挤矮了也要看得见正看着的那一层。只在布局变了、换了层时挪，平时不动人家滚到的位置
+  function showCurrent() {
+    const box = body('floors');
+    const cur = box.querySelector('[aria-current="true"]');
+    if (!cur) return;
+    const a = box.getBoundingClientRect(), b = cur.getBoundingClientRect();
+    if (b.top < a.top) box.scrollTop -= a.top - b.top;
+    else if (b.bottom > a.bottom) box.scrollTop += b.bottom - a.bottom;
+  }
 
   root.addEventListener('click', (e) => {
     const look = e.target.closest('[data-look]');
@@ -52,9 +119,16 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
       if (root.classList.contains('open')) { root.classList.remove('open'); measure(); }
       (go ? onGo : onSelect)(el.dataset.floor, el.dataset.name, el.closest('.row, .need, .log')?.getBoundingClientRect());
     } else if (fold) {
+      // 「已完成」「占用白板」一次只开一个，两个都开着会把楼层挤没
       const s = fold.closest('.card-p');
-      s.classList.toggle('open');
-      fold.setAttribute('aria-expanded', String(s.classList.contains('open')));
+      const opening = !s.classList.contains('open');
+      for (const other of root.querySelectorAll('.card-p.fold')) {
+        const on = opening && other === s;
+        other.classList.toggle('open', on);
+        other.querySelector('[data-fold]').setAttribute('aria-expanded', String(on));
+      }
+      fitLog();
+      showCurrent();
     } else if (fl) {
       view = fl.dataset.view;
       onView?.(view);
@@ -68,78 +142,94 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
 
   function render() {
     const now = Date.now();
-    const here = board.floor(board.current); // 标题跟 3D 画面走
-    $('floorTitle').textContent = `${here.name} · ${here.label}`;
+    const words = WORDS[board.mode];
+    const here = board.floor(board.current) ?? { name: 'hioffice', label: '' }; // 标题跟 3D 画面走
+    const title = [here.name, here.label].filter(Boolean).join(' · ');
+    $('floorTitle').textContent = title;
+    $('floorTitle').title = title;
     // 顶部：等你 = 只有你能处理的；等组长 = 组员交了活在等审
     const all = board.all, c = board.counts(all);
-    const top = [['working', c.working, '在干活'], ['waiting', board.attention.length, '等你'], ['lead', all.filter(waitsLead).length, '等组长'],
-      ['error', c.error, '出错'], ['idle', c.idle, '空闲']];
-    $('stats').innerHTML = top.map(([s, n, t]) => `<span class="stat" data-status="${s}" data-zero="${!n}">${dot(s)}<b>${n}</b>${t}</span>`).join('');
+    const stat = ([s, n, t]) => `<span class="stat" data-status="${s}" data-zero="${!n || n === '—'}">${dot(s)}<b>${n}</b>${t}</span>`;
+    paint($('stats'), words.stats(board, all, c).map(stat).join(''));
 
     // 1. 在等你
     const need = board.attention;
+    const waiting = board.blind === 'wait'; // 真数据还没到：没有数，也不能先说「没人在等你」
     sec('need').classList.toggle('hot', need.length > 0);
-    count('need').textContent = need.length || '';
-    body('need').innerHTML = need.length ? need.map((m) => `
+    count('need').textContent = words.needCount(board, need) || '';
+    paint(body('need'), need.length ? need.map((m) => `
       <div class="need" data-status="${m.status}" aria-current="${isPicked(m.floor, m.name)}">
         <button class="hit" data-look data-floor="${esc(m.floor)}" data-name="${esc(m.name)}">
-          <span class="who">${dot(m.status)}<b>${esc(m.name)}</b>${m.floor !== board.current ? `<em class="tag">${esc(floorLabel(m.floor))}</em>` : ''}</span>
-          <span class="why">${m.ask?.permit ? '要你确认' : STATUS_NAME[m.status]} · ${ago(m.since, now)}</span>
-          <small>${esc(m.doing)}</small>
+          <span class="who">${dot(m.status)}<b title="${esc(m.name)}">${esc(m.name)}</b>${
+            m.floor !== board.current ? `<em class="tag">${esc(floorLabel(m.floor))}</em>` : ''}${m.ask?.高危 ? '<em class="tag risk">高危</em>' : ''}</span>
+          <span class="why">${m.ask?.permit ? '要你确认' : STATUS_NAME[m.status]} · ${ago(m.since, now)}${words.more(m)}</span>
+          <small title="${esc(m.doing)}">${esc(m.doing)}</small>
         </button>
         <button class="go" data-look data-floor="${esc(m.floor)}" data-name="${esc(m.name)}">查看</button>
       </div>`).join('')
-      : '<p class="calm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>没人在等你</p>';
+      : waiting ? '' : `<p class="calm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>${words.calm(board)}</p>`);
+    sec('need').classList.toggle('blind', !need.length && !!board.blind);
 
     // 2. 楼层
-    body('floors').innerHTML = board.floors.map((f) => {
+    paint(body('floors'), board.floors.map((f) => {
       const k = board.counts(f.members);
       const urgent = f.members.filter(needsYou).length;
       return `<button class="floor" data-view="${esc(f.id)}" aria-current="${f.id === view}">
         <span class="lv">${esc(f.label)}</span>
-        <span class="main"><b>${esc(f.name)}</b><span class="dots">${f.members.map((m) => dot(m.status)).join('')}</span></span>
-        <span class="ratio">${urgent ? `<i class="pip" data-status="waiting">${urgent}</i>` : ''}<b>${k.working}</b>/${f.members.length}</span>
+        <span class="main"><b title="${esc(f.name)}">${esc(f.name)}</b><span class="dots">${f.members.map((m) => dot(m.status)).join('')}</span></span>
+        <span class="ratio">${urgent ? `<i class="pip" data-status="waiting">${urgent}</i>` : ''}${words.ratio(f.members, k)}</span>
       </button>`;
-    }).join('');
+    }).join('') || (waiting ? '' : '<p class="empty">还没有项目</p>'));
 
     // 3. 这一层
     const vf = board.floor(view);
-    const vk = board.counts(vf.members);
-    sec('floor').querySelector('.fl-name').textContent = `${vf.label} · ${vf.name}`;
-    sec('floor').querySelector('.fl-big').innerHTML = `<b>${vk.working}</b> 在干活`;
-    const you = vf.members.filter(needsYou).length, lead = vf.members.filter(waitsLead).length;
-    sec('floor').querySelector('.fl-sub').innerHTML = [['waiting', you, '等你'], ['lead', lead, '等组长'], ['error', vk.error, '出错'], ['done', vk.done, '做完了'], ['idle', vk.idle, '空闲']]
-      .filter(([, n]) => n).map(([s, n, t]) => `<span data-status="${s}">${dot(s)}${n} ${t}</span>`).join('');
-    const ms = [...vf.members].sort((a, b) => (b.lead - a.lead) || ORDER[a.status] - ORDER[b.status]);
-    body('floor').innerHTML = (view !== HOME ? '<p class="note">这一层的 3D 画面还没做，多楼层适配时接上</p>' : '') +
-      ms.map((m) => `
+    sec('floor').hidden = !vf;
+    if (vf) {
+      const vk = board.counts(vf.members);
+      sec('floor').querySelector('.fl-name').textContent = `${vf.label} · ${vf.name}`;
+      paint(sec('floor').querySelector('.fl-big'), words.big(vf.members, vk));
+      const you = vf.members.filter(needsYou).length, lead = vf.members.filter(waitsLead).length;
+      paint(sec('floor').querySelector('.fl-sub'), words.sub(vk, you, lead)
+        .filter(([, n]) => n).map(([s, n, t]) => `<span data-status="${s}">${dot(s)}${n} ${t}</span>`).join(''));
+      const ms = [...vf.members].sort((a, b) => (b.lead - a.lead) || ORDER[a.status] - ORDER[b.status]);
+      const note = view !== board.current ? '这一层的 3D 画面还没做，多楼层适配时接上' : vf.note;
+      paint(body('floor'), (note ? `<p class="note">${esc(note)}</p>` : '') + ms.map((m) => `
       <button class="row" data-floor="${esc(vf.id)}" data-name="${esc(m.name)}" aria-current="${isPicked(vf.id, m.name)}">
-        ${dot(m.status)}<span class="main"><b>${esc(m.name)}${m.lead ? '<em class="tag lead">组长</em>' : ''}</b>
-        <small><span class="st" data-status="${waitsLead(m) ? 'lead' : m.status}">${statusText(m)}</span> · ${esc(m.doing)}</small></span>
-      </button>`).join('');
+        ${dot(m.status)}<span class="main"><b><span class="nm" title="${esc(m.name)}">${esc(m.name)}</span>${m.lead ? '<em class="tag lead">组长</em>' : ''}</b>
+        <small title="${esc(m.doing)}"><span class="st" data-status="${waitsLead(m) ? 'lead' : m.status}">${
+          statusText(m)}</span> · ${esc(m.doing)}</small></span>
+      </button>`).join(''));
+    }
 
     // 收起来的：已完成、占用白板
-    count('finished').textContent = board.finished.length;
-    body('finished').innerHTML = board.finished.map((d) => `
-      <button class="row" data-floor="${esc(d.floor)}" data-name="${esc(d.name)}">
-        ${dot('done')}<span class="main"><b>${esc(d.name)}</b><small>${esc(d.what)}</small></span>
-        <span class="meta">${ago(d.at, now)}${d.at < now - 50000 ? '前' : ''}</span></button>`).join('') || '<p class="empty">还没有人做完</p>';
+    const dead = (floor, name) => (words.missing(board, floor, name) ? ' disabled' : '');
+    const today = board.doneToday; // 真数据：今天做完几件（null 是看不到）；示例数据没有这一项，数列表
+    count('finished').textContent = today === undefined ? board.finished.length : today === null ? '' : `今天 ${today} 件`;
+    paint(body('finished'), board.finished.map((d) => `
+      <button class="row" data-floor="${esc(d.floor)}" data-name="${esc(d.name)}"${dead(d.floor, d.name)}>
+        ${dot('done')}<span class="main"><b><span class="nm" title="${esc(d.name)}">${esc(d.name)}</span></b>
+        <small title="${esc(d.what)}">${esc(d.what)}</small></span>
+        <span class="meta">${ago(d.at, now)}${d.at <= now - 60000 ? '前' : ''}</span></button>`).join('') || '<p class="empty">还没有人做完</p>');
     const queued = board.locks.some((l) => l.queue?.length);
     const locks = sec('locks');
     const waitingFor = board.locks.reduce((n, l) => n + (l.queue?.length ?? 0), 0);
-    count('locks').textContent = queued ? `${board.locks.length} · ${waitingFor} 人排队` : board.locks.length;
+    count('locks').textContent = waiting ? '' : queued ? `${board.locks.length} · ${waitingFor} 人排队` : board.locks.length;
     locks.classList.toggle('hot', queued);
-    body('locks').innerHTML = board.locks.map((l) => `
-      <div class="lock"><b>${esc(l.res)}</b>
-        <span>${esc(l.holder)} · 到 ${esc(l.until)}</span>
-        ${l.queue?.length ? `<small class="queue">排队：${l.queue.map(esc).join('、')}</small>` : ''}</div>`).join('') || '<p class="empty">没有人占用共享资源</p>';
+    paint(body('locks'), board.locks.map((l) => `
+      <div class="lock"><b title="${esc(l.res)}">${esc(l.res)}</b>
+        <span title="${esc([l.holder, l.note].filter(Boolean).join('：'))}">${esc(l.holder)}${l.until ? ` · 到 ${esc(l.until)}` : ''}</span>
+        ${l.queue?.length ? `<small class="queue" title="${esc(l.queue.join('、'))}">排队：${l.queue.map(esc).join('、')}</small>` : ''}</div>`)
+      .join('') || '<p class="empty">没有人占用共享资源</p>');
 
     // 活动流水：最近 5 条
-    body('activity').innerHTML = board.activity.slice(0, ACTIVITY_SHOWN).map((a) => `
-      <button class="log" data-floor="${esc(a.floor)}" data-name="${esc(a.name)}">
-        <time>${clock(a.at)}</time>${dot(a.status)}<span><b>${esc(a.name)}</b> ${esc(a.text)}${a.floor !== board.current ? ` <small>${esc(floorLabel(a.floor))}</small>` : ''}</span></button>`).join('');
+    const where = (floor) => (floor !== board.current ? ` <small>${esc(floorLabel(floor))}</small>` : '');
+    paint(body('activity'), board.activity.slice(0, ACTIVITY_SHOWN).map((a) => `
+      <button class="log" data-floor="${esc(a.floor)}" data-name="${esc(a.name)}"${dead(a.floor, a.name)}>
+        <time>${a.time ?? clock(a.at)}</time>${dot(a.status)}<span title="${esc(`${a.name} ${a.text}`)}"><b>${esc(a.name)}</b> ${
+          esc(a.text)}${where(a.floor)}</span></button>`).join('') || '<p class="empty">还没有动静</p>');
 
-    tabs.querySelector('[data-tab="need"] .n').textContent = need.length || '';
+    tabs.querySelector('[data-tab="need"] .n').textContent = words.needCount(board, need) || '';
+    fitLog();
   }
 
   // —— 告诉 3D 画面四周被面板挡住多少，好把办公室摆在中间露出来的那块 ——
@@ -148,14 +238,17 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
       const top = $('hudTop').getBoundingClientRect().bottom;
       // 面板从顶栏实际底边往下摆，间距和栏里卡片之间一样
       const stack = parseFloat(getComputedStyle(root.querySelector('.col-left')).rowGap) || 8;
-      document.documentElement.style.setProperty('--top-h', `${Math.round(top + stack)}px`);
+      const panelTop = Math.round(top + stack); // 中间弹出来的几块（答题面板、总计划、气泡）也从这条线往下摆，上沿和两栏齐
+      document.documentElement.style.setProperty('--top-h', `${panelTop}px`);
       if (matchMedia(PHONE).matches) {
-        onInsets({ top, bottom: innerHeight - root.getBoundingClientRect().top, left: 0, right: 0 });
+        onInsets({ top, panelTop, bottom: innerHeight - root.getBoundingClientRect().top, left: 0, right: 0 });
       } else {
         const L = root.querySelector('.col-left').getBoundingClientRect();
         const R = root.querySelector('.col-right').getBoundingClientRect();
-        onInsets({ top, bottom: 0, left: L.right, right: innerWidth - R.left });
+        onInsets({ top, panelTop, bottom: 0, left: L.right, right: innerWidth - R.left });
       }
+      fitLog(); // 左栏有多高，要等顶上那条的高度定了才知道
+      showCurrent();
     });
   }
   addEventListener('resize', measure);
@@ -170,5 +263,6 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
   return {
     setPicked(p) { picked = p; render(); },
     get view() { return view; },
+    setView(id) { view = id; render(); showCurrent(); },
   };
 }

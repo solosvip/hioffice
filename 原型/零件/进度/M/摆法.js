@@ -1,7 +1,8 @@
 // 摆法：给在工作的组排座位（用户 11-06）——1～4 组排成一排（照拍板：发言台在后面，一排人在前面），5 组以上围成马蹄形。
+// 超过 8 组（真数据里能到十几个项目）圈按组数放大，座位之间还是一样宽。
 // 只算位置，不碰 3D 物件，也不认识状态和发言顺序。order 是排好的组（同一工作分类挨着），eye 是镜头位置（马蹄形按屏幕上看着的距离分座位）。
 // 对外：layoutFor(order, { eye, elev }) → {
-//   kind: 'row' | 'arc'
+//   kind: 'row' | 'arc'；labelR: 马蹄形里分类圆牌离台多远；size: 坐着的组长缩到几成（不写＝不缩）
 //   stage: 发言台在哪；reach: 离台多远以外就是坐着的大小（越近越大，台上最大）
 //   seats: Map(组 id → { pos, yaw, crew: [组员站哪], crewK: 组员比平时大几倍, rim: 脚下的进度环多大（名字牌挂在它下面） })
 //   lines: [{ line, groups, kind: 'arc' | 'bar', labelAt: 分类圆牌的圆心（在分区的中线上，人蹦、换人都不动）, zone: 地上这个分类的分区多大, ...形状 }]
@@ -16,10 +17,15 @@ const SPOT_R = 0.46, STAGE_RIM = 0.83; // 座位圈、发言台光圈的外沿
 // —— 马蹄形 ——
 const UPDOWN = 0.7; // 上下挨着的两组按屏幕距离的几成算：算得短，分到的就开（中间要夹上面那组的名字牌和下面那组头顶的牌子；用户 11-07 四种牌子都挂以后）
 const R = 3.4, SPAN = (250 * Math.PI) / 180, GAP = 0.55; // 座位离台多远；张开多大；两个工作分类之间多空几个座位
+const ROOMY = 8; // 这么多组以内用上面的圈；再多就按组数放大
+// 超过 CROWDED 组，两侧上下挨着的组里上面那组的名字牌会压到下面那组头上：马蹄形开口收窄、上下的距离算得更短（分到的座位更开）。
+// 超过 PACKED 组光拉开还不够（1100 宽的窗口里），坐着的人和组员再缩一成（台上的人不缩）
+const CROWDED = 10, CROWDED_SPAN = (300 * Math.PI) / 180, CROWDED_UPDOWN = 0.5;
+const PACKED = 12, PACKED_SIZE = 0.9;
 // 分类圆牌放在扇形中线上、座位和发言台之间（用户 11-07：台后那块被台上的人挡住一角也没关系，人本来就在圆牌上层）。
 // 这里给的是正左、正右那样离台多远；台后的按屏幕上看着的再往外放，几块看起来离台边一样远（圆牌摆位.js）
-export const LABEL_R = R - 1.8; // 圆牌 84 像素（11-07 加大）：再往台子收一点，不碰后排的名字牌
-const ZONE_IN = 1.15, ZONE_OUT = R + 1.2; // 分区：从发言台光圈外面一点，到组员背后
+const LABEL_IN = 1.8; // 圆牌离座位圈往里多远（圆牌 84 像素，11-07 加大）：再往台子收一点，不碰后排的名字牌
+const ZONE_IN = 1.15, ZONE_PAST = 1.2; // 分区：从发言台光圈外面一点，到组员背后（座位圈再往外这么远）
 // 组员在组长背后的一段弧上：离组长多远、往两边张开多大；正后方的那个站远一点，从头顶上露出来
 const CREW_R = 0.68, CREW_BACK = 0.98, CREW_SPAN = (110 * Math.PI) / 180;
 // 背后挨着别的座位时（会挡它的名字牌），组员整段排到圈外侧那一边（用户 11-06：不许进圈里压线名）：从斜后方 44° 排到侧边 110°（名字牌加了「几项/几项」变长了，不能再往前）
@@ -72,9 +78,9 @@ function aside(pos, n, stage, all) {
   const room = (d) => Math.min(...all.map((q) => toSeg(spot(d), q, stage)));
   const ok = (d, taken) => Math.abs(d) >= 20 && Math.abs(d) <= ASIDE_MAX && room(d) >= CLEAR && taken.every((t) => Math.abs(d - t) >= ASIDE_GAP);
   const side = stage.x - pos.x > 0.3 ? -1 : stage.x - pos.x < -0.3 ? 1 : 0; // 路往右去就站左边
-  const want = side ? ASIDE[n].map((d) => d * side) : ASIDE_MID[n];
+  const want = (side ? ASIDE[n]?.map((d) => d * side) : ASIDE_MID[n]) ?? []; // 只有组长、没有组员的组：没人要站
   const taken = [];
-  for (const d0 of want ?? []) {
+  for (const d0 of want) {
     const out = side || Math.sign(d0); // 先往外挪
     let got = null;
     for (let k = 0; k <= 2 * ASIDE_MAX && got === null; k++) for (const d of k ? [d0 + out * k, d0 - out * k] : [d0]) if (ok(d, taken)) { got = d; break; }
@@ -129,14 +135,16 @@ function bar(line, groups, x0, x1, z, back) {
 }
 
 function arc(order, eye, elev) {
+  const r = R * Math.max(1, order.length / ROOMY), crowded = order.length > CROWDED, size = order.length > PACKED ? PACKED_SIZE : 1;
+  const span = crowded ? CROWDED_SPAN : SPAN, updown = crowded ? CROWDED_UPDOWN : UPDOWN;
   // 座位角度按屏幕上看起来的距离平均分：离镜头远的（圈的最里面）看着小、挤，角度上要分得开一点
   const groupsOf = byLine(order);
   const units = order.length - 1 + (groupsOf.length - 1) * GAP;
   const N = 400, phis = [], len = [0];
-  for (let i = 0; i <= N; i++) phis.push(-SPAN / 2 + (SPAN * i) / N);
+  for (let i = 0; i <= N; i++) phis.push(-span / 2 + (span * i) / N);
   for (let i = 1; i <= N; i++) {
-    const a = at(phis[i - 1], R), b = at(phis[i], R);
-    len.push(len[i - 1] + Math.hypot(b.x - a.x, (b.z - a.z) * Math.sin(elev) * UPDOWN) / a.distanceTo(eye)); // 前后方向在屏幕上被镜头压扁
+    const a = at(phis[i - 1], r), b = at(phis[i], r);
+    len.push(len[i - 1] + Math.hypot(b.x - a.x, (b.z - a.z) * Math.sin(elev) * updown) / a.distanceTo(eye)); // 前后方向在屏幕上被镜头压扁
   }
   const angleAt = (k) => { const want = k * len[N]; let i = 1; while (i < N && len[i] < want) i++; return phis[i - 1] + (phis[i] - phis[i - 1]) * ((want - len[i - 1]) / (len[i] - len[i - 1] || 1)); };
   const angles = new Map();
@@ -147,19 +155,20 @@ function arc(order, eye, elev) {
     u += 1;
   });
   // 背后（离镜头更远）挨着别的座位时，组员排到圈外侧（左半边的往左、右半边的往右）
-  const posOf = (g) => at(angles.get(g.id), R);
+  const posOf = (g) => at(angles.get(g.id), r);
   const crewSide = (pos) => (order.some((g) => { const q = posOf(g); return q.z < pos.z - 0.1 && q.distanceTo(pos) < R; }) ? Math.sign(pos.x) || 1 : 0);
   const seats = new Map();
   for (const g of order) {
     const pos = posOf(g);
-    seats.set(g.id, { pos, yaw: Math.atan2(-pos.x, -pos.z) * 0.45, crew: crewSide(pos) ? crewOf(pos, crewCount(g), crewSide(pos)) : behind(pos, crewCount(g)), crewK: 1, rim: SPOT_R }); // 面朝发言台，再往你这边偏一点
+    const side = crewSide(pos), crew = side ? crewOf(pos, crewCount(g), side) : behind(pos, crewCount(g));
+    seats.set(g.id, { pos, yaw: Math.atan2(-pos.x, -pos.z) * 0.45, crew, crewK: size, rim: SPOT_R }); // 面朝发言台，再往你这边偏一点
   }
   const lines = groupsOf.map(({ line, groups }) => {
     const a0 = angles.get(groups[0].id) - 0.28, a1 = angles.get(groups.at(-1).id) + 0.28;
     const mid = (a0 + a1) / 2;
-    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, LABEL_R), zone: { rIn: ZONE_IN, rOut: ZONE_OUT, wide: WIDE } };
+    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, r - LABEL_IN), zone: { rIn: ZONE_IN, rOut: r + ZONE_PAST, wide: WIDE } };
   });
-  return { kind: 'arc', stage: V(0, 0, 0), reach: R, seats, lines, span: [] };
+  return { kind: 'arc', stage: V(0, 0, 0), reach: r, labelR: r - LABEL_IN, size, seats, lines, span: [] };
 }
 
 export { SPOT_R, ZONE_IN };

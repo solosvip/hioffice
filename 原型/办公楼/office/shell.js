@@ -1,9 +1,10 @@
 // 楼体：楼板、地面铺装、落地玻璃幕墙（带窗帘）、核心筒墙、楼板下面往下淡出的外立面。家具不在这里。
 // 只画一层：前面和右面是切开的（能直接看进去），下面不画别的楼层（2026-11-04 用户定：两层增加显示负担、没有实际意义）
 import * as THREE from 'three';
-import { C, mat, metal, glow, put, box, group, rboxGeo, canvasTex, hex, FONT, roundRect } from './kit.js';
+import { C, mat, metal, glow, put, box, group, canvasTex, hex } from './kit.js';
 import { FLOOR, X0, X1, Z0, Z1, ZONES } from './layout.js';
 import { floorSign } from './floor-sign.js';
+import { wallSign } from './wall-sign.js';
 import { liftCore } from './lift-shaft.js';
 
 export function buildShell(scene, accent) {
@@ -163,24 +164,8 @@ function featureWall(root) {
   const slat = mat(C.oak, { rough: 0.6 });
   box(root, 0.03, h, z1 - z0 + 0.12, mat(C.walnutDark, { rough: 0.8 }), X0 + 0.015, 0, (z0 + z1) / 2, 0.005);
   for (let z = z0; z <= z1 + 1e-6; z += 0.09) box(root, 0.06, h - 0.04, 0.05, slat, X0 + 0.06, 0.02, z, 0.012);
-  // 标识：项目名和楼层，装在格栅前的一块哑光白板上
-  const tex = canvasTex(1024, 512, (g, W, H) => {
-    g.fillStyle = hex(C.white); roundRect(g, 0, 0, W, H, 28); g.fill();
-    g.fillStyle = '#9aa0a8'; g.font = `500 52px ${FONT}`; g.textBaseline = 'alphabetic';
-    g.fillText('hioffice', 70, 140);
-    g.fillStyle = '#23262c'; g.font = `650 120px ${FONT}`;
-    g.fillText('示例项目', 66, 300);
-    g.fillStyle = '#9aa0a8'; g.font = `500 52px ${FONT}`;
-    g.fillText('12F · 工作楼层', 70, 410);
-  });
-  const sign = new THREE.Group();
-  sign.position.set(X0 + 0.14, 1.55, (z0 + z1) / 2);
-  sign.rotation.y = Math.PI / 2;
-  root.add(sign);
-  put(sign, rboxGeo(1.6, 0.8, 0.04, 0.03), mat(C.white, { rough: 0.7 }), 0, 0, -0.02);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
-  face.position.z = 0.004;
-  sign.add(face);
+  // 标识：项目名和楼层，装在格栅前的一块哑光白板上（字从看板数据来，见 wall-sign.js）
+  wallSign(root, X0 + 0.14, 1.55, (z0 + z1) / 2);
 }
 
 let facadeMat = null, facadeColor = 0xd3e1e6;

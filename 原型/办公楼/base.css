@@ -28,6 +28,7 @@
   --st-idle: #b8bdc6;
   --st-error: #ef4d4d;
 
+  /* 中文字重最多写 600（夹着英文的名字 650）：再往上 Chrome 里看不出差别，Mac 外壳却会换成更粗的苹方 */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
   --r-s: 10px;
   --r-m: 14px;

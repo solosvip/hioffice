@@ -35,8 +35,10 @@ export function setupNotice({ onLook, onGo }) {
       cur = { floor, name: m.name };
       el.dataset.kind = 'need';
       el.dataset.status = m.status;
+      const what = m.ask?.permit ? '要你确认' : m.status === 'error' ? '出错了' : '在等你';
       open(`<i class="dot" data-status="${m.status}"></i>
-        <span class="txt"><b>${esc(m.name)}</b> ${m.ask?.permit ? '要你确认' : m.status === 'error' ? '出错了' : '在等你'}<small>${esc(floorLabel)} · ${esc(m.doing)}</small></span>
+        <span class="txt"><b title="${esc(m.name)}">${esc(m.name)}</b> ${what}<small title="${esc(m.doing)}">${
+          esc(floorLabel)} · ${esc(m.doing)}</small></span>
         <button class="ghost-s" data-go>切过去</button><button class="go" data-look>查看</button>
         <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`, STAY);
     },
