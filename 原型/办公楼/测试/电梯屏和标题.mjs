@@ -29,6 +29,12 @@ const port = await new Promise((done, fail) => {
   createInterface({ input: service.stdout }).once('line', (line) => done(JSON.parse(line).端口));
   service.once('exit', () => fail(new Error('看板服务没起来')));
 });
+/** 换一份数据，等服务真的换上了再回来。不等的话，机器一慢页面打开时读到的还是旧的，新项目不在里面，就落到默认那层了。 */
+async function serve(snap) {
+  write(snap);
+  const now = async () => JSON.stringify((await (await fetch(`http://127.0.0.1:${port}/api/board`)).json())?.组);
+  for (let i = 0; i < 100 && await now() !== JSON.stringify(snap.组); i++) await new Promise((r) => setTimeout(r, 100));
+}
 
 const browser = process.env.ENGINE === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -84,7 +90,7 @@ async function shows(want, what) {
   const detail = `中线 ${mids.join(' / ')}（应是 128） 各段 ${JSON.stringify(got[0]?.runs)}`;
   check(mids.every((m) => Math.abs(m - 128) <= 1), `${what}——横着居中`, detail);
   const heights = got.flatMap((s) => s.runs.map((r) => (r[2] + r[3] + 1) / 2)); // 箭头和每个数字都在屏的正中
-  check(heights.every((m) => Math.abs(m - 48) <= 1.5), `${what}——上下居中`, `各段中线 ${heights.slice(0, got[0]?.runs.length).join(' / ')}（应是 48）`);
+  check(heights.every((m) => Math.abs(m - 48) <= 1), `${what}——上下居中`, `各段中线 ${heights.slice(0, got[0]?.runs.length).join(' / ')}（应是 48）`);
   if (!want) check(got.every((s) => s.runs.length === 1), `${what}——只剩箭头`, JSON.stringify(got[0]?.runs));
 }
 
@@ -95,11 +101,11 @@ await shows(String(first.楼), '写的是正在看这一层的楼层号（一位
 await page.evaluate((id) => { location.hash = encodeURIComponent(id); }, second.名);
 await shows(String(second.楼), '换层后跟着换');
 check(!(await page.evaluate(() => window.__lift)).includes('12'), '真数据下从头到尾没写过 12', JSON.stringify(await page.evaluate(() => window.__lift)));
-write({ ...BASE, 组: [{ ...first, 楼: 23 }, ...BASE.组.slice(1)] });
+await serve({ ...BASE, 组: [{ ...first, 楼: 23 }, ...BASE.组.slice(1)] });
 await page.goto(url(first.名));
 await page.reload();
 await shows('23', '两位数');
-write({ ...BASE, 组: [] });
+await serve({ ...BASE, 组: [] });
 await page.goto(url());
 await page.reload();
 await page.waitForTimeout(2500);
@@ -134,7 +140,7 @@ check(Math.max(...corner) > 60 && Math.max(...inside) < 60, '楼层屏四个角�
 // —— 脚本还没跑起来的那一下 ——
 const bare = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await bare.route('**/*.js', (route) => route.abort());
-write(BASE);
+await serve(BASE);
 await bare.goto(url());
 const seen = await bare.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
 check(!/12F|示例/.test(seen), '脚本没跑起来时，页面上没有示例的字', seen);
