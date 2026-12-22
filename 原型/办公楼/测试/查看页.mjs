@@ -18,19 +18,21 @@ const shut = () => p.evaluate(() => document.getElementById('ask').hidden);
 
 // 1. 在等你：示例数据里问你的三个（等组长的不在这里）
 const list = await need();
-check(['主控', 'histyle-next-10', 'Claude 3'].every((n) => list.includes(n)) && !list.includes('histyle-next-codex-3'), '在等你：主控、histyle-next-10、Claude 3；等组长的 codex-3 不在', list.join('、'));
+check(['主控', 'papyrus-next-10', 'Claude 3'].every((n) => list.includes(n)) && !list.includes('papyrus-next-codex-3'),
+  '在等你：主控、papyrus-next-10、Claude 3；等组长的 codex-3 不在', list.join('、'));
 await p.screenshot({ path: `${S}/截图/查看-0列表.png` });
 
-// 2. 点 histyle-next-10 → 打开 CI 页
-await open('histyle-next-10');
+// 2. 点 papyrus-next-10 → 打开 CI 页
+await open('papyrus-next-10');
 const st = await p.evaluate(() => { const a = document.getElementById('ask'); return { open: !a.hidden, who: a.querySelector('.who b').textContent, small: a.querySelector('.who small').textContent, send: a.querySelector('[data-send]').textContent, src: a.querySelector('iframe')?.dataset.src ?? '' }; });
-check(st.open && st.who === 'histyle-next-10' && st.small.startsWith('8F histyle-next') && st.send === '发给 histyle-next-10' && st.src.endsWith('asks/ci.html'), '点开：对话框写谁、几楼，按钮「发给 histyle-next-10」，里面是 CI 那页', JSON.stringify(st));
+check(st.open && st.who === 'papyrus-next-10' && st.small.startsWith('8F papyrus-next') && st.send === '发给 papyrus-next-10'
+  && st.src.endsWith('asks/ci.html'), '点开：对话框写谁、几楼，按钮「发给 papyrus-next-10」，里面是 CI 那页', JSON.stringify(st));
 await p.screenshot({ path: `${S}/截图/查看-1CI页.png` });
 
 // 3. 页面里点推荐的选项 → 先倒数，再撤回
 await p.frameLocator('#ask iframe').locator('.opt.pick button').click();
 const count = await p.evaluate(() => ({ shown: !document.querySelector('.ask-sending').hidden, txt: document.querySelector('.ask-sending .txt').textContent }));
-check(count.shown && /秒后发给 histyle-next-10/.test(count.txt), '点推荐选项：先倒数几秒再发', count.txt);
+check(count.shown && /秒后发给 papyrus-next-10/.test(count.txt), '点推荐选项：先倒数几秒再发', count.txt);
 await p.evaluate(() => document.querySelector('[data-undo]').click());
 check(await p.evaluate(() => !document.getElementById('ask').hidden && document.querySelector('.ask-sending').hidden), '撤回：倒数条没了，对话框还开着');
 
@@ -40,10 +42,13 @@ await p.keyboard.press('Enter');
 await p.screenshot({ path: `${S}/截图/查看-2倒数.png` });
 await p.evaluate(() => document.querySelector('[data-now]')?.click());
 await p.waitForTimeout(1200);
-const after = await p.evaluate(() => { const b = window.__office.board, m = b.member('histyle-next', 'histyle-next-10'); return { status: m.status, ask: m.ask, log: b.activity[0].text, notice: document.getElementById('notice').textContent.trim() }; });
+const after = await p.evaluate(() => {
+  const b = window.__office.board, m = b.member('papyrus-next', 'papyrus-next-10');
+  return { status: m.status, ask: m.ask, log: b.activity[0].text, notice: document.getElementById('notice').textContent.trim() };
+});
 check(after.status === 'working' && after.ask === null && after.log.includes('用云端吧'), '发出后：这人回去干活，问题清了，流水里记着你回的话', `${after.status} · ${after.log}`);
-check(await shut() && after.notice.startsWith('已发给 histyle-next-10'), '发出后：对话框关上，提示已发给他', after.notice);
-check(!(await need()).includes('histyle-next-10'), '发出后：在等你里没有他了');
+check(await shut() && after.notice.startsWith('已发给 papyrus-next-10'), '发出后：对话框关上，提示已发给他', after.notice);
+check(!(await need()).includes('papyrus-next-10'), '发出后：在等你里没有他了');
 
 // 5. 查看页还没做好的：先看原话，「整理后」点不了
 await p.evaluate(() => { const m = window.__office.board.member('hioffice', '主控'); m.ask = { ...m.ask, page: null }; });

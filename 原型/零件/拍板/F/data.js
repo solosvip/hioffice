@@ -6,7 +6,7 @@ export function sample(now = Date.now()) {
   const ago = (m) => now - m * MIN;
   return [
     ask({
-      id: 'ci', who: 'histyle-next-10', tool: 'Claude Code', lead: true, floor: '8F histyle-next', since: ago(6), look: ['cube', 'ocean'],
+      id: 'ci', who: 'papyrus-next-10', tool: 'Claude Code', lead: true, floor: '8F papyrus-next', since: ago(6), look: ['cube', 'ocean'],
       q: 'CI 放在哪跑？',
       why: '每个 PR 都要跑全套检查。云端每月的免费额度快用完了；家里的测试机不花钱，但它一关机检查就卡住。',
       options: [
@@ -67,7 +67,7 @@ export function sample(now = Date.now()) {
 // 过一会儿新来的（演示按钮也从这里拿）
 export const INCOMING = [
   {
-    id: 'sync', who: 'xiaohuai-os-codex', tool: 'Codex', lead: true, floor: '5F XiaoHuAI_OS', look: ['pill', 'mint'],
+    id: 'sync', who: 'xiaoluzi-os-codex', tool: 'Codex', lead: true, floor: '5F XiaoLuZi_OS', look: ['pill', 'mint'],
     q: '合同正文现在同步到测试站吗？',
     why: '本地验收都过了。同步后测试站的人马上能用；你要是还想自己再点一遍，可以先不同步。',
     options: [{ label: '现在同步', note: '测试站今晚就能用' }, { label: '我先自己点一遍', note: '本地 15197 还开着' }], pick: 0,

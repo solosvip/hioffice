@@ -70,12 +70,12 @@ await page.click('.sheet-head .x');
 
 await clickAt(await pt('panel'));
 await wait(400);
-await page.click('.picker button >> text=小互 AI');
+await page.click('.picker button >> text=小鹿 AI');
 await page.fill('.say textarea', '整理本周选题，周五前给我');
 await page.screenshot({ path: out('08-控制板派任务') });
 await page.click('[data-act="send"]');
 await wait(500);
-check('派任务后出现提示', (await page.locator('.toast').last().textContent()).includes('xiaohuai-os-79'));
+check('派任务后出现提示', (await page.locator('.toast').last().textContent()).includes('xiaoluzi-os-79'));
 
 await clickAt(await pt('screen'));
 await wait(500);
@@ -86,10 +86,10 @@ await page.click('#btnGuide');
 await wait(400);
 await page.screenshot({ path: out('10-楼层引导') });
 check('Grok Bot 显示未接入且点不了', await page.locator('.floor-btn[data-id="grok"]').isDisabled());
-await page.click('.floor-btn[data-id="histyle"]');
+await page.click('.floor-btn[data-id="papyrus"]');
 await wait(1500);
-await page.screenshot({ path: out('11-HiStyle楼层') });
-check('进入 HiStyle 层', (await page.textContent('#where')) === 'HiStyle 层');
+await page.screenshot({ path: out('11-Papyrus楼层') });
+check('进入 Papyrus 层', (await page.textContent('#where')) === 'Papyrus 层');
 await clickAt(await pt('agent', 'h10'));
 await wait(500);
 check('点主管弹出名片且能派任务', await visible('[data-act="task"]'));

@@ -16,8 +16,8 @@ export const STATUS = {
 
 // 楼层引导板上的顺序；connected=false 的显示为「未接入」
 export const FLOORS = [
-  { id: 'histyle', name: 'HiStyle', sub: 'histyle-next', connected: true, tint: 0xeef2fb, done: 18, total: 31 },
-  { id: 'xiaohu', name: '小互 AI', sub: 'XiaoHuAI_OS', connected: true, tint: 0xf4efe6, done: 6, total: 14 },
+  { id: 'papyrus', name: 'Papyrus', sub: 'papyrus-next', connected: true, tint: 0xeef2fb, done: 18, total: 31 },
+  { id: 'xiaolu', name: '小鹿 AI', sub: 'XiaoLuZi_OS', connected: true, tint: 0xf4efe6, done: 6, total: 14 },
   { id: 'hioffice', name: 'hioffice', sub: '本看板', connected: true, tint: 0xeef6ef, done: 2, total: 9 },
   { id: 'grok', name: 'Grok Bot', sub: '云端助手', connected: false },
   { id: 'muse', name: 'Muse', sub: '云端助手', connected: false },
@@ -25,14 +25,14 @@ export const FLOORS = [
 
 export function initialAgents() {
   return [
-    { id: 'h10', name: 'histyle-next-10', type: 'claude', floor: 'histyle', lead: true, status: 'waiting', task: '复核 PR93+94，准备部署测试站' },
-    { id: 'hc1', name: 'histyle-next-codex', type: 'codex', floor: 'histyle', status: 'working', task: '087 接回：读交接、合最新 main' },
-    { id: 'hc2', name: 'histyle-next-codex-2', type: 'codex', floor: 'histyle', status: 'working', task: '100 首提交，类型检查通过' },
-    { id: 'hc3', name: 'histyle-next-codex-3', type: 'codex', floor: 'histyle', status: 'working', task: '083 文件夹拖入：双轴审查中' },
-    { id: 'ht', name: 'histyle-next-测试', type: 'claude', floor: 'histyle', status: 'idle', task: '等你一起手动测试测试站' },
-    { id: 'x79', name: 'xiaohuai-os-79', type: 'claude', floor: 'xiaohu', lead: true, status: 'working', task: '整理小互 AI 本周选题' },
-    { id: 'xc', name: 'xiaohuai-os-claude', type: 'claude', floor: 'xiaohu', status: 'waiting', task: '要删 node_modules 重装依赖' },
-    { id: 'xo', name: 'xiaohuai-os-opencode', type: 'opencode', floor: 'xiaohu', status: 'error', task: '抓取脚本超时三次' },
+    { id: 'h10', name: 'papyrus-next-10', type: 'claude', floor: 'papyrus', lead: true, status: 'waiting', task: '复核 PR93+94，准备部署测试站' },
+    { id: 'hc1', name: 'papyrus-next-codex', type: 'codex', floor: 'papyrus', status: 'working', task: '087 接回：读交接、合最新 main' },
+    { id: 'hc2', name: 'papyrus-next-codex-2', type: 'codex', floor: 'papyrus', status: 'working', task: '100 首提交，类型检查通过' },
+    { id: 'hc3', name: 'papyrus-next-codex-3', type: 'codex', floor: 'papyrus', status: 'working', task: '083 文件夹拖入：双轴审查中' },
+    { id: 'ht', name: 'papyrus-next-测试', type: 'claude', floor: 'papyrus', status: 'idle', task: '等你一起手动测试测试站' },
+    { id: 'x79', name: 'xiaoluzi-os-79', type: 'claude', floor: 'xiaolu', lead: true, status: 'working', task: '整理小鹿 AI 本周选题' },
+    { id: 'xc', name: 'xiaoluzi-os-claude', type: 'claude', floor: 'xiaolu', status: 'waiting', task: '要删 node_modules 重装依赖' },
+    { id: 'xo', name: 'xiaoluzi-os-opencode', type: 'opencode', floor: 'xiaolu', status: 'error', task: '抓取脚本超时三次' },
     { id: 'ha', name: 'hioffice-aa', type: 'claude', floor: 'hioffice', lead: true, status: 'working', task: '做办公室原型给你看' },
     { id: 'hx', name: 'hioffice-codex', type: 'codex', floor: 'hioffice', status: 'idle', task: '空闲' },
   ];
@@ -60,7 +60,7 @@ export const KIND_LABEL = {
 };
 
 export const FINISHED = [
-  { who: 'histyle-next-codex', text: '094 全单 8 批已合并', ago: '6 分钟前' },
-  { who: 'histyle-next-codex-3', text: '082 导入预判已合并', ago: '18 分钟前' },
+  { who: 'papyrus-next-codex', text: '094 全单 8 批已合并', ago: '6 分钟前' },
+  { who: 'papyrus-next-codex-3', text: '082 导入预判已合并', ago: '18 分钟前' },
   { who: 'hioffice-aa', text: '项目改名为 hioffice', ago: '1 小时前' },
 ];

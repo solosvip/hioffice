@@ -5,16 +5,16 @@
 ## 版本和位置
 
 - App：`/Applications/Rex Beta.app`，更新渠道 Preview。
-- 命令行工具 `rex`：在 Rex 终端里由环境变量 `REX_BIN_DIR` 给出目录，本机为 `/Users/solos/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex`。用前先 `export PATH="$REX_BIN_DIR:$PATH"`。
+- 命令行工具 `rex`：在 Rex 终端里由环境变量 `REX_BIN_DIR` 给出目录，本机为 `~/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex`。用前先 `export PATH="$REX_BIN_DIR:$PATH"`。
 - 版本：`rex 0.0.1793377904-ge6592f`，API revision 8。
-- 后台服务地址：`unix:///Users/solos/Library/Application%20Support/rex/server.sock`（环境变量 `REX_SERVER`）。这个通讯文件不能直接用 HTTP 路径访问（所有路径都返回 404），要用 `rex` 命令或它的 API 协议。
+- 后台服务地址：`unix://<用户目录>/Library/Application%20Support/rex/server.sock`（环境变量 `REX_SERVER`）。这个通讯文件不能直接用 HTTP 路径访问（所有路径都返回 404），要用 `rex` 命令或它的 API 协议。
 
 ## Rex 里的概念
 
 | Rex 术语 | 对应 |
 |---|---|
 | session（会话） | 一整套工作区。本机目前只有一个：`calm-creek` |
-| window（窗口） | 会话里的一个标签页，如 XIAOHU-AI、HI-STYLE |
+| window（窗口） | 会话里的一个标签页，如 XIAOLU-AI、PAPYRUS |
 | block（块） | 标签页里的一个分屏，每个 AI 占一个 |
 | client（客户端） | 连着服务的 Rex App |
 

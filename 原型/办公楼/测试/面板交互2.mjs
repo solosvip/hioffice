@@ -49,7 +49,7 @@ const tip = await q(p, () => ({ shown: !document.getElementById('notice').hidden
 check(tip.shown && tip.txt.includes('主控'), '组长开始等你：顶上弹提醒', tip.txt);
 
 // 4. 别的楼层的人：打开查看，点上面的「切过去」，只给提示（原型里还不能切分屏）
-await p.click('[data-sec="need"] .go[data-name="histyle-next-10"]'); await p.waitForTimeout(1500);
+await p.click('[data-sec="need"] .go[data-name="papyrus-next-10"]'); await p.waitForTimeout(1500);
 await p.click('#ask [data-go]'); await p.waitForTimeout(600);
 await shot(p, '切过去别层');
 const go = await q(p, () => document.getElementById('notice').innerText);
@@ -57,9 +57,9 @@ check(go.includes('还不能切分屏'), '别层的人点切过去：提示原�
 
 // 5. 楼层里点 8F：本层那块换成看 8F
 await p.keyboard.press('Escape');
-await p.click('[data-view="histyle-next"]'); await p.waitForTimeout(400);
+await p.click('[data-view="papyrus-next"]'); await p.waitForTimeout(400);
 const f8 = await q(p, () => document.querySelector('.fl-name').innerText);
-check(f8.includes('histyle-next'), '点楼层里的 8F：换成看 8F', f8);
+check(f8.includes('papyrus-next'), '点楼层里的 8F：换成看 8F', f8);
 await shot(p, '8F');
 await p.close();
 

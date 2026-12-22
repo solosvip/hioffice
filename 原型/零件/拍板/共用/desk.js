@@ -5,8 +5,8 @@ import { sample } from './data.js';
 import { esc, ago } from './fmt.js';
 import { createStage, tag } from './stage.js';
 
-const LOOK = { 'Claude 3': ['sphere', 'ocean'], 'histyle-10': ['egg', 'grape'], '主控': ['dango', 'coral'], '馆长': ['marshmallow', 'matcha'],
-  'Grok 调研': ['pill', 'lemon'], 'xiaohu-79': ['cube', 'teal'], 'codex-3': ['mochi', 'peach'] };
+const LOOK = { 'Claude 3': ['sphere', 'ocean'], 'papyrus-10': ['egg', 'grape'], '主控': ['dango', 'coral'], '馆长': ['marshmallow', 'matcha'],
+  'Grok 调研': ['pill', 'lemon'], 'xiaolu-79': ['cube', 'teal'], 'codex-3': ['mochi', 'peach'] };
 
 export function mountDesk({ host, ask, shelf, info, stage: stageOpts, layout }) {
   const s = sample();
