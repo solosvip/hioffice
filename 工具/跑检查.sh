@@ -19,7 +19,7 @@ cd "$root"
 
 typeset -A command=(
   规则 "python3 -B scripts/check.py --base origin/main"
-  护栏 "python3 -B 工具/同时跑.py tests/guard --从 ."
+  护栏 "python3 -B 工具/同时跑.py tests/guard --从 . --一条一份"
   工具 "python3 -B -m unittest discover -s 工具/测试"
   电梯 "node 原型/办公楼/测试/电梯规则.mjs"
   排队 "node 原型/零件/测试/排队规则.mjs"

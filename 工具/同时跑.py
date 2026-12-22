@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""一个目录里的 unittest 拆开同时跑：一个测试类一份，各开一个进程。
+"""一个目录里的 unittest 拆开同时跑：一个测试类一份，各开一个进程；加 --一条一份 就拆到每一条。
 排着队跑的话，时间全花在等上（等端口放开、等几秒后的推送、等 git）；拆开以后只等最慢的那一份。
-用法：python3 工具/同时跑.py <测试目录> [--从 <顶层目录>]    任何一份没过，退出码是 1，并把它说的话全打出来。
+一个类里几条共用一次准备（setUpClass）的，别拆到每一条，不然每条都要重新准备一遍。
+用法：python3 工具/同时跑.py <测试目录> [--从 <顶层目录>] [--一条一份]    任何一份没过，退出码是 1，并把它说的话全打出来。
 """
 import argparse
 import concurrent.futures
@@ -12,15 +13,15 @@ import sys
 import time
 import unittest
 
-def 拆(目录, 顶层):
-    """目录里每个测试类的完整名字。读不进来的文件 unittest 会给一个 _FailedTest，照样当一份跑，报错才不会漏。"""
+def 拆(目录, 顶层, 一条一份):
+    """目录里每个测试类（或每一条测试）的完整名字。读不进来的文件 unittest 会给一个 _FailedTest，照样当一份跑，报错才不会漏。"""
     名们 = []
     def 走(套):
         for 件 in 套:
             if isinstance(件, unittest.TestSuite):
                 走(件)
             else:
-                名 = 件.id() if type(件).__name__ == '_FailedTest' else f'{type(件).__module__}.{type(件).__qualname__}'
+                名 = 件.id() if 一条一份 or type(件).__name__ == '_FailedTest' else f'{type(件).__module__}.{type(件).__qualname__}'
                 名们.append(名.replace('unittest.loader._FailedTest.', ''))
     走(unittest.defaultTestLoader.discover(目录, top_level_dir=顶层))
     return list(dict.fromkeys(名们))
@@ -38,11 +39,12 @@ def main():
     参 = argparse.ArgumentParser(description='一个目录里的 unittest 拆开同时跑')
     参.add_argument('目录')
     参.add_argument('--从', default=None, help='测试按哪个目录算模块名，默认就是测试目录自己')
+    参.add_argument('--一条一份', action='store_true', help='拆到每一条测试')
     参 = 参.parse_args()
     顶层 = os.path.abspath(参.从 or 参.目录)
     sys.path.insert(0, 顶层)
     sys.dont_write_bytecode = True
-    名们 = 拆(os.path.abspath(参.目录), 顶层)
+    名们 = 拆(os.path.abspath(参.目录), 顶层, 参.一条一份)
     if not 名们:
         print(f'{参.目录} 里一条测试都没找到')
         return 1
