@@ -29,6 +29,12 @@ const port = await new Promise((done, fail) => {
   createInterface({ input: service.stdout }).once('line', (line) => done(JSON.parse(line).端口));
   service.once('exit', () => fail(new Error('看板服务没起来')));
 });
+/** 换一份数据，等服务真的换上了再回来。不等的话，机器一慢页面打开时读到的还是旧的，新项目不在里面，就落到默认那层了。 */
+async function serve(snap) {
+  write(snap);
+  const now = async () => JSON.stringify((await (await fetch(`http://127.0.0.1:${port}/api/board`)).json())?.组);
+  for (let i = 0; i < 100 && await now() !== JSON.stringify(snap.组); i++) await new Promise((r) => setTimeout(r, 100));
+}
 
 const browser = process.env.ENGINE === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -95,7 +101,7 @@ for (const [名, 字重, 省略, what] of [
   ['年度总结与明年预算表', '600', false, '长一点的中文名：缩小，写全'],
   ['hioffice-desktop-companion-app 桌面端重做第二版与安装包', '650', true, '特别长的名字：末尾省略号'],
 ]) {
-  write({ ...BASE, 组: [{ ...first, 名 }, ...BASE.组.slice(1)] });
+  await serve({ ...BASE, 组: [{ ...first, 名 }, ...BASE.组.slice(1)] });
   await page.goto(url(名));
   await page.reload();
   await page.waitForFunction(() => (window.__sign.at(-1) ?? []).length === 3, null, { timeout: 15000 }).catch(() => {});
@@ -107,7 +113,7 @@ for (const [名, 字重, 省略, what] of [
   check(line.font.startsWith(`${字重} `), `${what}——字重 ${字重}`, line.font);
   await expectAligned(what);
 }
-write(BASE);
+await serve(BASE);
 await page.goto(url(first.名));
 await page.reload();
 await shows(three(first.名, first.楼));
@@ -143,7 +149,7 @@ const [corner, edge] = await page.evaluate(() => {
 check(Math.max(...corner) > 40 && Math.max(...edge) > 100, '牌子四个角是圆的，没有黑块', `角 ${corner} 边 ${edge}`);
 
 // —— 没有项目 ——
-write({ ...BASE, 组: [] });
+await serve({ ...BASE, 组: [] });
 await page.goto(url());
 await page.reload();
 await page.waitForTimeout(3000);

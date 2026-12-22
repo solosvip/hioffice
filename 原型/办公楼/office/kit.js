@@ -112,7 +112,7 @@ export function roundRect(g, x, y, w, h, r) {
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 let pad; // 量字用的草稿纸
-/** 这串字实际画到的左右两端，离左对齐的起笔点多少像素。画一遍逐列找：
+/** 这串字实际画到哪：[左, 右, 上, 下]，左右从左对齐的起笔点量，上下从基线（textBaseline 默认的那条）量。画一遍逐点找：
  *  measureText 报的字形范围，在 WebKit（应用用的内核）里对中文能差出好几个像素。 */
 export function inkSpan(font, text) {
   pad ??= document.createElement('canvas');
@@ -122,13 +122,15 @@ export function inkSpan(font, text) {
   const w = Math.ceil(g.measureText(text).width + size), h = Math.ceil(size * 2), x0 = size / 2;
   pad.width = w; pad.height = h;  // 改尺寸会清空纸面和字体设置
   g.font = font;
-  g.fillText(text, x0, size * 1.4);
+  const y0 = Math.round(size * 1.4);
+  g.fillText(text, x0, y0);
   const d = g.getImageData(0, 0, w, h).data;
-  const inked = (x) => { for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 80) return true; return false; };
-  let a = 0, b = w - 1;
-  while (a < b && !inked(a)) a++;
-  while (b > a && !inked(b)) b--;
-  return [a - x0, b + 1 - x0];
+  let l = w, r = -1, t = h, b = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (d[(y * w + x) * 4 + 3] <= 80) continue;
+    l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+  }
+  return r < 0 ? [0, 0, 0, 0] : [l - x0, r + 1 - x0, t - y0, b + 1 - y0];
 }
 // 确定的伪随机，每次刷新摆设都一样
 export function seeded(seed = 1) {

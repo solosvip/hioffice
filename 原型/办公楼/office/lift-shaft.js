@@ -111,12 +111,12 @@ function drawScreen(c, W, H) {
   c.clearRect(0, 0, W, H);
   c.fillStyle = '#16181c'; roundRect(c, 0, 0, W, H, 18); c.fill();
   const font = `600 56px ${FONT}`;
-  c.font = font; c.textBaseline = 'middle'; c.textAlign = 'left';
-  // 箭头和数字当一组摆正中。按字实际画到的地方量（数字两边自带的空白不一样），一位、两位数都不偏
-  const [a, b] = floorNo ? inkSpan(font, floorNo) : [0, 0];
+  c.font = font; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  // 箭头和数字当一组摆正中。按字实际画到的地方量（数字四边自带的空白不一样，换台电脑字体也会差一点），一位、两位数都不偏
+  const [a, b, up, low] = floorNo ? inkSpan(font, floorNo) : [0, 0, 0, 0];
   const arrow = 28, tall = 26, gap = 32;
   const x = (W - arrow - (floorNo ? gap + b - a : 0)) / 2, top = (H - tall) / 2;
-  if (floorNo) { c.fillStyle = '#f5f7fa'; c.fillText(floorNo, x + arrow + gap - a, H / 2 + 2); }
+  if (floorNo) { c.fillStyle = '#f5f7fa'; c.fillText(floorNo, x + arrow + gap - a, Math.round((H - up - low) / 2)); }
   c.fillStyle = '#5fd39a';
   c.beginPath(); c.moveTo(x + arrow / 2, top); c.lineTo(x + arrow, top + tall); c.lineTo(x, top + tall); c.closePath(); c.fill();
 }
