@@ -42,6 +42,7 @@ const 快拨 = (停在, 该是) => async ({ p, 会, 拨, 等到, 到极简, 到�
 await 走几段({
   // —— 标准时翻一遍三页，换到极简再翻一遍：左边都一点不动，右边两版一像素不差 ——
   翻来翻去: async ({ p, 会, 河, 台上, 镜头停了, 到极简, check }) => {
+    await p.evaluate((三页) => { for (const 号 of [...三页, '早会']) window.__办公室.去(号); }, 三页); // 先都翻一下：三页趁会场在搭的时候一起装
     await Promise.all(['#people canvas', '#content .card'].map((选) => 会.locator(选).first().waitFor({ timeout: 30000 })));
     await 到头(p); await 镜头停了();
     const 镜头 = () => 台上('[m.meeting.stage.renderer.domElement.clientWidth, ...m.meeting.stage.camera.position.toArray().map((x) => x.toFixed(3))].join()');

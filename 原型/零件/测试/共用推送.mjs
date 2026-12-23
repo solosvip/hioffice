@@ -7,7 +7,7 @@ const 毛病 = (名) => ({ 号: `任务:${名}`, 类: '定时任务', 种: '没�
 const 坏的 = (名) => ({ 出问题: { 看着: { 定时任务: 2 }, 毛病: [毛病(名)], 起时: {} } });
 
 await 走几段({
-  一条推送分给几块: async ({ p, 错, 数, 写, 断开, check }) => {
+  一条推送分给几块: async ({ p, 错, 数, 写, 断开, check, 说 }) => {
     const 等 = (号, 选, 话) => 里面(p, 号).locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 });
     await Promise.all([等('用量', '.four > li'), 等('出问题', '.rows h3', '头一回'), 等('定时', '.river li')]);
     await p.click('#tab-动态'); // 动态在左边铺着：换到极简才装它
@@ -22,12 +22,14 @@ await 走几段({
       let 头一回 = true;
       window.__订快照(() => { if (!头一回) throw new Error('有一块坏了'); 头一回 = false; });
       window.__后头的 = [];
-      window.__订快照((快照) => window.__后头的.push(快照.出问题.毛病[0].名));
+      window.__订快照((快照) => { window.__后头的.push(快照.出问题.毛病[0].名); window.__收到于 = Date.now(); });
     });
     写(坏的('坏了也照常'));
+    const 写于 = Date.now();
     await 等('出问题', '.rows h3', '坏了也照常');
-    const 收到 = await p.evaluate(() => window.__后头的.join());
+    const 画好 = Date.now(), [收到, 收到于] = await p.evaluate(() => [window.__后头的.join(), window.__收到于]);
     check(收到 === '换了一样,坏了也照常' && 错.length > 0 && 错.every((x) => x.includes('有一块坏了')), '一块出了错：报出来，排在它后面的照常收到', 收到);
+    说(`（写完 ${收到于 - 写于} 毫秒页面收到，又过 ${画好 - 收到于} 毫秒那一块画好）`); // 有一回这里花了四秒，看是推得慢还是画得慢
 
     await 框在(p, '用量').evaluate((x) => x.remove());
     写(坏的('又换一样'));
