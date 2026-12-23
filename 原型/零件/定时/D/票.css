@@ -1,0 +1,51 @@
+/* 总控定的活点开以后那张票：纸色的一张，压在白河和深色发车牌上面，四边离卡片边都是 8 */
+.row[data-号] { cursor: pointer; }
+.nm { display: flex; align-items: center; gap: 4px; }
+.more {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink-3);
+  transition: var(--duration-state-change) var(--ease-move);
+  transition-property: background, color;
+}
+.more::before { /* 小箭头，和「跟总控说」里的同一笔 */
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 5px;
+  height: 5px;
+  margin: auto;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+  transition: transform var(--duration-surface-enter) var(--ease-move);
+}
+.more[aria-expanded="true"]::before { transform: translateY(1px) rotate(-135deg); }
+.more:focus-visible { outline-offset: -2px; } /* 收在圆里：再往外就碰到名字和下面那句了 */
+.more::after { content: ''; position: absolute; inset: -12px; } /* 看着 20，能点到的有 44 */
+.row[data-号]:hover .more { background: var(--fill-hover); color: var(--ink); }
+.ticket { position: relative; z-index: 1; display: grid; grid-template-rows: 1fr; margin-left: calc(-1 * var(--pad)); }
+.slot { min-height: 0; overflow: hidden; }
+.paper { display: grid; gap: 12px; margin: 4px 8px 8px; padding: 16px; border-radius: var(--r-m); background: var(--paper); }
+.ticket:last-child { margin-bottom: calc(8px - var(--low)); }
+.ticket:last-child .paper { margin-bottom: 0; }
+.paper h4 { margin: 0 0 4px; color: var(--ink-3); font-size: var(--text-body-sm); font-weight: 400; line-height: 16px; }
+.paper p, .runs { color: var(--ink); font-size: var(--text-body-md); line-height: 20px; overflow-wrap: anywhere; }
+.paper [data-bad] h4 { color: var(--color-error-strong); font-weight: 600; }
+.runs { display: grid; grid-template-columns: 8px max-content minmax(0, 1fr); gap: 4px 8px; }
+.runs li { display: contents; }
+.runs i { display: grid; place-items: center; height: 20px; }
+.runs i::after { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--color-working); opacity: 0.72; } /* 令牌例外：方块太小，圆角 2 */
+.runs [data-bad] i::after { background: var(--color-error); opacity: 1; }
+.runs time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.where { display: flex; align-items: center; gap: 12px; }
+.where p { flex: 1; min-width: 0; }
+.where .pill { flex: none; min-width: 88px; } /* 「已复制」比「复制位置」短，不跟着缩 */
+.paper .tip { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+.ticket.fresh { animation: slide var(--duration-surface-enter) var(--ease-move); }
+.ticket.bye { animation: slide var(--duration-surface-exit) var(--ease-move) reverse forwards; }
+@keyframes slide { from { grid-template-rows: 0fr; opacity: 0; } }

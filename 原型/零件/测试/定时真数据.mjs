@@ -1,5 +1,6 @@
 // 「定时任务」接真数据（工单 28）：开浏览器把「我的办公室」这一块看一遍：前几天的格子、今天的点落在钟点上、最早的一班在最上面、
 // 名字再长任务再多也不压不出格、每分钟换字不再翻牌、少见情形照实说。怎么说在 定时规则.mjs，成没成在 看板/测试/test_班表.py。
+// 「点开」那一段看总控定的活（工单 31）：点一下抽出一张票，写着你怎么说的、最近几回、活单在哪；重画时还开着，再点收回去。
 // 用法：node 原型/零件/测试/定时真数据.mjs [--拍 <放图的文件夹>]
 import { 零点 } from '../共用/写法.js';
 import { 走查 } from './走查底子.mjs';
@@ -13,16 +14,20 @@ const 定 = (名, 几点, 改) => { // 每天这个钟点跑一次；到了点�
 };
 const 散 = (名, 说法, 改) => ({ ...底, 号: 名, 名, 类: '常跑', 说法, 今天: '好', ...改 });
 const 补刊 = 定('每周补刊', 0, { 说法: '周日 9:00', 态: '没跑成', 话: '缺 2 期', 前几天: ['歇', '歇', '坏', '歇', '歇', '歇'], 点: [], 下: 今天 + 4 * 日 + 9 * 时 });
-const 平常 = [定('备份照片', 0.5, { 干: '手机相册抄一份到硬盘' }), 定('写日报', 23.9, { 前几天: [...六('没记').slice(2), '好', '好'] }), 补刊,
+const 自家 = { 说过: '以后每天晚上，把今天各个项目做完的事理成一页给我，哪个项目没动静也写一句', 说于: 今天 - 5 * 日 + 21 * 时, 夹: '/资料夹/总控/到点的活/写日报', 单错: '',
+  回们: [[1, true, '写了 3 个项目的日报，相册那边今天没有新提交'], [2, true, '写了 2 个项目的日报'], [3, false, '额度用完了，21:00 恢复'], [4, true, '写了 4 个项目的日报']]
+    .map(([几天前, 成, 话]) => ({ 始: 今天 - 几天前 * 日 + 23.9 * 时, 成, 话, 文件: '' })) };
+const 日报 = 定('写日报', 23.9, { 前几天: [...六('没记').slice(2), '好', '好'], 干: '把今天做完的事理成一页', 话: 自家.回们[0].话, 自家 });
+const 平常 = [定('备份照片', 0.5, { 干: '手机相册抄一份到硬盘' }), 日报, 补刊,
   散('收推文', '每 5 分钟'), 散('传话', '一直开着', { 类: '一直', 在跑: true })];
 const 长名 = '首屏方案的三个原型文件夹每天晚上收拾一遍再抄一份到备份盘';
-const 很多 = [定(长名, 1, { 干: 长名.repeat(2) }),
+const 很多 = [定(长名, 1, { 干: 长名.repeat(2) }), 定(`总控定的${长名}`, 1.5, { 话: 长名.repeat(2), 自家 }),
   定('com-some-very-long-task-name-without-breaks', 2, { 点: [0, 5, 10, 15, 20, 23].map((h) => ({ 时: 今天 + h * 时, 态: '没记' })) }),
   定('正在跑的', 3, { 点: [{ 时: 今天, 态: '在跑' }], 在跑: true }), ...Array.from({ length: 9 }, (_, i) => 定(`第 ${i} 个`, i * 2.5)), 补刊,
   散('com-some-very-long-task-name-without-breaks', '每 15 秒', { 态: '没跑成', 今天: '坏' }), ...Array.from({ length: 12 }, (_, i) => 散(`小 ${i}`, '文件夹一变就跑'))];
 const 班 = (们) => ({ 定时: { 天, 们, 跑过: {} } });
 
-await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check }) => {
+const 看一遍 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   await 等('.river ol li:nth-child(3)');
   let 样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
@@ -56,7 +61,7 @@ await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check 
   check(await f.locator('.flap i').first().evaluate((e) => getComputedStyle(e).animationName) === 'none', `${w}：换字的时候不再翻一遍牌`);
 
   写(班(很多));
-  await 等('.river ol li:nth-child(13)');
+  await 等('.river ol li:nth-child(14)');
   样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：任务多、名字长、一天跑好几次，也不压不出格`, [...样.压, 样.横, 样.切].slice(0, 8).join('；'));
   const 头卡 = await f.locator('.bus li').first().evaluate((li) => `${li.dataset.bad !== undefined}${li.querySelector('.kind').textContent}`);
@@ -94,4 +99,46 @@ await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check 
     return { 断: Math.max(...段们.slice(1).map(([上], i) => 上 - 段们[i][1])), 偏: 胶囊.left + 胶囊.width / 2 - r(天们[0]).left - 数(天们[0], 'left') };
   });
   check(线.断 < 0.5 && Math.abs(线.偏) < 0.6, '排得开时：「现在」那条线从胶囊底下正中接下来，中间不断', `最大一处断开 ${线.断.toFixed(1)}，偏 ${线.偏.toFixed(1)}`);
-});
+};
+
+const 点开 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
+  await 等('.more');
+  const 钮 = f.locator('.more'), 票 = f.locator('.ticket'), 开着 = () => 钮.getAttribute('aria-expanded');
+  const 边 = () => f.locator('.river').evaluate((河) => { // 票的四边离白卡片边都是 8；票里的字左边在一条线上
+    const r = (e) => e.getBoundingClientRect(), 卡 = r(河), 纸 = r(河.querySelector('.paper'));
+    const 左们 = [...河.querySelectorAll('.paper h4, .paper p')].map((e) => r(e).left);
+    return { 左: 纸.left - 卡.left, 右: 卡.right - 纸.right, 下: 卡.bottom - 纸.bottom, 歪: Math.max(...左们) - Math.min(...左们) };
+  });
+  check(await 钮.count() === 1 && await f.locator('.row[data-号] h3').textContent() === '写日报', `${w}：只有总控定的活能点开`);
+  check(await f.locator('.row[data-号] .kind').textContent() === 自家.回们[0].话, `${w}：成了也写一句做成了什么`);
+  await f.locator('.row[data-号] h3').click(); // 点这一行哪儿都行，不用对准小箭头
+  await 等('.ticket');
+  const 样 = await 量(`${要量}, .more, .paper h4, .paper p, .runs i, .runs time, .runs span, .copy`, '.card'), 缝 = await 边(), 字 = await 票.innerText();
+  check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：抽出来的票互不压、不出格，外面跟着长高`, [...样.压, 样.横, 样.切].join('；'));
+  check(Math.abs(缝.左 - 8) < 0.5 && Math.abs(缝.右 - 8) < 0.5 && 缝.歪 < 0.5, `${w}：票两边离卡片边各 8，里面的字左边一条线`, JSON.stringify(缝));
+  check(字.includes(自家.说过) && /你 \d+ 月 \d+ 日说的/.test(字), `${w}：写着你哪天怎么说的`, 字);
+  check(字.includes('昨天 23:54') && 字.includes('没成：额度用完了') && 字.indexOf('3 个项目') < 字.indexOf('2 个项目'), `${w}：最近几回哪回没成，新的在前`, 字);
+  await 拍('点开');
+
+  await 钮.focus();
+  写(班([定('备份照片', 0.5, { 干: '过了一分钟' }), ...平常.slice(1)]));
+  await 等('.kind', '过了一分钟');
+  check(await 票.count() === 1 && await 开着() === 'true' && await 钮.evaluate((e) => e === document.activeElement), `${w}：每分钟重画一次，票还开着，键盘还停在原来那颗上`);
+  await f.locator('.copy').click();
+  await 等('.copy', '已复制');
+  check(await p.evaluate(() => navigator.clipboard.readText()) === 自家.夹, `${w}：「复制位置」真的复制到了，点它不会把票收回去`);
+  await 钮.press('Enter');
+  await 票.waitFor({ state: 'detached' });
+  check(await 开着() === 'false', `${w}：按回车收回去，收完就没了`);
+
+  写(班([{ ...日报, 自家: { ...自家, 回们: [], 单错: '「能动哪几处」写的 ~/没有这个 找不到。要写新的文件夹，先建好' } }]));
+  await 等('.kind', '活单写得不对');
+  await 钮.click();
+  await 等('.ticket', '找不到');
+  const 坏样 = await 量('h3, .kind, .flap, .more, .paper h4, .paper p, .copy', '.card'), 坏缝 = await 边();
+  check(!坏样.压.length && 坏样.切 < 1 && Math.abs(坏缝.下 - 8) < 0.5 && (await 票.innerText()).includes('还没跑过'),
+    `${w}：活单改坏了、一回都没跑过，照实说；在最底下时离卡片底边也是 8`, [...坏样.压, 坏缝.下].join('；'));
+  await 拍('活单坏了');
+};
+
+await 走查('定时', 班(平常), { '': 看一遍, '点开 ': 点开 }, { 间: { permissions: ['clipboard-read', 'clipboard-write'] } });
