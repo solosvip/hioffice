@@ -29,20 +29,29 @@ try {
   const 会 = await 找('进度/M'), 河 = await 找('动态日记/D');
   await Promise.all([会.waitForFunction(() => window.__m, null, { timeout: 60000 }), 河.locator('.lane').first().waitFor({ timeout: 60000 })]);
 
-  const 听 = async (做) => { await p.evaluate(() => { 收.length = 0; }); await 做(); await p.waitForTimeout(200); return p.evaluate(() => 收.join(' ')); };
+  // 做一件事，听外面那页收到的是不是正好这几句。电脑慢时话来得晚：先等到该来的都来了（最多 10 秒），再歇一小会儿，看有没有多捎出来的
+  const 听 = async (说, 该, 做) => {
+    await p.evaluate(() => { 收.length = 0; });
+    await 做();
+    await p.waitForFunction((几句) => 收.length >= 几句, 该.split(' ').length, { timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(200);
+    const 收到 = await p.evaluate(() => 收.join(' '));
+    check(收到 === 该, 说, 收到);
+  };
   for (const [名, 框, 点哪] of [['早会', 会, '#room'], ['动态和日记', 河, '.lane']]) {
     await 框.locator(点哪).first().click({ position: { x: 3, y: 3 } });
-    const 收到 = await 听(async () => { for (const k of ['2', '5', 'a', 'Meta+3', 'ArrowRight', 'Escape', '/']) await p.keyboard.press(k); });
-    check(收到 === '2 5 ArrowRight Escape /', `焦点在「${名}」里：能翻页的键外面都收到，别的不捎`, 收到);
-    const 滑 = await 听(async () => { await p.mouse.wheel(0, 90); await p.mouse.wheel(60, 4); });
-    check(滑 === '滑60', `在「${名}」上：两指横滑收到，竖着滚不捎`, 滑);
+    await 听(`焦点在「${名}」里：能翻页的键外面都收到，别的不捎`, '2 5 ArrowRight Escape /', async () => {
+      for (const k of ['2', '5', 'a', 'Meta+3', 'ArrowRight', 'Escape', '/']) await p.keyboard.press(k);
+    });
+    await 听(`在「${名}」上：两指横滑收到，竖着滚不捎`, '滑60', async () => { await p.mouse.wheel(0, 90); await p.mouse.wheel(60, 4); });
   }
-  const 打字 = await 听(() => 会.evaluate(() => {
-    const 框 = document.body.appendChild(document.createElement('input'));
-    框.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+  // 打字时按 3，再在外头按 4：只该收到 4。4 都到了，3 要是也捎了一定更早到，不会漏看
+  await 听('正在打字时按的数字不捎', '4', () => 会.evaluate(() => {
+    const 框 = document.body.appendChild(document.createElement('input')), 按 = (谁, key) => 谁.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    按(框, '3');
+    按(document.body, '4');
     框.remove();
   }));
-  check(打字 === '', '正在打字时按的数字不捎', 打字);
 
   // 这时焦点在「动态和日记」里
   const [画, 该画] = await 会.evaluate(() => new Promise((好) => {
@@ -53,7 +62,7 @@ try {
   }));
   check(画 >= 该画 - 2, '隔离框里、焦点不在早会上：它照样每一下都画', `屏幕刷新 ${该画} 下画了 ${画} 下`);
   check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
-  check(await 听(() => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id))) === '看组', '在早会里点开一组：外面那页收得到，好翻回来看它');
+  await 听('在早会里点开一组：外面那页收得到，好翻回来看它', '看组', () => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id)));
   const 外页 = await 找('/外'), 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
   const 平时 = await 场();
   await 外页.evaluate(() => { document.getElementById('a').style.height = '900px'; window.早.让({ side: false, show: 0.5, inset: [0, innerWidth - 480, 0, 0] }); });

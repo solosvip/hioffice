@@ -1,7 +1,7 @@
 // 「AI 用量」接真数据（工单 26）：在「我的办公室」里翻到这一块看一遍：每家用自己的图标、方块数对得上、几种少见情形照实说、
 // 方块细、不描边、左右几句对得齐（用户 2026-12-23 嫌原来又大又粗），四种窗口大小互不压不出格（要先装浏览器控制工具，见 README）。怎么算、怎么说在 用量规则.mjs，不用开浏览器。
 // 用法：node 原型/零件/测试/用量真数据.mjs [--拍 <放图的文件夹>]
-import { 走查 } from './走查底子.mjs';
+import { 走查, 停稳 } from './走查底子.mjs';
 
 const 分 = 6e4, 时 = 36e5, 日 = 864e5;
 const 圆 = (色) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${色}"/></svg>`;
@@ -12,7 +12,7 @@ const 平常 = () => [家('claude', 76, 25.5 * 时, { 五时: { 用: 31, 止: Da
   家('codex', 22, 12.4 * 日, { 天数: 30, 图标: null })];
 const 要量 = 'h2, h3, .top p, .key li, .off, .small, .say > *, .left > *, .logo, .grid';
 
-await 走查('用量', { 额度: 平常() }, async ({ w, f, 写, 等, 量, 拍, check }) => {
+await 走查('用量', { 额度: 平常() }, async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   const 一开始 = 平常(), 没变 = 一开始.slice(1);
   写({ 额度: 一开始 });
   await 等('.four > li:nth-child(4)');
@@ -31,10 +31,11 @@ await 走查('用量', { 额度: 平常() }, async ({ w, f, 写, 等, 量, 拍, 
         return 图 ? (图.naturalWidth ? '图' : '裂') : l.querySelector('i') ? '墨' : l.textContent;
       }).join(),
       数: 家们.map((li) => ['used', 'over', 'today', 'later'].map((t) => li.querySelectorAll(`[data-t="${t}"]`).length).join('/')).join(' '),
+      截: [...d.querySelectorAll('.sum span')].map((e) => r(e).height).join(), 行: r(d.querySelector('.sum')).height / 20,
       态: 家们.map((li) => li.dataset.s).join(), 牌: [...d.querySelectorAll('.five')].map((x) => `${x.textContent}·${x.dataset.s}`).join(),
     };
   }) });
-  await f.locator('.four').evaluate(() => new Promise((好) => { setTimeout(好, 1100); }));          // 方块弹完
+  await 停稳(p);                       // 方块弹完
   let 样 = await 看();
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格、不横滚，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
   check(样.排 === '50、2', `${w}：一家一条，两行、一行五十个`, 样.排);
@@ -44,7 +45,7 @@ await 走查('用量', { 额度: 平常() }, async ({ w, f, 写, 等, 量, 拍, 
   check(样.右.join('；') === '10% 今天还能用；82% 今天还能用；15% 今天用超了；38% 今天还能用', `${w}：右边的数：今天还能用多少，超了说超了多少`, 样.右.join('；'));
   check(样.标 === '图,图,墨,C', `${w}：每家用自己的图标，单色的上墨色，没有图标的写头一个字`, 样.标);
   check(样.数 === '76/0/10/14 18/0/82/0 43/15/0/42 22/0/38/40', `${w}：用掉、用超、今天还能用、留给后面，一个方块 1%`, 样.数);
-  check(样.总 === 'Grok 用快了；Antigravity 快清零，先用它' && 样.牌 === '5 小时 31%·ok', `${w}：顶上一句话说清该当心谁、先用谁`, `${样.总} | ${样.牌}`);
+  check(样.总 === 'Grok 用快了 15%；Antigravity 快清零，先用它' && 样.牌 === '5 小时 31%·ok', `${w}：顶上一句话说清该当心谁、先用谁`, `${样.总} | ${样.牌}`);
   await 拍('平常');
 
   await f.locator('.four > li').nth(1).evaluate((li) => { li.记号 = true; });
@@ -53,6 +54,7 @@ await 走查('用量', { 额度: 平常() }, async ({ w, f, 写, 等, 量, 拍, 
   样 = await 看();
   const 恢复 = await f.locator('.say', { hasText: '40 分钟后恢复' }).count();
   check(样.态.startsWith('wait') && 样.牌 === '5 小时 100%·out' && 恢复 === 1, `${w}：5 小时额度用完了说几时恢复，不说今天还能用`, `${样.态} | ${样.牌}`);
+  check(样.截 === '20,20,20', `${w}：顶上那句放不下就折行，只在「；」后面折`, `${样.行} 行，每截高 ${样.截}`);
   check(await f.locator('.four > li').nth(1).evaluate((li) => li.记号 === true), `${w}：没变的那家不重画，图标不闪`);
 
   写({ 额度: [家('claude', 100, 50 * 时), 家('antigravity', 40, -分), { 编号: 'grok', 名: 'Grok', 单色: true, 图标: 图('red'), 读不到: 'CodexBar 里没有它的数' },

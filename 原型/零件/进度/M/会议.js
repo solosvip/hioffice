@@ -14,6 +14,7 @@
 //   syncAll()         状态变了：头顶的牌子、醒着还是打瞌睡、座位牌、进度环
 //   syncRoster()      在工作的组变了（model.groups）：重新排座位
 //   frame(opts)       按格子取景；where(id) 那个组长在屏幕上的位置（测试用）
+//   dispose()         收摊：不画了（换成极简时）
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { PALETTE } from '../../../办公楼/figure.js';
 import { setupStage, LEAD } from './stage.js';
@@ -45,7 +46,8 @@ const tok = (name) => css.getPropertyValue(name).trim();
 
 // headroom：顶上空出多少像素给叠在上面的东西（人不会被「在等你」那一叠压着；地面照样铺满）
 // spread：名字牌挤在一起时往下错开、出画面的往回收（真数据里项目多、名字长）。会场又窄又高时不写也开，名字牌还缩一号
-export function createMeeting(host, model, { onPick, headroom = 0, spread = false }) {
+// drop：一开场人从天上落进座位（从极简换回来时）；不写就直接坐好
+export function createMeeting(host, model, { onPick, headroom = 0, spread = false, drop = false }) {
   const stage = setupStage(host, { fov: FOV, eye: [0, Math.sin(ELEV0) * 14, Math.cos(ELEV0) * 14], look: [0, 0.3, 0] });
   const { THREE, scene } = stage;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -465,9 +467,9 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
   host.addEventListener('pointerleave', () => zones.forEach((a) => a.el.classList.remove('on')));
   host.addEventListener('click', (e) => { const b = e.target.closest('.seat'); if (b) onPick(b.dataset.id); });
 
-  syncRoster(true);
+  syncRoster(!drop);
   return {
-    setSpeaker, happy, raise, cheer, eager, syncAll, syncRoster, frame,
+    setSpeaker, happy, raise, cheer, eager, syncAll, syncRoster, frame, dispose: stage.dispose,
     get speaker() { return speaker; },
     get layout() { return L; }, // 现在的摆法（测试用）
     seats, stage, // stage 只给测试用

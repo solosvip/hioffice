@@ -157,7 +157,8 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
       camera.updateProjectionMatrix();
     }
   }
-  new ResizeObserver(() => { resize(); }).observe(host);
+  const 量 = new ResizeObserver(() => { resize(); });
+  量.observe(host);
   resize();
 
   // —— 小人 ——
@@ -260,14 +261,14 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   }
 
   const hooks = new Set();
-  let last = performance.now();
+  let last = performance.now(), 下一帧 = 0;
   const ctx = { camera, pointerRay: null };
   // 不是当前窗口时降到 20 帧（办法和数字照楼层页）：装进应用后只是被盖住一部分，系统仍当它看得见、照满帧画。
   // 问最外层页面有没有焦点——早会嵌在「我的办公室」的框里，焦点在外层或答题框时，这个框自己会说没有
   const FRAME_AWAY = 1 / 20;
   const away = () => { try { return !window.top.document.hasFocus(); } catch { return false; } }; // 读不到最外层（问答台里看方案）就照常画
   function loop(t) {
-    requestAnimationFrame(loop);
+    下一帧 = requestAnimationFrame(loop);
     const idle = away(), gap = (t - last) / 1000;
     if (idle && gap < FRAME_AWAY - 0.002) return;
     // 画得稀了每步就得迈大些，走路、转身、镜头才不变慢；当前窗口照旧一步最多 0.05 秒，切回来第一下不会猛跳
@@ -294,11 +295,22 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     renderer.render(scene, camera);
     labels.render(scene, camera);
   }
-  requestAnimationFrame(loop);
+  下一帧 = requestAnimationFrame(loop);
+
+  // 换成极简、不画小人了：停下来，把显卡里占的也还回去。host 上听的那几样跟着 host 一起拿走
+  function dispose() {
+    cancelAnimationFrame(下一帧);
+    clearTimeout(收布);
+    量.disconnect();
+    for (const f of figs) remove(f);
+    scene.environment.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
 
   return {
     THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf, frame,
-    onFrame: (fn) => hooks.add(fn),
+    onFrame: (fn) => hooks.add(fn), dispose,
     set onPick(fn) { onPick = fn; }, set onHover(fn) { onHover = fn; },
     get figures() { return [...figs]; },
   };

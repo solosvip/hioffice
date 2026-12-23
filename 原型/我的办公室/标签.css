@@ -1,5 +1,5 @@
 /* 册子边上的标签。没翻到的像塞在册子后面、只露出一截；翻到的那张（.ear）和册子是同一片玻璃 */
-#tabs { position: fixed; z-index: 3; display: grid; grid-auto-rows: var(--each); gap: 4px; }
+#tabs { position: fixed; z-index: 3; display: grid; grid-auto-rows: var(--each); gap: 4px; transition: top var(--flip) var(--ease-move); }
 .tab {
   position: relative;
   padding: 0;
@@ -32,7 +32,8 @@
   height: 100%;
   padding-right: 4px; /* 没翻到的那几张右边少露 4，字照它们居中；翻到时字不挪 */
 }
-.name b { font-size: var(--text-title-md); font-weight: 600; line-height: 16px; letter-spacing: 2px; writing-mode: vertical-rl; }
+/* 不许折行：窗口拉窄成横排再拉宽，苹果内核会照横排时的宽窄把竖着的字折成两列 */
+.name b { font-size: var(--text-title-md); font-weight: 600; line-height: 16px; letter-spacing: 2px; white-space: nowrap; writing-mode: vertical-rl; }
 .n { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--c); font: 700 var(--text-label-md)/20px var(--font-num); }
 .n:not(:empty) { width: auto; min-width: 20px; height: 20px; padding: 0 4px; color: var(--white); text-align: center; } /* 两位数撑成小胶囊 */
 .n[data-s="waiting"] { --c: var(--st-waiting); }
@@ -112,7 +113,7 @@
 }
 .tab:focus-visible { outline: none; }
 .tab:focus-visible .name { border-radius: var(--r-s); outline: 2px solid var(--st-done); outline-offset: -4px; }
-[data-form="tall"] #tabs { grid-auto-rows: auto; grid-template-columns: repeat(5, var(--each)); }
+[data-form="tall"] #tabs { grid-auto-flow: column; grid-auto-rows: auto; grid-auto-columns: var(--each); }
 [data-form="tall"] .tip, [data-form="tall"] .ear::before, [data-form="tall"] .ear::after { display: none; }
 [data-form="tall"] .tab::before { inset: 0 0 4px; border-radius: 0 0 var(--r-m) var(--r-m); }
 [data-form="tall"] .name { flex-direction: row; gap: 4px; padding: 0; }
@@ -126,4 +127,4 @@
   clip-path: inset(0 -48px -48px);
   transform: translateX(calc(var(--at) * (var(--each) + 4px)));
 }
-@media (prefers-reduced-motion: reduce) { .ear, .tab::before, .tip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #tabs, .ear, .tab::before, .tip { transition: none; } }

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>极简版的左边 · 长河铺开</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../../../办公楼/base.css">
+</head>
+<body>
+  <main id="host" style="position:fixed;inset:0"></main>
+  <script type="module">
+    // 单独看这一种：左边整块就是它，示例数据。装进整页的样子看 我的办公室/index.html?版=极简
+    import { 铺开 } from './铺开.js';
+    铺开(document.getElementById('host'), { groups: [], byId: () => null }, {});
+  </script>
+</body>
+</html>

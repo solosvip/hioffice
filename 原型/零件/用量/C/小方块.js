@@ -2,7 +2,7 @@
 // 实心用掉了，浅的是今天还能用的，红的是用超了的，留给后面几天的只点一个小点；右边一个数说今天还能用多少。
 // 用户 2026-12-23：原来一家一张大卡、每格描一圈蓝边，「太粗糙、太大、线条太粗」，改成现在这样。
 // 小方块(root) → { 换({ 家们, 现在, 说 }) }：家们 见 共用/样例.js；说 是照实讲的一句（断开了、还没读到），没有就不写
-import { 算, 总说, 百分, 五时的, 多旧 } from '../共用/算.js';
+import { 算, 要说的, 百分, 五时的, 多旧 } from '../共用/算.js';
 import { esc } from '../../共用/写法.js';
 import { 图标 } from '../../共用/图标.js';
 
@@ -14,8 +14,8 @@ const 几个一段 = 20;
 
 // 右边那个数：平时是今天还能用多少；用超了写超了多少；没有能信的数写一道横线
 function 右边(量) {
-  const 数 = 量.态 === 'none' ? null : 量.态 === 'over' ? -量.今天剩 : 量.态 === 'out' || 量.态 === 'wait' ? 0 : Math.max(0, 量.今天剩);
-  const 注 = { over: '今天用超了', out: '这一轮用完了', wait: '这 5 小时用完了', none: '没有数' }[量.态] ?? '今天还能用';
+  const 数 = 量.态 === 'none' ? null : 量.态 === 'over' ? -量.今天剩 : 量.态 === 'low' ? 量.剩 : 量.态 === 'out' || 量.态 === 'wait' ? 0 : Math.max(0, 量.今天剩);
+  const 注 = { over: '今天用超了', low: '一共只剩这些', out: '这一轮用完了', wait: '这 5 小时用完了', none: '没有数' }[量.态] ?? '今天还能用';
   return `<p class="left"><b>${数 === null ? '—' : `${Math.round(数)}<i>%</i>`}</b><span>${注}</span></p>`;
 }
 
@@ -42,6 +42,9 @@ function 一家(p, i, 现在) {
     ${右边(量)}</li>`;
 }
 
+// 顶上那句，一截一个框：窄了整截换到下一行，只在「；」后面折（样子.css 的 .sum span）
+const 总句 = (话) => 话.map((x, i) => `<span>${esc(x)}${i < 话.length - 1 ? '；' : ''}</span>`).join('');
+
 export function 小方块(root) {
   root.innerHTML = `<header class="top"><h2>AI 用量</h2><p class="sum"></p>
       <ul class="key">${Object.entries(名).map(([t, 话]) => `<li><i data-t="${t}"></i>${话}</li>`).join('')}</ul></header>
@@ -50,7 +53,7 @@ export function 小方块(root) {
   return {
     换({ 家们, 现在, 说 = '' }) {
       root.toggleAttribute('data-empty', !家们.length);
-      总.textContent = 家们.length ? 总说(家们, 现在) : '';
+      总.innerHTML = 家们.length ? 总句(要说的(家们, 现在).话) : '';
       停.textContent = 说;
       停.hidden = !说;
       while (们.children.length > 家们.length) { 们.lastElementChild.remove(); 上回.pop(); }

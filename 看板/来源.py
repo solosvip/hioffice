@@ -2,6 +2,8 @@
 
 问答台读三个接口（各家 AI 的额度另在 额度.py）：/api/state 几秒一次；/api/done 那边有变化才取，另外半分钟兜一次底：
 刚起来、断了又连上时取全部，平时取最近 300 件按事号并进手上的，并完和那边的件数对不上、或有事刚写回结果就再取全部；开了进度的项目 /api/progress 半分钟一次，各取各的，第一次可能要几秒，慢或失败不拖住别的。
+答得慢和断了是两回事：电脑一忙，它答一次 /api/state 要好几秒（每次都查一遍系统里开着哪些程序）。没等到就敲一下它最轻的 /__ask_desk__，
+有回音就是人在，手上的先用着、下次多等一会儿；连不上、敲了也没回音、或一直没读成（最久），才算连不上。
 不连它的 /api/events：问答台靠数连着几个网页决定新事来了要不要替用户打开窗口，服务连着会让它以为网页开着。
 问答台的格式只在这里认：写坏的一件跳过，不让整个画面跟着停住。
 """
@@ -16,12 +18,13 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 from 北京时间 import 毫秒
-from 取数 import 取, 逐件
+from 取数 import 取, 有回音, 超时了, 逐件
 from 日志 import 记
 from 存表 import 名字表, 楼层表, 起时表, 跑过表
 from 总控连线 import 会话名
 from 定时任务 import 任务源, 取名
 from 额度 import 额度源
+from 工作区 import 仓库名, 像谁的, 放的是谁的
 
 最近件数 = 300             # 平时一次取最近这么多件
 一页件数 = 1000            # 问答台一次最多给这么多，全取时分几次
@@ -42,9 +45,9 @@ def 交一件(x):
     果 = x.get('结果')
     # 「做成了什么」才算结果；写的是「没做」的不进已完成
     果 = {'时间': 毫秒(果['时间']), '窗口': 果.get('窗口') or x['窗口'], '话': 果['话']} if 果 and 果.get('话') else None
-    # 接着：AI 说好做完写结果、还没写的，问的那个窗口还开着吗；别的是 None
+    # 接着：AI 说好做完写结果、还没写的，问的那个窗口还开着吗；别的是 None。读到：这一份是什么时候从问答台读来的
     return {'号': x['号'], '项目': x['项目'], '窗口': x['窗口'], '标题': x['标题'], '时间': 毫秒(x['时间']), '状态': x['状态'],
-            '摘要': x.get('摘要') or '', '只告知': bool(x.get('只告知')), '结果': 果, '接着': x.get('窗口在')}
+            '摘要': x.get('摘要') or '', '只告知': bool(x.get('只告知')), '结果': 果, '接着': x.get('窗口在'), '读到': int(time.time() * 1000)}
 
 
 def 哪天(写的):
@@ -69,12 +72,13 @@ def 进度一份(果):
 
 
 def 目录们(写的):
-    """登记的「目录」一栏里真在本机的那些：括号里是说明；一栏写了几个的按顿号、逗号、分号、句号、空格分。
+    """登记的「目录」一栏里写的路径：（真在本机的那些，已经没了的那些）。括号里是说明；一栏写了几个的按顿号、逗号、分号、句号、空格分。
     认法照问答台，另外多认带空格的路径、分号和句号。"""
     话 = re.sub(r'[（(].*?[）)]', ' ', 写的).strip()
     if 话.startswith('/') and os.path.isdir(话):
-        return [话]
-    return [p for p in re.split(r'[、,，;；。\s]+', 话) if p.startswith('/') and os.path.isdir(p)]
+        return [话], []
+    们 = [p for p in re.split(r'[、,，;；。\s]+', 话) if p.startswith('/')]
+    return [p for p in 们 if os.path.isdir(p)], [p for p in 们 if not os.path.isdir(p)]
 
 
 def 读白板(夹):
@@ -104,22 +108,26 @@ def 读白板(夹):
 
 
 class 来源:
-    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 额度间隔=60, 任务间隔=60, 归到一层=None, 家=None):
+    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 额度间隔=60, 任务间隔=60, 归到一层=None, 家=None,
+                 平时等=5, 忙时等=30, 最久=60):
         self.问答台 = 问答台.rstrip('/')
         self.归到一层, self.家 = 归到一层的 if 归到一层 is None else 归到一层, (Path(家) if 家 else Path.home()).resolve()
         self.登记夹 = Path(登记夹) if 登记夹 else Path.home() / 'AI在岗登记'
         self.占用夹 = Path(占用夹) if 占用夹 else self.登记夹 / '占用'
         self.楼层 = 楼层表(Path(资料) / '楼层表.json')
         self.状态间隔, self.进度间隔, self.已提交间隔 = 状态间隔, 进度间隔, 已提交间隔
+        self.平时等, self.忙时等, self.最久 = 平时等, 忙时等, 最久
         self.额度, self.任务 = 额度源(self.问答台, 额度间隔), 任务源(self.家 / 'Library/LaunchAgents', 任务间隔)
         self.起时, self.没进画面 = 起时表(Path(资料) / '毛病从什么时候起.json'), []
         self.名字, self.跑过 = 名字表(Path(资料) / '定时任务名字.json'), 跑过表(Path(资料) / '定时任务每天成没成.json')
         self.停下, self.要已提交, self.锁 = threading.Event(), threading.Event(), threading.Lock()
         self.连上, self.提醒, self.已提交印 = None, '卡住', None
+        self.慢着, self.读到于 = False, 0.0                   # 它这会儿答得慢；上次读成是什么时候
         self.件, self.要全部, self.全取于 = {}, True, 0.0      # 已提交的事按事号存着；下一次要不要全取
         self.总数, self.还在做 = None, None                    # 问答台说的：已提交一共几件、各项目几件还没写结果
         self.待处理, self.已提交, self.隐藏, self.开进度, self.进度 = [], [], [], [], {}
         self.进度试过, self.取着, self.认过, self.认不出 = {}, set(), {}, {}
+        self.放项目的, self.主名 = set(), {}                   # 认出来的仓库都放在哪些文件夹里（它们的工作区多半也在那儿）；问答台给的名字算哪个项目
 
     # ---------- 问答台 ----------
 
@@ -142,9 +150,10 @@ class 来源:
         while not self.停下.wait(self.状态间隔):
             self._看状态()
 
-    def _看状态(self, 超时=5):
+    def _看状态(self, 超时=None):
+        开始 = time.monotonic()
         try:
-            态 = 取(f'{self.问答台}/api/state', 超时)
+            态 = 取(f'{self.问答台}/api/state', 超时 or (self.忙时等 if self.慢着 else self.平时等))
             待处理 = 逐件(态['待处理'], 待一件)
             隐藏 = [x for x in 态.get('隐藏') or [] if isinstance(x, str)]
             开进度 = [x for x in 态.get('进度') or [] if isinstance(x, str)]
@@ -153,11 +162,20 @@ class 来源:
             总数 = sum(态['已提交数'].values()) if isinstance(态.get('已提交数'), dict) else None
             # 只拿看板用得上的几样比：别的（AI 还在不在等）一直在变
             印 = json.dumps([逐件(态.get('已提交'), lambda x: [x['号'], x.get('状态'), x.get('结果')]), 态.get('已提交数'), 还在做], sort_keys=True)
-        except Exception as e:                # noqa: BLE001  连不上、超时、回的不是那个样子，都算连不上
+        except Exception as e:                # noqa: BLE001  连不上、卡死了、回的不是那个样子，都算连不上
+            早就慢, self.慢着 = self.慢着, 超时了(e) and 有回音(f'{self.问答台}/__ask_desk__', min(3, self.平时等))
+            if self.慢着 and self.连上 and time.monotonic() - self.读到于 < self.最久:
+                if not 早就慢:
+                    记('问答台答得慢，人还在：手上的先用着，下次多等一会儿')
+                return
             if self.连上 is not False:
                 记(f'连不上问答台 {self.问答台}：{e}')
             self.连上 = False
             return
+        self.读到于 = time.monotonic()
+        早就慢, self.慢着 = self.慢着, self.读到于 - 开始 > self.平时等
+        if 早就慢 and not self.慢着:
+            记('问答台又答得快了')
         if self.连上 is False:
             记('问答台连上了')
             self.要全部, self.已提交印 = True, None            # 断着的时候改过什么不知道
@@ -229,30 +247,47 @@ class 来源:
     # ---------- 本机的登记和白板 ----------
 
     def _认项目(self, 目录):
-        """项目名＝目录所在 git 仓库主文件夹的名字（工作区也算回主仓库）；不在仓库里就用目录名。规则同问答台。
-        自己起文件夹名的工具（归到一层的）例外，用工具的名字。
+        """项目名＝目录所在 git 仓库主文件夹的名字，工作区、专门放工作区的文件夹都算回主仓库；不在仓库里就用目录名。
+        自己起文件夹名的工具（归到一层的）例外，用工具的名字。目录已经没了的（工作区合并后删了，窗口还开着）认它原来是谁的，认不出回 None。
         没来得及认出来（电脑太忙、系统还在问许不许看）就用上回认出的，从没认出过的回 None：拿文件夹名顶上会认错，还白占一层楼。"""
         工具 = self._在哪个工具里(目录)
         if 工具:
             return 工具
-        现, 记过 = time.monotonic(), self.认过.get(目录)
+        路 = Path(目录).resolve()
+        在 = 路.is_dir()
+        现, 记过 = time.monotonic(), self.认过.get((目录, 在))
         if 记过 and 现 - 记过[1] < 认项目有效秒:
             return 记过[0]
         try:
-            果 = subprocess.run(['git', '-C', 目录, 'rev-parse', '--path-format=absolute', '--git-common-dir'], capture_output=True, text=True, timeout=5)
+            if 在:
+                名 = self._哪个仓库(路) or 像谁的(路.name, 路.parent) or 路.name or '其他'
+            else:
+                名 = self.认过.get((目录, True), (None,))[0] or self._删了的是谁的(路)
         except subprocess.TimeoutExpired:
             if 记过:
-                self.认过[目录] = (记过[0], 现)
+                self.认过[目录, 在] = (记过[0], 现)
             return 记过 and 记过[0]
+        self.认过[目录, 在] = (名, 现)
+        return 名
+
+    def _哪个仓库(self, 夹):
+        """夹在哪个仓库里、或者专门放着哪个仓库的工作区；都不是就是 None。"""
+        try:
+            果 = subprocess.run(['git', '-C', str(夹), 'rev-parse', '--path-format=absolute', '--git-common-dir'], capture_output=True, text=True, timeout=5)
         except OSError:
             果 = None                         # 这台电脑没装 git
         if 果 and 果.returncode == 0 and 果.stdout.strip():
             公共 = Path(果.stdout.strip())
-            名 = 公共.parent.name if 公共.name == '.git' else re.sub(r'\.git$', '', 公共.name)
-        else:
-            名 = Path(目录).resolve().name or '其他'
-        self.认过[目录] = (名, 现)
-        return 名
+            self.放项目的.add((公共.parent if 公共.name == '.git' else 公共).parent)
+            return 仓库名(公共)
+        # 用户文件夹（和它上面）不往里看：桌面、下载、照片这些，看一眼系统就要弹窗问用户
+        return None if self.家.is_relative_to(夹) else 放的是谁的(夹)
+
+    def _删了的是谁的(self, 路):
+        """往上找到还在的那层：它在仓库里、或专门放工作区，就是那个项目；不然看它旁边哪个仓库的名字是它的开头。"""
+        while not 路.parent.is_dir():
+            路 = 路.parent
+        return self._哪个仓库(路.parent) or 像谁的(路.name, 路.parent, 随便什么尾巴=True)
 
     def _在哪个工具里(self, 目录):
         路 = Path(目录).resolve()
@@ -262,16 +297,26 @@ class 来源:
         return None
 
     def _归名(self, 们, 登记):
-        """问答台的事只有项目名（就是文件夹名）没有目录：问的窗口在岗就跟着窗口走，不在岗了看名字是不是那些工具起的文件夹。
-        不归的话，同一个人会站在两层。"""
+        """问答台的事只有项目名（就是文件夹名）没有目录：问的窗口在岗就跟着窗口走，不在岗了看名字是不是那些工具起的文件夹、是不是工作区的。
+        不归的话，同一个人会站在两层，同一个项目会占两层。"""
         窗口 = {人['名']: 人['项目'] for 人 in 登记 if 人['项目'] in self.归到一层}
         夹名 = {夹.name: 工具 for 工具, 根 in self.归到一层.items() for 夹 in self.家.glob(f'{根}/*')}
-        return [{**x, '项目': 窗口.get(x['窗口']) or 夹名.get(x['项目']) or x['项目']} for x in 们]
+        主 = {名: self._主项目(名) for 名 in {x['项目'] for x in 们}}
+        return [{**x, '项目': 窗口.get(x['窗口']) or 夹名.get(x['项目']) or 主[x['项目']]} for x in 们]
+
+    def _主项目(self, 名):
+        """放项目的地方有这个名字的文件夹，就照文件夹认；没有（删了）再看像不像哪个仓库的工作区。"""
+        键, 现 = (名, len(self.放项目的)), time.monotonic()       # 又认出一处放项目的地方，就重新认
+        记过 = self.主名.get(键)
+        if not 记过 or 现 - 记过[1] >= 认项目有效秒:
+            们 = (self._认项目(str(夹 / 名)) if (夹 / 名).is_dir() else 像谁的(名, 夹) for 夹 in sorted(self.放项目的))
+            记过 = self.主名[键] = next(filter(None, 们), 名), 现
+        return 记过[0]
 
     def 等许可(self):
         """应用第一次看「文稿」这类地方，系统会先问用户许不许，没点之前读不动。每个窗口的项目夹先看一眼，看完许可就问完了；
         不许看的照样往下走，只是认不出它属于哪个仓库。"""
-        for 目录 in dict.fromkeys(目录[0] for *_, 目录 in self._读登记() if 目录):
+        for 目录 in dict.fromkeys(目录[0] for *_, 目录, _ in self._读登记() if 目录):
             try:
                 os.listdir(目录)
             except PermissionError:
@@ -280,7 +325,7 @@ class 来源:
                 continue
 
     def _读登记(self):
-        """在岗的每份登记：(文件, 改过的时间, 写的各项, 写的目录里真在本机的那些)。"""
+        """在岗的每份登记：(文件, 改过的时间, 写的各项, 写的目录里真在本机的那些, 已经没了的那些)。"""
         for f in self.登记夹.glob('*.md'):
             try:
                 改 = f.stat().st_mtime
@@ -289,18 +334,18 @@ class 来源:
                 项 = dict(re.findall(r'^(名字|目录|在做)[:：][ \t]*(.+)$', f.read_text(encoding='utf-8', errors='ignore'), re.M))
             except OSError:
                 continue                      # 刚被删掉
-            yield f, 改, 项, 目录们(项.get('目录', ''))
+            yield f, 改, 项, *目录们(项.get('目录', ''))
 
     def _登记(self):
         人们, 没进 = {}, []
-        for f, 改, 项, 目录 in self._读登记():
-            if not 目录 and 项.get('目录'):                                    # 不说的话，画面上少一个人没人知道为什么
+        for f, 改, 项, 目录, 没了的 in self._读登记():
+            项目 = self._认项目(目录[0]) if 目录 else next(filter(None, map(self._认项目, 没了的)), None)
+            if not 目录 and not 项目 and 项.get('目录'):                         # 不说的话，画面上少一个人没人知道为什么
                 没进.append(f.stem)
                 if self.认不出.get(f.name) != 改:
                     self.认不出[f.name] = 改
                     记(f'登记 {f.name} 写的目录一个都认不出，这个窗口不进画面：{项["目录"]}')
-            项目 = self._认项目(目录[0]) if 目录 and 项.get('在做') else None
-            if not 项目:
+            if not 项目 or not 项.get('在做'):
                 continue
             名字 = 项.get('名字', '')
             名 = re.sub(r'[（(].*', '', 名字).strip() or f.stem
@@ -320,7 +365,7 @@ class 来源:
             进度 = dict(self.进度)
         登记 = self._登记()
         return {'连上': bool(self.连上), '隐藏': self.隐藏, '提醒': self.提醒, '进度': 进度,
-                '待处理': self._归名(self.待处理, 登记), '已提交': self._归名(self.已提交, 登记),
+                '待处理': self._归名(self.待处理, 登记), '已提交': self._归名(self.已提交, 登记), '已提交读过': self.全取于 > 0,
                 '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '额度': self.额度.们,
                 '定时任务': 取名(self.任务.们, self.名字.读()), '跑过': self.跑过.表, '没进画面': self.没进画面, '起时': self.起时.表}
 

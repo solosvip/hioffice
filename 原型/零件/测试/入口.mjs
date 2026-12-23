@@ -1,11 +1,11 @@
 // 原型的入口都打得开：原型首页、零件库、我的办公室上的每个链接，打开后不缺文件、不报错；办公室左边是早会、不显示「调一调」，
 // 右边五页按 1～5 都翻得到、都装得出来，整页不用往下滚。
 // 起因（11-07）：方案从 临时/ 和 我的办公室/ 搬进 零件库，路径全换了；拍板 A、B、C 早先就因为删了共用文件打不开，没人发现。
-// 先开预览（README），在仓库根目录运行：node 原型/零件/测试/入口.mjs
+// 先开预览（README），在仓库根目录运行：node 原型/零件/测试/入口.mjs；预览开在别的端口就前面写上 BASE=http://127.0.0.1:<端口>/
 import { createRequire } from 'node:module';
 const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
 const { chromium } = createRequire(`${T}/pw/package.json`)('playwright-core');
-const BASE = 'http://127.0.0.1:8794/';
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8794/';
 const browser = await chromium.launch({ channel: 'chrome' });
 const res = [];
 const check = (ok, what, extra = '') => res.push([!!ok, what, extra]);
@@ -32,11 +32,15 @@ for (const home of ['index.html', '零件/index.html', '我的办公室/index.ht
   await p.close();
   for (const u of links) if (u.startsWith(BASE) && !seen.has(u)) seen.add(u);
 }
-for (const u of seen) {
-  const { p, bad } = await visit(u);
-  await p.close();
-  check(!bad.length, `${name(u)} 打得开、不报错`, bad.slice(0, 3).join('；'));
-}
+const 排着 = [...seen];
+const 挨个开 = async () => {
+  for (let u = 排着.shift(); u; u = 排着.shift()) {
+    const { p, bad } = await visit(u);
+    await p.close();
+    check(!bad.length, `${name(u)} 打得开、不报错`, bad.slice(0, 3).join('；'));
+  }
+};
+await Promise.all(Array.from({ length: 6 }, 挨个开)); // 六页一起开：五六十个链接一个一个开要好几分钟
 // 2. 我的办公室：早会铺满整窗、不显示「调一调」；右边五页都翻得到；整页一屏放得下
 {
   const { p, bad } = await visit(BASE + encodeURI('我的办公室/index.html'), 1500);

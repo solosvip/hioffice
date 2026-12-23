@@ -1,0 +1,43 @@
+// 极简版的左边 · 长河铺开：「动态和日记」那一页（动态日记/D）铺满左边，一个项目一条河：前几天、今天到现在、前面还剩什么；不放小人。
+// 右边就不用再有「动态」那张标签了，在等你的、正在做什么写在侧栏里，两边不重样。
+// 对外和 进度/M/会议.js 的 createMeeting 一个样，早会那一页不用知道左边画的是什么：
+//   铺开(host, model, { onPick(组 id) }) → { speaker, setSpeaker(id|null), eager(id|null), frame(), dispose() }
+//   组变了、做完一件这些，河自己收数据自己画，不用这里管。底下浮着话筒时多空一截（--foot，shell.js 记的），滚到底最后几行不被它盖住
+import { 接住 } from '../../共用/捎话.js';
+
+const 河页 = new URL('../../动态日记/D/index.html?embed&clear&nopolish&fill&plain', import.meta.url).href;
+const 顶上 = 28; // 拖窗口的那条带子，左上角还有三个系统按钮：河从它底下开始
+
+接住(); // 河那一页的按键，早会当自己收到的
+
+export function 铺开(host, model, { onPick }) {
+  const 卷 = document.createElement('div'), 框 = document.createElement('iframe');
+  let 高 = 0, 选中 = null;
+  const 能用 = () => 卷.clientHeight - parseFloat(getComputedStyle(卷).paddingBottom);
+  const 说 = (话) => { 框.contentWindow?.postMessage(话, '*'); };
+  const 名 = (id) => model.byId(id)?.name ?? null;
+  卷.style.cssText = `position:absolute;inset:${顶上}px 0 0;padding-bottom:var(--foot,0px);overflow:auto;scrollbar-width:none`; // 比窗口高时在这里滚
+  框.style.cssText = 'display:block;width:100%;border:0';
+  框.title = '每个项目走到哪了';
+  const 摆 = () => { 框.style.height = `${Math.max(高, 能用())}px`; };
+  const 听 = (e) => {
+    if (e.source !== 框.contentWindow) return;
+    if (e.data?.高 > 0) { if (!高) 说({ 看项目: 名(选中) }); 高 = e.data.高; 摆(); } // 头一回报高：它听得见了
+    const 组 = e.data?.点了 && model.groups.find((g) => g.name === e.data.点了);
+    if (组) onPick?.(组.id);
+  };
+  const 量 = new ResizeObserver(() => { 说({ 最矮: 能用() }); 摆(); });
+  addEventListener('message', 听);
+  host.append(卷);
+  框.src = `${河页}&least=${能用()}`; // 放进页面才量得到能用多高
+  卷.append(框);
+  量.observe(卷);
+  摆();
+  return {
+    get speaker() { return 选中; },
+    setSpeaker(id) { 选中 = id ?? null; if (选中) 说({ 看项目: 名(选中) }); },
+    eager: (id) => 说({ 指着: 名(id) }),
+    frame() {},
+    dispose() { removeEventListener('message', 听); 量.disconnect(); 卷.remove(); },
+  };
+}

@@ -37,7 +37,7 @@ const 差 = Date.now() - 现在;
 const 挪 = (x) => JSON.parse(JSON.stringify(x), (k, v) => (typeof v === 'number' && v > 1e12 ? v + 差 : v)); // 样例的时刻挪到此刻
 const 今 = (改 = {}, 改日记 = {}) => ({ ...挪(快照), ...改, 日记: { ...挪(日记), 印: String(Math.random()), ...改日记 } });
 
-await 走查('动态', 今(), async ({ w, f, 写, 等, 量, 拍, check }) => {
+await 走查('动态', 今(), async ({ w, f, 写, 等, 指, 量, 拍, check }) => {
   await 等('.lane');
   check(await f.locator('.fish').count() > 0 && await f.locator('.tile').count() > 0, `${w}：画出来了`, `${await f.locator('.lane').count()} 条河`);
   const 框 = await 量('.lane', '.没有');
@@ -57,8 +57,7 @@ await 走查('动态', 今(), async ({ w, f, 写, 等, 量, 拍, check }) => {
   check(样.河宽 >= 340 && !样.压 && !样.名字窄, `${w}：一打开就照这么宽画，名字看得全，互不压`, JSON.stringify(样));
   check(样.偏 < 1, `${w}：路线图的方块正对着下面的圆圈`, `最多偏 ${样.偏}`);
   await 拍('平常');
-  await f.locator('.fish').first().hover({ force: true });
-  await 等('.tip:not([hidden])');
+  await 指('.fish', '.tip:not([hidden])');
   check((await f.locator('.tip').innerText()).length > 4, `${w}：指着一条，冒出来龙去脉`);
   await f.locator('#prev').click();
   写(今({}, { 件: [{ ...挪(日记).件[0], 号: '新来的', 问: '刚冒出来的一件', 答: null, 话: null, 问于: Date.now() - 分, 答于: null, 做完于: null }, ...挪(日记).件] }));
