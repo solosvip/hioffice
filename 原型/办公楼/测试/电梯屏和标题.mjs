@@ -4,11 +4,11 @@
 // 在 WebKit 里跑（Mac 应用用的内核）：加 ENGINE=webkit PW_DIR=<装着配得上的 playwright-core 的目录>
 import { 分段走 } from './分段.mjs';
 import { 开浏览器 } from './开浏览器.mjs';
-import { 样例, 起看板台 } from './看板台.mjs';
+import { 样例快照, 起看板 } from './样例看板.mjs';
 import { 起小服务 } from './小服务.mjs';
 
 const browser = await 开浏览器(), 大小 = { viewport: { width: 1440, height: 900 } };
-const [first, second] = 样例.组;
+const 样例 = 样例快照(), [first, second] = 样例.组;
 
 /** 开一页，带上量楼层屏的几样。走完叫 done()：报没报错算一条，顺手把这间关了，不然它的画面还占着处理器。 */
 async function open(check, url) {
@@ -80,14 +80,14 @@ await 分段走({
   },
 
   真数据: async ({ check }) => {
-    const 网址 = await 起看板台(样例), 没脚本 = await browser.newContext(大小), bare = await 没脚本.newPage();
+    const 台 = await 起看板(样例), 没脚本 = await browser.newContext(大小), bare = await 没脚本.newPage();
     await bare.route('**/*.js', (route) => route.abort()); // 脚本还没跑起来的那一下
-    await bare.goto(网址());
+    await bare.goto(台.网址(''));
     const seen = await bare.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
     check(!/12F|示例/.test(seen), '脚本没跑起来时，页面上没有示例的字', seen);
     await 没脚本.close();
 
-    const { page, shows, done } = await open(check, 网址());
+    const { page, shows, done } = await open(check, 台.网址(''));
     await shows(String(first.楼), '写的是正在看这一层的楼层号（一位数）');
     await page.evaluate((id) => { location.hash = encodeURIComponent(id); }, second.名);
     await shows(String(second.楼), '换层后跟着换');
@@ -97,13 +97,13 @@ await 分段走({
   },
 
   两位数: async ({ check }) => {
-    const 网址 = await 起看板台({ ...样例, 组: [{ ...first, 楼: 23 }, ...样例.组.slice(1)] }), { shows, done } = await open(check, 网址(first.名));
+    const 台 = await 起看板({ ...样例, 组: [{ ...first, 楼: 23 }, ...样例.组.slice(1)] }), { shows, done } = await open(check, 台.网址(first.名));
     await shows('23', '两位数');
     await done();
   },
 
   没有项目: async ({ check }) => {
-    const 网址 = await 起看板台({ ...样例, 组: [] }), { page, shows, done } = await open(check, 网址());
+    const 台 = await 起看板({ ...样例, 组: [] }), { page, shows, done } = await open(check, 台.网址(''));
     await page.locator('#stateCard[data-kind="none"]').waitFor(); // 「现在没有项目在岗」：数据到了，楼层屏也已经照它写过
     await shows('', '没有项目时不写数字');
     await done();

@@ -95,9 +95,10 @@ await 分段走({
   画和让: async ({ check }) => {
     const { 会, 河, 找, 收 } = await 开一页(check);
     await 河.locator('.lane').first().click({ position: { x: 3, y: 3 } }); // 焦点放到「动态和日记」里
+    // 放着不动本来就画得稀（会场画几帧.js），先让会场里有东西在动
     const [画, 该画] = await 会.evaluate(() => new Promise((好) => {
       const { renderer, tween } = window.__m.meeting.stage, 数 = renderer.info.render, 起 = 数.frame;
-      tween(60000, () => {}); // 放着不动时本来就隔一下画一下，所以先让会场里有点动静
+      tween(60000, () => {});
       let n = 0;
       const 每 = () => { if (++n < 60) requestAnimationFrame(每); else 好([数.frame - 起, n]); };
       requestAnimationFrame(每);

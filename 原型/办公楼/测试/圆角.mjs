@@ -38,35 +38,22 @@ async function 读([宽, 高, 退几米, 点们]) {
 }
 
 await 分段走({
-  圆角: async (t) => {
-    const 起 = performance.now(), 报 = (话) => t.说(`   ${((performance.now() - 起) / 1000).toFixed(1)} 秒 ${话}`);
+  圆角: async ({ check }) => {
     const page = await b.newPage({ viewport: { width: 1440, height: 900 } }), 错 = [];
     page.on('pageerror', (e) => 错.push(e.message));
     await page.addInitScript(() => { // 场景搭好、交出来的那一刻就停掉画面循环，一帧都没来得及画
       let 场;
-      Object.defineProperty(window, '__office', { get: () => 场, set: (v) => { 场 = v; v.renderer.setAnimationLoop(null); window.__搭好 = performance.now(); } });
+      Object.defineProperty(window, '__office', { get: () => 场, set: (v) => { 场 = v; v.renderer.setAnimationLoop(null); } });
     });
     await page.goto(`${台.根}/办公楼/office.html`);
     await page.waitForFunction(() => window.__office, null, { timeout: 60000 });
-    报(`场景搭好了，网页里算 ${Math.round(await page.evaluate(() => window.__搭好))} 毫秒`);
     await page.locator('#segLight [data-v="fixed"]').evaluate((x) => x.click()); // 天色平时跟着北京时间走，读出来的颜色白天夜里不一样：固定成白天
 
     // 圆角外面露出来的是后面的格栅或牌子的白底，都行；只要不是那块黑
     const [牌角, 牌边] = await page.evaluate(读, [1024, 512, 2.4, [[0.003, 0.003], [0.006]]]);
-    报('牌子读完');
-    t.check(Math.max(...牌角) > 40 && Math.max(...牌边) > 100, '牌子四个角是圆的，没有黑块', `角 ${牌角} 边 ${牌边}`);
+    check(Math.max(...牌角) > 40 && Math.max(...牌边) > 100, '牌子四个角是圆的，没有黑块', `角 ${牌角} 边 ${牌边}`);
     const [屏角, 屏里] = await page.evaluate(读, [256, 96, 1.2, [[0.003, 0.003], [0.02, 0.06]]]);
-    报('楼层屏读完');
-    t.check(Math.max(...屏角) > 60 && Math.max(...屏里) < 60, '楼层屏四个角是圆的：角上露出墙面，里面是深色屏', `角 ${屏角} 里面 ${屏里}`);
-    t.check(!错.length, '页面没有报错', 错.join(' | '));
-
-    // 【试】不挑掉空的会怎样：该是黑的，判断要拦得住
-    for (const [名, 宽, 高, 退] of [['牌子', 1024, 512, 2.4], ['楼层屏', 256, 96, 1.2]]) {
-      await page.evaluate(([宽, 高]) => window.__office.scene.traverse((o) => {
-        const i = o.material?.map?.image; if (i?.width === 宽 && i.height === 高) { o.material.alphaTest = 0; o.material.needsUpdate = true; }
-      }), [宽, 高]);
-      const [角] = await page.evaluate(读, [宽, 高, 退, [[0.003, 0.003]]]);
-      报(`试：不挑掉时，${名} 角 ${角}`);
-    }
+    check(Math.max(...屏角) > 60 && Math.max(...屏里) < 60, '楼层屏四个角是圆的：角上露出墙面，里面是深色屏', `角 ${屏角} 里面 ${屏里}`);
+    check(!错.length, '页面没有报错', 错.join(' | '));
   },
 });

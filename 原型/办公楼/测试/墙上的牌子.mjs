@@ -3,13 +3,13 @@
 // 在 WebKit 里跑（Mac 应用用的内核）：加 ENGINE=webkit PW_DIR=<装着配得上的 playwright-core 的目录>
 import { 分段走 } from './分段.mjs';
 import { 开浏览器 } from './开浏览器.mjs';
-import { 样例, 起看板台 } from './看板台.mjs';
+import { 样例快照, 起看板 } from './样例看板.mjs';
 import { 起小服务 } from './小服务.mjs';
 
 const browser = await 开浏览器();
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const three = (name, 楼) => ['hioffice', name, `${楼}F · 工作楼层`];
-const [first, second] = 样例.组;
+const 样例 = 样例快照(), [first, second] = 样例.组;
 
 /** 开一页，带上量牌子的几样。走完叫 done()：报没报错算一条，顺手把这间关了，不然它的画面还占着处理器。 */
 async function open(check, url) {
@@ -78,8 +78,8 @@ await 分段走({
   长名字: async ({ check }) => {
     const ROOM = 1024 - 66 - 70;
     const 名们 = ['年度总结与明年预算表', 'hioffice-desktop-companion-app 桌面端重做第二版与安装包'];
-    const 网址 = await 起看板台({ ...样例, 组: 样例.组.map((g, i) => ({ ...g, 名: 名们[i] ?? g.名 })) });
-    const { page, last, expectAligned, done } = await open(check, 网址(名们[0]));
+    const 台 = await 起看板({ ...样例, 组: 样例.组.map((g, i) => ({ ...g, 名: 名们[i] ?? g.名 })) });
+    const { page, last, expectAligned, done } = await open(check, 台.网址(名们[0]));
     for (const [名, 字重, 省略, what] of [
       [名们[0], '600', false, '长一点的中文名：缩小，写全'],
       [名们[1], '650', true, '特别长的名字：末尾省略号'],
@@ -99,7 +99,7 @@ await 分段走({
   },
 
   真数据: async ({ check }) => {
-    const 网址 = await 起看板台(样例), { page, last, history, expectSign, expectAligned, done } = await open(check, 网址());
+    const 台 = await 起看板(样例), { page, last, history, expectSign, expectAligned, done } = await open(check, 台.网址(''));
     await expectSign(three(first.名, first.楼), '写的是正在看这一层的项目名和楼层');
     check(same((await history())[0], ['hioffice']), '数据到之前只有 hioffice 一行', JSON.stringify((await history())[0]));
     const normal = (await last())[1];
@@ -113,7 +113,7 @@ await 分段走({
   },
 
   没有项目: async ({ check }) => {
-    const 网址 = await 起看板台({ ...样例, 组: [] }), { page, lines, done } = await open(check, 网址());
+    const 台 = await 起看板({ ...样例, 组: [] }), { page, lines, done } = await open(check, 台.网址(''));
     await page.locator('#stateCard[data-kind="none"]').waitFor(); // 「现在没有项目在岗」：数据到了，牌子也已经照它写过
     check(same(await lines(), ['hioffice']), '没有项目时只留 hioffice', JSON.stringify(await lines()));
     await done();
