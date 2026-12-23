@@ -32,12 +32,11 @@ from typing import Callable, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # 用 python3 -I 启动时也找得到同目录的模块
 
-from guard_git import toplevel, try_git  # noqa: E402
+from guard_git import HOOKS_DIR, toplevel, try_git  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / 'scripts' / 'github' / 'main-protection.json'
 DEFAULT_WORKFLOW = '.github/workflows/check.yml'
-HOOKS_DIR = '.githooks'
 GH_TIMEOUT = 10
 
 PROTECTION_NAMES = {

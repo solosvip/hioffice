@@ -145,7 +145,7 @@ python3 工具/生成令牌.py              # 照 DESIGN.md 重写 原型/办公
 
 「规则」是护栏套件（sxx-project-init）的检查 `python3 scripts/check.py --base origin/main`：从分叉起逐个提交查源码文件行数（超过 900 行不行，超过 500 行只许变短）、新写和改过的行不超过 160 个字、像密钥的字串，再查文档只放在文档地图登记的位置、规则文件、会话钩子登记、main 的锁约定，最后跑套件自己的测试（`tests/guard/`）。数字和名单都在 `scripts/guard/guard.json`，`vendor/` 里的第三方库不查。
 
-每次 `git commit` 前，`.githooks/pre-commit` 查这次要提交的改动：行数、行宽、密钥和忘了删的调试标记、删了 `.scratch/` 或 `docs/adr/` 里的文件；另外两个 git 钩子拦在 main 上直接提交、往 main 推。AI（Claude Code、Codex）提交时还会被「提交前拷问」拦一次，回答写进给你的汇报再提交（登记在 `docs/agents/钩子登记册.md`）。
+每次 `git commit` 前，`.githooks/pre-commit` 查这次要提交的改动：行数、行宽、密钥和忘了删的调试标记、删了 `.scratch/` 或 `docs/adr/` 里的文件；另外两个 git 钩子拦在 main 上直接提交、往 main 推。分支上有新写的东西要提交，还会被「提交前拷问」拦一次：AI 把回答写进 `项目测试文件/提交拷问/正在问/回答.md`，机器核对答全了才放行。问过的、答过的按天收在主目录的 `项目测试文件/提交拷问/`，只在本机，想翻就翻（登记在 `docs/agents/钩子登记册.md`）。
 
 克隆仓库后启用一次 git 钩子（开 Claude Code 会话时也会自动启用）：
 

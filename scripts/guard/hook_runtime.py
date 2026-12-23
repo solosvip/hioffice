@@ -11,8 +11,12 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # 用 python3 -I 启动时也找得到同目录的模块
+
+from guard_git import main_root  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
-TRIGGER_LOG = ROOT / 'docs' / 'agents' / '钩子触发日志.log'
+TRIGGER_LOG = os.path.join('docs', 'agents', '钩子触发日志.log')  # 都记在主目录那一份里：另开的 worktree 清掉了，次数还在
 REMINDER = '若本次因此发现并修正了具体问题，在 docs/agents/钩子登记册.md 本钩子名下追加一行：日期＋拦住了什么'
 
 
@@ -61,10 +65,11 @@ def cwd_of(payload: dict) -> str:
 def append_trigger_log(hook_name: str, event: str, detail: str) -> None:
     """每次拦下都记一行（AGENTS.md E 段），给项目复盘当分母：「日期 时间｜钩子名｜事件｜触发对象」。
     这个文件不进 git（docs/agents/.gitignore 里写了）"""
-    TRIGGER_LOG.parent.mkdir(parents=True, exist_ok=True)
+    log = os.path.join(main_root(ROOT), TRIGGER_LOG)
+    os.makedirs(os.path.dirname(log), exist_ok=True)
     now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     clean = ' '.join(str(detail).split())
-    with open(TRIGGER_LOG, 'a', encoding='utf-8') as handle:
+    with open(log, 'a', encoding='utf-8') as handle:
         handle.write(f'{now}｜{hook_name}｜{event}｜{clean}\n')
 
 
