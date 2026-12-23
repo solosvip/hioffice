@@ -44,6 +44,10 @@ class 台(unittest.TestCase):
         with self.记录.open('a', encoding='utf-8') as f:
             f.write(json.dumps(条, ensure_ascii=False) + '\n')
 
+    def 它说(self, 话):
+        with self.记录.open('a', encoding='utf-8') as f:
+            f.write(json.dumps({'type': 'assistant', 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': 话}]}}, ensure_ascii=False) + '\n')
+
     def 加(self, 名='写日报', **改):
         return self.管.加({'依据': 说过, '名': 名, '每': '每天 20:00', '活单': 活单.样子, **改})['话']
 
@@ -141,6 +145,19 @@ class 加了以后(台):
         self.用户说('停了吧')
         self.做('停', 依据='停了吧')
         self.assertTrue(self.活们()[0]['停于'])
+
+    def test_换活单不认随口一句_答它问的那句才算(self):
+        """活单上写着它能动哪几处，换活单和新装一件一样要紧。"""
+        新 = 活单.样子.replace('60', '30')
+        self.用户说('挺好的')
+        self.做('改', 依据='挺好的', 每='每天 21:00')
+        self.不成('太短', lambda: self.做('改', 依据='挺好的', 活单=新))
+        self.不成('太短', lambda: self.做('改', 依据='挺好的', 活单=新, 每='每天 22:00'))      # 夹在改钟点里也不行，钟点也没跟着改
+        self.assertEqual(self.活们()[0]['每'], '每天 21:00')
+        self.它说('能动的加上 ~/Documents/日报，行吗？')
+        self.用户说('行')
+        self.做('改', 依据='行', 活单=新)
+        self.assertEqual(self.活们()[0]['改据']['问'], '能动的加上 ~/Documents/日报，行吗？')
 
     def test_正在做的时候改钟点_做完再换(self):
         self.在跑()

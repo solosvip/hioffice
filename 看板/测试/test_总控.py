@@ -80,7 +80,7 @@ class 开起来(台):
         self.assertEqual(self.态(), '正在开')
         self.总.开要 = 0
         self.assertEqual(self.态(), '等准')
-        self.assertIn('信不信任', self.现()['等什么'])
+        self.assertRegex(self.现()['等什么'], '信不信任.*选「Yes, I trust this folder」')      # 头一项是「No, exit」，得说清选哪个
         with self.assertRaises(不成):
             self.总.说('在吗')
         self.assertEqual([参[0] for 参 in self.台.动过手()], ['new'])
