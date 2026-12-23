@@ -3,17 +3,18 @@
 import { 天们, 现在, 不在, 按项目, 最后, 时分, 多久, 哪天, beijing, esc } from '../共用/样例.js';
 import { 进度 } from '../共用/进度样例.js';
 import { 头像 } from '../共用/头像.js';
-import { 摆, 排行, 行高, 格 } from './摆.js';
-import { 路线图, 方块, 态名 } from './路线.js';
+import { 摆满, 排行, 行高, 格 } from './摆.js';
+import { 路线图, 方块 } from './路线.js';
+import { 小牌 } from './小牌.js';
 
 const 时 = 36e5, root = document.getElementById('root');
-let 展开 = 0, 看着 = null, 条们 = [], 指着 = null;
+let 展开 = 0, 看着 = null, 条们 = [];
 root.innerHTML = `<header class="top"><button class="pill arrow" id="prev" aria-label="前一天"><svg viewBox="0 0 16 16"><path d="M10 4L6 8l4 4"/></svg></button>
     <h2></h2><button class="pill arrow" id="next" aria-label="后一天">
       <svg viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg></button><ul class="nums"></ul></header>
   <div class="river" tabindex="0" role="group" aria-label="这一天的事，按左右键一件一件看"></div>
   <section class="route" aria-live="polite"></section><div class="tip" role="status" hidden></div>`;
-const $ = (s) => root.querySelector(s), 河 = $('.river'), 牌 = $('.tip');
+const $ = (s) => root.querySelector(s), 河 = $('.river'), 牌 = 小牌($('.tip'), (号) => 天们[展开].件.find((x) => x.号 === 号));
 
 // 所有出现过的项目固定排法：楼层高的在前，换哪天都不挪位置
 const 项目们 = 按项目(天们.flatMap((d) => d.件)).sort((a, b) => b.楼 - a.楼);
@@ -50,15 +51,10 @@ function 一条(g, 区, 到像素) {
 
 function 画() {
   const 天 = 天们[展开], 宽窗 = 河.clientWidth, 窄 = 宽窗 < 700, 名宽 = 窄 ? 60 : 192;
-  let 区;
-  for (let 几天 = 窄 ? 1 : 8; !区 || (区.河.宽 < 360 && 几天 > 0); 几天--) { // 能放几天放几天，先保证展开的那天够宽
-    const 从 = Math.max(0, 展开 - 几天 + 1), 天数 = Array.from({ length: 几天 }, (_, k) => 从 + 几天 - 1 - k).filter((i) => i < 天们.length);
-    if (!天数.includes(0) && !窄) 天数.push(0); // 今天总在最右边，挨着「现在」
-    区 = 摆({
-      宽: 宽窗 - 名宽 - 16, 天数, 展开, 前面上限: 窄 ? 4 : 宽窗 < 1000 ? 10 : 16, 每天上限: 窄 ? 4 : 宽窗 < 1000 ? 5 : 8,
-      每天最多: (i) => Math.max(...项目们.map((g) => 那天做完(g, i).length)), 前面最多: Math.max(...项目们.map((g) => 前面的(g).length)),
-    });
-  }
+  const 区 = 摆满({
+    宽: 宽窗 - 名宽 - 16, 窄, 展开, 共几天: 天们.length, 前面上限: 窄 ? 4 : 宽窗 < 1000 ? 10 : 16, 每天上限: 窄 ? 4 : 宽窗 < 1000 ? 5 : 8,
+    每天最多: (i) => Math.max(...项目们.map((g) => 那天做完(g, i).length)), 前面最多: Math.max(...项目们.map((g) => 前面的(g).length)),
+  });
   const 有 = 天.件.length, 头 = 有 ? Math.min(...天.件.map((x) => x.问于)) : 0, 尾 = 展开 === 0 ? 现在 : Math.max(0, ...天.件.map(收尾));
   const 起点 = Math.floor(头 / 时) * 时, 到像素 = (t) => ((t - 起点) / (尾 - 起点)) * 区.河.宽, 隔 = 区.河.宽 / ((尾 - 起点) / 时) < 28 ? 3 : 1;
   const 钟 = [];
@@ -86,57 +82,36 @@ function 画() {
     if (!el.childElementCount || el.offsetWidth > el.parentNode.clientWidth - 8) el.remove();
   }
   河.toggleAttribute('data-say', !!河.querySelector('.away span'));
-  收牌();
+  牌.收();
 }
 
 function 看(名) { 看着 = 名; const g = 项目们.find((x) => x.项目 === 名); $('.route').innerHTML = 路线图(g, 进度(名), 头像(g.组长, { px: 40 })); }
 
-// —— 指着哪个，旁边冒一张小牌讲它 ——
-function 收牌() { 牌.hidden = true; 指着?.removeAttribute('data-on'); 指着 = null; }
-function 冒牌(el) {
-  if (el === 指着) return;
-  收牌();
-  指着 = el; el.setAttribute('data-on', '');
-  if (el.classList.contains('fish')) {
-    const x = 天们[展开].件.find((y) => y.号 === el.dataset.id), 态 = x.做完于 ? 'done' : x.答于 ? 'working' : 'waiting';
-    const 定了 = x.答于 ? `你选了「${esc(x.答)}」<small>等了 ${多久(x.答于 - x.问于)}</small>` : `在等你，已经 ${多久(现在 - x.问于)}`;
-    牌.innerHTML = `<header><img class="face" src="${头像(x.样子, { px: 40, 状态: 态 })}" width="40" height="40" alt="">
-        <div><b>${esc(x.名)}</b><small>${x.楼}F ${esc(x.项目)}</small></div></header>
-      <ol><li class="ask"><time class="num">${时分(x.问于)}</time><p>${esc(x.问)}</p></li>
-      <li class="say"><time class="num">${x.答于 ? 时分(x.答于) : '现在'}</time><p>${定了}</p></li>
-      ${x.答于 ? `<li class="did"><time class="num">${x.做完于 ? 时分(x.做完于) : '现在'}</time><p>${x.做完于 ? esc(x.话) : '正在做'}</p></li>` : ''}</ol>`;
-  } else {
-    const { n, s, d } = el.dataset, 天 = d && 天们[d];
-    const 态 = 天 ? `${哪天(天)}做完` : 态名[el.dataset.t];
-    牌.innerHTML = `<p class="one">${esc(n)}</p><small class="st"><i class="tile" data-t="${el.dataset.t}"></i>${态}${s ? ` · ${esc(s)}` : ''}</small>`;
-  }
-  牌.hidden = false;
-  const r = el.getBoundingClientRect(), w = 牌.offsetWidth, h = 牌.offsetHeight, 上 = r.top - h - 12;
-  牌.style.left = `${Math.round(Math.min(innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2)))}px`;
-  牌.style.top = `${Math.round(上 >= 12 ? 上 : Math.min(innerHeight - h - 12, r.bottom + 12))}px`;
-}
-root.addEventListener('pointerover', (e) => { const el = e.target.closest('.fish, .tile[data-n]'); if (el) 冒牌(el); else if (!e.target.closest('.tip')) 收牌(); });
-root.addEventListener('pointerleave', 收牌);
-addEventListener('scroll', 收牌, { passive: true });
+root.addEventListener('pointerover', (e) => {
+  const el = e.target.closest('.fish, .tile[data-n]');
+  if (el) 牌.冒(el); else if (!e.target.closest('.tip')) 牌.收();
+});
+root.addEventListener('pointerleave', 牌.收);
+addEventListener('scroll', 牌.收, { passive: true });
 
 const 展 = (i) => { 展开 = i; 画(); };
 $('#prev').addEventListener('click', () => 展(展开 + 1));
 $('#next').addEventListener('click', () => 展(展开 - 1));
 河.addEventListener('click', (e) => {
   const 天 = e.target.closest('[data-day]'), 道 = e.target.closest('.lane');
-  if (天) { 展(+天.dataset.day); 河.focus({ preventScroll: true }); 收牌(); } else if (道 && 进度(道.dataset.name)) {
+  if (天) { 展(+天.dataset.day); 河.focus({ preventScroll: true }); 牌.收(); } else if (道 && 进度(道.dataset.name)) {
     看(道.dataset.name);
     for (const x of 河.querySelectorAll('.lane')) { x.toggleAttribute('data-on', x === 道); x.querySelector('.who').setAttribute('aria-pressed', x === 道); }
   }
 });
 河.addEventListener('keydown', (e) => {
   const 步 = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (e.key === 'Escape') 收牌();
+  if (e.key === 'Escape') 牌.收();
   if (!步 || !条们.length || e.target !== 河) return;
   e.preventDefault();
-  const 顺 = 条们.map((f) => f.x).sort((a, b) => a.问于 - b.问于), 在 = 顺.findIndex((x) => x.号 === 指着?.dataset.id);
+  const 顺 = 条们.map((f) => f.x).sort((a, b) => a.问于 - b.问于), 在 = 顺.findIndex((x) => x.号 === 牌.在());
   const 去 = 在 < 0 ? (步 > 0 ? 0 : 顺.length - 1) : Math.min(顺.length - 1, Math.max(0, 在 + 步));
-  冒牌(河.querySelector(`[data-id="${顺[去].号}"]`));
+  牌.冒(河.querySelector(`[data-id="${顺[去].号}"]`));
 });
 看(按项目(天们[0].件).find((g) => 进度(g.项目)).项目);
 let 宽过 = 0;
