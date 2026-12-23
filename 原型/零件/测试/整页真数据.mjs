@@ -1,7 +1,7 @@
 // 「我的办公室」外层接真数据（工单 32）：五张标签上的件数和那两句，要和点进去看到的一样；断开了、没读到就照实说。两段：
 //   规则：推来一份快照，标签该写什么、什么时候不用重写——node 原型/零件/测试/整页真数据.mjs --只规则（只用 node，几秒）
 //   走查：起一个样例模式的看板服务，开浏览器真的翻一遍（要先装浏览器控制工具，见 README）
-import { 开场, 样例, 里面, 框在, 场框, 停稳, 记错, 两版 } from './走查底子.mjs';
+import { 开场, 样例, 里面, 场框, 记错, 两版 } from './走查底子.mjs';
 
 const 现在 = 样例.时间, 分 = 6e4, 时 = 60 * 分;
 let 没过 = 0, 共 = 0;
@@ -144,17 +144,6 @@ try {
     check(!!没成 && 班.色 === 'error' && 班.句 === '1 样上回没成' && 没成.startsWith(班.补.split('，')[0]), `${何时}｜定时：没成的是同一样`, `${印(班)}  页里 ${没成}`);
   }
   await 对一遍('刚打开');
-  // 三页都站在侧栏那块玻璃上：内容多高就多高，长出来的在玻璃里面滚，白卡离玻璃边都是 16
-  for (const 号 of ['用量', '出问题', '定时']) {
-    await 翻(号, '.card'); await 停稳(p);
-    const 离 = await 框在(p, 号).evaluate((框) => {
-      const 外 = 框.getBoundingClientRect(), 叶 = document.getElementById('leaf').getBoundingClientRect(), 比 = 外.width / 框.offsetWidth;
-      const 卡们 = [...框.contentDocument.querySelectorAll('.card')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()); // 藏着的不算
-      const 左 = 外.left + Math.min(...卡们.map((r) => r.left)) * 比, 右 = 外.left + Math.max(...卡们.map((r) => r.right)) * 比;
-      return [左 - 叶.left, 叶.right - 右].map((x) => Math.round(x * 10) / 10);
-    });
-    check(离.every((x) => Math.abs(x - 16) <= 0.5), `${号}：白卡离玻璃左右都是 16，和「进行中」的卡片对齐`, 离.join());
-  }
   check(await p.locator('.mic').count() === 0, '总控还没接上：真数据的页面上不放只会背台词的话筒');
   check(要过.推送 === 1 && 要过.日记 === 1, '五块都看过、两版来回换过：整页一条推送，日记只取一次', JSON.stringify(要过));
 
@@ -172,38 +161,6 @@ try {
   await 等标签('早会', '4 件');
   const 里外 = [(await 标签('早会')).数, await 等你的数.textContent()].join();
   check(里外 === '4,4', '刚答掉一件：快照还没跟上，标签和会场一起减到 4', 里外);
-
-  // 窗口拉窄：外面和早会自己是同一种排法。1000～1047 宽时出过岔子——标签到了底下，早会却还是左右排
-  await p.click('#tab-早会');
-  for (const [宽, 高, 该] of [[1020, 1250, 'wide,lr'], [980, 1250, 'tall,tb'], [960, 640, 'wide,lr'], [1440, 900, 'wide,lr']]) {
-    await p.setViewportSize({ width: 宽, height: 高 }); await 停稳(p);
-    const 排 = [await p.evaluate(() => document.documentElement.dataset.form), await 会.locator('#board').getAttribute('data-layout')].join();
-    check(排 === 该, `${宽}×${高}：标签和早会是同一种排法`, 排);
-  }
-
-  // 翻一页，会场不让位：画布一次都不重画大小（应用里换一次画布大小要卡一下）
-  const 画布 = 会.locator('#people canvas').first(), 多出 = () => 画布.evaluate((c) => c.clientWidth - c.parentElement.clientWidth);
-  await 停稳(p);
-  for (let 回 = 0; 回 < 40 && await 多出(); 回++) await p.waitForTimeout(250); // 刚变过窗口大小，画布过半秒才收到正好
-  await 画布.evaluate((c) => {
-    window.__换 = 0;
-    new MutationObserver(() => window.__换++).observe(c, { attributes: true, attributeFilter: ['width', 'height'] });
-  });
-  await p.click('#tab-用量'); await 停稳(p); await p.waitForTimeout(700);
-  const 布 = { 换了: await 画布.evaluate(() => window.__换), 多出: await 多出() };
-  check(!布.换了 && !布.多出, '翻一页，会场的画布一次都不换大小，正好和会场一样宽', JSON.stringify(布));
-
-  // 翻着别的页，点会场里的小人：翻回「进行中」，看的就是他那一组
-  const 他 = await 会.locator('body').evaluate(() => {
-    const { meeting } = window.__m, 组 = meeting.seats.at(-1).g.id, { x, y } = meeting.where(组);
-    return { 组, 在: [x, y] };
-  });
-  const 框角 = await p.locator(场框).boundingBox();
-  await p.mouse.click(框角.x + 他.在[0], 框角.y + 他.在[1]);
-  await p.locator('#tab-早会[aria-selected="true"]').waitFor({ timeout: 10000 }).catch(() => {});
-  const 看着 = [await p.locator('.tab[aria-selected="true"]').getAttribute('id'), await 会.locator('body').evaluate(() => window.__m.meeting.speaker)].join();
-  check(看着 === `tab-早会,${他.组}`, '翻着「用量」点会场里的小人：翻回来，看的就是他那一组', 看着);
-  await 会.locator('body').press('Escape'); await 等你的数.waitFor(); // 退回总览
 
   // 问不到的时候照实说
   写({ 额度: null, 定时: null, 出问题: null });

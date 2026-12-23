@@ -38,9 +38,8 @@ const 挨个开 = async () => {
     check(!bad.length, `${name(u)} 打得开、不报错`, bad.slice(0, 3).join('；'));
   }
 };
-await Promise.all(Array.from({ length: 8 }, 挨个开)); // 八页一起开：五六十个链接一个一个开要好几分钟
 // 2. 我的办公室：早会铺满整窗、不显示「调一调」；五张标签都到得了；整页一屏放得下
-{
+const 走办公室 = async () => {
   const { p, bad } = await visit(BASE + encodeURI('我的办公室/index.html'));
   await p.waitForSelector('#scene iframe', { timeout: 60000 }).catch(() => {}); // 电脑忙的时候，早会要过一会儿才装出来
   const f = p.frames().find((x) => x.url().includes(encodeURI('零件/进度/M/')));
@@ -70,7 +69,8 @@ await Promise.all(Array.from({ length: 8 }, 挨个开)); // 八页一起开：�
   check(多出 <= 0, '我的办公室：一屏放得下，不用滚', `多出 ${多出}`);
   check(!bad.length, '我的办公室：不报错', bad.join('；'));
   await p.close();
-}
+};
+await Promise.all([走办公室(), ...Array.from({ length: 10 }, 挨个开)]); // 十来页一起开：五六十个链接一个一个开要好几分钟
 await browser.close();
 台.关();
 for (const [ok, what, extra] of res) console.log(`${ok ? '✓' : '✗'} ${what}${extra ? `  · ${extra}` : ''}`);

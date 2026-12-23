@@ -8,6 +8,8 @@ try {
   const p = await b.newPage({ viewport: { width: 1951, height: 1308 } }), 错 = await 记错(p);
   const { 会, 河, 台上, 拨, 标签们, 在哪版, 翻在, 左边, 等到, 到极简, 到标准 } = 两版(p);
   const 方 = (哪) => 哪.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
+  // 左边报的一串数，差不到百分之一都算没动：镜头滑到离终点千分之二就停下，再取一次景会补上那一点，画面上差不到十分之一个像素
+  const 没动 = (甲, 乙) => 甲.split(',').every((x, i) => Math.abs(x - 乙.split(',')[i]) < 0.01);
   // 三页挨个翻一遍，记下右边每样东西在哪、有没有不对的；取左：左边现在什么样，翻完一页就再看一眼
   async function 翻三页(取左) {
     const 原来 = await 取左(), 在 = {}, 不对 = [];
@@ -23,7 +25,8 @@ try {
       在[号] = [await 方(p.locator('#leaf')), 里.框, 里.卡].join(' | ');
       if (里.横 > 0) 不对.push(`${号} 横着多出 ${里.横}`);
       if (里.脸) 不对.push(`${号} 有小人头像`);
-      if (await 取左() !== 原来) 不对.push(`${号} 左边动了 ${原来} → ${await 取左()}`);
+      const 这时 = await 取左();
+      if (!没动(原来, 这时)) 不对.push(`${号} 左边动了 ${原来} → ${这时}`);
     }
     await p.keyboard.press('Escape');
     return { 在, 不对 };
@@ -40,8 +43,7 @@ try {
     const r = e.getBoundingClientRect();
     return [r.x + 1, r.y + 1, r.width - 2, r.height - 2].map(Math.round).join();
   });
-  // 刚打开时镜头还在慢慢停下来：隔一会儿看两回都一样了，才拿它当「没动」的底
-  for (let 上 = '', 回 = 0, 这 = await 镜头(); 上 !== 这 && 回 < 40; 回++) { await p.waitForTimeout(300); 上 = 这; 这 = await 镜头(); }
+  for (let 上 = '', 这 = await 镜头(), 回 = 0; 上 !== 这 && 回 < 40; 回++) { await p.waitForTimeout(300); 上 = 这; 这 = await 镜头(); } // 刚打开镜头还在停下来
   const 标准的 = await 翻三页(镜头);
   check(!标准的.不对.length, '标准：翻到用量、出问题、定时，会场不变窄、镜头不动，也没有小人头像、不横着多出来', 标准的.不对.join('；'));
   check(三页.every((号) => 标准的.在[号].startsWith(侧)), '那三页正好站在侧栏那块玻璃里，一像素不差', `${侧} · ${标准的.在.用量}`);
