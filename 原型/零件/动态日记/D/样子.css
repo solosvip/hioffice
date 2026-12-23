@@ -1,0 +1,161 @@
+/* D 长河 */
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.top h2 { display: grid; min-width: 136px; font-size: var(--text-headline-md); font-weight: 600; line-height: 28px; text-align: center; }
+.top small { color: var(--ink-3); font-size: var(--text-body-sm); font-weight: 400; line-height: 16px; }
+.arrow { width: 36px; padding: 0; }
+.arrow::after { inset: -4px; }
+.arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nums { display: flex; gap: 32px; margin-left: auto; }
+.nums li { display: flex; align-items: baseline; gap: 8px; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+.nums b { color: var(--ink); font-size: var(--text-display-md); font-weight: 700; line-height: 28px; }
+.nums li:last-child b { color: var(--ink-heed); }
+
+/* 小方块：一个就是一件事，河里、路线图、图例都用它 */
+.tile { flex: none; width: 10px; height: 10px; border-radius: 3px; } /* 间距例外：10 的方块空 2，一格正好 12；令牌例外：方块太小，圆角 3 */
+.tile[data-t="done"] { background: color-mix(in srgb, var(--st-working) 72%, var(--white)); }
+.tile[data-t="today"] { background: var(--st-done); }
+.tile[data-t="now"] { background: linear-gradient(var(--white) 50%, var(--st-working) 50%); box-shadow: inset 0 0 0 1px var(--st-working); }
+.tile[data-t="wait"] { background: var(--st-waiting); }
+.tile[data-t="open"] { background: var(--white); box-shadow: inset 0 0 0 1px var(--st-idle); }
+.tile[data-t="vague"] { background: var(--fill-strong); }
+.tile[data-t="no"] { background: radial-gradient(circle, var(--st-idle) 1px, transparent 1.5px); }
+.tile[data-on] { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.river { position: relative; padding: 56px 16px 16px 0; border-radius: var(--radius-lg); background: var(--white); box-shadow: var(--shadow-1); }
+.river:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+.axis { position: absolute; top: 12px; left: var(--lab); right: 16px; height: 36px; font-size: var(--text-label-md); line-height: 16px; }
+.axis > * { position: absolute; top: 0; }
+.axis button { display: grid; justify-items: center; height: 36px; padding: 0; font-weight: 600; }
+.axis button::after { content: ''; position: absolute; inset: -8px -8px 0; border-radius: var(--radius-sm); }
+.axis button:hover::after { background: var(--fill); }
+.axis button small { color: var(--ink-3); font-size: var(--text-label-sm); font-weight: 400; line-height: 16px; }
+.hours { height: 36px; }
+.hours b, .next { font-weight: 600; white-space: nowrap; }
+.hours span { position: absolute; top: 20px; transform: translateX(-50%); color: var(--ink-3); font-size: var(--text-label-sm); line-height: 16px; }
+.hours span:first-of-type { transform: none; }
+.lanes { position: relative; display: grid; gap: 8px; }
+.river[data-say] .lanes { padding-bottom: 48px; }
+.lane { display: flex; }
+.who { display: flex; align-items: center; gap: 8px; flex: none; width: var(--lab); padding: 0 16px; text-align: left; }
+.who:disabled { cursor: default; }
+.who > span { display: grid; flex: 1; min-width: 0; }
+.who b { overflow: hidden; font-size: var(--text-title-sm-name); font-weight: 650; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.who small { color: var(--ink-3); font-size: var(--text-label-sm); line-height: 16px; }
+.segs { display: flex; gap: 2px; margin: 4px 0; } /* 间距例外：十段挤在一百多像素里，段间只空 2 */
+.segs i { flex: 1; height: 4px; border-radius: 2px; background: var(--fill-strong); } /* 令牌例外：4 高的细条，两头圆 */
+.segs i[data-s="做完"] { background: var(--st-working); }
+.segs i[data-s="在做"] { background: var(--color-working-container-high); }
+.segs i[data-s="等你"] { background: var(--st-waiting); }
+.water {
+  position: relative;
+  flex: 1;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c) 9%, transparent);
+  transition: box-shadow var(--duration-state-change) var(--ease-move);
+}
+.lane:hover .water { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
+.lane[data-on] .water { box-shadow: inset 0 0 0 2px var(--c); }
+.heap { position: absolute; bottom: 8px; display: flex; flex-wrap: wrap-reverse; gap: 2px; align-content: flex-start; } /* 间距例外：小方块之间空 2 */
+.flow { position: absolute; top: 0; bottom: 0; animation: flow var(--duration-surface-enter) var(--ease-move); }
+@keyframes flow { from { opacity: 0; } }
+.fish { position: absolute; height: 8px; transition: opacity var(--duration-state-change) var(--ease-move); }
+.fish::before { content: ''; position: absolute; inset: -2px 0; } /* 间距例外：一行只有 12 高，能指到的范围正好填满 */
+.fish i, .fish u { position: absolute; top: 0; height: 8px; }
+.fish i { left: 0; width: var(--w); border-radius: 4px 0 0 4px; background: var(--st-waiting); } /* 令牌例外：8 高的细条，两头圆 */
+.fish u { left: var(--w); right: 0; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--c) 45%, var(--white)); } /* 令牌例外：同上 */
+.fish[data-st="done"] u::after { content: ''; position: absolute; top: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.fish[data-st="doing"] u { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, var(--white)), color-mix(in srgb, var(--c) 12%, var(--white))); }
+.fish[data-st="wait"] i { border-radius: 4px; } /* 令牌例外：同上 */
+.river:has(.fish[data-on]) .fish:not([data-on]) { opacity: 0.35; }
+.fish[data-on]::after { content: ''; position: absolute; inset: -4px; border-radius: var(--radius-full); box-shadow: 0 0 0 2px var(--ink); }
+.away { position: absolute; top: 56px; bottom: 16px; pointer-events: none; }
+.away div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: end center;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: repeating-linear-gradient(135deg, var(--fill) 0 4px, transparent 4px 8px);
+}
+.away span {
+  display: grid;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+.away i, .away b { font-style: normal; font-weight: inherit; }
+.now { position: absolute; top: 12px; bottom: 16px; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; } /* 间距例外：2 宽的线，压在正中 */
+.now span, .now button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--color-on-primary);
+  font-size: var(--text-label-sm);
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.now button::after { content: ''; position: absolute; inset: -12px 0 -8px -8px; }
+.calm { position: absolute; top: 50%; color: var(--ink-3); text-align: center; }
+
+/* 指着哪个，旁边冒的小牌 */
+.tip {
+  position: fixed;
+  z-index: 10;
+  width: max-content;
+  max-width: 320px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-glass);
+  pointer-events: none;
+  animation: tip var(--duration-state-change) var(--ease-move);
+}
+@keyframes tip { from { opacity: 0; transform: translateY(4px); } }
+.tip header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.tip header div { display: grid; }
+.tip b { font-size: var(--text-title-sm-name); font-weight: 650; line-height: 20px; }
+.tip small { color: var(--ink-3); font-size: var(--text-label-sm); line-height: 16px; }
+.tip li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 0 0 8px 16px;
+  font-size: var(--text-body-md);
+  line-height: 20px;
+}
+.tip li:last-child { padding-bottom: 0; }
+.tip li::before {
+  content: '';
+  position: absolute;
+  top: 6px; /* 间距例外：圆点对齐 20 高这一行的正中 */
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-waiting);
+}
+.tip li.say::before { background: var(--ink); }
+.tip li.did::before { background: var(--st-working); }
+.tip time { color: var(--ink-3); font-size: var(--text-body-sm); }
+.tip li small { display: block; }
+.tip .one { font-size: var(--text-body-lg); line-height: 20px; }
+.tip .st { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+
+@media (max-width: 760px) {
+  .top { flex-wrap: wrap; }
+  .nums { width: 100%; justify-content: space-between; gap: 8px; margin: 0; }
+  .who { padding: 0 8px 0 12px; }
+  .who > span { display: none; }
+}

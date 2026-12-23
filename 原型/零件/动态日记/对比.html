@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../../办公楼/base.css">
   <link rel="stylesheet" href="./共用/页.css">
   <style>
-    /* 对比页：三个方案换着看（工单 25） */
+    /* 对比页：四个方案换着看（工单 25） */
     html, body { height: 100%; overflow: hidden; }
     body { display: grid; grid-template-rows: auto minmax(0, 1fr); }
     header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
@@ -20,7 +20,7 @@
   <header><h1>动态和日记</h1><nav style="display:contents" aria-label="方案"></nav></header>
   <iframe title="方案"></iframe>
   <script type="module">
-    const 方案 = [['A', '日记本'], ['B', '一天的河'], ['C', '明信片']], 栏 = document.querySelector('nav'), 框 = document.querySelector('iframe');
+    const 方案 = [['A', '日记本'], ['B', '一天的河'], ['C', '明信片'], ['D', '长河']], 栏 = document.querySelector('nav'), 框 = document.querySelector('iframe');
     栏.innerHTML = 方案.map(([id, 名]) => `<button class="pill" data-id="${id}">${id} · ${名}</button>`).join('');
     const 看 = (id) => {
       框.src = `./${id}/index.html`;
@@ -29,7 +29,7 @@
     };
     栏.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) 看(b.dataset.id); });
     addEventListener('keydown', (e) => { const p = 方案[+e.key - 1]; if (p) 看(p[0]); });
-    看(方案.some(([id]) => `#${id}` === location.hash) ? location.hash.slice(1) : 'A');
+    看(方案.some(([id]) => `#${id}` === location.hash) ? location.hash.slice(1) : 'D');
   </script>
 </body>
 </html>
