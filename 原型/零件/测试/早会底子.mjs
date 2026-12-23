@@ -1,6 +1,7 @@
 // 「早会」几份走查共用的底子：在「我的办公室」里开一页，快照由测试塞，会场的钟由测试推（节拍.mjs），推到停稳就量，不干等。
 // 写成一张表 { 段名: [选项, async (场) => { … }] }，成段(表) 交给 分段.mjs 去走，每段各开一页，走完马上关。
-// 选项：大小 [宽, 高]；后缀 接在网址后面；只要会场（右边那几块不装，省下的处理器给会场）；连定时（默认是，见 节拍.mjs）；不接钟（要照真时间看的）
+// 选项：大小 [宽, 高]；后缀 接在网址后面；只要会场（右边那几块不装，省下的处理器给会场）；只摆（只看位置的：东西照样摆，不走画的那一遍）；
+//   连定时（默认是，见 节拍.mjs）
 //   场.page 最外面那页；场.f 早会那个框
 //   场.推(快照)          塞一份快照，推到会场停稳
 //   场.停稳()            没人在走在跳、名字牌不挪了、淡入淡出走完了
@@ -76,36 +77,37 @@ function 会停稳() {
     return 们.length > 0;
   };
   window.__停稳 = async () => {
-    let 上回 = null;
-    for (let 回 = 0; 回 < 60; 回++) {
-      await window.__真帧(); // 窗口变了大小，要真刷新过页面才收到
+    let 上回 = null, 刷过 = false;
+    for (let 回 = 0; 回 < 90; 回++) {
       const 有动画 = 走完动画();
       for (let i = 0; i < 100 && 动着(); i++) await window.__走拍(4, 20); // 一拍 0.05 秒：会场一步最多迈这么大
       await window.__走拍(4, 20);
       const 在 = 牌子();
-      if (!有动画 && !动着() && 上回?.length === 在.length && 在.every((v, i) => Math.abs(v - 上回[i]) < 0.5)) return;
+      const 不动了 = !有动画 && !动着() && 上回?.length === 在.length && 在.every((v, i) => Math.abs(v - 上回[i]) < 0.5);
+      if (不动了 && 刷过) return;
+      if (不动了) await window.__真帧(); // 谁变大变小了，要屏幕真刷新过才说：刷新一下再看，还是不动才算停稳
+      刷过 = 不动了;
       上回 = 在;
     }
     throw new Error('会场一直没停稳');
   };
 }
 
-let 共用 = null; // 浏览器、静态服务一份走查只开一个
-const 开场 = () => (共用 ??= Promise.all([开浏览器(), 起小服务()]).then(([浏览器, 台]) => ({ 浏览器, 根: 台.根 })));
+const 替身 = { '/办公楼/office/answer.js': 假答题, '/办公楼/answer.css': '' };
+const 头一块 = '/零件/动态日记/D/index.html'; // 右边那几块一块接一块装，头一块不来，后面的也不装
+let 共用 = null; // 浏览器一份走查只开一个；静态服务两个，一个什么都发，一个只发会场
+const 开场 = () => (共用 ??= Promise.all([开浏览器(), 起小服务(替身), 起小服务({ ...替身, [头一块]: null })])
+  .then(([浏览器, 全, 会场]) => ({ 浏览器, 全, 会场 })));
 const 秒 = (从) => ((performance.now() - 从) / 1000).toFixed(1);
 
-async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场 = false, 连定时 = true, 不接钟 = false }, 做) {
-  const { 浏览器, 根 } = await 开场(), 从 = performance.now();
+async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场 = false, 只摆 = false, 连定时 = true }, 做) {
+  const { 浏览器, 全, 会场 } = await 开场(), 从 = performance.now(), { 根 } = 只要会场 ? 会场 : 全;
   const 间 = await 浏览器.newContext({ viewport: { width: 大小[0], height: 大小[1] } });
   try {
     await 间.addInitScript(假推送);
     await 间.addInitScript(节拍);
     await 间.addInitScript(会停稳);
     await 间.addInitScript(钉日子, 样例().时间 + 60e3); // 快照后一分钟
-    const 是 = (尾) => (u) => decodeURIComponent(u.pathname).endsWith(尾);
-    await 间.route(是('/办公楼/office/answer.js'), (r) => r.fulfill({ contentType: 'text/javascript', body: 假答题 }));
-    await 间.route(是('/办公楼/answer.css'), (r) => r.fulfill({ contentType: 'text/css', body: '' }));
-    if (只要会场) await 间.route(是('/动态日记/D/index.html'), (r) => r.abort()); // 右边那几块一块接一块装，头一块不来，后面的也不装
     const page = await 间.newPage(), 错 = [], 图们 = [];
     page.on('pageerror', (e) => 错.push(e.message));
     const 照 = (名) => { mkdirSync(图夹, { recursive: true }); return page.screenshot({ path: `${图夹}/${名}.png` }); };
@@ -113,10 +115,16 @@ async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场
       if (!t.check(对, 条, 附)) 图们.push(照(`没过-${叫}-${图们.length + 1}`).catch(() => {}));
       return !!对;
     };
-    await page.goto(`${根}/${encodeURIComponent('我的办公室')}/index.html${后缀}`);
+    await page.goto(`${根}/${encodeURIComponent('我的办公室')}/index.html${后缀}`, { waitUntil: 'commit' });
     const f = await (await page.waitForSelector('iframe')).contentFrame();
     await f.waitForFunction(() => window.__m);
-    if (!不接钟) await f.evaluate((连定时) => window.__接拍({ 连定时 }), 连定时);
+    await f.evaluate((连定时) => window.__接拍({ 连定时 }), 连定时);
+    if (只摆) {
+      await f.evaluate(() => {
+        const { renderer, scene, camera } = window.__m.meeting.stage;
+        renderer.render = () => { scene.updateMatrixWorld(); camera.updateMatrixWorld(); }; // 画之前先把每样东西的位置算好，牌子跟着它走
+      });
+    }
     t.说(`（开页 ${秒(从)} 秒）`);
     const 停稳 = () => f.evaluate(() => window.__停稳());
     const 走 = (几秒) => f.evaluate(async (几下) => { await window.__真帧(); await window.__走拍(几下, 20); }, Math.round(几秒 * 20));
@@ -129,7 +137,7 @@ async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场
       },
       换大小: async ([width, height]) => {
         await page.setViewportSize({ width, height });
-        await f.evaluate(async (宽) => { while (Math.abs(innerWidth - 宽) > 40) await window.__真帧(); await window.__停稳(); }, width);
+        await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); await window.__停稳(); }, width);
       },
       拍: (名) => (截图到 ? 照(名) : null),
     };
