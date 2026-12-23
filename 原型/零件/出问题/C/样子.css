@@ -1,7 +1,10 @@
 /* C 坏了多久 */
 .time { padding: 16px 20px 20px; }
 .row { display: grid; grid-template-columns: 184px minmax(0, 1fr) 176px; align-items: center; gap: 24px; }
-.row + .row { margin-top: 8px; }
+.rows .row { margin-top: 8px; }
+.who > div { min-width: 0; }
+.who h3 { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; }
+.who .kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .axis { position: relative; height: 40px; }
 .axis span { position: absolute; color: var(--ink-3); font-size: var(--text-label-sm); line-height: 16px; }
 .axis b { display: block; color: var(--ink); font-family: var(--font-num); font-size: var(--text-label-lg); font-weight: 600; line-height: 20px; }
@@ -21,21 +24,24 @@
 .who { display: flex; align-items: center; gap: 12px; }
 .track { position: relative; height: 72px; border-right: 2px solid var(--ink); border-radius: var(--radius-sm) 0 0 var(--radius-sm); background: var(--paper); }
 .day { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
-.bar {
+.bar { /* 刚坏的也留 14 长，正好从叉的正中开始 */
   position: absolute;
   top: 12px;
   right: 0;
+  left: min(var(--at), 100% - 14px);
   height: 20px;
   border-radius: var(--radius-full) 0 0 var(--radius-full);
   background: linear-gradient(90deg, color-mix(in srgb, var(--color-waiting) 32%, var(--white)), var(--color-waiting));
   transform-origin: right;
-  animation: drag 700ms var(--ease-move) backwards;
 }
+.bar[data-early] { border-radius: 0; }
+.first .bar { animation: drag 700ms var(--ease-move) backwards; }
 @keyframes drag { from { transform: scaleX(0); } }
 [data-s="bad"] .bar { background: linear-gradient(90deg, color-mix(in srgb, var(--color-error) 32%, var(--white)), var(--color-error)); }
 .miss {
   position: absolute;
   top: 12px;
+  left: min(var(--at), 100% - 24px);
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -53,20 +59,26 @@
   transform: rotate(45deg);
 }
 .miss::after { transform: rotate(-45deg); }
-.track .what { position: absolute; bottom: 8px; padding: 0 8px; white-space: nowrap; }
-.track .what[data-end] { right: 0; }
+/* 字从条的开头写起；写不下时前面那段空着的先缩，字就往左让 */
+.say { display: flex; position: absolute; inset: auto 0 8px; }
+.say::before { content: ''; flex: 0 1 var(--at); }
+.say .what { flex: none; overflow: hidden; max-width: 100%; padding: 0 8px; text-overflow: ellipsis; white-space: nowrap; }
 .what b { margin-right: 8px; color: var(--ink-heed); font-weight: 600; }
 [data-s="bad"] .what b { color: var(--color-error-strong); }
 .do { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.none { padding: 48px 0 32px; color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; text-align: center; }
+.more { display: flex; margin: 12px auto 0; }
+.more[hidden] { display: none; }
+.calm { display: grid; justify-items: center; gap: 4px; padding: 40px 20px; text-align: center; }
+.calm[hidden] { display: none; }
 @media (max-width: 1000px) {
   .row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
-  .row + .row { margin-top: 20px; }
+  .rows .row { margin-top: 20px; }
   .row > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
   .row.head > span { display: none; }
 }
 @media (max-width: 560px) {
   .axis span:nth-child(even), .axis span:last-of-type { display: none; }
   .track { height: 92px; }
-  .track .what { right: 0; left: 0 !important; white-space: normal; }
+  .say::before { content: none; }
+  .say .what { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }

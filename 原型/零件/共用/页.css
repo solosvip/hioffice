@@ -30,6 +30,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--st-done); outli
 .pill:active { transform: scale(0.97); }
 .pill[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
 .pill:disabled { opacity: 0.4; cursor: default; transform: none; }
+/* 各家工具的图标 */
+.logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: var(--text-title-lg);
+  font-weight: 600;
+}
+.logo img { display: block; object-fit: contain; }
+.logo i { width: 24px; height: 24px; background: var(--ink); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
 .face { display: block; flex: none; object-fit: contain; }
 @media (max-width: 760px) { .wrap { padding: 20px 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

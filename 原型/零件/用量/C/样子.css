@@ -7,20 +7,6 @@
 .five[data-s="spare"] { background: var(--color-waiting-container); color: var(--ink-heed); }
 .five[data-s="out"] { background: var(--color-error-container); color: var(--color-error-strong); }
 h3 { font-size: var(--text-title-md-name); font-weight: 650; line-height: 20px; }
-.logo {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--fill);
-  color: var(--ink-2);
-  font-size: var(--text-title-lg);
-  font-weight: 600;
-}
-.logo img { display: block; object-fit: contain; }
-.logo i { width: 24px; height: 24px; background: var(--ink); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
 /* 方块边长取整像素，不然有的宽有的窄；多出来的零头匀到缝里。最宽时正好一个 21、缝 4 */
 .grid {
   --n: 10;

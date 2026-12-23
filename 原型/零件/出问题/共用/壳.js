@@ -1,17 +1,8 @@
 // 三个方案一样的几样：顶上一句话、「复制给 AI」按钮、演示用的「看看没事的时候」。画什么由各方案自己给
 import { 毛病, 都好的 } from './样例.js';
+import { 复制 } from '../../共用/复制.js';
 
 export const 复制钮 = (i) => `<button class="pill ask" data-i="${i}">复制给 AI</button>`;
-
-async function 复制(话) { // 嵌在别的网页里时浏览器可能不给用剪贴板，换老办法再试一次
-  try { await navigator.clipboard.writeText(话); return true; } catch { /* 往下走老办法 */ }
-  const 框 = Object.assign(document.createElement('textarea'), { value: 话 });
-  document.body.append(框);
-  框.select();
-  const 成 = document.execCommand('copy');
-  框.remove();
-  return 成;
-}
 
 // 开(画)：画({ 毛病, 都好的 }) 返回下面那一块的网页片段
 export function 开(画) {
