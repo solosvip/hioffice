@@ -25,6 +25,7 @@ const 不往下演 = () => { // 示例页开着几秒就自己有人干完活、
   const 原 = window.setTimeout;
   window.setTimeout = (做, 多久 = 0, ...参) => (多久 < 5000 ? 原(做, 多久, ...参) : 0);
   window.setInterval = () => 0;
+  Object.defineProperty(Object.prototype, 'demo', { get: () => false, set() {} }); // 小人自己的演示（crew.demo）跟着画面走，不靠定时器：从头就开不起来
 };
 const 会场 = async (p) => { const 框 = await p.waitForSelector('#scene iframe'), 会 = await 框.contentFrame(); await 会.waitForSelector('.side .card'); return 会; };
 const 右边装齐 = (p) => p.waitForFunction(() => [...document.querySelectorAll('.page')].every((页) => { // 右边几页在后台一页接一页装，框的高再跟上里面的
@@ -74,11 +75,7 @@ const 场面 = {
     await 河.locator('.river').evaluate((河) => 河.removeAttribute('data-enter')); // 头一回画的淡入，下一回重画才摘掉：摘没摘看赶不赶巧
   }, '极简'),
   话筒点开: 办公室([1440, 900], async (p) => { await 会场(p); await 点(p, '.mic .open'); await 都露出来(p, '.mic .below'); }),
-  示例楼层页: 示例('办公楼/office.html', () => {
-    const 组 = window.__office?.crew;
-    if (组) 组.demo = false; // 小人自己的演示跟着画面一帧帧走，不靠定时器；开场两秒才走第一步，这时候关来得及
-    return !!组?.lead;
-  }, async (p) => {
+  示例楼层页: 示例('办公楼/office.html', () => !!window.__office?.crew.lead, async (p) => {
     await 点(p, '[data-sec="floor"] .row');
     await p.evaluate(() => document.body.classList.add('debug-on')); // 气泡底下那排小圆点
     await 点(p, '[data-sec="need"] .go');
@@ -109,6 +106,8 @@ async function 开一遍(b, 在哪, { 大小: [w, h], 路, 版, 示例, 摆 }) {
     await p.goto(头 + 路);
     await 摆(p, 台);
     await p.evaluate(() => document.fonts.ready.then(() => {}));
+    // 「在等你」那一叠，进来、离开的那张过零点几秒才摘掉记号
+    for (const 框 of p.frames()) if (框.url().startsWith(头)) await 框.waitForFunction(() => !document.querySelector('.w-card:is(.in, .out)'));
     await 到头(p);
     const 收 = { 平时: await 都收(p, 头, {}) };
     const c = await 间.newCDPSession(p), 点们 = [];

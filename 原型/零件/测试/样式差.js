@@ -13,11 +13,11 @@ export function 收样式({ 只看 }) {
     const 三 = [r, g, b].map((x) => Math.round(x * 255)).join(', ');
     return a === undefined || a === '1' ? `rgb(${三})` : `rgba(${三}, ${+(+a).toFixed(3)})`;
   });
-  const 脚本摆的 = (e) => e.style.transform || /px$/.test(e.style.left); // 头顶牌、气泡跟着小人走，小人在喘气：只看它多大，不看在哪
+  const 脚本摆的 = (e) => e.style.transform || /px$/.test(e.style.left); // 头顶牌、气泡跟着小人走，小人在喘气：只看它多大，不看在哪、谁压着谁
   const 收 = (e, 路, 谁, 假) => {
     const 样 = getComputedStyle(e, 假);
     if (假 && ['none', 'normal'].includes(样.content)) return;
-    const 不看 = !假 && 脚本摆的(e) ? /^(transform|top|right|bottom|left)$/ : /^$/;
+    const 不看 = !假 && 脚本摆的(e) ? /^(transform|top|right|bottom|left|z-index)$/ : /^$/;
     const 值 = 名们.map((名) => 记(不看.test(名) ? '脚本摆的' : 顺色(样.getPropertyValue(名))));
     件们.push({ 路: 路 + (假 ?? ''), 谁: 谁 + (假 ?? ''), 字: e.textContent.trim().replace(/\s+/g, ' ').slice(0, 16), 值 });
   };
