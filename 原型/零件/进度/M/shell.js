@@ -4,6 +4,7 @@
 //   onSize({ w, h, side, lay, look, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏，lay 是外面定好的排法（没定是空的），
 //     look 是会场那块画什么（画法.js）；网址带 ?look=长河 能单独看
 //   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
+//   foot 底下正中那颗随身话筒从这一格底边往上占多少像素，没有话筒是 0
 import { 捎出去 } from '../../共用/捎话.js';
 
 const SHAPES = { full: ['铺满', null], wide: ['宽 16:9', 16 / 9], square: ['方', 1], tall: ['竖', 9 / 16], small: ['小格子', 'small'] };
@@ -55,7 +56,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   // show：侧栏里的字露不露（网址写 &show=0 是一上来就不露）。外面那一页翻到别的，就站在侧栏这块玻璃上：玻璃不动，字淡掉（侧栏.css）；
   //   这时按 Esc 先归外面，还没归到这一页（ownEsc）
   // lay：左右排还是上下排（版式.js），外面照整个窗口定；look：会场那块画什么（画法.js）
-  let edges = [0, 0, 0, 0], mic = false, shown = true;
+  let edges = [0, 0, 0, 0], mic = false, shown = true, 筒占 = 0;
   function give({ inset, side: want, mic: has, show, lay: how, look: draw }) {
     if (Array.isArray(inset) && inset.length === 4 && inset.every(Number.isFinite)) {
       edges = inset.map((n) => Math.max(0, n));
@@ -67,7 +68,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     if (typeof how === 'string') lay = how;
     if (typeof draw === 'string') look = draw;
     if (typeof show === 'boolean') { shown = show; board.toggleAttribute('data-turned', !show); }
-    const 筒占 = Math.max(0, mic ? 76 - edges[2] : 0); // 话筒离底 16、高 52，再空 8
+    筒占 = Math.max(0, mic ? 76 - edges[2] : 0); // 话筒离底 16、高 52，再空 8
     board.style.setProperty('--toast-bottom', `${Math.max(16, 筒占)}px`);
     board.style.setProperty('--foot', `${筒占}px`);
   }
@@ -93,7 +94,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     const el = document.createElement('div'); el.className = 'toast'; el.textContent = text;
     board.append(el); setTimeout(() => el.remove(), 2600);
   }
-  return { board, toast, size, get look() { return look; }, get ownEsc() { return shown; } };
+  return { board, toast, size, get look() { return look; }, get ownEsc() { return shown; }, get foot() { return 筒占; } };
 }
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

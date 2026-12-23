@@ -81,11 +81,15 @@ export function underBar() {
 export function crowded() {
   const box = (e) => e.getBoundingClientRect(), tags = [...document.querySelectorAll('.seat')].map((e) => [e.dataset.id, box(e)]);
   const people = box(document.querySelector('#people')), stack = box(document.querySelector('.waits')), out = [];
+  // 话筒在外面那一页，框铺满整窗，位置对得上。它说的话有长有短，照最宽的 272 算
+  const at = box(window.top.document.querySelector('.mic')), mid = (at.left + at.right) / 2;
+  const mic = { left: mid - 136, right: mid + 136, top: at.top, bottom: at.bottom };
   const cross = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   for (const [i, [id, a]] of tags.entries()) {
     for (const [other, b] of tags.slice(i + 1)) if (cross(a, b)) out.push(`${id}×${other}`);
     if (a.left < people.left || a.right > people.right || a.bottom > people.bottom || a.top < people.top) out.push(`${id}出框`);
     if (stack.height && cross(a, stack)) out.push(`${id}压着在等你`);
+    if (cross(a, mic)) out.push(`${id}钻到话筒底下`);
   }
   // 名字牌不被头顶的「!」「✓」压住；挤了往下让最多一格、往边上让不过半，不然看着像别组的名字
   const marks = [...document.querySelectorAll('.fig-badge')].filter((e) => e.offsetParent).map(box).filter((b) => b.width);

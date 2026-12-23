@@ -1,12 +1,12 @@
 // 挂在组长身上的两样牌子，每一帧按镜头算好挂在哪：
 //   名字牌      左右对准座位中心，上边缘在脚下那圈最低点下面一点。会场挤了先互相让位（名字牌让位.js），
-//               再缩一号、截短长名字、收起「2/4」（样子见 m.css、真数据.css）
+//               再缩一号、截短长名字、收起「2/4」（样子见 m.css、真数据.css）。底下正中浮着话筒的，绕开它
 //   头顶的牌子  底边在头顶轮廓上面一点
-// createTags(host, stage, { spread, sizeAt, tight }) → {
+// createTags(host, stage, { spread, sizeAt, tight, foot }) → {
 //   place(seats, speaker)  每帧调；speaker 是台上那组，他的座位空着，别人的名字牌不用躲
 //   badge(s)               每帧调，只给头顶牌子露着的调
 //   renew()                座位换过了，下一帧重排一遍 }
-// spread 见 会议.js；sizeAt(p) 站在那儿的组长多大；tight() 会场现在有多挤（摆法.js）
+// spread 见 会议.js；sizeAt(p) 站在那儿的组长多大；tight() 会场现在有多挤（摆法.js）；foot() 话筒从会场底边往上占多少像素，没有是 0
 import { spreadTags } from './名字牌让位.js';
 import { createFigureBlocks, createCrown } from './小人占位.js';
 
@@ -15,8 +15,9 @@ const BADGE_GAP_PX = 8;   // 头顶的牌子离头顶的轮廓多远（屏幕上
 const GENTLE = 8; // 这么多组以内，名字牌只在真盖到别组的人时才为小人挪（摆法.js 的圈也是这个数以内不变）
 export const DENSE = 10; // 名字牌缩一号、名字收短：GENTLE 组起平均每组分不到 EACH_W 宽，或多于 DENSE 组、会场又比 DENSE_H 矮
 const DENSE_H = 620, EACH_W = 70;
+const MIC_HALF = 144; // 话筒说得最长时 272 宽，两边各空 8，这是一半
 
-export function createTags(host, stage, { spread = false, sizeAt, tight }) {
+export function createTags(host, stage, { spread = false, sizeAt, tight, foot = () => 0 }) {
   const { THREE, camera } = stage, V = () => new THREE.Vector3();
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _q = V(), _n = new THREE.Vector2();
   // 单位圆上的 24 个点，乘上这个座位的 rim 就是脚下那圈
@@ -55,6 +56,8 @@ export function createTags(host, stage, { spread = false, sizeAt, tight }) {
     }
     const gentle = n <= GENTLE;
     const blocks = figureBlocks(seats.filter((s) => s.g.id !== speaker), W, h, { exact: gentle, gap: BADGE_GAP_PX });
+    const mic = foot();
+    if (mic) blocks.push({ l: W / 2 - MIC_HALF, r: W / 2 + MIC_HALF, t: h - mic, b: h });
     const at = (t) => [t.id, Math.round(t.x), Math.round(t.y), t.w], box = (b) => [Math.round(b.l), Math.round(b.t), Math.round(b.r)];
     const now = JSON.stringify([W, spots.map(at), blocks.map(box)]);
     if (now === input) return;
