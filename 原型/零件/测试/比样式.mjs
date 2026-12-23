@@ -20,7 +20,10 @@ process.on('exit', () => git('worktree', 'remove', '--force', 主线));
 
 // —— 场面：网页开好以后，把要比的样子摆出来 ——
 const 点 = (页, 选) => 页.waitForFunction((选) => { const e = document.querySelector(选); e?.click(); return !!e; }, 选, { timeout: 30000 });
-const 都露出来 = (页, 选) => 页.evaluate((选) => { for (const e of document.querySelectorAll(选)) e.hidden = false; }, 选);
+// 露出来就不许再藏：提醒条过几秒自己收，机器慢的时候收样式收到一半，它就没了
+const 都露出来 = (页, 选) => 页.evaluate((选) => {
+  for (const e of document.querySelectorAll(选)) { e.hidden = false; Object.defineProperty(e, 'hidden', { get: () => false, set() {} }); }
+}, 选);
 const 不往下演 = () => { // 示例页开着几秒就自己有人干完活、有人来问：几秒以后的事一概不来，三份停在同一步
   const 原 = window.setTimeout;
   window.setTimeout = (做, 多久 = 0, ...参) => (多久 < 5000 ? 原(做, 多久, ...参) : 0);
@@ -49,7 +52,7 @@ async function 点组长再来一件(p, 台) {
   相册.在等你.push({ ...相册.在等你[0], 号: '刚冒出来的', 谁: '相册-b2', 问: '刚冒出来的一件', 高危: false });
   台.写({ 组, 时间: 样例.时间 + 1000 });
   await p.waitForSelector('#notice .go', { state: 'attached', timeout: 30000 });
-  await 都露出来(p, '#notice, #stateBanner, #stateCard'); // 提醒条过几秒自己收，露着比
+  await 都露出来(p, '#notice, #stateBanner, #stateCard');
 }
 async function 开回答框(页) { await 页.waitForSelector('.answer-h', { state: 'attached' }); await 都露出来(页, '.answer, .answer [hidden]'); }
 // 话筒右头那颗平时藏着，要总控停下来等你、没开着才冒出来
@@ -57,8 +60,9 @@ async function 露出话筒那颗(p, 态, 字) {
   await 会场(p);
   await p.evaluate(([态, 字]) => {
     const 筒 = document.querySelector('.mic'), 颗 = 筒.querySelector('.open + .go');
-    颗.hidden = false; 颗.textContent = 字; 筒.dataset.s = 态; 筒.querySelector('.toast').hidden = false;
+    颗.textContent = 字; 筒.dataset.s = 态;
   }, [态, 字]);
+  await 都露出来(p, '.mic .open + .go, .mic .toast');
 }
 const 场面 = {
   楼层页: 楼层([1440, 900], 点组长再来一件),
