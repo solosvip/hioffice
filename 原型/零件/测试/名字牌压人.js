@@ -8,23 +8,31 @@ import { 样例, 大小们 } from './早会底子.mjs';
 export function covered() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
-  const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
-  const 落在 = new Map(), M = new meeting.stage.THREE.Matrix4(); // 网格 → 每个顶点在屏幕上哪儿：一个网格要和十几块牌子比，只算一回
+  const camera = meeting.stage.camera, { left, top, width, height } = document.querySelector('#people').getBoundingClientRect();
+  // 网格 → 每个顶点在屏幕上哪儿、一共占了哪一块：一个网格要和十几块牌子比，只算一回。一个小人两万个点，三步并成一步，不在里头问浏览器
+  const 落在 = new Map(), M = new meeting.stage.THREE.Matrix4();
   const spots = (mesh) => {
     if (落在.has(mesh)) return 落在.get(mesh);
     const a = mesh.geometry.attributes.position, at = new Float64Array(a.count * 2);
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
     mesh.updateWorldMatrix(true, false);
     const m = M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld).elements;
-    for (let i = 0; i < a.count; i++) { // 一个小人两万个点，三步并成一步算
+    for (let i = 0; i < a.count; i++) {
       const x = a.getX(i), y = a.getY(i), z = a.getZ(i), w = m[3] * x + m[7] * y + m[11] * z + m[15];
-      at[2 * i] = view.left + (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2) * view.width;
-      at[2 * i + 1] = view.top + ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2) * view.height;
+      const px = left + (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2) * width;
+      const py = top + ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2) * height;
+      at[2 * i] = px; at[2 * i + 1] = py;
+      if (px < l) l = px;
+      if (px > r) r = px;
+      if (py < t) t = py;
+      if (py > b) b = py;
     }
-    落在.set(mesh, at);
-    return at;
+    落在.set(mesh, { at, l, r, t, b });
+    return 落在.get(mesh);
   };
   const inside = (mesh, box, edge) => { // 这个网格有没有顶点落进框里（离框边 edge 像素以内不算）
-    const at = spots(mesh), l = box.left + edge, r = box.right - edge, t = box.top + edge, b = box.bottom - edge;
+    const 占 = spots(mesh), { at } = 占, l = box.left + edge, r = box.right - edge, t = box.top + edge, b = box.bottom - edge;
+    if (占.r <= l || 占.l >= r || 占.b <= t || 占.t >= b) return false; // 整块都碰不着，不用一个一个点看
     for (let i = 0; i < at.length; i += 2) if (at[i] > l && at[i] < r && at[i + 1] > t && at[i + 1] < b) return true;
     return false;
   };

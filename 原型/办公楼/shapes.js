@@ -106,7 +106,7 @@ const DEFS = {
 export const SHAPE_KEYS = Object.keys(DEFS);
 
 // 沿方向 d 从中心往外找表面（二分 30 回），返回距离。near 是旁边那一点的距离：从它起步，几下就能把表面夹在 inner 和 outer 之间，
-// 二分时落在夹缝外面的那些回，在里在外已经知道，不用再算公式。结果和每回都算一个数也不差（原型/零件/测试/会场画几帧.js 核对），快一倍多
+// 二分时落在夹缝外面的那些回，在里在外已经知道，不用再算公式。结果和每回都算一个数也不差（原型/零件/测试/会场画几帧.js 核对），十种全捏一遍少花三分之一多的时间
 function radiusAlong(F, dx, dy, dz, near) {
   let inner = 0, outer = 1.8;
   const at = (r) => {
