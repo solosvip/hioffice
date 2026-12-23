@@ -1,0 +1,15 @@
+/* 三个出问题方案共用的：顶上一句话、一样毛病的几行字、复制按钮 */
+@import '../../共用/页.css';
+.top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; min-height: 36px; margin-bottom: 16px; }
+.top h2 { font-size: var(--text-headline-md); font-weight: 600; line-height: 28px; }
+.top p { color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
+.demo { margin-left: auto; }
+.card { border-radius: var(--r-l); background: var(--white); box-shadow: var(--shadow-1); }
+h3 { font-size: var(--text-title-md); font-weight: 600; line-height: 20px; }
+h3 b { margin-left: 8px; color: var(--ink-heed); font-weight: 600; }
+[data-s="bad"] h3 b { color: var(--color-error-strong); }
+.kind { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+.what { color: var(--ink-2); font-size: var(--text-body-md); line-height: 20px; }
+.age { color: var(--ink-heed); font-size: var(--text-title-sm-name); font-weight: 600; line-height: 20px; white-space: nowrap; }
+[data-s="bad"] .age { color: var(--color-error-strong); }
+.ask { min-width: 96px; }

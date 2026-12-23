@@ -3,7 +3,7 @@
 //   态：ok 正常 | over 用快了 | spare 快清零还剩很多，先用它 | wait 这 5 小时用完了 | out 这一轮用完了 | none 没有能信的数（读不到、刚重置）
 //   大 一句最要紧的；小 补一句
 import { beijing } from '../../../办公楼/office/feed.js';
-import { 时, 日 } from '../../共用/写法.js';
+import { 时, 日, 大概多久 } from '../../共用/写法.js';
 
 const 太旧 = 30 * 6e4, 快满 = 80; // 问答台十来分钟就有一次新数；5 小时额度用到八成才催
 export const 百分 = (v) => (v > 0 && v < 1 ? '不到 1%' : `${Math.round(v)}%`);
@@ -24,11 +24,8 @@ export function 五时的(p, 现在) { // 5 小时那一档的小牌：{ 话, �
   return { 话: `5 小时 ${百分(五.用)}`, 态: 满(五.用) ? 'out' : 五.用 >= 快满 ? 'spare' : 'ok' };
 }
 
-export function 多旧(p, 现在) { // 数旧了写个大概：「约 2 小时前的数」；不旧是空的
-  const m = (现在 - p.更新) / 6e4;
-  if (!p.更新 || 现在 - p.更新 <= 太旧) return '';
-  return `约 ${m < 60 ? `${Math.round(m)} 分钟` : m < 1440 ? `${Math.floor(m / 60)} 小时` : `${Math.floor(m / 1440)} 天`}前的数`;
-}
+// 数旧了写个大概：「约 2 小时前的数」；不旧是空的
+export const 多旧 = (p, 现在) => (p.更新 && 现在 - p.更新 > 太旧 ? `约 ${大概多久(现在 - p.更新)}前的数` : '');
 
 export function 算(p, 现在) {
   const 空 = { 用: 0, 预算: 0, 剩: 0, 今天剩: 0, 态: 'none' };

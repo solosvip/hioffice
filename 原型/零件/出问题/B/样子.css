@@ -1,0 +1,84 @@
+/* B 医务室 */
+.ward { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ward li { display: flex; flex-direction: column; padding: 12px 12px 20px; }
+.ward li > :not(.room) { margin-right: 8px; margin-left: 8px; }
+.room {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 152px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  background: repeating-linear-gradient(90deg, var(--fill) 0 40px, var(--paper) 40px 80px);
+}
+.bed {
+  position: relative;
+  width: 192px;
+  height: 96px;
+  margin-right: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-1), inset 0 0 0 4px var(--fill-strong);
+}
+.pillow { position: absolute; top: 16px; bottom: 16px; left: 12px; width: 48px; border-radius: 16px; background: var(--fill-strong); } /* 令牌例外：枕头的形状 */
+.bed img { position: absolute; top: 8px; left: 12px; transform: rotate(-90deg); animation: doze 3s ease-in-out infinite alternate; }
+@keyframes doze { to { transform: rotate(-90deg) scale(1.03); } }
+/* 敷在额头上的毛巾 */
+.towel {
+  position: absolute;
+  top: 28px;
+  left: 28px;
+  width: 16px;
+  height: 40px;
+  border-radius: 4px; /* 令牌例外：毛巾的形状 */
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  transform: rotate(4deg);
+}
+.quilt {
+  --c: var(--color-working);
+  position: absolute;
+  inset: 4px 4px 4px 80px;
+  overflow: hidden;
+  border-radius: 8px 16px 16px 8px; /* 令牌例外：被子的形状 */
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--c) 24%, var(--white)) 0 20px, transparent 20px),
+    repeating-linear-gradient(45deg, transparent 0 11px, color-mix(in srgb, var(--white) 48%, transparent) 11px 12px),
+    repeating-linear-gradient(-45deg, transparent 0 11px, color-mix(in srgb, var(--white) 48%, transparent) 11px 12px),
+    color-mix(in srgb, var(--c) 56%, var(--white));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 24%, transparent);
+}
+.bed[style] .quilt { --c: inherit; }
+.heat {
+  position: absolute;
+  right: 16px;
+  bottom: 24px;
+  width: 12px;
+  height: 104px;
+  border-radius: var(--radius-full);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+}
+.heat i {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  width: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-waiting);
+  animation: rise 900ms var(--ease-move) backwards;
+}
+@keyframes rise { from { height: 0; } }
+.heat::after { content: ''; position: absolute; bottom: -8px; left: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-waiting); }
+[data-s="bad"] .heat i, [data-s="bad"] .heat::after { background: var(--color-error); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.what b { display: block; color: var(--ink-heed); font-weight: 600; }
+[data-s="bad"] .what b { color: var(--color-error-strong); }
+.ward .what { flex: 1; margin-top: 8px; margin-bottom: 16px; }
+.ward .ask { align-self: flex-start; }
+.empty { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; gap: 8px; padding: 12px; }
+.empty .room { height: 208px; margin: 0; }
+.empty .bed { margin: 0; }
+.nurse { display: grid; justify-items: center; gap: 4px; }
+@media (max-width: 1000px) { .ward, .empty { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ward, .empty { grid-template-columns: 1fr; } }

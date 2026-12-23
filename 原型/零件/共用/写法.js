@@ -13,6 +13,11 @@ export function 多久(毫秒) {
   return h < 24 ? `${h} 小时${m % 60 ? ` ${m % 60} 分` : ''}` : `${Math.floor(h / 24)} 天${h % 24 ? ` ${h % 24} 小时` : ''}`;
 }
 
+export function 大概多久(毫秒) { // 只说最大的一个单位，往小了说：「31 分钟」「2 小时」「9 天」
+  const m = Math.max(1, Math.floor(毫秒 / 分));
+  return m < 60 ? `${m} 分钟` : m < 1440 ? `${Math.floor(m / 60)} 小时` : `${Math.floor(m / 1440)} 天`;
+}
+
 export const 在那天 = (t, 天) => t != null && t >= 天.零点 && t < 天.零点 + 日;
 
 // 不在(天) → [{ 从, 到 }]：那天两次回答之间隔了一个半小时以上
