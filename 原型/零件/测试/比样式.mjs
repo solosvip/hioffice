@@ -23,13 +23,19 @@ process.on('exit', () => git('worktree', 'remove', '--force', 主线));
 // —— 场面：网页开好以后，把要比的样子摆出来 ——
 const 点 = (页, 选) => 页.waitForFunction((选) => { const e = document.querySelector(选); e?.click(); return !!e; }, 选, { timeout: 30000 });
 const 都露出来 = (页, 选) => 页.evaluate((选) => { for (const e of document.querySelectorAll(选)) e.hidden = false; }, 选);
-const 停掉演示 = (页) => 页.evaluate(() => { let 号 = setTimeout(() => {}, 0); while (号) { clearTimeout(号); clearInterval(号); 号 -= 1; } }); // 示例页自己会往下演
+const 停掉演示 = (页) => 页.evaluate(() => { // 示例页自己会往下演
+  for (let 号 = setTimeout(() => {}, 0); 号; 号 -= 1) for (const 停 of [clearTimeout, clearInterval]) try { 停(号); } catch { /* 这个号是画面循环的 */ }
+});
 const 会场 = async (p) => { const 框 = await p.waitForSelector('#scene iframe'), 会 = await 框.contentFrame(); await 会.waitForSelector('.side .card'); return 会; };
+const 右边装齐 = (p) => p.waitForFunction(() => [...document.querySelectorAll('.page')].every((页) => { // 右边几页在后台一页接一页装，框的高再跟上里面的
+  const 框 = 页.querySelector('iframe');
+  return 页.matches('.ready') && 框.contentDocument.documentElement.scrollHeight - 框.offsetHeight < 1;
+}), null, { timeout: 60000 });
 const 楼层 = (大小, 摆) => ({ 大小, 路: `原型/办公楼/office.html#${encodeURIComponent('相册')}`, 摆: async (p, 台) => {
   await p.waitForFunction(() => window.__office?.board.current === '相册' && !!window.__office.crew.lead, null, { timeout: 60000 });
   await 摆(p, 台);
 } });
-const 办公室 = (大小, 摆, 版 = '标准') => ({ 大小, 路: '', 版, 摆 });
+const 办公室 = (大小, 摆, 版 = '标准') => ({ 大小, 路: '', 版, 摆: async (p) => { await 摆(p); await 右边装齐(p); } });
 const 示例 = (路, 好了, 摆) => ({ 大小: [1440, 900], 示例: true, 路, 摆: async (p) => {
   await p.waitForFunction(好了, null, { timeout: 60000 });
   await 停掉演示(p);
@@ -45,25 +51,25 @@ async function 点组长再来一件(p, 台) {
   await p.waitForSelector('#notice .go', { state: 'attached', timeout: 30000 });
   await 都露出来(p, '#notice, #stateBanner, #stateCard'); // 提醒条过几秒自己收，露着比
 }
-async function 开回答框(页) { await 页.waitForSelector('.answer .x', { state: 'attached' }); await 都露出来(页, '.answer, .answer [hidden]'); }
+async function 开回答框(页) { await 页.waitForSelector('.answer-h', { state: 'attached' }); await 都露出来(页, '.answer, .answer [hidden]'); }
+// 话筒右头那颗平时藏着，要总控停下来等你、没开着才冒出来
+async function 露出话筒那颗(p, 态, 字) {
+  await 会场(p);
+  await p.evaluate(([态, 字]) => {
+    const 筒 = document.querySelector('.mic'), 颗 = 筒.querySelector('.open + .go');
+    颗.hidden = false; 颗.textContent = 字; 筒.dataset.s = 态; 筒.querySelector('.toast').hidden = false;
+  }, [态, 字]);
+}
 const 场面 = {
   楼层页: 楼层([1440, 900], 点组长再来一件),
   楼层页窄窗: 楼层([390, 844], 点组长再来一件),
   楼层页查看: 楼层([1440, 900], async (p) => { await 点(p, '[data-sec="need"] .go'); await 开回答框(p); }),
   楼层页总计划: 楼层([1440, 900], async (p) => { await 点(p, '.plan-bar'); await p.waitForSelector('.pl-item', { state: 'attached' }); }),
-  办公室标准: 办公室([1440, 900], 会场),
-  办公室窄窗: 办公室([390, 844], 会场),
+  办公室标准: 办公室([1440, 900], (p) => 露出话筒那颗(p, '等准', '去看')),
+  办公室窄窗: 办公室([390, 844], (p) => 露出话筒那颗(p, '没开', '叫它来')),
   办公室看一组: 办公室([1951, 1308], async (p) => { const 会 = await 会场(p); await 点(会, '.side .card[data-id="相册"] .c-open'); await 会.waitForSelector('.pb-need'); }),
   办公室查看: 办公室([1440, 900], async (p) => { const 会 = await 会场(p); await 点(会, '.w-card[data-front] [data-open]'); await 开回答框(会); }),
   办公室极简: 办公室([1440, 900], (p) => 两版(p).到极简(), '极简'),
-  话筒收着: 办公室([1440, 900], async (p) => { await 会场(p); await p.evaluate(() => {
-    const 颗 = document.querySelector('.mic .act, .mic .open + .go'); // 主线上那颗还没有 act 这个名字
-    颗.hidden = false; 颗.textContent = '去看'; document.querySelector('.mic .toast').hidden = false;
-  }); }),
-  话筒没开: 办公室([1440, 900], async (p) => { await 会场(p); await p.evaluate(() => {
-    const 颗 = document.querySelector('.mic .act, .mic .open + .go');
-    颗.hidden = false; 颗.textContent = '叫它来'; document.querySelector('.mic').dataset.s = '没开';
-  }); }),
   话筒点开: 办公室([1440, 900], async (p) => { await 会场(p); await 点(p, '.mic .open'); await 都露出来(p, '.mic .below'); }),
   示例楼层页: 示例('办公楼/office.html', () => !!window.__office?.crew.lead, async (p) => {
     await 点(p, '[data-sec="floor"] .row');
@@ -122,15 +128,18 @@ const b = await 开浏览器();
 // 先查这把尺子自己准不准：两张只差几处的小网页，差的要一处不多、一处不少地报出来。它漏报的话，下面全绿也不作数
 async function 量得出差别({ check }) {
   const 间 = await b.newContext(), p = await 间.newPage();
+  let 几回 = 0;
   const 量 = async (名, 样 = '', 多 = '') => {
-    await p.setContent(`<style>i { display: block; height: 10px; color: red; border: 1px solid; } i::after { content: "尾"; } ${样}</style>
-      <i class="${名}">甲</i><i>乙</i><i>丙</i>${多}`);
+    await p.setContent(`<style>i { display: block; height: 10px; color: red; border: 1px solid; } i::after { content: "尾"; } ${样}
+      @keyframes 闪 { to { opacity: 0; } } u { position: absolute; animation: 闪 1s infinite; }</style>
+      <u style="transform: translateX(${几回 += 1}px)">一直闪、脚本挪着走的</u><i class="${名}">甲</i><i>乙</i><i>丙</i>${多}`);
+    await p.waitForTimeout(37 * 几回); // 每回闪到的地方都不一样
     return [await p.evaluate(收样式, {})];
   };
   const 原 = await 量('旧名'), 底 = await 量('旧名', 'i:last-of-type { opacity: 0.4; }'); // 主线自己两遍就不一样的那处
   const 改 = await 量('新名', 'i::after { padding-left: 4px; } i:first-of-type { color: blue; } i:last-of-type { opacity: 0.7; }', '<b></b>');
-  const 报 = ({ 差 }) => 差.map((x) => `${x.谁} ${x.哪样} ${x.几处}`).sort().join('｜');
-  check(报(差在哪(原, 原, 原)) === '', '一样的两张，一处都不报', 报(差在哪(原, 原, 原)));
+  const 报 = ({ 差 }) => 差.map((x) => `${x.谁} ${x.哪样} ${x.几处}`).sort().join('｜'), 同 = 差在哪(原, await 量('旧名'), await 量('旧名'));
+  check(!同.差.length && !同.底噪, '没改过的开三遍，一处都不报，连底噪都没有：循环动画和脚本挪的不算', `${报(同)} 底噪 ${同.底噪}`);
   const 头一个 = 'i.新名（原来 i.旧名）', 它的尾 = 'i.新名::after（原来 i.旧名::after）';
   const 应该 = ['b 有没有 1', `${头一个} color 1`, `${它的尾} color 1`, `${它的尾} padding-left 1`, 'i::after padding-left 2'].sort().join('｜');
   check(报(差在哪(原, 底, 改)) === 应该, '改了颜色、假元素，多了一个：都报；边线跟着字变色、主线自己就在变的：不报', 报(差在哪(原, 底, 改)));

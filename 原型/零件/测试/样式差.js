@@ -1,12 +1,14 @@
 // 比样式.mjs 用的两样：收样式 在网页里跑，把每个元素算出来的样式记下来；差在哪 拿三份来比（主线两遍、这条分支一遍）。
 
 // 参.只看：只收认得上的（按钮）。一份 = { 名们: 样式名, 值们: 出现过的值, 件们: [{ 路, 谁, 字, 值: 每样是 值们 里第几个 }] }，值重复得多，存号省地方。
-// 路：从 body 往下第几个孩子，一层层写；::before、::after 有内容的单算一件。画布和图标里头的不收，跟着外面那个走
+// 路：从 body 往下第几个孩子，一层层写；::before、::after 有内容的单算一件。画布和图标里头的不收，跟着外面那个走。
+// 循环的动画先拨回头一格再收：收这一趟是一口气跑完的，中间不会又往前走
 export function 收样式({ 只看 }) {
+  for (const 动 of document.getAnimations()) if (动.effect.getComputedTiming().endTime === Infinity) { 动.pause(); 动.currentTime = 0; }
   const 值们 = [], 号们 = new Map(), 件们 = [];
   const 记 = (值) => { if (!号们.has(值)) { 号们.set(值, 值们.length); 值们.push(值); } return 号们.get(值); };
-  // 按书写方向又写一遍的（inline、block）和照宽高算出来的不收：同一处差别会报两三遍
-  const 名们 = [...getComputedStyle(document.body)].filter((名) => !/(^|-)(inline|block)(-|$)|^(perspective|transform)-origin$/.test(名));
+  // 按书写方向又写一遍的（inline、block）和照宽高算出来的不收：同一处差别会报两三遍。变量（--开头）也不收：用到它的地方会报
+  const 名们 = [...getComputedStyle(document.body)].filter((名) => !/^--|(^|-)(inline|block)(-|$)|^(perspective|transform)-origin$/.test(名));
   const 顺色 = (值) => 值.replace(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g, (_, r, g, b, a) => { // 混出来的颜色写法不一样，看着是同一个
     const 三 = [r, g, b].map((x) => Math.round(x * 255)).join(', ');
     return a === undefined || a === '1' ? `rgb(${三})` : `rgba(${三}, ${+(+a).toFixed(3)})`;
@@ -14,7 +16,8 @@ export function 收样式({ 只看 }) {
   const 收 = (e, 路, 谁, 假) => {
     const 样 = getComputedStyle(e, 假);
     if (假 && ['none', 'normal'].includes(样.content)) return;
-    件们.push({ 路: 路 + (假 ?? ''), 谁: 谁 + (假 ?? ''), 字: e.textContent.trim().replace(/\s+/g, ' ').slice(0, 16), 值: 名们.map((名) => 记(顺色(样.getPropertyValue(名)))) });
+    const 值 = 名们.map((名) => 记(名 === 'transform' && !假 && e.style.transform ? '脚本摆的' : 顺色(样.getPropertyValue(名))));
+    件们.push({ 路: 路 + (假 ?? ''), 谁: 谁 + (假 ?? ''), 字: e.textContent.trim().replace(/\s+/g, ' ').slice(0, 16), 值 });
   };
   const 半 = (x) => Math.round(x * 2) / 2;
   const 走 = (e, 路, 外) => {
@@ -22,7 +25,8 @@ export function 收样式({ 只看 }) {
     if (!只看 || e.matches(只看)) {
       const 谁 = e.tagName.toLowerCase() + 类;
       收(e, 路, 谁);
-      件们.at(-1).摆 = [框.x - 外.x, 框.y - 外.y, 框.width, 框.height].map(半).join(' '); // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报
+      // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报。跟着小人走的牌子由脚本每帧摆，只看它多大
+      件们.at(-1).摆 = [...(e.style.transform ? [] : [框.x - 外.x, 框.y - 外.y]), 框.width, 框.height].map(半).join(' ');
       收(e, 路, 谁, '::before'); 收(e, 路, 谁, '::after');
     }
     if (/^(svg|canvas|iframe)$/i.test(e.tagName)) return;
