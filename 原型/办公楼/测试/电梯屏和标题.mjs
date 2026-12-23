@@ -2,15 +2,13 @@
 // 脚本还没跑起来时，页面上不能有示例的字。
 // 自己开看板服务（--样例，读一份拷出来改着用的快照，不碰问答台）：node 原型/办公楼/测试/电梯屏和标题.mjs
 // 在 WebKit 里跑（Mac 应用用的内核）：加 ENGINE=webkit PW_DIR=<装着配得上的 playwright-core 的目录>
-import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { 开浏览器 } from './开浏览器.mjs';
 
 const 这里 = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
 const ROOT = `${这里}/../../..`;
-const require = createRequire(`${process.env.PW_DIR || `${这里}/pw`}/package.json`);
-const { chromium, webkit } = require('playwright-core');
 
 const OUT = `${这里}/截图/电梯屏和标题`;
 mkdirSync(OUT, { recursive: true });
@@ -36,7 +34,7 @@ async function serve(snap) {
   for (let i = 0; i < 100 && await now() !== JSON.stringify(snap.组); i++) await new Promise((r) => setTimeout(r, 100));
 }
 
-const browser = process.env.ENGINE === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' });
+const browser = await 开浏览器();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));

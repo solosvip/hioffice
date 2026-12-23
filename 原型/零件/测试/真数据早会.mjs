@@ -156,16 +156,14 @@ const ANSWER_STUB = `export function setupAnswer({ bounds, onSent, onClose }) {
 
 async function walk() {
   const { mkdir } = await import('node:fs/promises');
-  const { createRequire } = await import('node:module');
-  const pw = decodeURIComponent(new URL('../../办公楼/测试/pw/package.json', import.meta.url).pathname);
-  const { chromium } = createRequire(pw)('playwright-core');
+  const { 开浏览器 } = await import('../../办公楼/测试/开浏览器.mjs');
   const shots = process.argv.find((a) => a.startsWith('--截图='))?.slice('--截图='.length)
     ?? decodeURIComponent(new URL('../../../项目测试文件/真数据早会', import.meta.url).pathname);
   await mkdir(shots, { recursive: true });
   const { 起小服务 } = await import('../../办公楼/测试/小服务.mjs');
   const server = await 起小服务();
   const home = `${server.根}/${encodeURIComponent('我的办公室')}/index.html`;
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const browser = await 开浏览器();
   const errs = [];
   const now = sample().时间 + 60e3; // 时钟钉在快照后一分钟：「今天」「几分钟前」每次一样
   async function openPage(url = home) {

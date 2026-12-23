@@ -56,7 +56,7 @@ class 漏装(unittest.TestCase):
 
     def test_真的照打包那样装一遍_我的办公室拼的每一块都在_没选中的方案不装(self):
         with tempfile.TemporaryDirectory() as 夹:
-            跑 = subprocess.run(['zsh', str(外壳 / '装网页.sh'), 夹], capture_output=True, text=True)
+            跑 = subprocess.run(['bash', str(外壳 / '装网页.sh'), 夹], capture_output=True, text=True)
             self.assertEqual((跑.returncode, 跑.stderr), (0, ''))
             块们 = 查包.哪几块(外壳.parent / '原型')
             self.assertGreaterEqual(len(块们), 2)

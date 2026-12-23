@@ -3,7 +3,7 @@
 // 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会每一下都画（以前当成没人看，慢三倍）。
 // 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收；
 // 台上有人时 Esc 归谁由外面说了算，外面递进来的 Esc 早会照办、不再捎回去。
-import { createRequire } from 'node:module';
+import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 
 const 外 = `<!doctype html><meta charset="utf-8"><style>html, body { margin: 0; height: 100% } #a, #b { position: relative; height: 50%; overflow: auto }</style>
@@ -22,8 +22,7 @@ const 顶 = `<!doctype html><meta charset="utf-8"><style>html, body, iframe { di
 <iframe sandbox="allow-scripts" src="/外"></iframe><script>window.收 = []; addEventListener('message', (e) => { if (e.data?.收到) 收.push(e.data.收到); });</script>`;
 
 const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
-const { chromium } = createRequire(new URL('../../办公楼/测试/pw/package.json', import.meta.url))('playwright-core');
-const 台 = await 起小服务({ '/顶': 顶, '/外': 外 }), b = await chromium.launch({ channel: 'chrome', args: ['--window-size=1440,1000'] });
+const 台 = await 起小服务({ '/顶': 顶, '/外': 外 }), b = await 开浏览器({ args: ['--window-size=1440,1000'] });
 try {
   const p = await (await b.newContext({ viewport: null })).newPage(), 错 = []; // 让 playwright 改画面大小的话，隔离框最底下那截会点不到
   p.on('pageerror', (e) => 错.push(e.message));
