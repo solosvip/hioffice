@@ -30,7 +30,7 @@ export function setupAnswer({ bounds, onSent, onClose }) {
   const 页们 = new Map();   // 事号 → { f, info, 好, 高, 大, 通, 坏, 完, 交了, 表, 收 }
   let cur = null, 走 = null;   // 走：最后一件交完、正在露脸要收的 { 号, 表 }
   const 源 = `${location.protocol}//${location.hostname}:${answerPort}`;
-  const 发 = (页, 事) => 页.f.contentWindow?.postMessage({ hioffice: '答题', 事 }, 源);
+  const 发 = (页, 事) => { 页.f.contentWindow?.postMessage({ hioffice: '答题', 事 }, 源); };
 
   function 造(号, info) {
     const f = document.createElement('iframe');

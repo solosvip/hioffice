@@ -9,6 +9,6 @@ if (参.has('clear')) document.documentElement.style.background = document.body.
 
 export function 报高(el) {
   if (window.self === window.top) return;
-  const 说 = () => window.parent.postMessage({ 高: Math.ceil(el.getBoundingClientRect().bottom + scrollY) }, '*');
+  const 说 = () => { window.parent.postMessage({ 高: Math.ceil(el.getBoundingClientRect().bottom + scrollY) }, '*'); }; // 花括号不能省，见 工具/测试/test_发消息的写法.py
   new ResizeObserver(说).observe(el);
 }

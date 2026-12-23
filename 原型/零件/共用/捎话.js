@@ -16,7 +16,7 @@ export function 自己能滚(el, dx) {
 
 export function 捎出去() {
   if (window.self === window.top) return;
-  const 捎 = (话) => window.parent.postMessage(话, '*');
+  const 捎 = (话) => { window.parent.postMessage(话, '*'); };
   addEventListener('keydown', (e) => {
     if (!要捎的键.has(e.key) || e.metaKey || e.ctrlKey || e.altKey || 在打字(e)) return;
     setTimeout(() => { if (!e.defaultPrevented) 捎({ 键: e.key }); }); // 等这一页自己的都听完：它用掉了（preventDefault）的不捎

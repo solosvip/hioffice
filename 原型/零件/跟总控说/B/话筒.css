@@ -24,9 +24,9 @@
   position: absolute;
   z-index: 2;
   left: 8px;
-  bottom: 4px;
+  bottom: 0;
   width: 60px;
-  height: 60px;
+  height: 64px; /* 比小人高 4：给脚下的影子留的 */
   transition: transform 280ms var(--ease-pop);
   pointer-events: none;
 }
