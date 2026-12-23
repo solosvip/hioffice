@@ -28,6 +28,17 @@ class 连人手(连Rex):
             return 开于 < 起于 and 此刻() - 起于 < 秒 * 1000
         return False
 
+    def 叫起来(self):
+        """Rex 没开着就在后面把它打开。平时看一眼不能把它看开了，到点开工的活才用。"""
+        self._问('ls', '--json', 顺手开=True)
+
+    def 屏上末一行(self, 格):
+        """那一格最后停在哪句话上，没成的时候说给用户听；读不到是空的。"""
+        with contextlib.suppress(不成):
+            行们 = [x.strip() for x in self._叫('capture', '-b', 格).stdout.splitlines() if x.strip()]
+            return 行们[-1][:100] if 行们 else ''
+        return ''
+
     def 会话们(self):
         """装派出去的人的会话，一般就一个。"""
         return [x['session_id'] for x in self._问('ls', '--json').get('sessions', []) if x.get('label') == 会话名]
@@ -102,10 +113,15 @@ class 连同事(连Claude):
         它后面跟着的都会被当成不许的，所以不能紧挨着头一句。"""
         return [str(self.程序), '--disallowedTools', 不许改名, '--session-id', 编号, '--name', 名, *(['--model', 模型们[模型]] if 模型 else []), 头一句]
 
-    @staticmethod
-    def 说到(文件):
+    @classmethod
+    def 说到(cls, 文件):
         """他上一回开口是哪一刻，照记录里写的；没有是空的。变了，就是他又干过活。
         不看文件什么时候改的：他闲着、用户走开几分钟，Claude Code 自己也会往里补一行小结。"""
+        return cls.末一句(文件).get('timestamp') or ''
+
+    @staticmethod
+    def 末一句(文件):
+        """记录里他最后开口的那一条；没有是空的。"""
         if 文件:
             with 文件.open('rb') as f:
                 f.seek(max(0, 文件.stat().st_size - 只读末尾))
@@ -114,8 +130,8 @@ class 连同事(连Claude):
                         with contextlib.suppress(ValueError, AttributeError):      # 开头那行多半是半截的
                             条 = json.loads(行)
                             if 条.get('type') == 'assistant' and not 条.get('isSidechain'):
-                                return 条.get('timestamp') or ''
-        return ''
+                                return 条
+        return {}
 
     def 用过(self, 目录):
         """用户在这个文件夹里用过 Claude Code 没有。它给每个文件夹单放一夹记录，夹名里中文都成了横线，会撞，所以再看记录里写的是不是这里。"""

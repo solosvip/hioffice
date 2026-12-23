@@ -1,4 +1,4 @@
-"""总控那条命令（派人.py）怎么进来。和网页跟总控说话的那几条（总控入口.py）分开：网页来的一律不收，口令也另是一个，只写在总控的家里。
+"""总控手上那两条命令（派人.py、定时.py）怎么进来。和网页跟总控说话的那几条（总控入口.py）分开：网页来的一律不收，口令也另是一个，只写在总控的家里。
 
 三样都对才收：不是浏览器发的（浏览器会写明从哪一页来，命令不写）；口令对，每次开服务换新的；是总控那一格发的（命令报上自己在 Rex 哪一格），
 派出去的人拿同一条命令再开人，就过不了这一道。防不住的：本机的程序成心去读那份口令、冒充那一格。
@@ -14,16 +14,23 @@ from pathlib import Path
 import 总控的家
 from 总控入口 import 最大, 新口令
 from 总控连线 import 不成
+from 定时的活 import 定时的活
 from 日志 import 记
 
 钥匙 = '.派人.json'
 做法 = {
-    '/api/crew/open': lambda 手, 料: 手.开(料),
-    '/api/crew/see': lambda 手, 料: 手.看(),
-    '/api/crew/wait': lambda 手, 料: 手.等(),
-    '/api/crew/ask': lambda 手, 料: 手.问(料),
-    '/api/crew/close': lambda 手, 料: 手.关(料.get('谁'), 料.get('为什么') or '', bool(料.get('算了'))),
+    '/api/crew/open': lambda 服, 料: 服.总控.人手.开(料),
+    '/api/crew/see': lambda 服, 料: 服.总控.人手.看(),
+    '/api/crew/wait': lambda 服, 料: 服.总控.人手.等(),
+    '/api/crew/ask': lambda 服, 料: 服.总控.人手.问(料),
+    '/api/crew/close': lambda 服, 料: 服.总控.人手.关(料.get('谁'), 料.get('为什么') or '', bool(料.get('算了'))),
+    '/api/crew/timer/add': lambda 服, 料: 服.定时.加(料),
+    '/api/crew/timer/change': lambda 服, 料: 服.定时.改(料),
+    '/api/crew/timer/see': lambda 服, 料: 服.定时.看(),
+    '/api/crew/timer/try': lambda 服, 料: 服.定时.试(料),
+    '/api/crew/timer/stop': lambda 服, 料: 服.定时.停(料),
 }
+命令们 = {'派人': '总控派人只走这一条', '定时': '总控定到点自己开工的活只走这一条'}
 
 
 def 备好(服):
@@ -36,10 +43,13 @@ def 备好(服):
     try:
         总控的家.备好(家)                                       # 总控一直开在 Rex 里、只升级了 hioffice 的，它下回压缩对话时就读到新的
         _写(家 / 钥匙, json.dumps(料, ensure_ascii=False), 0o600)
-        命令 = ' '.join(shlex.quote(str(x)) for x in (sys.executable, '-B', Path(__file__).resolve().with_name('派人.py'), 家))
-        _写(家 / '派人', f'#!/bin/sh\n# 总控派人只走这一条。hioffice 每次打开都会重写它，别改\nexec {命令} "$@"\n', 0o700)
+        for 名, 干什么 in 命令们.items():
+            命令 = ' '.join(shlex.quote(str(x)) for x in (sys.executable, '-B', Path(__file__).resolve().with_name(f'{名}.py'), 家))
+            _写(家 / 名, f'#!/bin/sh\n# {干什么}。hioffice 每次打开都会重写它，别改\nexec {命令} "$@"\n', 0o700)
     except OSError as e:
-        记(f'派人的命令没写成，总控这回派不了人：{e}')
+        记(f'总控的命令没写成，它这回派不了人，也定不了到点的活：{e}')
+    服.定时 = 定时的活(家.parent, 服.总控.人手.取记录)
+    服.定时.开跑()
 
 
 def _写(路径, 字, 权):
@@ -78,8 +88,8 @@ def 收(处理, 路):
         if not isinstance(料, dict):
             return 400, {'错': '内容认不出来'}
         if not 服.总控.是它那一格(料.get('格')):
-            return 403, {'错': '只有总控能派人。你要人手，跟派你活的说'}
-        return 200, 做法[路](服.总控.人手, 料)
+            return 403, {'错': '这条命令只有总控能用。你要人手，跟派你活的说'}
+        return 200, 做法[路](服, 料)
     except ValueError:
         return 400, {'错': '内容认不出来'}
     except 不成 as e:
