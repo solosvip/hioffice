@@ -31,9 +31,6 @@
 #board[data-link][data-layout="tb"] .seat i, #board[data-link] [data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
   font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
 
-/* 窄窗口（右半边挪到下面）：会场占六成多。沿用的版式这里写了三行，会场只剩一条；示例数据那条路不动 */
-#board[data-link][data-layout="tb"] { grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr); }
-
 /* —— 两栏卡片：问的那句放得下两行，几件、高危是小牌 —— */
 .side .col[data-col="on"] h3 .n { background: var(--fill-strong); }
 .side .card .c-now b {

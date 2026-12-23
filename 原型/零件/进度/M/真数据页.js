@@ -1,5 +1,6 @@
 // 真数据下的早会：打开就是现在真有动静的项目。快照从 办公楼/office/feed.js 来，翻成 model（真数据.js），会场、「在等你」一叠照旧用；
 // 右边换成 真数据侧栏.js；「查看」用 办公楼/office/answer.js。没有演示按钮、没有「调一调」。约定见 .scratch/看板第一版/真数据接口.md。
+import { 怎么排 } from './版式.js';
 import { subscribe } from '../../../办公楼/office/feed.js';
 import { createLiveModel } from './真数据.js';
 import { mountShell } from './shell.js';
@@ -29,7 +30,7 @@ const waits = createWaits(board, {
 });
 
 function layout({ w, h }) {
-  board.dataset.layout = h <= 520 && w <= 820 ? 'float' : w / h >= 1.25 ? 'lr' : 'tb';
+  board.dataset.layout = 怎么排({ w, h });
   // 版式定下来之后会场那块才是新的大小：镜头重新取景，开着的答题面板跟着挪
   requestAnimationFrame(() => { meeting?.frame(); answer?.place(); });
 }
