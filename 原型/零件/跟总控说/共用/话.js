@@ -66,14 +66,22 @@ function 一条(x, 认) {
 }
 export const 对话 = (件们, 认) => 件们.map((x) => `<li class="turn" data-s="${x.态}">${一条(x, 认)}</li>`).join('');
 
-// 摆对话(ol) → 摆(件们, 认)：只换变了的那几条，你正往上翻着看的位置、点开的「做了几步」都不动。
-// 本来就看着最底下、或者你刚说了一句，就跟到最新；答得比框还高的，停在开头，从头读起
-export function 摆对话(ol) {
-  const 有 = new Map();
-  const 到底 = () => {
-    const 末 = ol.lastElementChild; if (!末) return;
-    ol.scrollTop = 末.offsetHeight > ol.clientHeight ? 末.offsetTop - ol.offsetTop - 16 : ol.scrollHeight;
+// 摆对话(ol, 下面有) → 摆(件们, 认)：只换变了的那几条，你正往上翻着看的位置、点开的「做了几步」都不动。
+// 本来就看着最底下、或者你刚说了一句，就跟到最新；答得比框还高的，停在开头，从头读起。
+// 没跟过去的，新的那条在下面、还没露头，叫 下面有(true)；露头了叫 下面有(false)。摆.去看() 滚到它的开头
+export function 摆对话(ol, 下面有 = () => {}) {
+  const 有 = new Map(), 离顶 = (li) => li.offsetTop - ol.offsetTop - 16;
+  let 没看 = null; // 头一条还没露过头的
+  const 看看 = () => {
+    if (没看 && (!没看.isConnected || 离顶(没看) < ol.scrollTop + ol.clientHeight - 56)) 没看 = null; // 露出一行字才算
+    下面有(!!没看);
   };
+  const 到底 = () => {
+    if (ol.lastElementChild) ol.scrollTop = 离顶(ol.lastElementChild); // 比框矮的，滚到头就是最底下
+    看看();
+  };
+  const 去看 = () => 没看 && ol.scrollTo({ top: 离顶(没看), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  ol.addEventListener('scroll', 看看, { passive: true });
   ol.addEventListener('click', (e) => { if (e.target.closest('.full')) e.target.closest('.turn').toggleAttribute('data-full'); });
   function 摆(件们, 认) {
     const 原在底 = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 32, 头一回 = !有.size, 留 = new Set(件们.map((x) => x.号));
@@ -84,7 +92,7 @@ export function 摆对话(ol) {
       let 旧 = 有.get(x.号);
       if (!旧) {
         旧 = { li: document.createElement('li'), 文: '' }; 有.set(x.号, 旧);
-        旧.li.className = 'turn'; if (!头一回) { 旧.li.dataset.new = ''; 新说 ||= !!x.说; }
+        旧.li.className = 'turn'; if (!头一回) { 旧.li.dataset.new = ''; 没看 ??= 旧.li; 新说 ||= !!x.说; }
       }
       if (旧.文 !== 文) {
         const 开着 = 旧.li.querySelector('details')?.open;
@@ -93,7 +101,7 @@ export function 摆对话(ol) {
       }
       if (ol.children[i] !== 旧.li) ol.insertBefore(旧.li, ol.children[i] ?? null);
     });
-    if (原在底 || 新说) 到底();
+    if (原在底 || 新说) 到底(); else 看看();
   }
-  return Object.assign(摆, { 到底 });
+  return Object.assign(摆, { 到底, 去看 });
 }
