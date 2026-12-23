@@ -81,6 +81,25 @@
 .route li[data-s="等你"] small { color: var(--ink-heed); }
 .route li[data-s="在做"] small { color: var(--color-on-working-container); }
 
+/* 没开进度的：那句话下面列最近做成的。卡片多高不由它定（原来看着谁，就还是那么高），所以列表悬在剩下的地方里：放得下几行露几行，半行不露 */
+.route:has(.did) { display: flex; flex-direction: column; min-height: 200px; }
+.did { position: relative; flex: 1; margin-top: 8px; }
+.did ul {
+  position: absolute;
+  inset: 0 -4px auto; /* 两边各让 4：指着时方块外面那圈线不被切掉 */
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  grid-auto-rows: 28px;
+  max-height: round(down, 100%, 28px);
+  padding: 0 4px;
+  overflow: hidden;
+}
+.did li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; line-height: 20px; }
+.did .tile::after { content: ''; position: absolute; inset: 0; } /* 指着这一行哪儿，都算指着方块：小牌里写着全文 */
+.did small { margin-left: 8px; color: var(--ink-3); font-size: var(--text-body-sm); }
+.did time { margin: 0 16px 0 8px; color: var(--ink-3); font-size: var(--text-body-sm); }
+.did p { overflow: hidden; font-size: var(--text-body-md); text-overflow: ellipsis; white-space: nowrap; }
+
 @media (max-width: 760px) {
   .route { padding: 16px; }
   .route header { flex-wrap: wrap; }
