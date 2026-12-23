@@ -2,9 +2,11 @@
 
 // 参.只看：只收认得上的（按钮）。一份 = { 名们: 样式名, 值们: 出现过的值, 件们: [{ 路, 谁, 字, 值: 每样是 值们 里第几个 }] }，值重复得多，存号省地方。
 // 路：从 body 往下第几个孩子，一层层写；::before、::after 有内容的单算一件。画布和图标里头的不收，跟着外面那个走。
-// 循环的动画先拨回头一格再收：收这一趟是一口气跑完的，中间不会又往前走
+// 循环的动画先拨回头一格、没放完的拨到底再收：收这一趟是一口气跑完的，中间不会又往前走。隔离的小网页（气泡里嵌的）外面等不着它放完，得在这儿拨
 export function 收样式({ 只看 }) {
-  for (const 动 of document.getAnimations()) if (动.effect.getComputedTiming().endTime === Infinity) { 动.pause(); 动.currentTime = 0; }
+  for (const 动 of document.getAnimations()) {
+    if (动.effect.getComputedTiming().endTime === Infinity) { 动.pause(); 动.currentTime = 0; } else if (动.playState === 'running') 动.finish();
+  }
   const 值们 = [], 号们 = new Map(), 件们 = [];
   const 记 = (值) => { if (!号们.has(值)) { 号们.set(值, 值们.length); 值们.push(值); } return 号们.get(值); };
   // 按书写方向又写一遍的（inline、block）和照宽高算出来的不收：同一处差别会报两三遍。变量（--开头）也不收：用到它的地方会报

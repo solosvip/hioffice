@@ -138,16 +138,17 @@ async function 量得出差别({ check }) {
   let 几回 = 0;
   const 量 = async (名, 样 = '', 多 = '') => {
     await p.setContent(`<style>i { display: block; height: 10px; color: red; border: 1px solid; } i::after { content: "尾"; } ${样}
-      @keyframes 闪 { to { opacity: 0; } } u { position: absolute; animation: 闪 1s infinite; }</style>
-      <u style="transform: translateX(${几回 += 1}px)">一直闪、脚本挪着走的</u><u style="left: ${几回}px">也是</u><i class="${名}">甲</i><i>乙</i><i>丙</i>${多}`);
-    await p.waitForTimeout(37 * 几回); // 每回闪到的地方都不一样
+      @keyframes 闪 { to { opacity: 0; } } u { position: absolute; animation: 闪 1s infinite; } s { position: absolute; transition: opacity 9s; }</style>
+      <u style="transform: translateX(${几回 += 1}px)">一直闪、脚本挪着走的</u><u style="left: ${几回}px">也是</u><s>慢慢变淡的</s><i class="${名}">甲</i><i>乙</i><i>丙</i>${多}`);
+    await p.locator('s').evaluate((s) => { s.getBoundingClientRect(); getComputedStyle(s).opacity; s.style.opacity = 0.2; });
+    await p.waitForTimeout(37 * 几回); // 每回闪到、淡到的地方都不一样
     return [await p.evaluate(收样式, {})];
   };
   const 原 = await 量('旧名'), 底 = await 量('旧名', 'i:last-of-type { opacity: 0.4; }'); // 主线自己两遍就不一样的那处
   const 改 = await 量('新名', `i::after { padding-left: 4px; } i:first-of-type { color: blue; } i:last-of-type { opacity: 0.7; }
     i:nth-of-type(2) { text-align: right; }`, '<b></b>');
   const 报 = ({ 差 }) => 差.map((x) => `${x.谁} ${x.哪样} ${x.几处}`).sort().join('｜'), 同 = 差在哪(原, await 量('旧名'), await 量('旧名'));
-  check(!同.差.length && !同.底噪, '没改过的开三遍，一处都不报，连底噪都没有：循环动画和脚本挪的不算', `${报(同)} 底噪 ${同.底噪}`);
+  check(!同.差.length && !同.底噪, '没改过的开三遍，一处都不报，连底噪都没有：循环动画、变到一半的和脚本挪的不算', `${报(同)} 底噪 ${同.底噪}`);
   const 头一个 = 'i.新名（原来 i.旧名）', 它的尾 = 'i.新名::after（原来 i.旧名::after）';
   const 应该 = ['b 有没有 1', `${头一个} color 1`, `${它的尾} color 1`, `${它的尾} padding-left 1`, 'i::after padding-left 2',
     'i text-align 1', 'i::after text-align 1', 'i 字在哪 1'].sort().join('｜');
