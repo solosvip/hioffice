@@ -1,4 +1,4 @@
-// 进度（围坐看进度）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，名字牌、人、头顶的牌子、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
+// 进度（围坐看进度）的摆位检查：铺满格子里，7 组围一圈（台上有人、没人）、5～6 组围一圈、1～4 组排一排，会场又窄又高时，名字牌、人、头顶的牌子、线名在屏幕上有没有压到一起；一排时组长上台的路上碰不碰组员。
 // 只查铺满格子（用户 11-06：M 只按铺满来做）。先开预览（README），在仓库根目录运行：node 原型/零件/测试/进度摆位.mjs
 // 截图存到 原型/办公楼/测试/截图/（不进 git）
 import { createRequire } from 'node:module';
@@ -8,22 +8,33 @@ const PAGE = 'http://127.0.0.1:8794/%E9%9B%B6%E4%BB%B6/%E8%BF%9B%E5%BA%A6/M/inde
 // 用本机的 Chrome 和显卡画：软件模拟显卡太慢，小人入场的动画几秒内走不完
 const browser = await chromium.launch({ channel: 'chrome' });
 let bad = 0;
-const MODES = [['7 组·台上有人', 7], ['7 组·台上没人', 7, true], ...[1, 2, 3, 4].map((n) => [`${n} 组排一排`, n]), ['5 组围一圈', 5], ['6 组围一圈', 6]];
-for (const [mode, n, empty] of MODES) {
-  const p = await browser.newPage({ viewport: { width: 1500, height: 860 }, deviceScaleFactor: 2 });
+const MODES = [['7 组·台上有人', 7], ['7 组·台上没人', 7, true], ...[1, 2, 3, 4].map((n) => [`${n} 组排一排`, n]), ['5 组围一圈', 5], ['6 组围一圈', 6],
+  // 嵌在「我的办公室」里、右边翻开一页时，会场又窄又高（2026-12-23：名字牌、头顶的牌子互相压）
+  ...[[536, 1250], [536, 900], [686, 1308]].map((窄) => [`窄会场 ${窄.join('×')}`, 7, true, 窄]), ['窄会场 536×900·台上有人', 7, false, [536, 900]]];
+for (const [mode, n, empty, 窄] of MODES) {
+  const p = await browser.newPage({ viewport: { width: 1500, height: 窄 ? 1310 : 860 }, deviceScaleFactor: 2 });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(PAGE, { timeout: 90000 });
-  await p.waitForFunction(() => window.__m, null, { timeout: 60000 });
-  await p.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉演示的进展，画面定住
-  if (n !== 7) await p.evaluate((n) => window.__m.model.setWorking(n), n);
+  let f = p;
+  if (窄) { // 只有嵌着时才收得起侧栏（shell.js）
+    await p.setContent(`<body style="margin:0"><iframe src="${PAGE}&side=0" style="border:0;width:${窄[0]}px;height:${窄[1]}px"></iframe>`);
+    f = await (await p.$('iframe')).contentFrame();
+  } else await p.goto(PAGE, { timeout: 90000 });
+  await f.waitForFunction(() => window.__m, null, { timeout: 60000 });
+  await f.evaluate(() => { let id = setTimeout(() => {}, 0); while (id--) { clearTimeout(id); clearInterval(id); } }); // 停掉演示的进展，画面定住
+  if (n !== 7) await f.evaluate((n) => window.__m.model.setWorking(n), n);
   // 台上有人：点开一组（先挑在等你的，和以前开会时第一个上台的一样）；台上没人就不点
-  if (!empty) await p.evaluate(() => { const { model, open } = window.__m; open((model.groups.find((g) => g.need) ?? model.groups[0]).id); });
+  if (!empty) await f.evaluate(() => { const { model, open } = window.__m; open((model.groups.find((g) => g.need) ?? model.groups[0]).id); });
   await p.waitForTimeout(3500);
   // 等所有小人走到位（地上的位置连着半秒没变；原地蹦不算），再开始量。
   // 判断要写成同步的：waitForFunction 不等 async 函数，会把它返回的 Promise 直接当成「已满足」
-  await p.evaluate(() => { window.__still = null; });
-  await p.waitForFunction(() => { const m = window.__m.meeting, a = m.seats.flatMap((s) => [s.boss, ...s.members]).map((f) => `${f.root.position.x.toFixed(3)},${f.root.position.z.toFixed(3)}`).join(), w = window.__still, now = performance.now(); if (!w || w.a !== a) { window.__still = { a, t: now }; return false; } return now - w.t > 500; }, null, { timeout: 60000, polling: 100 });
-  const r = await p.evaluate(async () => {
+  await f.evaluate(() => { window.__still = null; });
+  await f.waitForFunction(() => {
+    const 人们 = window.__m.meeting.seats.flatMap((s) => [s.boss, ...s.members]), 上 = window.__still, 此刻 = performance.now();
+    const 在哪 = 人们.map((x) => `${x.root.position.x.toFixed(3)},${x.root.position.z.toFixed(3)}`).join();
+    if (上?.在哪 !== 在哪) window.__still = { 在哪, t: 此刻 };
+    return 上?.在哪 === 在哪 && 此刻 - 上.t > 500;
+  }, null, { timeout: 60000, polling: 100 });
+  const r = await f.evaluate(async () => {
     const THREE = await import('three');
     const { meeting } = window.__m, { camera, renderer } = meeting.stage;
     const cr = renderer.domElement.getBoundingClientRect();
@@ -58,9 +69,9 @@ for (const [mode, n, empty] of MODES) {
       }
     }
     // 马蹄形：每块圆牌离台边多远（屏幕上，从台边到圆牌中心）
-    const { ZONE_IN, WIDE, onGround } = await import('./摆法.js'); // 马蹄形左右收窄了（WIDE），角度和台边都按收窄后的椭圆算
+    const { ZONE_IN, WIDE, onGround } = await import('./摆法.js'), { wide = WIDE, deep = 1 } = meeting.layout; // 马蹄形左右收窄、前后拉长了，角度和台边都按那个椭圆算
     const reach = meeting.layout.kind !== 'arc' ? [] : meeting.badges().map((b) => {
-      const phi = Math.atan2(b.at.x / WIDE, -b.at.z), e = toS(onGround(new THREE.Vector3(), phi, ZONE_IN)), c = toS(b.at);
+      const phi = Math.atan2(b.at.x / wide, -b.at.z / deep), e = toS(onGround(new THREE.Vector3(), phi, ZONE_IN, wide, deep)), c = toS(b.at);
       return { name: b.name, len: Math.hypot(c.x - e.x, c.y - e.y) };
     });
     return { seats, lns, walks, reach };

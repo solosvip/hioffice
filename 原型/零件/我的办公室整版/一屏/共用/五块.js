@@ -27,7 +27,7 @@ function 框子(号, 参) {
 export function 嵌早会(host, { inset = [0, 0, 0, 0], side = true, mic = false } = {}) {
   const 框 = 框子('早会', `inset=${inset.join()}&side=${side ? 1 : 0}&mic=${mic ? 1 : 0}`);
   let 现 = { inset, side, mic };
-  const 发 = () => 框.contentWindow?.postMessage({ 早会: 现 }, '*');
+  const 发 = () => { 框.contentWindow?.postMessage({ 早会: 现 }, '*'); };
   // 它说一声「在」才听得见；在那之前改过的，这时补给它
   addEventListener('message', (e) => { if (e.source === 框.contentWindow && e.data?.早会 === '在') 发(); });
   框.style.width = 框.style.height = '100%';
@@ -36,8 +36,9 @@ export function 嵌早会(host, { inset = [0, 0, 0, 0], side = true, mic = false
 }
 
 // 另外四块：最宽照 1200 排，底色透明。host 矮了就整块等比缩一点（不低于 最小，再小字就看不清），还放不下才在 host 里滚。
-// host 要有定位和 overflow: auto。返回 { 框, 放不下() }
-export function 装块(host, 号, { 最宽 = 1200, 最小 = 0.86 } = {}) {
+// host 要有定位和 overflow: auto。撑满：内容矮于 host 时框也和 host 一样高，里面那块看得到有多高能用（用量窗口高时把格子放大）。
+// 返回 { 框, 放不下() }
+export function 装块(host, 号, { 最宽 = 1200, 最小 = 0.86, 撑满 = false } = {}) {
   const 框 = 框子(号, 'clear');
   let 比 = 1, 高 = 0;
   const 摆 = () => {
@@ -46,7 +47,7 @@ export function 装块(host, 号, { 最宽 = 1200, 最小 = 0.86 } = {}) {
     if (高 * 比 > H) 比 = Math.max(最小, H / 高); // 只往小里收：一缩就能排得更宽、变矮，来回调会抖
     const 宽 = Math.round(Math.min(最宽, W / 比));
     框.style.width = `${宽}px`;
-    框.style.height = `${高 || H}px`;
+    框.style.height = `${撑满 ? Math.max(高, Math.floor(H / 比)) : 高 || H}px`;
     框.style.transform = `scale(${比})`;
     框.style.left = `${Math.max(0, Math.round((W - 宽 * 比) / 2))}px`;
   };

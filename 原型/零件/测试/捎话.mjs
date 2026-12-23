@@ -1,6 +1,7 @@
 // 走查「捎话」（原型/零件/共用/捎话.js）：一页里嵌着早会和「动态和日记」，焦点在里面时，外面那页照样收得到翻页的几个键和两指横滑。
 // 照问答台看原型的样子来：外面那页自己也关在隔离框里，里外互相读不到。
 // 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会每一下都画（以前当成没人看，慢三倍）。
+// 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收。
 import { createRequire } from 'node:module';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 
@@ -10,7 +11,8 @@ import { 嵌早会, 装块 } from '/零件/我的办公室整版/一屏/共用/�
 const 记 = (话) => parent.postMessage({ 收到: 话 }, '*');
 addEventListener('keydown', (e) => 记(e.key));
 addEventListener('wheel', (e) => 记('滑' + e.deltaX));
-嵌早会(document.getElementById('a'), { mic: true });
+addEventListener('message', (e) => { if (e.data?.早会 === '看组') 记('看组'); });
+window.早 = 嵌早会(document.getElementById('a'), { mic: true });
 装块(document.getElementById('b'), '动态');
 </script>`;
 const 顶 = `<!doctype html><meta charset="utf-8"><style>html, body, iframe { display: block; margin: 0; width: 100%; height: 100%; border: 0 }</style>
@@ -51,6 +53,13 @@ try {
   }));
   check(画 >= 该画 - 2, '隔离框里、焦点不在早会上：它照样每一下都画', `屏幕刷新 ${该画} 下画了 ${画} 下`);
   check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
+  check(await 听(() => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id))) === '看组', '在早会里点开一组：外面那页收得到，好翻回来看它');
+  const 外页 = await 找('/外'), 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
+  const 平时 = await 场();
+  await 外页.evaluate(() => { document.getElementById('a').style.height = '900px'; window.早.让({ side: false, show: 0.5, inset: [0, innerWidth - 480, 0, 0] }); });
+  await 会.waitForFunction(() => window.__m.meeting.layout.deep > 1.296, null, { timeout: 20000 }).catch(() => {});
+  check(平时 === '0.80,1.00' && await 场() === '0.54,1.30', '外面让早会挤到又窄又高：马蹄形左右收、前后拉开', `${平时} → ${await 场()}`);
+  check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--side-show')) === '0.5', '外面叫侧栏淡一半，它照做');
   check((await fetch(`${台.根}/..%2fREADME.md`)).status === 404, '走查用的小服务只给 原型/ 里的文件，外面的不给');
   check(!错.length, '全程没有报错', 错.join('；'));
 } finally { await b.close(); 台.关(); }

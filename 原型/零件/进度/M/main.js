@@ -39,6 +39,7 @@ function open(id) {
   meeting.setSpeaker(id);
   side.show(id);
   board.classList.add('side-open');
+  if (window.self !== window.top) window.parent.postMessage({ 早会: '看组' }, '*'); // 嵌着、右边正翻着别的：外面那一页翻回来，好看这一组
 }
 // 回到「全部」：台上的人回座位，台上空着
 function close() {

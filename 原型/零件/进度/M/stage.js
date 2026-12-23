@@ -63,19 +63,20 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     labels.setSize(w, h);
     refit();
-    // 改大小会把画布清空：不等下一帧，当场补画上，不然会闪一下白
-    if (framing) { renderer.render(scene, camera); labels.render(scene, camera); }
+    // 改大小会把画布清空：不等下一帧，当场补画上，不然会闪一下白。画之前先让名字牌、圆牌照新镜头站好，不然会场在变宽变窄时它们慢半拍
+    if (framing) { for (const h of hooks) h(0, last / 1000); renderer.render(scene, camera); labels.render(scene, camera); }
   }
 
   // 取景：镜头只看这一块盒子（host）多大，不看整个窗口——让 pts 这些点都落进画面、四周留 margin。
   // room < 1：只用左边那一截取景（右边留给浮在上面的卡片），画面照样铺满整块
   // top：顶上空出这么多像素（上面叠着别的东西），只在下面那块里取景，画面照样铺到顶
   // glide：镜头慢慢挪过去（队伍变长变短时）；格子大小变了就直接到位
+  // axis：左右对准哪儿——0 对准这些点的正中，1 对准 x = 0（中间的过渡着走）
   let framing = null, glide = null;
   const _p = new THREE.Vector3(), _c = new THREE.Vector3();
   // elev（可选）：镜头从多高往下看（弧度），也可以给个函数 (宽, 高) → 弧度，格子变了按新形状重算
-  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, top: headroom = 0 } = {}) {
-    framing = { pts, room, margin, elev, headroom };
+  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, axis = 0, top: headroom = 0 } = {}) {
+    framing = { pts, room, margin, elev, axis, headroom };
     const from = smooth && { pos: camera.position.clone(), look: target.clone() };
     refit();
     if (from) { glide = { pos: camera.position.clone(), look: target.clone() }; camera.position.copy(from.pos); target.copy(from.look); camera.lookAt(target); }
@@ -85,12 +86,12 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     const w = host.clientWidth, h = host.clientHeight;
     camera.clearViewOffset();
     if (!framing || !w || !h) { camera.aspect = w / h || 1; camera.updateProjectionMatrix(); return; }
-    const { pts, room, margin, elev, headroom } = framing;
+    const { pts, room, margin, elev, axis, headroom } = framing;
     const H = Math.max(1, h - headroom); // 取景用的高：顶上留出的那条不算
     if (elev != null) { const e = typeof elev === 'function' ? elev(w, h) : elev; viewDir.set(0, Math.sin(e), Math.cos(e)); }
     camera.aspect = (w * room) / H;
     const box = new THREE.Box3().setFromPoints(pts);
-    box.getCenter(_c);
+    box.getCenter(_c); _c.x *= 1 - axis;
     const fits = (d) => {
       camera.position.copy(_c).addScaledVector(viewDir, d);
       camera.lookAt(_c);

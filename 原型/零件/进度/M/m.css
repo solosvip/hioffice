@@ -23,7 +23,7 @@
   position: relative; pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; max-width: 11em; line-height: 1;
   padding: 3px 12px 3px 3px; /* 间距例外：楼层号的底要是正圆，22 才装得下 */
   border: 0; border-radius: var(--radius-full); cursor: pointer; font: inherit; color: var(--ink);
-  background: var(--white); box-shadow: var(--shadow-1); transition: background 0.2s, box-shadow 0.2s, transform 0.3s;
+  background: var(--white); box-shadow: var(--shadow-1); transition: background 0.2s, box-shadow 0.2s;
 }
 .seat::after { content: ''; position: absolute; inset: -8px 0; }
 .seat small { flex: none; display: grid; place-items: center; padding: 0 4px; box-sizing: border-box; border-radius: var(--radius-full);
@@ -36,6 +36,12 @@
   background: color-mix(in srgb, var(--g) 24%, var(--white)); color: var(--ink); font-style: normal; font-family: var(--font-num);
   font-size: var(--text-label-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 .seat.speaking i { background: color-mix(in srgb, var(--g) 45%, var(--ink)); color: var(--white); }
+/* 会场小：名字牌缩一号（data-dense，会议.js）。会场又窄又高，或 11 组以上挤在小会场里 */
+#board [data-dense] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
+#board [data-dense] .seat small { min-width: 20px; height: 20px; }
+#board [data-dense] .seat b { font-size: var(--text-body-sm); }
+#board [data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
+  font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
 .seat:hover, .seat.hover { box-shadow: var(--shadow-2); }
 .seat[data-state="need"] { background: color-mix(in srgb, var(--st-waiting) 24%, var(--white)); }
 .seat[data-state="stuck"] { color: var(--ink-2); }
