@@ -68,7 +68,10 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   await 拍('很多');
   await f.locator('.more').click();
   await 等('.rows > li:nth-child(8)');
-  await p.waitForTimeout(200);          // 框跟着内容长高要等下一帧
+  await p.waitForFunction(() => { // 等框真的跟上了再量，不定死等多久
+    const 框 = document.querySelector('#page-出问题 iframe');
+    return 框.contentDocument.documentElement.scrollHeight <= 框.offsetHeight;
+  }, null, { timeout: 5000 }).catch(() => {}); // 一直没跟上：下面那条照样报红，写明差几像素
   样 = await 看();
   check(!样.压.length && 样.切 < 1 && await f.locator('.more').textContent() === '收起', `${w}：点开全看，框跟着长高`, [...样.压, 样.切].join('；'));
 
