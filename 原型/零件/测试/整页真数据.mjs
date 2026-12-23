@@ -1,7 +1,7 @@
 // 「我的办公室」外层接真数据（工单 32）：五张标签上的件数和那两句，要和点进去看到的一样；断开了、没读到就照实说。两段：
 //   规则：推来一份快照，标签该写什么、什么时候不用重写——node 原型/零件/测试/整页真数据.mjs --只规则（只用 node，几秒）
 //   走查：起一个样例模式的看板服务，开浏览器真的翻一遍（要先装浏览器控制工具，见 README）
-import { 开场, 样例, 里面 } from './走查底子.mjs';
+import { 开场, 样例, 里面, 框在 } from './走查底子.mjs';
 
 const 现在 = 样例.时间, 分 = 6e4, 时 = 60 * 分;
 let 没过 = 0, 共 = 0;
@@ -129,7 +129,8 @@ try {
     check(动.句 === `今天做完 ${parseInt(顶[1], 10)} 件` && 动.补 === `${parseInt(顶[2], 10)} 件等你试或定`, `${何时}｜动态：和顶上那三个数对得上`, `${印(动)}  页里 ${顶.join(' ')}`);
     await 翻('用量', '.sum');
     const 总 = (await 字们('用量', '.sum'))[0], 量 = await 标签('用量');
-    const 量色 = await 有('用量', '.card:is([data-s="out"], [data-s="wait"], [data-s="over"])') ? 'error' : await 有('用量', '.card[data-s="spare"]') ? 'waiting' : '';
+    const 哪家 = (态们) => 有('用量', 态们.map((x) => `.four > li[data-s="${x}"]`).join()); // 页里有没有哪家是这几种
+    const 量色 = await 哪家(['out', 'wait', 'over']) ? 'error' : await 哪家(['spare']) ? 'waiting' : '';
     check(总.startsWith(量.句.replace(/ [\d%]+$/, '')) && 量.色 === 量色, `${何时}｜用量：和顶上那句说的是同一家、同一件事，颜色也一样`, `${印(量)}  页里 ${总} ${量色}`);
     await 翻('出问题', '.rows .row');
     const 行 = await 里面(p, '出问题').locator('.rows .row').count(), 坏 = await 标签('出问题');
@@ -140,6 +141,16 @@ try {
     check(!!没成 && 班.色 === 'error' && 班.句 === '1 样上回没成' && 没成.startsWith(班.补.split('，')[0]), `${何时}｜定时：没成的是同一样`, `${印(班)}  页里 ${没成}`);
   }
   await 对一遍('刚打开');
+  // 内容少的几页：白卡一直铺到册子底边，只留 16（加一圈亮线 1），不空半截玻璃
+  for (const 号 of ['用量', '出问题', '定时']) {
+    await 翻(号, '.card'); await p.waitForTimeout(700);
+    const 空 = await p.locator(框在(号)).evaluate((框) => {
+      const 外 = 框.getBoundingClientRect(), 卡们 = [...框.contentDocument.querySelectorAll('.card, .bus li')];
+      const 底 = Math.max(...卡们.map((e) => e.getBoundingClientRect().bottom));
+      return document.getElementById('leaf').getBoundingClientRect().bottom - (外.top + (底 * 外.height) / 框.offsetHeight);
+    });
+    check(Math.abs(空 - 17) <= 1, `${号}：白卡铺到册子底边，不空半截`, 空.toFixed(1));
+  }
   check(await p.locator('.mic').count() === 0, '总控还没接上：真数据的页面上不放只会背台词的话筒');
   check(要过.推送 === 1 && 要过.日记 === 1, '五块都开了：整页一条推送，日记只取一次', JSON.stringify(要过));
 

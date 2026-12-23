@@ -26,7 +26,7 @@ const 页们 = new Map(号们.slice(1).map((号) => {
   const 页 = document.createElement('div'), 台 = document.createElement('div');
   页.className = 'page'; 页.id = `page-${号}`; 页.setAttribute('role', 'tabpanel'); 页.setAttribute('aria-labelledby', `tab-${号}`);
   台.className = 'host'; 页.append(台); 面.append(页);
-  return [号, { 号, 页, 台, 框: null, 高: 0, 缩过: 1 }];
+  return [号, { 号, 页, 台, 框: null, 件: null, 高: 0, 缩过: 1 }];
 }));
 function 装(块) {
   if (块.框) return;
@@ -36,7 +36,9 @@ function 装(块) {
     摆一页(块);
     装下一块();
   };
-  块.框 = 装块(块.台, 块.号, { 最小: 1, 撑满: true, 报高 }).框; // 缩多少由 摆.js 定，这里不让它再缩；撑满：它看得到有多高能用
+  const { 至少 } = 一页(块.号, 宽(), 高(), { 有筒 });
+  块.件 = 装块(块.台, 块.号, { 最小: 1, 撑满: true, 至少, 报高 }); // 缩多少由 摆.js 定，这里不让它再缩；撑满：它看得到有多高能用
+  块.框 = 块.件.框;
 }
 // 在会场里点了小人、或点了「查看」：翻回「在等你」，那一组的事写在那儿
 addEventListener('message', (e) => { if (e.source === 会.框.contentWindow && e.data?.早会 === '看组') 去(首); });
@@ -85,8 +87,9 @@ function 动(位, { 盖 = false, 直接 = false } = {}) {
   if (原来盖) { 侧实 = 现 === 首 ? 1 : 0; 让会场(左, 位.上); } else 跟(!直接);
 }
 function 摆一页(块, 直接) {
-  const { 面: 位, 盖, 台 } = 一页(块.号, 宽(), 高(), { 内容高: 块.高, 缩过: 块.缩过, 有筒 });
+  const { 面: 位, 盖, 至少, 台 } = 一页(块.号, 宽(), 高(), { 内容高: 块.高, 缩过: 块.缩过, 有筒 });
   块.缩过 = 台.比;
+  块.件?.改至少(至少);
   Object.assign(块.台.style, { left: `${台.左}px`, top: `${台.上}px`, width: `${台.宽}px`, height: `${台.高}px`, transform: `scale(${台.比})` });
   // 页贴着册子的右边和上边，册子变宽变窄时里面的字不动。减 2 是玻璃那圈描边
   Object.assign(块.页.style, { width: `${位.宽 - 2}px`, height: `${位.高 - 2}px` });

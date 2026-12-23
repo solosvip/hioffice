@@ -1,31 +1,127 @@
-/* C 小方块 */
-.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.four > li { padding: 20px; }
-.four header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.four header > div { min-width: 0; }
-.four .five { flex-shrink: 0; margin-left: auto; }
-.five[data-s="spare"] { background: var(--color-waiting-container); color: var(--ink-heed); }
-.five[data-s="out"] { background: var(--color-error-container); color: var(--color-error-strong); }
-h3 { font-size: var(--text-title-md-name); font-weight: 650; line-height: 20px; }
-/* 方块边长取整像素，不然有的宽有的窄；多出来的零头匀到缝里。最宽时正好一个 21、缝 4 */
-.grid {
-  --n: 10;
+/* C 小方块。一张白卡，一家一行：图标、名字、方块带、右边一个数；行和行之间一条细线。
+   名字、方块带、数各占两层：上层都是 24 高、对着同一条中线，下层都是 16 高的小字、踩同一条底线。
+   方块取整像素，挨着的缝一样宽，零头留在方块带右边，看不出来 */
+.wrap { display: flex; flex-direction: column; max-width: 860px; }
+.top { flex: none; }
+.four { display: grid; flex: 1; grid-auto-rows: minmax(max-content, 1fr); padding: 4px 20px; }
+.four > li {
   display: grid;
-  grid-template-columns: repeat(var(--n), round(down, calc((100% - (var(--n) - 1) * 4px) / var(--n)), 1px));
-  justify-content: space-between;
-  row-gap: 4px;
-  margin-bottom: 16px;
+  position: relative;
+  grid-template-columns: 32px 112px minmax(0, 1fr) 88px;
+  align-content: center;
+  align-items: center;
+  column-gap: 12px;
+  padding: 16px 0;
 }
-.grid i { aspect-ratio: 1; border-radius: 4px; } /* 令牌例外：方块太小，圆角 4 */
-.first .grid i { animation: pop 280ms var(--ease-pop) backwards; animation-delay: calc(var(--i) * 6ms); }
-@keyframes pop { from { opacity: 0; transform: scale(.4); } }
+.four > li + li::before { content: ''; position: absolute; top: 0; right: 0; left: 44px; height: 1px; background: var(--color-outline); }
+.four .logo { width: 32px; height: 32px; }
+.four .logo img { width: 22px; height: 22px; }
+.four .logo i { width: 20px; height: 20px; }
+.who { min-width: 0; }
+h3 {
+  overflow: hidden;
+  font-size: var(--text-title-md-name);
+  font-weight: 600;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who .small { min-height: 16px; white-space: nowrap; }
+
+/* 方块带：一格连缝 --u，五段之间 8 */
+.way { container-type: inline-size; min-width: 0; }
+.way > div { width: max-content; }
+.grid {
+  --g: 2px;
+  --u: clamp(6px, round(down, calc((100cqi - 22px) / 50), 1px), 12px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.grid > span {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, calc(var(--u) - var(--g)));
+  grid-auto-columns: calc(var(--u) - var(--g));
+  gap: var(--g);
+}
+.grid i { border-radius: calc(var(--u) / 5); } /* 令牌例外：方块只有几个像素大，圆角跟着它的边长 */
+.first .grid i { animation: show 240ms var(--ease-move) backwards; animation-delay: calc(var(--i) * 4ms); }
+@keyframes show { from { opacity: 0; } }
 [data-t="used"] { background: var(--c, var(--ink-3)); }
+[data-t="today"] { background: color-mix(in srgb, var(--c, var(--ink-3)) 28%, var(--white)); }
 [data-t="over"] { background: var(--color-error); }
-[data-t="today"] { background: color-mix(in srgb, var(--color-done) 10%, var(--white)); box-shadow: inset 0 0 0 2px var(--color-done); }
-[data-t="later"] { background: var(--fill-strong); }
-.key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; color: var(--ink-2); font-size: var(--text-body-sm); line-height: 16px; }
+[data-t="later"] { background: radial-gradient(circle, color-mix(in srgb, var(--ink) 26%, transparent) 1px, transparent 1.5px); }
+
+/* 方块带底下一句；右头是 5 小时那一档 */
+.say {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  width: 0;
+  min-width: 100%;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+}
+.say b { color: var(--ink); font-weight: 600; }
+.say b + span::before { content: '· '; }
+.say b + span:empty { display: none; }
+.say em { font-style: normal; }
+[data-s="spare"] .say b { color: var(--ink-heed); }
+.say .five {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.five i { width: 32px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink-3) var(--p), var(--fill-strong) 0); } /* 令牌例外：细条的圆角 */
+.say .five[data-s="spare"] { color: var(--ink-heed); }
+.say .five[data-s="out"] { color: var(--color-error-strong); }
+.five:is([data-s="spare"], [data-s="out"]) i { background: linear-gradient(90deg, currentcolor var(--p), var(--fill-strong) 0); }
+
+/* 右边那个数 */
+.left { text-align: right; white-space: nowrap; }
+.left b {
+  display: block;
+  font-family: var(--font-num);
+  font-size: var(--text-display-md);
+  font-weight: 500;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+/* 百分号贴着数字；行高 0，不把这一行撑高 */
+.left b i { /* 间距例外：贴着数字 */
+  margin-left: 1px;
+  color: var(--ink-3);
+  font-size: var(--text-body-md);
+  font-style: normal;
+  line-height: 0;
+}
+.left span { display: block; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+[data-s="over"] .left :is(b, b i) { color: var(--color-error-strong); }
+:is([data-s="out"], [data-s="wait"]) .left :is(b, b i, span) { color: var(--color-error-strong); }
+[data-s="none"] .left b { color: var(--ink-3); }
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+}
 .key li { display: flex; align-items: center; gap: 8px; }
-.key i { width: 12px; height: 12px; border-radius: 4px; } /* 令牌例外：和上面的小方块一样 */
+.key i { width: 8px; height: 8px; border-radius: 2px; } /* 令牌例外：和上面的小方块一样 */
+.wrap:not([data-over]) .key li:has([data-t="over"]) { display: none; }
 .off {
   margin: 0 0 12px;
   padding: 12px 16px;
@@ -36,15 +132,29 @@ h3 { font-size: var(--text-title-md-name); font-weight: 650; line-height: 20px; 
   line-height: 20px;
 }
 [data-empty] .key, [data-empty] .four { display: none; }
-/* 两列、一列时一行放二十个，不然方块太大，四家看不全 */
-@media (max-width: 1000px) { .four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { --n: 20; } }
-/* 两列、地方又高（一屏看全里窗口高的时候）：一行放十个，格子大、好数，正好把这一页撑起来 */
-@media (min-width: 561px) and (max-width: 1000px) and (min-height: 1040px) {
-  .grid { --n: 10; }
-  .grid i { border-radius: 8px; } /* 令牌例外：方块放大了，圆角跟着大一档 */
+
+/* 不宽不窄：名字和「一周一轮」并成一行，压在方块带上面，方块还是那么大 */
+@media (max-width: 755px) {
+  .four > li { grid-template-columns: 32px minmax(0, 1fr) 88px; }
+  .four .logo, .left { grid-row: 1 / 3; }
+  .who { display: flex; align-items: baseline; gap: 8px; }
+  .way { grid-row: 2; grid-column: 2; }
+  .left { grid-column: 3; }
 }
-@media (max-width: 560px) { .four { grid-template-columns: 1fr; } .key { margin: 0; } }
+/* 窄：图标、名字、数在上，方块带在下占满一行，段和段之间把零头匀掉，右边和数对齐 */
+@media (max-width: 579px) {
+  .key { margin: 0; }
+  .four > li { grid-template-columns: 32px minmax(0, 1fr) auto; row-gap: 8px; }
+  .four > li + li::before { left: 0; }
+  .four .logo, .left { grid-row: 1; }
+  .who { display: block; }
+  .way { grid-column: 1 / -1; }
+  .way > div { width: 100%; }
+  .say:has(.five) em { display: none; }
+  .grid { --u: clamp(6px, round(down, calc((100cqi - 10px) / 50), 1px), 12px); justify-content: space-between; gap: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .first .grid i { animation: none; } }
-/* 嵌在我的办公室里：高度跟着内容，由外面那一页滚 */
+/* 嵌在我的办公室里：高度跟着内容，由外面那一页滚；册子高出来的，行距自己匀开（题头.css 的 --least） */
 .embed, .embed body { overflow: hidden; }
 .embed body { min-height: 0; }
+.embed .wrap { max-width: 1200px; }

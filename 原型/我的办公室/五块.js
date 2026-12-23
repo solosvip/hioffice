@@ -41,9 +41,10 @@ export function 嵌早会(host, { inset = [0, 0, 0, 0], side = true, mic = false
 
 // 另外四块：最宽照 1200 排，底色透明。host 矮了就整块等比缩一点（不低于 最小，再小字就看不清），还放不下才在 host 里滚。
 // host 要有定位和 overflow: auto。撑满：内容矮于 host 时框也和 host 一样高，里面那块看得到有多高能用（用量窗口高时把格子放大）。
-// 报高(高)：那一块说了自己多高、框也摆好以后叫一声。返回 { 框, 放不下() }
-export function 装块(host, 号, { 最宽 = 1200, 最小 = 0.86, 撑满 = false, 报高 } = {}) {
-  const 框 = 框子(号, 'clear');
+// 报高(高)：那一块说了自己多高、框也摆好以后叫一声。至少：那一块自己最矮多高（没缩之前的），矮了它把行距匀开；之后要变就调 改至少(高)。
+// 返回 { 框, 放不下(), 改至少(高) }
+export function 装块(host, 号, { 最宽 = 1200, 最小 = 0.86, 撑满 = false, 至少 = 0, 报高 } = {}) {
+  const 框 = 框子(号, `clear&least=${至少}`);
   let 比 = 1, 高 = 0;
   const 摆 = () => {
     const W = host.clientWidth, H = host.clientHeight;
@@ -63,5 +64,6 @@ export function 装块(host, 号, { 最宽 = 1200, 最小 = 0.86, 撑满 = false
   });
   new ResizeObserver(() => { 比 = 1; 摆(); }).observe(host);
   host.append(框);
-  return { 框, 放不下: () => 高 * 比 > host.clientHeight + 1 };
+  const 改至少 = (高) => { if (高 !== 至少) { 至少 = 高; 框.contentWindow?.postMessage({ 最矮: 高 }, '*'); } };
+  return { 框, 放不下: () => 高 * 比 > host.clientHeight + 1, 改至少 };
 }
