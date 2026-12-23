@@ -36,14 +36,14 @@ class 认活单(台):
 
     def test_给总控看的样子自己认得(self):
         得 = 活单.认(活单.样子, self.资料)
-        self.assertEqual(得, {'项目': '', '能写': [str(self.家 / 'Documents/日报')], '上网': False, '最久': 60, '模型': ''})
+        self.assertEqual(得, {'干': '看今天每个项目的提交，写一份日报：每个项目做成了什么，用大白话，一件一句', '项目': '', '能写': [str(self.家 / 'Documents/日报')], '上网': False, '最久': 60, '模型': ''})
 
     def test_没写的照平常的来(self):
-        self.assertEqual(self.认(), {'项目': '', '能写': [str(self.家 / 'Documents/日报')], '上网': False, '最久': 60, '模型': ''})
+        self.assertEqual(self.认(), {'干': '写日报', '项目': '', '能写': [str(self.家 / 'Documents/日报')], '上网': False, '最久': 60, '模型': ''})
 
     def test_写全了的(self):
         得 = self.认(在哪个项目='- ~/Documents/官网', 能动哪几处='只写结果', 能不能上网查资料='能，只查官网', 最多做几分钟='90 分钟', 用哪个模型='sonnet')
-        self.assertEqual(得, {'项目': str(self.家 / 'Documents/官网'), '能写': [], '上网': True, '最久': 90, '模型': 'Sonnet'})
+        self.assertEqual(得, {'干': '写日报', '项目': str(self.家 / 'Documents/官网'), '能写': [], '上网': True, '最久': 90, '模型': 'Sonnet'})
 
     def test_缺的一次说全(self):
         self.不认('「## 能动哪几处」、「## 做完写在哪」', 能动哪几处=None, 做完写在哪='')

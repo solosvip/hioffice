@@ -29,6 +29,10 @@ from 总控送话 import 此刻  # noqa: E402
 from 总控连线 import Rex没开, 不成, 没回音  # noqa: E402
 
 
+class 被叫停(BaseException):
+    """电脑要关机，系统叫它停。不能是「不成」：看一眼、关窗那几处会把「不成」当成一时问不到，接着做下去，直到被硬掐掉，一句话都没留下。"""
+
+
 class 一回:
     等空位, 等Rex, 上名单要, 没影要, 点头要, 停太久, 收尾要 = 3600, 60, 60, 20, 60, 600, 300        # 秒
     看隔, 慢看隔, 空位隔 = 3, 15, 20                                                              # 头一分钟看得勤，后面不白占处理器
@@ -52,6 +56,8 @@ class 一回:
             话 = 话 if 成 else re.sub('^没做成[：:，, ]*', '', 话) or '它说没做成，没写为什么'
         except 不成 as e:
             成, 话 = False, e.话
+        except 被叫停:
+            成, 话 = False, '做到一半被叫停了，多半是电脑要关机'
         except Exception as e:                                # noqa: BLE001  自己写错了也要留下话，不然画面上只剩一个退出码
             traceback.print_exc()
             成, 话 = False, f'hioffice 自己出错了：{type(e).__name__} {e}'
@@ -70,7 +76,7 @@ class 一回:
             if not 活 or 活.get('停于'):
                 return None
             点 = 现 if 活.get('试于') else 几点开工.上一回(几点开工.认(活['每']), 现)
-            if (活.get('上回') or {}).get('点', 0) >= 点:
+            if any(x['点'] >= 点 for x in 活['回们']):
                 return None
             旧 = 活.get('在做') or 活.get('留着')                  # 在做：上回做到一半电脑断了电，没来得及记
             活.update(试于=0, 留着=旧, 在做={'点': 点, '始': 现, '编号': '', '格': '', '文件': str(self._新文件(活, 现))})
@@ -89,8 +95,9 @@ class 一回:
     def _记下(self, 成, 话):
         def 改(活):
             做 = 活['在做']
-            活.update(在做=None, 留着={'编号': 做['编号'], '格': 做['格']} if 做['格'] else None,
-                     上回={'点': 做['点'], '始': 做['始'], '止': 此刻(), '成': 成, '话': 话, '文件': 做['文件'] if Path(做['文件']).is_file() else ''})
+            活.update(在做=None, 留着={'编号': 做['编号'], '格': 做['格']} if 做['格'] else None)
+            活['回们'] = [*活['回们'], {'点': 做['点'], '始': 做['始'], '止': 此刻(), '成': 成, '话': 话,
+                                 '文件': 做['文件'] if Path(做['文件']).is_file() else ''}][-self.留几份:]
             for 旧 in sorted(定时账.结果夹(self.资料, 活).glob('????-??-?? ????*.md'))[:-self.留几份]:
                 旧.unlink()
         self._改(改)
@@ -262,9 +269,10 @@ def 说(话):
 
 
 def 主(参):
-    def 被叫停(*_):
-        raise 不成('做到一半被叫停了，多半是电脑要关机')
-    signal.signal(signal.SIGTERM, 被叫停)
+    def 停下(*_):
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)          # 只听一次，记账的时候别再打断
+        raise 被叫停
+    signal.signal(signal.SIGTERM, 停下)
     for 口 in (sys.stdout, sys.stderr):
         口.reconfigure(encoding='utf-8', errors='replace')
     try:

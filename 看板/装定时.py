@@ -107,13 +107,13 @@ class 系统定时:
         if 名单.get(活['号']):
             return False
         self._撤(活['号'], 名单)
-        文件 = self._写(活, 现)
         for _ in range(self.几次):
+            文件 = self._写(活, 现)
             果 = self.令.跑('bootstrap', self.域, str(文件))
             if not 果.returncode:
                 return True
+            文件.unlink(missing_ok=True)                      # 没收下就不留单子：单子在、系统里没有，对表会当成用户自己关的；下次开机系统也会自己装上
             time.sleep(self.隔)
-        文件.unlink(missing_ok=True)                          # 留着的话，下次开机系统会自己装上，而我们跟用户说的是没装成
         raise 不成(f'系统没收下「{活["名"]}」这条定时：{(果.stderr or 果.stdout).strip()[:200]}')
 
     def 拿掉(self, 号, 名单=None):
@@ -133,7 +133,10 @@ class 系统定时:
     def 对表(self, 活们, 现):
         """活们：账上在用的。返回改了什么，一样一句；都对得上是空的。一件办不成，不耽误别的。"""
         time.tzset()                                          # 看板开着的时候换了时区，也照新的算
-        名单, 装着, 出 = self.名单(), self.装着的(), []
+        装着, 出 = self.装着的(), []
+        if not 活们 and not 装着:                              # 没用过到点开工的，系统都不去问
+            return 出
+        名单 = self.名单()
         for 活 in 活们:
             号, 叫 = 活['号'], f'「{活["名"]}」（{活["每"]}）'
             try:

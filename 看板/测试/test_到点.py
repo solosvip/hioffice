@@ -23,7 +23,7 @@ from 派人测试台 import 派人台  # noqa: E402
 
 
 def 一件(名='写日报', 号='a1b2c3d4', **改):
-    return {'号': 号, '名': 名, '每': '每天 20:00', '依据': None, '加于': 1, '停于': 0, '试于': 0, '在做': None, '留着': None, '上回': None, **改}
+    return {'号': 号, '名': 名, '每': '每天 20:00', '依据': None, '加于': 1, '停于': 0, '试于': 0, '在做': None, '留着': None, '回们': [], **改}
 
 
 class 会做到点的:
@@ -68,7 +68,7 @@ class 会做到点的:
 
     def 开出来了(self):
         """等窗口开出来、账上也记着了。它一开就在忙。"""
-        self.等(lambda: (self.活()['在做'] or {}).get('格'))
+        self.等(lambda: all((self.活()['在做'] or {}).get(x) for x in ('格', '文件')))
 
     def 写结果(self, 话='写了 3 个项目的日报。', 停=True):
         Path(self.活()['在做']['文件']).write_text(f'正文\n\n## 结果\n\n{话}\n', encoding='utf-8')
@@ -97,8 +97,8 @@ class 做成了(台):
     def test_开窗_做完_关窗_记下那一句(self):
         self.assertEqual(self.做成一回('- **写了 3 个项目的日报**。\n还有别的'), (True, '写了 3 个项目的日报。'))
         活 = self.活()
-        self.assertEqual((活['上回']['成'], 活['上回']['话'], 活['在做'], 活['留着']), (True, '写了 3 个项目的日报。', None, None))
-        self.assertIn('写了 3 个项目', Path(活['上回']['文件']).read_text(encoding='utf-8'))
+        self.assertEqual((活['回们'][-1]['成'], 活['回们'][-1]['话'], 活['在做'], 活['留着']), (True, '写了 3 个项目的日报。', None, None))
+        self.assertIn('写了 3 个项目', Path(活['回们'][-1]['文件']).read_text(encoding='utf-8'))
         self.assertEqual(self.台.看()['会话'], [], '窗口没关，或者留了个空会话')
 
     def test_开在总控派的人那个会话里_待在结果夹(self):
@@ -198,7 +198,7 @@ class 没做成(台):
         跑完 = self.到点了(**拨)
         self.assertRegex(跑完()[1], 为什么)
         活 = self.活()
-        self.assertEqual((活['上回']['成'], bool(活['留着']), 活['在做']), (False, 留着, None))
+        self.assertEqual((活['回们'][-1]['成'], bool(活['留着']), 活['在做']), (False, 留着, None))
 
     def 开着没成(self, 为什么, 动, 留着=True, **拨):
         跑完 = self.到点了(**拨)
@@ -207,7 +207,7 @@ class 没做成(台):
         成, 话 = 跑完()
         self.assertFalse(成)
         self.assertRegex(话, 为什么)
-        self.assertEqual((bool(self.活()['留着']), self.活()['上回']['话']), (留着, 话))
+        self.assertEqual((bool(self.活()['留着']), self.活()['回们'][-1]['话']), (留着, 话))
 
     def test_停了好久没写结果_窗口留给用户(self):
         self.开着没成('停了 10 分钟，结果还没写.*hioffice-总控派的人', lambda: self.台.改克(窗名, 态='idle'), 停太久=.1)
@@ -299,7 +299,7 @@ class 该不该跑(台):
         self.assertIsNone(self.到点了('ffffffff')())
 
     def test_用户要现在试_不管这个点做没做过(self):
-        self.摆(一件(试于=此刻(), 上回={'点': 此刻(), '成': True}))
+        self.摆(一件(试于=此刻(), 回们=[{'点': 此刻(), '成': True}]))
         time.sleep(.01)
         self.assertTrue(self.做成一回()[0])
         self.assertEqual(self.活()['试于'], 0, '不清掉的话，下一回到点又当成试')
@@ -377,7 +377,7 @@ class 像系统那样叫(台):
         self.开出来了()
         程.terminate()
         self.assertIn('被叫停了', 程.communicate(timeout=40)[0])
-        self.assertEqual((程.returncode, self.活()['上回']['成']), (1, False))
+        self.assertEqual((程.returncode, self.活()['回们'][-1]['成']), (1, False))
 
 
 if __name__ == '__main__':
