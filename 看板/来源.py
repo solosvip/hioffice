@@ -71,12 +71,12 @@ def 进度一份(果):
 
 
 def 目录们(写的):
-    """登记的「目录」一栏里真在本机的那些：括号里是说明；一栏写了几个的按顿号、逗号、分号、空格分。
-    认法照问答台，另外多认带空格的路径和分号。"""
+    """登记的「目录」一栏里真在本机的那些：括号里是说明；一栏写了几个的按顿号、逗号、分号、句号、空格分。
+    认法照问答台，另外多认带空格的路径、分号和句号。"""
     话 = re.sub(r'[（(].*?[）)]', ' ', 写的).strip()
     if 话.startswith('/') and os.path.isdir(话):
         return [话]
-    return [p for p in re.split(r'[、,，;；\s]+', 话) if p.startswith('/') and os.path.isdir(p)]
+    return [p for p in re.split(r'[、,，;；。\s]+', 话) if p.startswith('/') and os.path.isdir(p)]
 
 
 def 读白板(夹):
