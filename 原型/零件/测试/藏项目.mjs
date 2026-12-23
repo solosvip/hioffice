@@ -32,7 +32,7 @@ const 量 = (河) => 河.locator('body').evaluate((d) => {
 
 await 走几段({
   藏一条再放回来: async (场) => {
-    const { p, 会, 河, 等到, 到极简, check } = 场;
+    const { p, 会, 河, 写, 等到, 到极简, check } = 场;
     await 到极简();
     await 会.locator('#content .card').first().waitFor({ timeout: 30000 });
     const 原来 = await 名们(河), 名 = 原来[1];
@@ -49,11 +49,15 @@ await 走几段({
     });
     check(await 看得见() === 1 && 位.高低 < 1 && !位.压字 && 位.右头 === 16, '停在一个名字上：只有它冒出眼睛，和名字一行，不压字', JSON.stringify(位));
 
+    const { 日记 } = 样例, 此刻 = Date.now(), 分 = 6e4; // 给它添一件刚做完的，藏起来才看得出顶上少了一件
+    const 刚做完 = { ...日记.件[0], 号: '刚做完', 项目: 名, 问于: 此刻 - 20 * 分, 答: '选了甲', 答于: 此刻 - 9 * 分, 话: '好了', 做完于: 此刻 };
+    写({ 日记: { ...日记, 印: '多一件', 件: [刚做完, ...日记.件] } });
+    await 那条(河, 名).locator('.tile[data-t="today"]').waitFor();
     const 前 = await 对数(河);
     await 藏掉(场, 名);
     const 后 = await 对数(河), 剩 = await 名们(河);
     check(剩.join() === 原来.filter((x) => x !== 名).join(), '点眼睛：这条河收走，别的一条不少、次序不变', 剩.join('、'));
-    check(前[0] === 前[1] && 后[0] === 后[1], '顶上「做完了」几件，只数露着的', `${前[0]} → ${后[0]}`);
+    check(前[0] === 前[1] && 后[0] === 后[1] && 后[0] === 前[0] - 1, '顶上「做完了」几件，只数露着的', `${前} → ${后}`);
     const 底 = await 量(河);
     check(await 河.locator('.hid').innerText() === '藏了 1 个' && !底.压 && !底.出, '最底下留一句「藏了 1 个」，河和竖线都停在它上面', JSON.stringify(底));
 
@@ -61,7 +65,8 @@ await 走几段({
     check(await 卡.count() === 1, '右边侧栏照样写着它', 名);
     await 卡.click();
     await 会.locator('#content[data-mode="group"]').waitFor();
-    check((await 河.locator('.route h3').innerText()).startsWith(名) && await 河.locator('.lane').count() === 剩.length, '在右边点它：底下说的是它，左边照样藏着');
+    await 河.locator('.route h3', { hasText: 名 }).waitFor(); // 右边先换，隔一句话的工夫传到左边
+    check(await 河.locator('.lane').count() === 剩.length, '在右边点它：底下说的是它，左边照样藏着');
     await p.keyboard.press('Escape');
 
     await p.reload();
@@ -77,21 +82,15 @@ await 走几段({
     check((await 名们(河)).join() === 原来.join() && await 河.locator('.hid').count() === 0, '点它的名字：回到原来的位置，底下那句也收走');
   },
 
-  藏正看着的那个: async (场) => {
-    const { 河, 到极简, check } = 场;
-    await 到极简();
-    const 看着 = () => 河.locator('.lane[data-on]').evaluateAll((们) => 们.map((x) => x.dataset.name).join());
-    const 路 = async () => (await 河.locator('.route h3').innerText()).split('\n')[0];
-    const 原 = await 看着();
-    await 藏掉(场, 原);
-    check(await 看着() && await 看着() !== 原 && await 路() === await 看着(), '藏的正是底下说着的那个：换成露着的里最忙的一个', `${原} → ${await 看着()}`);
-  },
-
   全藏了: async (场) => {
     const { p, 河, 等到, 到极简, check } = 场;
     await 到极简();
-    const 原来 = await 名们(河), 原 = await 河.locator('.lane[data-on]').getAttribute('data-name');
-    for (const 名 of 原来) await 藏掉(场, 名);
+    const 看着 = () => 河.locator('.lane[data-on]').evaluateAll((们) => 们.map((x) => x.dataset.name).join());
+    const 路 = async () => (await 河.locator('.route h3').innerText()).split('\n')[0];
+    const 原来 = await 名们(河), 原 = await 看着();
+    await 藏掉(场, 原);
+    check(await 看着() && await 看着() !== 原 && await 路() === await 看着(), '藏的正是底下说着的那个：换成露着的里最忙的一个', `${原} → ${await 看着()}`);
+    for (const 名 of 原来.filter((x) => x !== 原)) await 藏掉(场, 名);
     const 话 = await 河.locator('.river').innerText(), 底 = await 量(河);
     check(话.includes('都藏起来了') && 原来.every((名) => 话.includes(名)) && !底.出 && 底.横 <= 0, '全藏了：不留一片白，说一句，名字都摆着', 话.replace(/\s+/g, ' '));
     check(!(await 河.locator('.route').isVisible()) && await 河.locator('.now, .axis').count() === 0, '没有河了，时间轴、竖线和底下的路线图也不留');
