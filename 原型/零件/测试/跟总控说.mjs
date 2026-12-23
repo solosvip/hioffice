@@ -113,17 +113,20 @@ const 打开收起 = async ({ p, check, 框 }) => {
   check(收了 && await p.locator('.mic .open').evaluate((x) => x === document.activeElement), '收起时光标还回原处：按斜杠开的，话筒上不留焦点框；用 Tab 走到它、按回车开的，回到它身上');
 };
 
-// 按下回车以后先扣住这句不发，看完该看的再放行
-async function 扣住(p) {
-  let 放行; const 拦 = new Promise((好) => { 放行 = 好; });
-  await p.route('**/api/boss/say', async (r) => { await 拦; await r.continue(); }, { times: 1 });
-  return 放行;
+// 说出去的话都从这儿过，平时照发。从头到尾只装一个，不用「只拦一次」的：那种用完就撤，正撞上页面在刷新，会把它整个冻住（240 遍里 8 遍）
+async function 把着(p) {
+  let 下回 = null;
+  await p.route('**/api/boss/say', async (r) => { const 做 = 下回; 下回 = null; await (做 ? 做(r) : r.continue()); });
+  return {
+    扣住: () => { let 放行; const 拦 = new Promise((好) => { 放行 = 好; }); 下回 = async (r) => { await 拦; await r.continue(); }; return 放行; },
+    不收: (status, 错) => { 下回 = (r) => r.fulfill({ status, json: { 错 } }); },
+  };
 }
 
 const 说一句 = async ({ p, 错, check, 等, 态, 筒, 句, 框 }) => {
   await p.keyboard.press('/');
   // —— 马上摆上，只有一条，答回来 ——
-  const 放行 = await 扣住(p), 前 = await 句.count();
+  const 话 = await 把着(p), 放行 = 话.扣住(), 前 = await 句.count();
   await 框.fill('现在谁在等我？'); await p.keyboard.press('Enter');
   await 等('.turn[data-s="送着"]', '现在谁在等我？');
   check(await 框.inputValue() === '', '服务还没回，这句已经摆上，框空了');
@@ -131,11 +134,11 @@ const 说一句 = async ({ p, 错, check, 等, 态, 筒, 句, 框 }) => {
   check(await 句.count() === 前 + 1, '它答回来了，这句还是一条', `${await 句.count()} 条`);
 
   // —— 没收下、口令换了 ——
-  await p.route('**/api/boss/say', (r) => r.fulfill({ status: 409, json: { 错: '它停在一处等你。点完再说' } }), { times: 1 });
+  话.不收(409, '它停在一处等你。点完再说');
   await 框.fill('这句先别收'); await p.keyboard.press('Enter');
   await 等('.note[data-bad]', '点完再说');
   check(await 框.inputValue() === '这句先别收' && await 句.count() === 前 + 1, '没收下：字回到框里，说清为什么，对话里不留一条');
-  await p.route('**/api/boss/say', (r) => r.fulfill({ status: 401, json: { 错: '口令不对' } }), { times: 1 });
+  话.不收(401, '口令不对');
   await Promise.all([p.waitForEvent('load'), p.keyboard.press('Enter')]);
   await 态('闲');
   check(await 筒.getAttribute('data-open') !== null && await 框.inputValue() === '这句先别收', 'hioffice 重开过、口令换了：刷新一次，那句还在框里');
@@ -161,7 +164,7 @@ const 打了一半 = async ({ p, 网址, check, 框 }) => {
 };
 
 const 收着时答完 = async ({ p, check, 等, 筒, 框 }) => {
-  const 放行 = await 扣住(p); // 收起来了才许它答
+  const 放行 = (await 把着(p)).扣住(); // 收起来了才许它答
   await p.keyboard.press('/'); await 框.fill('收起来等它'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   放行(); await 等('.toast:not([hidden])', '收起来等它');
   check(await 筒.getAttribute('data-unread') !== null, '你没开着它答完了：冒一句，话筒上留个点');
