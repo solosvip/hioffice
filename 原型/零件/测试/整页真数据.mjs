@@ -218,7 +218,9 @@ await 走几段({
   断开了: async ({ p, 断开, check }) => {
     const { 等你的数, 标签, 等标签 } = 手(p);
     await 都到了(p);
-    await 里面(p, '出问题').locator('.rows .row').first().waitFor({ state: 'attached', timeout: 30000 }); // 那一页在后台装好了，断开以后才有得比
+    // 右边三页在后台一页接一页装：都装好了再断，断开以后才有得比；装到一半就断，那一页连自己的样式都读不到
+    await p.waitForFunction(() => document.querySelectorAll('.page').length === document.querySelectorAll('.page.ready').length, null, { timeout: 30000 });
+    await 里面(p, '出问题').locator('.rows .row').first().waitFor({ state: 'attached', timeout: 30000 });
     断开();
     await Promise.all(['早会', '动态', '用量', '出问题', '定时'].map((号) => 等标签(号, '和看板断开了')));
     const [早, 坏] = await Promise.all(['早会', '出问题'].map(标签));
