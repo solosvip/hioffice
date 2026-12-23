@@ -31,10 +31,12 @@ jobs:
       - name: 取代码
         env:
           TOKEN: ${{ github.token }}
+          # 只取这一个提交，快。叫了「规则」的那台要拿 main 的全部历史来比，连它一起取
+          HOW: ${{ contains(matrix.parts, '规则') && '+refs/heads/main:refs/remotes/origin/main' || '--depth=1' }}
         run: |
           git init -q . && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          ( git -c http.extraheader="$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA" && git checkout -q --detach "$GITHUB_SHA" \
+          ( git -c http.extraheader="$auth" fetch -q --no-tags origin "$GITHUB_SHA" "$HOW" && git checkout -q --detach "$GITHUB_SHA" \
             && touch ~/code-ok || touch ~/code-bad ) >~/code.log 2>&1 &
       # 名字后面那串跟着备料的脚本和 package-lock.json 走（工具/测试/test_走查料.py 会核对）
       - name: 取存着的浏览器和字体
