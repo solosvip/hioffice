@@ -23,17 +23,18 @@
   --font-num: "SF Pro Display", var(--font);
 }
 
-.side { grid-area: content; position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; padding: 18px 18px 16px; border-radius: var(--r-l);
+.side { grid-area: content; position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; padding: 16px; border-radius: var(--r-l);
   background: var(--glass-bg); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); scrollbar-width: none; }
 .side::-webkit-scrollbar { display: none; } /* 用户 11-06：滚动条藏起来，滚轮照样能滚 */
-#board #content.side { display: block; margin: 8px 12px 12px 0; padding: 18px 18px 16px; }
+#board #content.side { display: block; margin: 16px 16px 16px 0; padding: 16px; }
 #board[data-layout="lr"] { grid-template-columns: minmax(0, 1fr) clamp(360px, 36cqw, 520px); } /* 用户：侧栏可以宽一点 */
 #board[data-layout="tb"] { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
-#board[data-layout="tb"] #content.side { margin: 0 12px 12px; }
+#board[data-layout="tb"] #content.side { margin: 0 16px 16px; }
+@media (max-width: 760px) { #board[data-layout="tb"] #content.side { margin: 0 12px 12px; padding: 12px; } }
 .open-side { display: none; }
 #board[data-layout="float"] { grid-template: "sum" auto "people" minmax(0, 1fr) / minmax(0, 1fr); }
-#board[data-layout="float"] #content.side { grid-area: people; justify-self: end; z-index: 5; width: min(320px, 72%); margin: 8px; display: none; }
+#board[data-layout="float"] #content.side { grid-area: people; justify-self: end; z-index: 5; width: min(320px, 72%); margin: 12px; display: none; }
 #board[data-layout="float"].side-open #content.side { display: block; animation: side-in 0.3s var(--ease-out); }
 #board[data-layout="float"] .open-side { display: block; position: absolute; z-index: 6; top: 8px; right: 8px; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--r-pill);
   background: var(--card-solid); box-shadow: var(--shadow-1); font: 650 13px var(--font); cursor: pointer; }
@@ -89,7 +90,7 @@
 .side .pb-prog > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
 .side .pb-prog b { font: 750 var(--pb-fs-item) var(--font-num); color: var(--ink); }
 .side .pb-track { display: flex; gap: var(--pb-sp-1); margin-top: var(--pb-sp-2); }
-.side .pb-track i { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--f-ring-todo); }
+.side .pb-track i { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--f-ring-todo); }
 .side .pb-track i[data-s="done"] { background: var(--st-working); }
 .side .pb-track i[data-s="doing"] { background: var(--pb-doing); }
 
@@ -99,7 +100,7 @@
 .side .pb-mk { display: grid; place-items: center; width: var(--pb-mk); height: var(--pb-mk); }
 .side .pb-tx { display: grid; min-width: 0; }
 .side .pb-tx small { font-size: var(--pb-fs-label); line-height: 16px; color: var(--ink-3); }
-.side .pb-tx b { font-size: var(--pb-fs-item); line-height: 22px; font-weight: 500; color: var(--ink); }
+.side .pb-tx b { font-size: var(--pb-fs-item); line-height: 20px; font-weight: 500; color: var(--ink); }
 .side .pb-r { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pb-fs-label); line-height: 16px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
 /* 在等你的事：一张浅橙卡，左边「!」、中间谁在等 + 问的什么、右边「查看」 */
@@ -107,8 +108,10 @@
 .side .pb-need .pb-mk svg { width: var(--pb-mk); height: var(--pb-mk); fill: none; stroke: var(--ink-heed); stroke-width: 2.2; stroke-linecap: round; }
 .side .pb-need small { font-weight: 650; color: var(--ink-heed); }
 .side .pb-need b { font-weight: 650; }
-.side .pb-look { display: grid; place-items: center; min-height: 36px; padding: 0 var(--pb-sp-3); border: 0; border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark);
+.side .pb-look { position: relative; display: grid; place-items: center; min-height: 36px; padding: 0 var(--pb-sp-3); border: 0;
+  border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark);
   font: 650 var(--pb-fs-body) var(--font); cursor: pointer; }
+.side .pb-look::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36 高，能点到的有 44 */
 .side .pb-look:hover { background: var(--ink-2); }
 
 /* 一块：浅灰底，标题（加粗、深色、旁边一个数字）+ 内容 */
@@ -119,31 +122,33 @@
   gap: var(--pb-sp-2);
   margin: 0 var(--pb-sp-3) var(--pb-sp-2);
   font-size: var(--pb-fs-item);
-  line-height: 22px;
+  line-height: 20px;
   font-weight: 600;
   color: var(--ink);
 }
 .side .pb-sec h3 b { font-weight: inherit; }
-.side .pb-sec h3 .n { min-width: 20px; padding: 0 6px; line-height: 18px; text-align: center; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650; font-variant-numeric: tabular-nums; background: var(--fill-strong); }
+.side .pb-sec h3 .n { min-width: 20px; padding: 0 4px; line-height: 20px; text-align: center; border-radius: var(--r-pill);
+  font-size: var(--pb-fs-label); font-weight: 650; font-variant-numeric: tabular-nums; background: var(--fill-strong); }
 .side .pb-sec h3 .n[data-zero] { opacity: 0.45; }
 .side .pb-sec h3 small { margin-left: auto; font-size: var(--pb-fs-label); font-weight: 500; color: var(--ink-3); }
 .side .pb-none { margin: 0; padding: var(--pb-sp-1) var(--pb-sp-3) var(--pb-sp-1); font-size: var(--pb-fs-body); line-height: 20px; color: var(--ink-3); }
 
 /* 总计划：做完的打勾、正在做的一张白卡（展开写为什么做、定过的事）、没做的写第几项 */
 .side .pb-it .pb-mk { border-radius: 50%; background: var(--fill); font-size: var(--pb-fs-label); font-weight: 700; color: var(--ink-3); }
-.side .pb-it .pb-mk svg { width: 14px; height: 14px; fill: none; stroke: var(--white); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.side .pb-it .pb-mk svg { width: 16px; height: 16px; fill: none; stroke: var(--white); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .side .pb-it[data-s="done"] .pb-mk { background: var(--st-working); }
 .side .pb-it[data-s="done"] b, .side .pb-it[data-s="todo"] b { color: var(--ink-2); }
 .side .pb-it[data-s="doing"] { margin-block: var(--pb-sp-1); padding-block: var(--pb-sp-3); background: var(--card-solid); box-shadow: var(--shadow-1); }
 .side .pb-it[data-s="doing"] .pb-mk { background: var(--white); box-shadow: inset 0 0 0 2px var(--st-working); }
-.side .pb-it[data-s="doing"] .pb-mk i { width: 9px; height: 9px; border-radius: 50%; background: var(--st-working); animation: pulse 2s ease-in-out infinite; }
+.side .pb-it[data-s="doing"] .pb-mk i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(0.6); opacity: 0.6; } }
 .side .pb-it[data-s="doing"] b { font-weight: 650; }
 /* 正在做那项展开的两段（为什么做、定过的事）：各一块浅灰底，小标题在块顶上（用户 11-07：原来藏在一团字里看不出来）；
    小标题用和「总计划 8」那个计数一样的灰胶囊（用户 11-07：胶囊按颜色分意思，橙色是在等你，灰色是这块讲什么） */
 .side .pb-more { grid-column: 2 / -1; display: grid; gap: var(--pb-sp-2); margin-top: var(--pb-sp-2); }
 .side .pb-more > div { padding: var(--pb-sp-2) var(--pb-sp-3) var(--pb-sp-3); border-radius: var(--r-m); background: var(--f-col); }
-.side .pb-more h4 { justify-self: start; display: inline-block; margin: 0 0 var(--pb-sp-2); padding: 0 var(--pb-sp-2); line-height: 18px; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650; color: var(--ink); background: var(--fill-strong); }
+.side .pb-more h4 { justify-self: start; display: inline-block; margin: 0 0 var(--pb-sp-2); padding: 0 var(--pb-sp-2); line-height: 20px;
+  border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650; color: var(--ink); background: var(--fill-strong); }
 .side .pb-more p { margin: 0; font-size: var(--pb-fs-body); line-height: 20px; color: var(--ink); }
 /* 正在等你：后面带上等的什么，一行放不下就省略（全文在上面那块橙卡里） */
 .side .pb-pip { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--pb-sp-2); line-height: 20px; border-radius: var(--r-pill); font-size: var(--pb-fs-label); font-weight: 650;
@@ -158,7 +163,8 @@
 .side .pb-pp[data-st="idle"] .pb-mk i { background: var(--st-idle); }
 .side .pb-pp[data-st="error"] .pb-mk i { background: var(--st-error); }
 .side .pb-pp b { display: flex; align-items: center; gap: var(--pb-sp-2); font-size: var(--pb-fs-body); line-height: 20px; font-weight: 650; }
-.side .pb-pp em { padding: 0 6px; border-radius: var(--r-pill); font: 600 var(--pb-fs-label)/18px var(--font); background: var(--ink); color: var(--ink-on-dark); }
+.side .pb-pp em { padding: 0 8px; border-radius: var(--r-pill); font: 600 var(--pb-fs-label)/20px var(--font); background: var(--ink);
+  color: var(--ink-on-dark); }
 .side .pb-pp[data-st="you"] .pb-r { color: var(--ink-heed); font-weight: 650; }
 .side .pb-news .pb-tx { font-size: var(--pb-fs-body); line-height: 20px; color: var(--ink); }
 .side .pb-news:first-child { animation: feed-in 0.5s var(--ease-out); }
@@ -179,10 +185,11 @@
    卡片压矮一号；楼层块的轻重跟着要不要你管走——在等你橙色实心最醒目，停住了灰色，往前走浅底黑字最轻；
    卡片能点：鼠标经过浮起一点、阴影变深，按下往下沉一点，键盘选中时一圈描边 */
 .side .cols { display: grid; gap: 20px; margin-top: 20px; }
-.side .col { display: flex; flex-direction: column; padding: 10px 8px 8px; border-radius: var(--r-l); background: var(--f-col); }
-.side .col h3 { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
+.side .col { display: flex; flex-direction: column; padding: 12px 8px 8px; border-radius: var(--r-l); background: var(--f-col); }
+.side .col h3 { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
 .side .col h3 b { font-weight: inherit; }
-.side .col h3 .n { min-width: 20px; padding: 0 6px; line-height: 18px; text-align: center; border-radius: var(--r-pill); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums;
+.side .col h3 .n { min-width: 20px; padding: 0 4px; line-height: 20px; text-align: center; border-radius: var(--r-pill); font-size: 12px;
+  font-weight: 650; font-variant-numeric: tabular-nums;
   background: var(--fill-strong); color: var(--ink); }
 /* 数字的圆底和这一栏楼层块同色：在等你橙、停住了灰、往前走浅灰；是 0 就淡下去 */
 .side .col[data-col="you"] h3 .n { background: var(--gs-you); }
@@ -190,12 +197,12 @@
 .side .col h3 .n[data-zero] { opacity: 0.45; }
 .side .cards { display: grid; gap: 8px; }
 /* 空着的一栏收成一行：灰底更淡，右边一句话；在等你、停住了空着是好事，绿勾 */
-.side .col[data-empty] { padding-bottom: 10px; background: var(--f-col-empty); }
+.side .col[data-empty] { padding-bottom: 12px; background: var(--f-col-empty); }
 .side .col[data-empty] h3 { margin-bottom: 0; }
 .side .col h3 .none { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 .side .col h3 .none[data-good] { color: var(--ink-good); }
 .side .col h3 .none[data-warn] { color: var(--ink-heed); }
-.side .col h3 .none svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.side .col h3 .none svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .side .card { position: relative; display: grid; grid-template: "fl name ring" auto "fl now ring" auto / auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center;
   padding: 12px; border-radius: var(--r-m); background: var(--card-solid); box-shadow: var(--shadow-1);
   transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background var(--t-fast); }
@@ -210,11 +217,12 @@
 .side .card[data-state="move"]:hover .fl, .side .card[data-state="done"]:hover .fl { filter: none; background: var(--fill-hover-strong); }
 @media (prefers-reduced-motion: reduce) { .side .card, .side .card:hover, .side .card:active { transform: none; } }
 .side .c-top { display: contents; }
-.side .fl { grid-area: fl; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 6px; border-radius: var(--r-s); background: var(--fill-strong); color: var(--ink); font: 750 13px/1 var(--font-num); font-variant-numeric: tabular-nums; }
+.side .fl { grid-area: fl; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 4px; border-radius: var(--r-s);
+  background: var(--fill-strong); color: var(--ink); font: 750 13px/1 var(--font-num); font-variant-numeric: tabular-nums; }
 .side .card[data-state="you"] .fl { background: var(--gs-you); }
 .side .card[data-state="stall"] .fl { background: var(--gs-stall); color: var(--ink-on-dark); }
 .side .c-name { grid-area: name; align-self: end; display: grid; min-width: 0; }
-.side .c-name b { font-size: 14px; font-weight: 650; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .c-name b { font-size: 15px; font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side .c-ring { grid-area: ring; position: relative; display: grid; place-items: center; }
 .side .c-ring svg { width: 40px; height: 40px; }
 .side .ring circle { fill: none; stroke-width: 6; stroke: var(--f-ring-todo); stroke-linecap: round; transition: stroke 0.4s; }
@@ -231,13 +239,14 @@
 /* 「刚刚」：和三栏一样一块灰底，里面一张白卡；一条两行（固定 3 条）：圆点、组名和楼层、多久前 / 做了什么 */
 .side .recent { margin-top: 20px; }
 .side .news { display: grid; gap: 12px; padding: 12px; border-radius: var(--r-m); background: var(--card-solid); box-shadow: var(--shadow-1); }
-.side .news li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "dot who time" ". tx tx"; column-gap: 10px; row-gap: 2px; align-items: center; }
+.side .news li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; grid-template-areas: "dot who time" ". tx tx"; column-gap: 12px;
+  row-gap: 4px; align-items: center; }
 .side .news li:first-child { animation: feed-in 0.5s var(--ease-out); }
 .side .news .dot { grid-area: dot; width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); }
 .side .news li[data-kind="finish"] .dot { background: var(--st-done); }
 .side .news li[data-kind="need"] .dot { background: var(--st-waiting); }
 .side .news b { grid-area: who; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; color: var(--ink); }
-.side .news b small { margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
-.side .news time { grid-area: time; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.side .news li.quiet { display: block; font-size: 12.5px; color: var(--ink-3); } /* 「刚刚」还没有事时白卡里那句话 */
-.side .news .tx { grid-area: tx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }
+.side .news b small { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.side .news time { grid-area: time; font-size: 11px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.side .news li.quiet { display: block; font-size: 12px; color: var(--ink-3); } /* 「刚刚」还没有事时白卡里那句话 */
+.side .news .tx { grid-area: tx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink-2); }

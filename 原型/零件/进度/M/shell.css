@@ -28,17 +28,17 @@ body.bare #room { inset: 0; }
 .demo { position: fixed; left: 12px; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
 .demo .ttl { font-size: 13px; font-weight: 650; color: var(--ink-2); margin-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .demo button, .demo select {
-  flex: none; min-height: var(--tap); padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+  flex: none; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
   font: 600 13px var(--font); color: var(--ink); background: var(--glass-bg-strong); box-shadow: var(--shadow-1);
 }
 .demo button:hover, .demo select:hover { background: var(--white); }
 .demo button[aria-pressed="false"] { color: var(--ink-3); }
 .demo button[aria-pressed="true"]::before { content: "● "; color: var(--st-working); }
-.demo label { flex: none; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.demo label { flex: none; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 
 /* 飘字：有进展时冒一句 */
 .toast {
-  position: absolute; left: 50%; bottom: 14px; z-index: 30; transform: translateX(-50%); max-width: calc(100% - 24px);
+  position: absolute; left: 50%; bottom: 16px; z-index: 30; transform: translateX(-50%); max-width: calc(100% - 24px);
   padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: var(--ink); color: var(--white); box-shadow: var(--shadow-2);
   animation: toast 2.5s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; pointer-events: none;
@@ -46,8 +46,9 @@ body.bare #room { inset: 0; }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } 10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 4px); } }
 
 /* 状态小牌：在等你 / 停了 / 在动 / 做完了 */
-.st { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; }
-.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.st { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; line-height: 20px; border-radius: 999px; font-size: 12px;
+  font-weight: 650; white-space: nowrap; }
+.st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .st.need { background: color-mix(in srgb, var(--st-waiting) 24%, transparent); color: var(--ink-need); }
 .st.stuck { background: var(--fill-hover); color: var(--ink-stuck); }
 .st.stuck::before { background: var(--st-idle); }
@@ -55,10 +56,5 @@ body.bare #room { inset: 0; }
 .st.moving::before { background: var(--st-working); }
 .st.done { background: color-mix(in srgb, var(--st-done) 16%, transparent); color: var(--ink-2); }
 .st.done::before { background: var(--st-done); }
-
-/* 去那一层楼 */
-.go-floor { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 18px; border-radius: 999px; background: var(--ink); color: var(--white); font-weight: 650; text-decoration: none; white-space: nowrap; }
-.go-floor::after { content: " →"; white-space: pre; }
-.go-floor:hover { background: color-mix(in srgb, var(--ink) 86%, var(--white)); }
 
 @media (prefers-reduced-motion: reduce) { .toast { animation-duration: 0.01s; } }

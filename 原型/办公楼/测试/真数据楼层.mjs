@@ -48,7 +48,8 @@ const STUB = `export function setupAnswer({ onSent, onClose }) {
 
 await serve();
 const browser = await chromium.launch({ channel: 'chrome' });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// 电脑的时区故意设在别处：页面上的钟和窗外的天色都得照北京时间
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/Los_Angeles' });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 // 服务停掉那一段，连接被拒的报错是预期的
@@ -94,6 +95,9 @@ const loud = c.filter((m) => !m.quiet).map((m) => m.name);
 check(same(loud, ['相册-a1', '相册-c3']) && c.filter((m) => m.quiet).every((m) => m.status === 'working'), '等你的挂「!」，在岗的头顶什么都不挂');
 check(await text('#floorTitle') === '相册 · 3F', '标题是项目和楼层', await text('#floorTitle'));
 check(await text('#stats') === '4 等你 10 在岗', '顶部只写等你和在岗', await text('#stats'));
+const [sky, wall, sun] = await page.evaluate(() => ['lightInfo', 'clock', 'lightClock'].map((id) => document.getElementById(id).textContent));
+const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), apart = Math.abs(minutes(wall) - minutes(sun)) % 1439;
+check(sky.startsWith('北京') && apart <= 1, '窗外的天色和页面上的钟是同一个时间', `钟 ${wall} 天色 ${sun} ${sky}`);
 const all = await page.evaluate(() => document.body.innerText);
 check(!/示例|原型|在干活|空闲|等组长/.test(all), '页面上没有示例数据和用不上的说法', (all.match(/示例|原型|在干活|空闲|等组长/) ?? [''])[0]);
 check(await shown('#btnDebug') === 0 && await shown('[data-go]') === 0 && await shown('#toRoom') === 0, '调试、切过去都不露出来');

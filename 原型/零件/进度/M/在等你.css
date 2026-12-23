@@ -2,17 +2,18 @@
    一叠：会场顶上正中，和楼层页顶上那条提醒同一种玻璃胶囊；后面几张从上沿露出一条边，一张比一张小。
    面板：楼层页的 ask.css 原样用；这里补上它借用的几样楼层页零件（按钮、状态圆点、关闭叉），只在面板和一叠里生效 */
 :root {
-  --w-card-h: 52px; /* 一张的高：上下各 6 + 按钮 40 */
+  --w-card-h: 52px; /* 一张的高：上下各 8 + 按钮 36 */
   --w-peek: 8px;    /* 后面每张从上沿露出多少 */
   --w-shrink: 0.05; /* 往后每张缩多少 */
 }
 
 .waits { --peek: var(--w-peek); --shrink: var(--w-shrink);
   grid-area: people; align-self: start; justify-self: center; position: relative; z-index: 4;
-  width: min(520px, calc(100% - 32px)); height: calc(var(--w-card-h) + var(--peek) * (var(--shown, 1) - 1)); margin-top: 12px; }
+  width: min(520px, calc(100% - 32px)); height: calc(var(--w-card-h) + var(--peek) * (var(--shown, 1) - 1)); margin-top: 16px; }
 .waits[hidden] { display: none; }
+@media (max-width: 760px) { .waits { width: calc(100% - 24px); margin-top: 12px; } } /* 手机宽：离边和楼层页一样，都是 12 */
 .w-card { position: absolute; left: 0; right: 0; bottom: 0; height: var(--w-card-h);
-  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; border-radius: 99px; cursor: pointer;
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 99px; cursor: pointer;
   background: var(--glass-bg-strong); border: 1px solid color-mix(in srgb, var(--st-waiting) 40%, transparent); box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
   transform-origin: top center; transform: translateY(calc(var(--k, 0) * -1 * var(--peek))) scale(calc(1 - var(--k, 0) * var(--shrink)));
@@ -30,24 +31,27 @@
 .w-card[data-risk] .dot { background: var(--st-error); }
 .w-risk {
   display: inline-block;
-  margin-right: 6px;
-  padding: 0 7px;
+  margin-right: 8px;
+  padding: 0 8px;
   border-radius: 99px;
   font: 600 11px/16px var(--font);
   vertical-align: 1px;
   color: var(--white);
   background: color-mix(in srgb, var(--st-error) 76%, var(--ink));
 }
-.w-card .dot { width: 10px; height: 10px; }
+.w-card .dot { width: 8px; height: 8px; }
 /* 圆点和名字在同一行，下面那行小字和名字对齐（用户 11-07） */
-.w-tx { flex: 1; min-width: 0; display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 10px; align-items: center; font-size: 13px; line-height: 18px; color: var(--ink); }
+.w-tx { flex: 1; min-width: 0; display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px; align-items: center; font-size: 13px;
+  line-height: 20px; color: var(--ink); }
 .w-tx > small { grid-column: 2; }
-.w-tx b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.w-tx b small { font-weight: 500; color: var(--ink-3); }
+.w-tx b { font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-tx b small { font-size: 12px; line-height: 1; font-weight: 500; color: var(--ink-3); }
 .w-tx > small { font-size: 12px; line-height: 16px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .w-n { flex: none; padding: 0 8px; line-height: 20px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--ink-heed);
   background: color-mix(in srgb, var(--st-waiting) 22%, var(--white)); }
-.w-go, .w-next { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 99px; font: 650 13px var(--font); cursor: pointer; white-space: nowrap; }
+.w-go, .w-next { position: relative; flex: none; margin-right: -1px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 99px;
+  font: 650 13px var(--font); cursor: pointer; white-space: nowrap; }
+.w-go::after, .w-next::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36 高，能点到的有 44 */
 .w-go { background: var(--ink); color: var(--white); }
 .w-go:hover { background: var(--ink-2); }
 /* 「下一个」保持灰色（用户 11-07 定）：它是「这件先跳过、等会儿再说」，属于次要操作，和查看面板里的「切过去」「原话」一样用灰色；不改黑 */
@@ -62,10 +66,12 @@
 #ask [data-status="waiting"], .waits [data-status="waiting"] { --st: var(--st-waiting); }
 #ask [data-status="working"] { --st: var(--st-working); }
 #ask .dot, .waits .dot { flex: none; border-radius: 50%; background: var(--st, var(--st-idle)); }
-#ask .go { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--ink); color: var(--white); font-size: 12.5px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+#ask .go { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--ink); color: var(--white);
+  font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
 #ask .go:hover { background: color-mix(in srgb, var(--ink) 82%, var(--white)); }
-#ask .ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--fill); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+#ask .ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--fill); font-size: 13px;
+  font-weight: 600; cursor: pointer; }
 #ask .ghost-s:hover { background: var(--fill-hover); }
 #ask .x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
 #ask .x:hover { background: var(--fill-hover); color: var(--ink); }
-#ask .x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#ask .x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }

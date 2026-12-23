@@ -6,8 +6,10 @@
 # 各部分：
 #   规则    护栏套件 scripts/check.py --base origin/main：从分叉起逐个提交查行数、行宽、密钥，文档登记、规则文件、
 #           会话钩子登记、锁约定
+#   间距    工具/查间距.py：样式里的间距和尺寸是不是 4 的倍数（不是的要在那一行写明为什么）
 #   护栏    护栏套件自己的测试 tests/guard/，拆开同时跑（要起几百次 git，电脑忙时会慢，平时留给 GitHub 跑）
-#   工具    工具/测试/：把测试拆开同时跑的 同时跑.py，有一条没过、文件坏了、一条都没找到时报不报
+#   工具    工具/测试/：把测试拆开同时跑的 同时跑.py，有一条没过、文件坏了、一条都没找到时报不报；
+#           查间距.py 该报的报不报、该放过的放不放过
 #   电梯    原型/办公楼/测试/电梯规则.mjs：电梯开门、等人、满员、关门走、回来的规则（只用 node，不用开预览）
 #   排队    原型/零件/测试/排队规则.mjs：拍板排队的定了、待定、搁置、轮转规则（只用 node，不用开预览）
 #   在等你  原型/零件/测试/在等你规则.mjs：我的办公室「在等你」一叠的先后顺序（只用 node，不用开预览）
@@ -38,6 +40,7 @@ cd "$root"
 
 typeset -A command=(
   规则 "python3 -B scripts/check.py --base origin/main"
+  间距 "python3 -B 工具/查间距.py"
   护栏 "python3 -B 工具/同时跑.py tests/guard --从 . --一条一份"
   工具 "python3 -B -m unittest discover -s 工具/测试"
   电梯 "node 原型/办公楼/测试/电梯规则.mjs"
@@ -52,7 +55,7 @@ typeset -A command=(
   走查早会 "node 原型/零件/测试/真数据早会.mjs"
 )
 parts=("$@")
-(( $#parts )) || parts=(规则 护栏 工具 电梯 排队 在等你 楼层页 早会 看板 外壳)
+(( $#parts )) || parts=(规则 间距 护栏 工具 电梯 排队 在等你 楼层页 早会 看板 外壳)
 failed=()
 for part in $parts; do
   [[ -n ${command[$part]-} ]] || { print -r -- "不认识的部分：$part（可选：${(j: :)${(k)command}}）"; exit 2; }

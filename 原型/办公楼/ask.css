@@ -45,7 +45,7 @@
 @keyframes ask-bar { to { transform: scaleX(0); } }
 
 /* 气泡里：「查看」和「切过去」并排 */
-.bubble .acts { display: flex; gap: 6px; }
+.bubble .acts { display: flex; gap: 8px; }
 .bubble .acts .go { flex: 1; }
 .bubble .acts .ghost-s { min-height: 40px; }
 

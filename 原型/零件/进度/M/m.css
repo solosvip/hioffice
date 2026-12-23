@@ -3,16 +3,7 @@
 #board { display: grid; gap: 0; }
 /* 顶上原来有一条全局一句话（几组、等你几个、各分类几成），和侧栏、圆牌重复，11-07 用户同意去掉；「第几位」挪进侧栏标题 */
 #board[data-layout="lr"] { grid-template: "people content" minmax(0, 1fr) / minmax(0, 1fr) min(440px, 46%); }
-#board[data-layout="tb"] { grid-template: "people" minmax(150px, 1fr) "content" fit-content(56%) / minmax(0, 1fr); }
-#board[data-layout="tb"] .talk .say { max-height: calc(1.6em * 2); }
-/* 竖格子里卡片放不下每个选项底下那行说明：只留选项名（说明在查看页里） */
-@container (max-height: 1000px) { #board[data-layout="tb"] .p-opt small { display: none; } #board[data-layout="tb"] .p-opt { min-height: var(--tap); padding: 6px 12px; } }
-#board[data-layout="tb"] .p-why b { display: none; }
-/* 开着会议记录或查看页：发言区要多占一点 */
-#board[data-layout="lr"]:has(#content .view, #content .rec) { grid-template-columns: minmax(0, 1fr) min(620px, 60%); }
-#board[data-layout="tb"]:has(#content .view, #content .rec) { grid-template-rows: minmax(120px, 0.7fr) minmax(0, 1.6fr); }
-
-
+#board[data-layout="tb"] { grid-template: "people" minmax(152px, 1fr) "content" fit-content(56%) / minmax(0, 1fr); }
 #people { grid-area: people; position: relative; min-height: 0; overflow: hidden; }
 #people .labels > * { pointer-events: none; }
 #people .labels .seat { pointer-events: auto; }
@@ -21,49 +12,27 @@
 /* 飘字摆在会场那块的底下正中（顶上正中是「在等你」那一叠） */
 #board .toast { grid-area: people; }
 
-/* 发言 */
-.talk > * { flex: none; }
-.talk { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-height: 100%; overflow-y: auto; padding: 14px 16px; scrollbar-width: thin; }
-.from { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); font-weight: 600; }
-.from .nx, .from .left { color: var(--ink-3); font-weight: 400; }
-.from .left { color: var(--ink-need); }
-.talk .say { flex: none; height: auto; max-height: calc(1.6em * 4); }
-.say span.end::after { content: none; }
-.ask { border-top: 1px solid var(--line); padding-top: 4px; }
-.ask .p-q { margin: 8px 0 6px; font-size: 20px; }
-.ask .p-why { margin-bottom: 12px; }
-.ask .p-foot { margin-top: 10px; }
-.talk .ctl { margin-top: 2px; }
-#board.small .talk { padding: 10px 12px; gap: 6px; }
-#board.small .ask .p-q { font-size: 16px; }
-#board.small .ask .p-why { display: none; }
-#board.small .p-opt { min-height: var(--tap); padding: 6px 10px; }
-#board.small .p-opt small { display: none; }
-#board.small .ctl button span { display: none; }
-#board.small .p-hint { display: none; }
-
-/* 会议记录、查看页：撑满发言区 */
-.rec, .view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; --g: var(--ink); }
-.minutes { margin: 12px 18px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-3); }
-.v-head .who { flex-wrap: wrap; }
-
-.done-bubble { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 13px; font-weight: 650; white-space: nowrap; pointer-events: none;
+.done-bubble { display: inline-block; padding: 4px 12px; line-height: 20px; border-radius: 999px; background: var(--ink); color: var(--white);
+  font-size: 13px; font-weight: 650; white-space: nowrap; pointer-events: none;
   animation: bubble 1.7s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
 @keyframes bubble { 0% { opacity: 0; transform: translateY(8px) scale(0.8); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
 
 /* 桌边的名字牌：一行白胶囊，左边黑圆底的楼层、右边项目名（用户 11-06）；按钮，点了请这组发言
    胶囊只有 28px 高，点的范围靠透明的边往上下扩到 44px */
 .seat {
-  position: relative; pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; max-width: 11em; padding: 3px 11px 3px 3px; line-height: 1;
+  position: relative; pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; max-width: 11em; line-height: 1;
+  padding: 3px 12px 3px 3px; /* 间距例外：楼层号的底要是正圆，22 才装得下 */
   border: 0; border-radius: 999px; cursor: pointer; font: inherit; color: var(--ink);
   background: var(--white); box-shadow: var(--shadow-1); transition: background 0.2s, box-shadow 0.2s, transform 0.3s;
 }
 .seat::after { content: ''; position: absolute; inset: -8px 0; }
-.seat small { flex: none; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 999px;
+.seat small { flex: none; display: grid; place-items: center; padding: 0 4px; box-sizing: border-box; border-radius: 999px;
+  min-width: 22px; height: 22px; /* 间距例外：楼层号的底要是正圆，22 才装得下 */
   background: var(--ink); color: var(--white); font-family: var(--font-num); font-size: 10px; font-weight: 750; letter-spacing: 0; }
 .seat b { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* 做完几项/一共几项（用户 11-07 选乙）：这组颜色的淡底小胶囊，和脚下的进度环同色 */
-.seat i { flex: none; margin-right: -8px; padding: 0 7px; height: 22px; display: grid; place-items: center; border-radius: 999px; box-sizing: border-box;
+.seat i { flex: none; margin-right: -9px; padding: 0 8px; height: 22px; display: grid; place-items: center; border-radius: 999px; /* 间距例外：和左边的正圆一样高 */
+  box-sizing: border-box;
   background: color-mix(in srgb, var(--g) 24%, var(--white)); color: var(--ink); font-style: normal; font-family: var(--font-num); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .seat.speaking i { background: color-mix(in srgb, var(--g) 45%, var(--ink)); color: var(--white); }
 .seat:hover, .seat.hover { box-shadow: var(--shadow-2); }
@@ -73,78 +42,16 @@
 .seat.eager { background: var(--white); box-shadow: 0 0 0 3px var(--g), var(--shadow-2); }
 .seat.speaking { background: var(--ink); color: var(--white); box-shadow: 0 0 0 3px var(--g), var(--shadow-2); }
 .seat.speaking small { background: var(--white); color: var(--ink); }
-#board.small .seat { gap: 4px; padding: 2px 8px 2px 2px; max-width: 8em; }
+#board.small .seat { gap: 4px; padding: 2px 8px 2px 2px; max-width: 8em; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
 #board.small .seat small { min-width: 20px; height: 20px; }
 #board.small .seat b { font-size: 12px; }
-#board.small .seat i { height: 20px; margin-right: -6px; padding: 0 5px; font-size: 10px; }
+#board.small .seat i { height: 20px; margin-right: -6px; padding: 0 4px; font-size: 10px; } /* 间距例外：右边留的和左边正圆一样多 */
 
 /* 分区中线上的分类圆牌画在 3D 里（圆牌.js：人走过时挡住它）。这里只是同一个地方一块看不见的网页块，给读屏和测试用 */
 #people .ln { width: 84px; height: 84px; border-radius: 50%; color: transparent; }
 /* 鼠标指着圆牌（没被人挡着时）：圆牌下面冒一个小胶囊，写分类名和精确的几成 */
-#people .ln .tip { display: none; position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); padding: 3px 10px; border-radius: 999px;
+#people .ln .tip { display: none; position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 4px 12px;
+  line-height: 16px; border-radius: 999px;
   background: var(--ink); color: var(--white); font-size: 12px; font-weight: 650; white-space: nowrap; box-shadow: var(--shadow-1); }
 #people .ln.on .tip { display: block; }
 #board.small .labels .ln { display: none; }
-
-.who { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; --g: var(--ink); }
-.who .fl { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--g) 32%, var(--white)); }
-.who b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
-.who .role { color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-.who .nx { margin-left: auto; color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.say { grid-area: say; margin: 0; height: calc(1.6em * 3); overflow-y: auto; scrollbar-width: none; font-size: 15px; line-height: 1.6; color: var(--ink); }
-.say span::after { content: "▍"; color: var(--ink-3); animation: caret 1s steps(1) infinite; }
-@keyframes caret { 50% { opacity: 0; } }
-.ctl { grid-area: ctl; display: flex; gap: 8px; flex-wrap: wrap; }
-.ctl button { min-height: var(--tap); padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; font: 600 13px var(--font); color: var(--ink); background: var(--fill); white-space: nowrap; }
-.ctl button:hover { background: var(--fill-hover); }
-.ctl button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
-.ctl .more { margin-left: auto; background: var(--ink); color: var(--white); }
-.ctl .more:hover { background: color-mix(in srgb, var(--ink) 86%, var(--white)); }
-.p-who { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.p-who b { font-size: 17px; letter-spacing: 0.01em; margin-right: 2px; }
-.p-tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--ink-2); }
-.p-tag.ink { background: var(--ink); color: var(--white); }
-.p-tag.warn { background: color-mix(in srgb, var(--st-waiting) 22%, transparent); color: #7a4a00; }
-.p-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: var(--ink-3); }
-.p-wait { color: #9a5b00; }
-.p-q { margin: 16px 0 8px; font-size: 24px; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
-.p-why { margin: 0 0 18px; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
-.p-why b { display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-bottom: 2px; }
-.p-opts { display: grid; gap: 8px; }
-.p-opt {
-  display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer;
-  min-height: 56px; padding: 10px 14px; border: 0; border-radius: var(--r-m);
-  background: color-mix(in srgb, var(--white) 58%, transparent);
-  box-shadow: 0 0 0 1px var(--line);
-  transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1), background 0.15s, box-shadow 0.15s;
-}
-.p-opt:hover { background: var(--white); transform: translateY(-1px); box-shadow: 0 0 0 1px var(--line), var(--shadow-1); }
-.p-opt:active { transform: scale(0.98); }
-.p-opt:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
-.p-opt[data-rec="true"] { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent); background: var(--white); }
-.p-opt kbd {
-  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
-  font: 600 13px/1 var(--font); background: var(--fill); color: var(--ink-2);
-}
-.p-opt > span { flex: 1; display: grid; gap: 2px; }
-.p-opt b { font-size: 15px; font-weight: 600; }
-.p-opt small { font-size: 13px; color: var(--ink-3); }
-.p-opt em { flex: none; font-style: normal; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--ink); color: var(--white); }
-.p-opt.chosen { background: var(--ink); color: var(--white); transform: scale(1.02); }
-.p-opt.chosen small, .p-opt.chosen kbd { color: color-mix(in srgb, var(--white) 75%, transparent); }
-.p-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-.p-detail { min-height: var(--tap); padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; background: var(--fill); font-weight: 650; transition: background 0.15s, transform 0.15s; }
-.p-detail::after { content: " →"; }
-.p-detail:hover { background: var(--fill-hover); }
-.p-detail:active { transform: scale(0.96); }
-.p-detail:focus-visible, .v-close:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
-.p-hint { margin-left: auto; font-size: 12px; color: var(--ink-3); }
-.p-from { color: var(--ink-2); font-weight: 600; }
-
-/* 查看页：顶上一条写着谁问的，下面是隔离框里的查看页 */
-.view, .sheet { display: flex; flex-direction: column; overflow: hidden; }
-.v-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
-.v-head > div { flex: 1; min-width: 0; }
-.v-close { flex: none; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; background: var(--fill); font-weight: 650; }
-.v-close:hover { background: var(--fill-hover); }
-.view iframe, .sheet iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; }
