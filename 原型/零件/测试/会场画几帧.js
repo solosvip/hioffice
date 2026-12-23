@@ -105,6 +105,26 @@ async function 头顶的牌子({ f, check, 推 }) {
     return 差们;
   });
   check(Object.keys(差).length === 10 && Object.values(差).every((x) => x <= 0.01), '十种身子转一圈，头顶轮廓和逐点算的一样高', 说(差));
+  // 捏身子也抄了近路（办公楼/shapes.js 的 radiusAlong）：隔几个点挑一个，从身体中心朝它老老实实对半分，看表面是不是就在那儿
+  const 偏 = await f.evaluate(async () => {
+    const { getShape, SHAPE_KEYS } = await import('../../../办公楼/shapes.js');
+    return Object.fromEntries(SHAPE_KEYS.map((形) => {
+      const { geometry, center, field } = getShape(形), 点 = geometry.attributes.position, 朝 = center.clone(), p = center.clone();
+      let 最多 = 0;
+      for (let k = 0; k < 点.count; k += 23) {
+        const 远 = 朝.fromBufferAttribute(点, k).sub(center).length();
+        朝.divideScalar(远);
+        let 里 = 0, 外 = 1.8;
+        for (let 回 = 0; 回 < 40; 回++) {
+          const 中 = (里 + 外) / 2;
+          if (field(p.copy(朝).multiplyScalar(中).add(center)) < 0) 里 = 中; else 外 = 中;
+        }
+        最多 = Math.max(最多, Math.abs(里 - 远));
+      }
+      return [形, +最多.toExponential(1)];
+    }));
+  });
+  check(Object.keys(偏).length === 10 && Object.values(偏).every((x) => x < 1e-6), '十种身子的表面，和一步步对半分找出来的是同一处', 说(偏));
   // 攒到四分之一像素才挪一回：随便哪一刻看，牌子都没落下
   const 落下 = await f.evaluate(async () => {
     const { stage, seats } = window.__m.meeting, 场 = document.querySelector('#people').getBoundingClientRect(), v = new stage.THREE.Vector3();
