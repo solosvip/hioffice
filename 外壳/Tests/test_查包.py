@@ -1,10 +1,12 @@
 """查包.py 的规则：网页一路引用到的文件少一个都要说出来，写在注释里的不算。"""
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+外壳 = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(外壳))
 import 查包  # noqa: E402
 
 全 = {
@@ -13,7 +15,10 @@ import 查包  # noqa: E402
     '办公楼/more.css': '', '办公楼/bg.png': '',
     '办公楼/main.js': "import { a } from './office/a.js';\n// import './没有这个.js'\nconst b = await import('./office/b.js?v=1');",
     '办公楼/office/a.js': "import * as THREE from 'three';", '办公楼/office/b.js': "/* from './也没有.js' */",
-    '我的办公室/index.html': '<link rel="icon" href="data:,"><a href="./不是引用.html">去</a>',
+    '我的办公室/index.html': '<link rel="icon" href="data:,"><a href="./不是引用.html">去</a>'
+                         "<script>const BLOCKS = [\n{ src: '进度/M/index.html' },\n{ src: '日记/D/index.html', tall: true },\n"
+                         "// { src: '没拼进来/A/index.html' },\n];</script>",
+    '零件/日记/D/index.html': '',
     '零件/进度/M/index.html': '<script type="module">import "../../调一调.js";</script>', '零件/调一调.js': '',
 }
 
@@ -32,8 +37,18 @@ class 漏装(unittest.TestCase):
 
     def test_隔了几层引用的_样式里的图_都查得到(self):
         for 少的, 谁 in (('办公楼/office/b.js', '办公楼/main.js'), ('办公楼/more.css', '办公楼/base.css'), ('办公楼/bg.png', '办公楼/base.css'),
-                       ('零件/调一调.js', '零件/进度/M/index.html'), ('我的办公室/index.html', '入口')):
+                       ('零件/调一调.js', '零件/进度/M/index.html'), ('零件/日记/D/index.html', '我的办公室/index.html')):
             self.assertEqual(self.查([少的]), [(谁, 少的)])
+
+    def test_真的照打包那样装一遍_我的办公室拼的每一块都在_没选中的方案不装(self):
+        with tempfile.TemporaryDirectory() as 夹:
+            跑 = subprocess.run(['zsh', str(外壳 / '装网页.sh'), 夹], capture_output=True, text=True)
+            self.assertEqual((跑.returncode, 跑.stderr), (0, ''))
+            块们 = 查包.哪几块(外壳.parent / '原型')
+            self.assertGreaterEqual(len(块们), 2)
+            for 块 in 块们:
+                self.assertTrue((Path(夹) / '原型/零件' / 块 / 'index.html').is_file(), 块)
+            self.assertEqual({p.parent.name for p in Path(夹).glob('原型/零件/*/*/index.html')}, {块.split('/')[-1] for 块 in 块们})
 
 
 if __name__ == '__main__':
