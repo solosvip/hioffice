@@ -14,7 +14,7 @@ import { createLook } from './查看.js';
 import { mountPolish } from '../../调一调.js';
 
 const model = createModel();
-const { board, toast } = mountShell({ title: 'M · 围坐看进度', model, onSize: (s) => layout(s) });
+const shell = mountShell({ title: 'M · 围坐看进度', model, onSize: (s) => layout(s) }), { board, toast } = shell;
 board.innerHTML = `<div id="people"></div><aside id="content" class="side" aria-live="polite"></aside><button class="open-side">概况</button>`;
 const sideEl = board.querySelector('#content');
 
@@ -47,7 +47,7 @@ function close() {
   side.show(null);
 }
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || panel?.current) return; // 查看面板开着：Esc 先关面板（面板自己管）
+  if (e.key !== 'Escape' || panel?.current || !shell.ownEsc) return; // 查看面板开着：Esc 先关面板（面板自己管）；外面右边翻着别的页：先归外面
   if (onStage()) { e.preventDefault(); close(); } else board.classList.remove('side-open');
 });
 

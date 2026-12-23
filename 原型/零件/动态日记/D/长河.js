@@ -120,10 +120,16 @@ export function 长河(root, { 点了 } = {}) {
   }
 
   function 看(名) {
+    const g = 料.项目们.find((x) => x.项目 === 名), 图 = $('.route'), 滑到 = 名 === 看着 ? 图.querySelector('ol')?.scrollLeft : null;
     看着 = 名;
-    const g = 料.项目们.find((x) => x.项目 === 名), 图 = $('.route');
+    图.hidden = !g;
     图.style.minHeight = g && !料.进度(名) && 图.offsetHeight ? `${图.offsetHeight}px` : ''; // 没开进度的只有一句话，卡片照样留这么高，上面的河不跟着跳
     图.innerHTML = g ? 路线图(g, 料.进度(名), 头像(g.组长, { px: 40 })) : '';
+    if (滑到 == null) 对准(); else 图.querySelector('ol')?.scrollTo(滑到, 0); // 只是料变了重画：停在原处
+  }
+  function 对准() { // 路线图窄得要横着滑时，先露出走到的那一段
+    const 路 = $('.route ol'), 到了 = 路?.querySelector('li:not([data-s="做完"])') ?? 路?.lastElementChild;
+    if (到了) 路.scrollLeft = 到了.offsetLeft + (到了.offsetWidth - 路.clientWidth) / 2;
   }
 
   root.addEventListener('pointerover', (e) => {
@@ -131,7 +137,7 @@ export function 长河(root, { 点了 } = {}) {
     if (el) 牌.冒(el); else if (!e.target.closest('.tip')) 牌.收();
   });
   root.addEventListener('pointerleave', 牌.收);
-  addEventListener('scroll', 牌.收, { passive: true });
+  addEventListener('scroll', 牌.收, { passive: true, capture: true }); // 路线图自己横着滑也算
 
   const 展 = (i) => { 展开 = i; 画(); };
   function 选(名) { // 没开进度的没有路线图可看，原来看着谁还看着谁；铺满时右边已经换成它了，这里也得圈着它
@@ -161,7 +167,7 @@ export function 长河(root, { 点了 } = {}) {
     const 去 = 在 < 0 ? (步 > 0 ? 0 : 顺.length - 1) : Math.min(顺.length - 1, Math.max(0, 在 + 步));
     牌.冒(河.querySelector(`[data-id="${CSS.escape(顺[去].号)}"]`));
   });
-  new ResizeObserver(() => { if (河.clientWidth && 河.clientWidth !== 宽过) { 宽过 = 河.clientWidth; 画(); } }).observe(河);
+  new ResizeObserver(() => { if (河.clientWidth && 河.clientWidth !== 宽过) { 宽过 = 河.clientWidth; 画(); 对准(); } }).observe(河);
 
   return {
     说, 匀开, 看项目: 选,

@@ -46,6 +46,7 @@ const 翻一圈 = (宽, 高) => [
     };
     window.滚了吗 = (号) => document.querySelector(`#page-${号} .host`).scrollTop > 0 || '没滚动';
     window.会场 = () => document.querySelector('#scene iframe').contentDocument;
+    window.台上 = () => document.querySelector('#scene iframe').contentWindow.__m.meeting.speaker;
   },
   步: [
     ['等到', () => document.querySelectorAll('.page.ready').length === 4],
@@ -54,13 +55,19 @@ const 翻一圈 = (宽, 高) => [
     ['点', () => document.querySelector('#page-定时 iframe')],
     ['该', '点进里面那一页，焦点跟着进去', () => document.activeElement.tagName === 'IFRAME' || document.activeElement.tagName],
     ['按', '2'], ['该', '焦点在里面时按 2 照样翻', `看页('动态')`],
-    ['按', 'Escape'], ['该', '按 Esc 回到「在等你」', `看页('早会')`],
-    ...翻一圈(1440, 900), ['按', 'Escape'], ['该', '1440×900：按 Esc 回到「在等你」', `看页('早会')`],
+    ['按', 'Escape'], ['该', '按 Esc 回到「进行中」', `看页('早会')`],
+    ...翻一圈(1440, 900), ['按', 'Escape'], ['该', '1440×900：按 Esc 回到「进行中」', `看页('早会')`],
     ...翻一圈(960, 640),
     ['该', '960×640：内容多到放不下，也滚得到底', () => (window.撑过 ??= 撑高('定时'), 看页('定时'))],
     ['滑', () => document.querySelector('#page-定时 iframe'), 0, 400], ['该', '960×640：两指往上推，往下滚', () => 滚了吗('定时')],
-    ['按', 'Escape'], ['该', '960×640：按 Esc 回到「在等你」', `看页('早会')`],
+    ['按', 'Escape'], ['该', '960×640：按 Esc 回到「进行中」', `看页('早会')`],
     ['点', () => document.getElementById('tab-用量')], ['该', '点标签翻到「用量」', `看页('用量')`],
-    ['点', () => 会场().querySelector('.seat')], ['该', '点会场里的一组，翻回「在等你」', `看页('早会')`], // 放最后：点过以后 Esc 先归会场（工单 34）
+    ['点', () => 会场().querySelector('.seat')], ['该', '点会场里的一组，翻回「进行中」', `看页('早会')`],
+    // Esc 一次退一层：先收右边，再请台上的人回座位；焦点在会场里、在外面都一样（工单 34）
+    ['按', '5'], ['该', '焦点在会场里，按 5 翻到「定时」', `看页('定时')`],
+    ['按', 'Escape'], ['该', '按一次 Esc 就回「进行中」', `看页('早会')`], ['该', '台上的人还在', () => !!台上() || '台上没人了'],
+    ['点', () => document.getElementById('tab-用量')], ['该', '点标签翻到「用量」，焦点在外面', `看页('用量')`],
+    ['按', 'Escape'], ['该', '按 Esc 回「进行中」', `看页('早会')`],
+    ['按', 'Escape'], ['该', '再按一次，台上的人回座位', () => !台上() || '人还在台上'],
   ],
 })

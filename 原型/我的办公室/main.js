@@ -3,6 +3,7 @@
 // 右下角能拨成极简（两版.js）：左边不放小人，铺上长河，右边定成侧栏那么宽。
 import { live } from '../办公楼/office/feed.js';
 import { 五块, 嵌早会, 装块 } from './五块.js';
+import { 递进去 } from '../零件/共用/捎话.js';
 import { 假总控 } from '../零件/跟总控说/共用/假总控.js';
 import { 话筒 } from '../零件/跟总控说/B/话筒.js';
 import { 摆标签 } from './标签.js';
@@ -23,7 +24,7 @@ const 定栏 = () => 画什么() === '长河'; // 长河铺满左边：右边翻
 const 有的 = () => (定栏() ? 号们.filter((x) => x !== '动态') : 号们);
 if (!有的().includes(现)) 现 = 首;
 const 有筒 = !live, 等你位 = () => 在等你(宽(), 高(), 有筒);
-const 会 = 嵌早会(场, { inset: 等你位().让, side: 现 === 首, mic: 有筒, lay: 版式(宽(), 高()), look: 画什么() });
+const 会 = 嵌早会(场, { inset: 等你位().让, side: 现 === 首, esc: 现 === 首, mic: 有筒, lay: 版式(宽(), 高()), look: 画什么() });
 // 总控还没接进来（工单 29）：假的那个只会背台词，真数据的页面上不放它。接上以后换成 话筒(live ? 真总控() : 假总控())，有筒 一直是真
 const 筒 = 有筒 ? 话筒(假总控()) : null;
 const 签们 = 摆标签(document.getElementById('tabs'), 去);
@@ -112,6 +113,7 @@ function 翻到(号) {
 export function 去(号) {
   if (号 === 现 || !有的().includes(号)) return;
   现 = 号;
+  会.让({ esc: 号 === 首 });
   签们.选(号);
   if (号 === 首) { 面.classList.remove('on'); 动(侧栏位()); return; } // 那一页留在玻璃上，跟着玻璃一起淡掉
   if (!面.classList.contains('on') && !面.getAnimations().length) { // 从收好的样子翻开：先放到侧栏那儿，新的一页直接在玻璃上，跟着玻璃一起出来
@@ -157,9 +159,10 @@ if (现 !== 首) { 装(页们.get(现)); 面.classList.add('on'); }
 重摆();
 addEventListener('resize', 重摆);
 
-// —— 键盘：1～5 翻到那一页，Esc 回「在等你」。话筒开着时 Esc 归它 ——
+// —— 键盘：1～5 翻到那一页。Esc 一次退一层：右边翻着别的，先回「在等你」；已经在了，才关掉开着的题、请台上的人回座位（早会自己管）。
+// 焦点在外面、在会场里、在哪一页里，都是这个顺序。话筒开着时 Esc 归它 ——
 function 按键(键) {
-  if (键 === 'Escape') 去(首);
+  if (键 === 'Escape') { if (现 === 首) 递进去(会.框, 键); else 去(首); }
   else if (/^[1-5]$/.test(键)) 去(有的()[键 - 1]);
 }
 addEventListener('keydown', (e) => {
