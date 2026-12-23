@@ -137,6 +137,7 @@ async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场
         throw new Error(`推了 30 秒的钟还没等到：${条件}`);
       },
       换大小: async ([width, height]) => {
+        await Promise.all(图们); // 没过的那张还在拍就换窗口，拍完浏览器会把窗口弹回原来那么大，后面几条就都量错了
         await page.setViewportSize({ width, height });
         await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); await window.__停稳(); }, width);
       },

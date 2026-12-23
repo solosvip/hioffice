@@ -212,7 +212,8 @@ async function 点小人({ page, f, check, eq, 推, 走, 拍 }) {
   for (let i = 0; i < 4; i++) { await f.evaluate(() => window.__ans.send()); await 走(0.2); }
   eq([叫过.length, await f.evaluate(() => [window.__m.answer.current, window.__m.waits.order.length])], [2, [null, 1]], '能答的都答完了：面板关掉，等点头的那件留着，不自己翻过去');
 
-  // 没切成：飘字说清为什么，留得住；减弱动态效果时也看得见
+  // 没切成：飘字说清为什么，留得住；减弱动态效果时也看得见。答题那页先关掉：上面有哪条没过、把它留在那儿，会挡得点不着人
+  await f.evaluate(() => window.__ans.close());
   for (const 减弱 of [false, true]) {
     await page.emulateMedia({ reducedMotion: 减弱 ? 'reduce' : 'no-preference' });
     回.话 = { 错: '他的窗口刚关掉，或者不在 Rex 里' };
