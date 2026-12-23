@@ -110,8 +110,10 @@ async function 开一遍(b, 在哪, { 大小: [w, h], 路, 版, 示例, 摆 }) {
     await p.goto(头 + 路);
     await 摆(p, 台);
     await p.evaluate(() => document.fonts.ready.then(() => {}));
-    // 「在等你」那一叠，进来、离开的那张过零点几秒才摘掉记号
-    for (const 框 of p.frames()) if (框.url().startsWith(头)) await 框.waitForFunction(() => !document.querySelector('.w-card:is(.in, .out)'));
+    // 有两样不是网页动画，「到头」看不见，得自己等：「在等你」那一叠，进来、离开的那张过零点几秒才摘掉记号；
+    // 楼层页点了人，镜头要飞过去，还没飞近时小人头顶的名字都收着
+    const 站稳了 = () => !document.querySelector('.w-card:is(.in, .out)') && !window.__office?.flying;
+    for (const 框 of p.frames()) if (框.url().startsWith(头)) await 框.waitForFunction(站稳了);
     await 到头(p);
     const 收 = { 平时: await 都收(p, 头, {}) };
     const c = await 间.newCDPSession(p), 点们 = [];
