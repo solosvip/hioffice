@@ -126,6 +126,22 @@ class 加了以后(台):
         后 = next(iter(self.装着().values()))['单']['StartCalendarInterval']
         self.assertEqual((后[0]['Hour'] - 前[0]['Hour']) % 24 * 60 + 后[0]['Minute'] - 前[0]['Minute'], 90)
 
+    def test_刚说的短话就能改_试_停_当初那句还留着(self):
+        self.不成('太短', lambda: self.做('改', 依据='改成九点吧', 每='每天 21:00'))
+        self.用户说('改成九点吧')
+        self.不成('太短', lambda: self.加('另一件', 依据='改成九点吧'))              # 新装一件，光凭这句看不出要做什么
+        self.做('改', 依据='改成九点吧', 每='每天 21:00')
+        活, = self.活们()
+        self.assertEqual((活['依据']['话'], 活['改据']['话']), (说过, '改成九点吧'))
+        self.用户说('试一下')
+        self.不成('太短', lambda: self.做('停', 依据='改成九点吧'))                  # 已经不是最后一句了
+        self.做('试', 依据='试一下')
+        self.用户说('好')
+        self.不成('太短', lambda: self.做('停', 依据='好'))
+        self.用户说('停了吧')
+        self.做('停', 依据='停了吧')
+        self.assertTrue(self.活们()[0]['停于'])
+
     def test_正在做的时候改钟点_做完再换(self):
         self.在跑()
         self.assertIn('做完一小时内换成新的', self.做('改', 每='每天 21:30'))

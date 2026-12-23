@@ -44,7 +44,9 @@ class 台(test_派人入口.台):
 
 class 走得通(台):
     def test_加_到点_开窗做完_看得到_停(self):
-        self.assertIn('活单的样子', (self.交代好(), self.定('说明'))[1][1])
+        说明 = (self.交代好(), self.定('说明'))[1][1]
+        for 字 in ('活单的样子', '只写它要改的，一行一个完整路径', '「只写结果」'):      # 后两样是真的 Claude Code 写错过的
+            self.assertIn(字, 说明)
         码, 话 = self.说好了()
         self.assertEqual(码, 0, 话)
         self.assertIn('还没跑过', self.定('看')[1])

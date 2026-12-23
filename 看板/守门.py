@@ -1,6 +1,6 @@
 """总控家里的规矩：开 AI 窗口只有 ./派人 这一条路，定到点自己开工的活只有 ./定时 这一条路，别的路在这里挡。总控每回开起来之前写进它家的 .claude/settings.json。
 
-挡：一道动手前的钩子，把整句命令拆开看，写全路径、套一层 sh -c 也认得出；子代理、工作流两样工具，和往装好的活单里写，也在这里拦。
+挡：一道动手前的钩子，把整句命令拆开看，写全路径、套一层 sh -c 也认得出；子代理、工作流两样工具，它自己带的定时，和往装好的活单里写，也在这里拦。
 拦的时候写明该走哪条路。
 不另写拒绝清单（permissions.deny）：自动模式会把那张清单列给总控看，再加一句「被挡的事不许换个脚本去做」，它就把 ./派人 也当成绕过，
 停下来问用户准不准（2026-12-23 真机上六回里有一回）。钩子拦得比那张清单只多不少。
@@ -25,6 +25,7 @@ from 装定时 import 牌头
 
 另起的 = ('Agent', 'Task', 'Workflow')                     # 子代理（早先的版本叫 Task）、工作流
 改文件的 = ('Write', 'Edit')
+自带的定时 = 'CronCreate'                                   # 总控的窗口一关它就没了，画面上也看不见
 壳 = {'sh', 'bash', 'zsh', 'dash', 'ksh', 'fish'}
 套子 = {'env', 'command', 'builtin', 'exec', 'nohup', 'nice', 'time', 'timeout', 'gtimeout', 'stdbuf', 'xargs', 'sudo', 'caffeinate', 'script', 'setsid', 'arch',
       '!', '{', 'if', 'then', 'else', 'elif', 'do', 'while', 'until'}
@@ -63,7 +64,8 @@ def 写规矩(家):
             记(f'总控家里的 settings.json 读不成（{e}），换了一份新的，原来那份在：{留}')
         表 = {'hooks': {x: [] for x in ('PreToolUse', *盯的时候)}}
     命令 = shlex.quote(str(家 / '派人'))
-    表['hooks']['PreToolUse'].append({'matcher': '|'.join(('Bash', *另起的, *改文件的)), 'hooks': [{'type': 'command', 'command': f'{命令} 守门 动手前', 'timeout': 20}]})
+    管的 = '|'.join(('Bash', *另起的, *改文件的, 自带的定时))
+    表['hooks']['PreToolUse'].append({'matcher': 管的, 'hooks': [{'type': 'command', 'command': f'{命令} 守门 动手前', 'timeout': 20}]})
     for 哪样 in 盯的时候:
         表['hooks'][哪样].append({'hooks': [{'type': 'command', 'command': f'{命令} 守门 盯着', 'asyncRewake': True, 'timeout': 盯多久}]})
     写好再换(文件, 表)
@@ -177,6 +179,8 @@ def 动手前(料, 家=None):
     样 = 料.get('tool_name')
     if 样 in 改文件的:
         为什么 = 不直接改 if _装好的活里(料, 家) else ''
+    elif 样 == 自带的定时:                                       # 不写 recurring 就是一直重复；只响一次的提醒放行，./定时 做不了那种
+        为什么 = 走定时 if (料.get('tool_input') or {}).get('recurring') is not False else ''
     else:
         为什么 = 不另起 if 样 in 另起的 else 犯规(str((料.get('tool_input') or {}).get('command') or ''))
     return {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 为什么}} if 为什么 else None

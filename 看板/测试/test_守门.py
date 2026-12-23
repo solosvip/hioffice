@@ -71,6 +71,13 @@ class 动手前(unittest.TestCase):
                   './定时 加 --依据 "每天 at 20:00 用 crontab 那样跑" --名 写日报 --每 "每天 20:00" --活单 写日报.md'):
             self.assertEqual(守门.犯规(令), '', 令)
 
+    def test_它自己带的定时_重复的拦_只响一次的提醒放行(self):
+        """真的 Claude Code 试出来的：用户说「每天八点」，它顺手就用了自带的，窗口一关就没了。"""
+        for 料 in ({'cron': '0 20 * * *', 'prompt': '写日报'}, {'cron': '0 20 * * *', 'prompt': '写日报', 'recurring': True}):
+            出 = 守门.动手前({'tool_name': 'CronCreate', 'tool_input': 料})
+            self.assertEqual(出['hookSpecificOutput']['permissionDecisionReason'], 守门.走定时)
+        self.assertIsNone(守门.动手前({'tool_name': 'CronCreate', 'tool_input': {'cron': '0 20 24 12 *', 'prompt': '提醒他开会', 'recurring': False}}))
+
     def test_装好的活单和结果不直接改_自己家里别的随便写(self):
         家 = self.建家()
         (家 / '绕').symlink_to(家)
@@ -121,7 +128,7 @@ class 写进家里(unittest.TestCase):
         头一遍 = self.表()
         守门.写规矩(self.家)
         self.assertEqual(self.表(), 头一遍)
-        self.assertEqual(头一遍['hooks']['PreToolUse'][0]['matcher'], 'Bash|Agent|Task|Workflow|Write|Edit')
+        self.assertEqual(头一遍['hooks']['PreToolUse'][0]['matcher'], 'Bash|Agent|Task|Workflow|Write|Edit|CronCreate')
         钩们 = [头一遍['hooks'][x][0]['hooks'][0] for x in ('PreToolUse', 'Stop', 'SessionStart')]
         self.assertEqual([x['command'] for x in 钩们], [f"'{self.家}/派人' 守门 {x}" for x in ('动手前', '盯着', '盯着')])
         for x in 钩们[1:]:

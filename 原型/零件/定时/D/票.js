@@ -9,10 +9,10 @@ const 短 = (哪天) => 哪天.replace(/(\d+) 月 (\d+) 日/, '$1/$2'); // 排�
 const 一回 = (r, 现在) => `<li${r.成 ? '' : ' data-bad'}><i></i><time>${短(那天(r.始, 现在))} ${几时(r.始)}</time><span>${r.成 ? '' : '没成：'}${esc(r.话)}</span></li>`;
 
 export const 票 = (x, 现在) => {
-  const { 说过, 说于, 夹, 单错, 回们 } = x.自家;
+  const { 说过, 说于, 后来, 夹, 单错, 回们 } = x.自家, 说的 = (时, 怎样, 话) => `<section><h4>你${那天(时, 现在).replace(/^(?=\d)/, ' ')}${怎样}</h4><p>「${esc(话)}」</p></section>`;
   return `<li class="ticket" id="票-${esc(x.号)}"><div class="slot"><div class="paper">
       ${单错 ? `<section data-bad><h4>活单写得不对，下一回做不了</h4><p>${esc(单错)}</p></section>` : ''}
-      <section><h4>你${那天(说于, 现在).replace(/^(?=\d)/, ' ')}说的</h4><p>「${esc(说过)}」</p></section>
+      ${说的(说于, '说的', 说过)}${后来 ? 说的(后来.时, '又改了', 后来.话) : ''}
       <section><h4>最近几回</h4>${回们.length ? `<ol class="runs">${回们.map((r) => 一回(r, 现在)).join('')}</ol>` : '<p>还没跑过</p>'}</section>
       <section><h4>活单</h4><div class="where"><p>做什么、能动哪几处都写在上面。能直接改，下一回照新的做</p>
         <button class="pill copy" data-key="抄:${esc(x.号)}" data-path="${esc(夹)}">复制位置</button></div></section>
