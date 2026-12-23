@@ -53,6 +53,11 @@ def 放开了(端口, 秒=5):
         time.sleep(0.05)
 
 
+def 推出来的(样):
+    """样例文件里的「日记」不跟快照一起推，只留它的印。"""
+    return {**{k: v for k, v in 样.items() if k != '日记'}, '日记印': 样['日记']['印']}
+
+
 class 起服务:
     """起一个服务进程；家目录指到临时文件夹，读不到本机真的登记和资料。"""
 
@@ -138,7 +143,7 @@ class 样例模式(unittest.TestCase):
     def test_准备好了打一行_端口和进程号都对_快照就是那个文件(self):
         self.assertEqual(self.服务.好了['进程'], self.服务.进程.pid)
         self.assertEqual(self.服务.好了['答题端口'], 0)
-        self.assertEqual(self.服务.快照(), json.loads(self.文件.read_text(encoding='utf-8')))
+        self.assertEqual(self.服务.快照(), 推出来的(json.loads(self.文件.read_text(encoding='utf-8'))))
 
     def test_根地址转到我的办公室(self):
         码, 头, _ = self.服务.取('/')
@@ -166,6 +171,17 @@ class 样例模式(unittest.TestCase):
                 self.assertEqual(self.服务.取(路, 主机=主机)[0], 403, (主机, 路))
         self.assertEqual(self.服务.取('/api/board', 主机=f'localhost:{端口}')[0], 200)
 
+    def test_日记另开一个地址_样例里没写就是空的_写了原样给_印变了才推(self):
+        听, 样 = 推送(self, self.服务), json.loads(样例.read_text(encoding='utf-8'))
+        self.assertNotIn('日记', 听.下一份())
+        self.assertEqual(json.loads(self.服务.取('/api/diary')[2]), 样['日记'])
+        self.写({k: v for k, v in 样.items() if k != '日记'})
+        听.下一份(8)
+        self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [])
+        self.写({**样, '日记': {'印': '新的', '连上': True, '几天': 14, '件': [{'号': '甲'}], '进度': {}}})
+        self.assertEqual(听.下一份(8)['日记印'], '新的')
+        self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [{'号': '甲'}])
+
     def test_health(self):
         码, _, 内容 = self.服务.取('/api/health')
         self.assertEqual((码, json.loads(内容)), (200, {'应用': 'hioffice', '进程': self.服务.进程.pid, '答题端口': 0, '连上': True}))
@@ -178,7 +194,7 @@ class 样例模式(unittest.TestCase):
         听 = 推送(self, self.服务)
         self.assertIn('text/event-stream', 听.头['Content-Type'])
         数据 = json.loads(self.文件.read_text(encoding='utf-8'))
-        self.assertEqual(听.下一份(), 数据)
+        self.assertEqual(听.下一份(), 推出来的(数据))
         self.写(数据)                                   # 原样重写
         听.没有新的()
         self.写({**数据, '时间': 数据['时间'] + 5000})     # 只有时间不同
@@ -220,7 +236,9 @@ class 真数据(unittest.TestCase):
         听.没有新的(0.6)
         self.assertGreater(len(台.请求), 读过 + 2, '这段时间里服务该又读过好几遍问答台')
         台.待处理 = [问('甲', 标题='删不删旧图'), 问('乙', 标题='用哪家地图')]
-        self.assertEqual(听.下一份(8)['等你几件'], 2)
+        份, 记 = 听.下一份(8), json.loads(服务.取('/api/diary')[2])
+        self.assertEqual((份['等你几件'], 份['日记印']), (2, 记['印']))
+        self.assertEqual({x['问'] for x in 记['件']}, {'删不删旧图', '用哪家地图'})
 
         端口 = 台.端口
         台.关()

@@ -6,6 +6,7 @@ from pathlib import Path
 这里 = Path(__file__).resolve().parent
 sys.path.insert(0, str(这里.parent))
 import 快照  # noqa: E402
+import 日记  # noqa: E402
 
 现在 = 快照._哪天('2026-12-22') + 14 * 3600_000
 分 = 60_000
@@ -25,7 +26,8 @@ def 答(号, 项目, 窗口, 标题, 摘要, 几分钟前, 做成=None):
 
 
 def 件(话, 态, 完=''):
-    return {'话': 话, '态': 态, '完': 完}
+    单态 = {'好了': '做完', '没开始': '可做'}.get(态, 态)
+    return {'话': 话, '态': 态, '完': 完, '单': [{'号': 话, '名': 话, '态': 单态, '完': 完}]}
 
 
 def 段(名, 说, 态, *件们):
@@ -61,4 +63,4 @@ def 段(名, 说, 态, *件们):
 }
 
 if __name__ == '__main__':
-    (这里 / '样例快照.json').write_text(json.dumps(快照.合成(料, 现在), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    (这里 / '样例快照.json').write_text(json.dumps({**快照.合成(料, 现在), '日记': 日记.合成(料, 现在)}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
