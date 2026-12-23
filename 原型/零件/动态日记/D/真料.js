@@ -8,7 +8,7 @@
 //   说          连不上、断了、什么都没有时顶上写的一句话，平时是空的
 import { beijing, colorOf } from '../../../办公楼/office/feed.js';
 import { 认样子 } from '../../共用/认样子.js';
-import { 在那天, 日 } from '../../共用/写法.js';
+import { 在那天, 日, 零点 } from '../../共用/写法.js';
 
 const 几天前 = (写的, 今天) => (写的 ? Math.max(0, 今天.日序 - Math.floor(Date.parse(`${写的}T00:00:00Z`) / 日)) : null);
 
@@ -18,12 +18,12 @@ function 翻进度(段们, 今天) {
 }
 
 export function 真料(日记, 快照, 现在) {
-  const 通 = 快照.连上 && 日记.连上 && !快照.断了, 样 = 认样子(快照), 今 = beijing(现在), 零点 = 今.日序 * 日 - 8 * 36e5;
+  const 通 = 快照.连上 && 日记.连上 && !快照.断了, 样 = 认样子(快照), 今 = beijing(现在), 今天零点 = 零点(现在);
   const 楼 = (名) => 快照.楼层表?.[名]?.楼 ?? null, 没楼的 = [...new Set([...日记.件.map((x) => x.项目), ...Object.keys(日记.进度)])].filter((名) => 楼(名) === null).sort();
   const 用过 = Object.values(快照.楼层表 ?? {}).map((x) => x.楼), 色 = (名) => colorOf(楼(名) ?? Math.max(1, ...用过) + 1 + 没楼的.indexOf(名)); // 没排过楼层的接着往后排色
   const 件们 = 日记.件.filter((x) => 通 || x.答于).map((x) => ({ ...x, 楼: 楼(x.项目), 色: 色(x.项目), 样子: 样(x.项目, x.名) }));
   const 天们 = Array.from({ length: 日记.几天 }, (_, i) => {
-    const b = beijing(零点 - i * 日), 天 = { 零点: 零点 - i * 日, 日序: b.日序, 月: b.月, 日: b.日, 周: b.周 };
+    const b = beijing(今天零点 - i * 日), 天 = { 零点: 今天零点 - i * 日, 日序: b.日序, 月: b.月, 日: b.日, 周: b.周 };
     天.件 = 件们.filter((x) => [x.问于, x.答于, x.做完于].some((t) => 在那天(t, 天)) || (i === 0 && !x.答于));
     return 天;
   });

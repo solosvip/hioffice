@@ -3,6 +3,7 @@ import { beijing } from '../../办公楼/office/feed.js';
 
 export const 分 = 6e4, 时 = 36e5, 日 = 864e5;
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const 零点 = (t) => Math.floor((t + 8 * 时) / 日) * 日 - 8 * 时; // 那一刻所在的那天，北京时间零点
 export const 时分 = (t) => beijing(t).时分;
 export const 最后 = (x) => x.做完于 ?? x.答于 ?? x.问于;
 export const 叫哪天 = (天, 今天) => ({ 0: '今天', 1: '昨天', 2: '前天' }[今天.日序 - 天.日序] ?? `${天.月} 月 ${天.日} 日`);

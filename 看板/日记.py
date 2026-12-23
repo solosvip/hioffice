@@ -12,7 +12,8 @@ import datetime
 import hashlib
 import json
 
-from 快照 import 北京, 答过
+from 北京时间 import 日, 零点
+from 快照 import 答过
 
 几天 = 14
 
@@ -27,8 +28,7 @@ def 问于(号, 兜底):
 
 
 def _起点(现在):
-    今天 = datetime.datetime.fromtimestamp(现在 / 1000, 北京).replace(hour=0, minute=0, second=0, microsecond=0)
-    return int((今天 - datetime.timedelta(days=几天 - 1)).timestamp() * 1000)
+    return 零点(现在) - (几天 - 1) * 日
 
 
 def _等着的(x):

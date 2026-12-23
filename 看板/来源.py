@@ -17,8 +17,8 @@ from urllib.parse import quote, urlencode
 
 from 取数 import 取, 逐件
 from 日志 import 记
-from 存表 import 楼层表, 起时表
-from 定时任务 import 任务源
+from 存表 import 名字表, 楼层表, 起时表, 跑过表
+from 定时任务 import 任务源, 取名
 from 额度 import 额度源
 
 最近件数 = 300             # 平时一次取最近这么多件
@@ -115,6 +115,7 @@ class 来源:
         self.状态间隔, self.进度间隔, self.已提交间隔 = 状态间隔, 进度间隔, 已提交间隔
         self.额度, self.任务 = 额度源(self.问答台, 额度间隔), 任务源(self.家 / 'Library/LaunchAgents', 任务间隔)
         self.起时, self.没进画面 = 起时表(Path(资料) / '毛病从什么时候起.json'), []
+        self.名字, self.跑过 = 名字表(Path(资料) / '定时任务名字.json'), 跑过表(Path(资料) / '定时任务每天成没成.json')
         self.停下, self.要已提交, self.锁 = threading.Event(), threading.Event(), threading.Lock()
         self.连上, self.提醒, self.已提交印 = None, '卡住', None
         self.件, self.要全部, self.全取于 = {}, True, 0.0      # 已提交的事按事号存着；下一次要不要全取
@@ -323,9 +324,12 @@ class 来源:
         return {'连上': bool(self.连上), '隐藏': self.隐藏, '提醒': self.提醒, '进度': 进度,
                 '待处理': self._归名(self.待处理, 登记), '已提交': self._归名(self.已提交, 登记),
                 '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '额度': self.额度.们,
-                '定时任务': self.任务.们, '没进画面': self.没进画面, '起时': self.起时.表}
+                '定时任务': 取名(self.任务.们, self.名字.读()), '跑过': self.跑过.表, '没进画面': self.没进画面, '起时': self.起时.表}
 
     def 存回去(self, 快照):
-        """快照里要留到下次的两样：新项目排好的楼层、每样毛病从什么时候起。"""
+        """要留到下次的：新项目排好的楼层、每样毛病从什么时候起、定时任务每天成没成；新冒出来的定时任务在名字表里占个空位。"""
         self.楼层.存(快照['楼层表'])
         self.起时.存(快照['出问题']['起时'])
+        if 快照['定时']:
+            self.跑过.存(快照['定时']['跑过'])
+        self.名字.补上([x['号'] for x in self.任务.们 or []])
