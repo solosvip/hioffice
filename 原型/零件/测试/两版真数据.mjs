@@ -42,7 +42,11 @@ const 快拨 = (停在, 该是) => async ({ p, 会, 拨, 等到, 到极简, 到�
 await 走几段({
   // —— 两版各开一页，同时翻那三页，翻完再比：左边都一点不动，右边两版一像素不差 ——
   翻来翻去: async ({ p, 错, 会, 台上, 镜头停了, check }) => {
-    const 先都翻一下 = (页) => 页.evaluate((三页) => { for (const 号 of [...三页, '早会']) window.__办公室.去(号); }, 三页); // 三页趁左边在搭的时候一起装
+    const 先都翻一下 = async (页) => { // 三页趁左边在搭的时候一起装
+      // 网页报「打开了」时这一页可能还没搭完：头像那份要先把 3D 装好才放行（零件/共用/头像.js）
+      await 页.waitForFunction(() => window.__办公室);
+      await 页.evaluate((三页) => { for (const 号 of [...三页, '早会']) window.__办公室.去(号); }, 三页);
+    };
     const 标准一遍 = async () => {
       await 先都翻一下(p);
       await Promise.all(['#people canvas', '#content .card'].map((选) => 会.locator(选).first().waitFor({ timeout: 30000 })));
