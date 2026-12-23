@@ -26,20 +26,21 @@ function 一行(x, i, 现在, { 起, 位, 零点们 }) {
   const 左 = 位(x.从), 叉 = (x.几次 ?? []).filter((t) => t >= 起);
   return `<li class="row" data-s="${x.急 ? 'bad' : 'warn'}">
     <div class="who">${x.图}<div><h3 title="${esc(x.名)}">${esc(x.名)}</h3><p class="kind">${esc(x.小 ?? x.类)}</p></div></div>
-    <div class="track" style="--at:${左}%">${零点们.map((t) => `<i class="day" style="left:${位(t)}%"></i>`).join('')}
+    <div class="track"><div class="span" style="--at:${左}%">${零点们.map((t) => `<i class="day" style="left:${位(t)}%"></i>`).join('')}
       <div class="bar"${x.从 < 起 ? ' data-early' : ''} title="从 ${哪天几点(x.从)} 起"></div>
       ${叉.map((t) => `<i class="miss" style="--at:${位(t)}%" title="${哪天几点(t)} 没成"></i>`).join('')}
-      <div class="say"><p class="what" title="${esc(x.话)}"><b>${esc(x.怎样)}</b>${esc(x.话)}</p></div></div>
+      <div class="say"><p class="what" title="${esc(x.话)}"><b>${esc(x.怎样)}</b>${esc(x.话)}</p></div></div></div>
     <div class="do"><span class="age">${大概多久(现在 - x.从)}</span><button class="pill ask" data-i="${i}">复制给 AI</button></div></li>`;
 }
 
 export function 坏多久(root) {
   root.innerHTML = `<header class="top"><h2></h2><p class="sum"></p></header><p class="off" hidden></p>
-    <div class="card time"><div class="row head"><span></span><div class="axis"><div class="days"></div><em>现在</em></div><span></span></div>
+    <div class="card time"><div class="row head"><span></span><div class="axis"><div class="span"></div><em>现在</em></div><span></span></div>
       <ol class="rows first"></ol><button class="pill more" hidden></button></div>
-    <div class="card calm" hidden><img src="${头像(['dango', 'matcha'], { px: 96, 状态: 'done', 转: 0.2 })}" width="96" height="96" alt=""><h3>没有要你管的</h3>
+    <div class="card calm" hidden><img class="face" src="${头像(['dango', 'matcha'], { px: 96, 状态: 'done', 转: 0.2 })}" width="96" height="96" alt="">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.4l2.8 2.8L16 9.6"/></svg><h3>没有要你管的</h3>
       <p class="kind">出了问题会在这里冒出来，写明从哪天坏的</p></div>`;
-  const [题, 总, 停, 表, 天, 们, 多, 静] = ['h2', '.sum', '.off', '.time', '.days', '.rows', '.more', '.calm'].map((x) => root.querySelector(x));
+  const [题, 总, 停, 表, 天, 们, 多, 静] = ['h2', '.sum', '.off', '.time', '.axis .span', '.rows', '.more', '.calm'].map((x) => root.querySelector(x));
   let 料 = null, 全看 = false, 上回 = [];
   const 画 = () => {
     const { 行们, 看着, 现在, 说 = '' } = 料, 量 = 尺(现在), 露 = 全看 ? 行们 : 行们.slice(0, 先看几样), 知道 = Object.keys(看着).length > 0;

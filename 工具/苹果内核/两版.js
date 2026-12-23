@@ -1,4 +1,4 @@
-// 右下角「标准 / 极简」那个开关，在应用自己的网页内核里拨过去、用一用、再拨回来。怎么跑、每一步怎么写，见 跑.sh 开头：
+// 「标准 / 极简」两版，在应用自己的网页内核里换过去（点「动态」、拨开关都行）、用一用、再拨回来。怎么跑、每一步怎么写，见 跑.sh 开头：
 //   zsh 工具/苹果内核/跑.sh 工具/苹果内核/两版.js [存图的文件夹]
 ({
   页: '我的办公室/index.html', 宽: 1951, 高: 1308,
@@ -6,7 +6,8 @@
     if (window !== top) return;
     window.会场 = () => document.querySelector('#scene iframe').contentDocument;
     window.长河 = () => 会场().querySelector('iframe[title="每个项目走到哪了"]')?.contentDocument;
-    window.标签们 = () => [...document.querySelectorAll('.tab')].filter((x) => x.offsetWidth).map((x) => x.dataset.id).join();
+    window.标签们 = () => [...document.querySelectorAll('.tab')].filter((x) => getComputedStyle(x).visibility === 'visible').map((x) => x.dataset.id).join();
+    window.在看 = () => `${document.getElementById('mode').dataset.on} ${document.querySelector('.tab[aria-selected="true"]').dataset.id}`;
     window.左边 = () => {
       const 几个 = (选) => 会场().querySelectorAll(选).length;
       return `画布 ${几个('#people canvas')}，层 ${几个('.look-layer')}，长河 ${长河()?.querySelectorAll('.lane').length ?? 0} 条`;
@@ -20,9 +21,10 @@
     };
   },
   步: [
-    ['等到', () => document.querySelectorAll('.page.ready').length === 4],
-    ['点', () => document.querySelector('#mode [data-mode="极简"]')],
-    ['该', '拨到极简：小人整个收走，只剩长河', () => /^画布 0，层 1，长河 [1-9]/.test(左边()) || 左边()],
+    ['等到', () => document.querySelectorAll('.page.ready').length === 3],
+    ['按', '5'], ['等', 0.6], ['录', '点动态', ['点', () => document.getElementById('tab-动态')], 900],
+    ['该', '点「动态」：开关滑到极简，右边回「进行中」', () => 在看() === '极简 早会' || 在看()],
+    ['该', '小人整个收走，只剩长河', () => /^画布 0，层 1，长河 [1-9]/.test(左边()) || 左边()],
     ['该', '长河铺满，没被截', () => 看河()], ['该', '标签剩四张', () => 标签们() === '早会,用量,出问题,定时' || 标签们()],
     ['等', 0.6], ['拍', '极简'],
     ['按', '2'], ['该', '按 2 翻到「用量」', () => document.querySelector('.tab[aria-selected="true"]').dataset.id === '用量'], ['等', 0.6], ['拍', '极简-用量'],
@@ -37,10 +39,12 @@
       ['大小', 宽, 高], ['等', 1], ['该', `${宽}×${高}：长河没被截、不横着多出来`, () => 看河()], ['拍', `极简-${宽}`],
     ]),
     ['大小', 1951, 1308], ['等', 0.6],
-    ['点', () => document.querySelector('#mode [data-mode="标准"]')],
+    ['录', '拨回标准的样子', ['点', () => document.querySelector('#mode [data-mode="标准"]')], 1500],
     ['该', '拨回标准：小人回来，长河收走', () => 左边() === '画布 1，层 1，长河 0 条' || 左边()],
     ['该', '窗口拉窄又拉宽过，标签上的字还是竖着一列', () => [...document.querySelectorAll('.tab .name b')].every((b) => b.offsetWidth < 24) || '折成两列了'],
     ['该', '五张标签都在', () => 标签们() === '早会,动态,用量,出问题,定时' || 标签们()],
     ['该', '小人都站回来了', () => 会场().querySelectorAll('.seat').length >= 5 || `只有 ${会场().querySelectorAll('.seat').length} 组`], ['等', 1.5], ['拍', '拨回标准'],
+    ['点', () => document.querySelector('#mode [data-mode="极简"]')],
+    ['该', '拨开关也一样', () => (/^画布 0，层 1，长河 [1-9]/.test(左边()) && 在看() === '极简 早会') || `${左边()}；${在看()}`],
   ],
 })

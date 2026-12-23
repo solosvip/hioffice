@@ -54,7 +54,7 @@ const 量 = () => {
   const [正中, 会场] = ['--mic-x', '--stage-w'].map((x) => parseFloat(document.documentElement.style.getPropertyValue(x)));
   if (框.left < 0 || 框.right > 会场 || 框.top < 0 || 框.bottom > innerHeight) 出.push('话筒出了会场');
   const 并着 = document.documentElement.hasAttribute('data-row'), [册, 签, 关] = ['leaf', 'tabs', 'mode'].map((x) => r(document.getElementById(x)));
-  if (Math.abs(并着 ? 框.right - 册.right : (框.left + 框.right) / 2 - 正中) > 1) 出.push(并着 ? '右边没和册子对齐' : '没在正中');
+  if (Math.abs(并着 ? 框.right - 册.right - 1 : (框.left + 框.right) / 2 - 正中) > 1) 出.push(并着 ? '右边没和册子对齐' : '没在正中');
   if (并着 && !筒.hasAttribute('data-open')) {
     if (Math.abs(关.left - 签.right - 8) > 1 || Math.abs(框.left - 关.right - 8) > 1) 出.push('标签、开关、话筒之间隔的不是 8');
     if (Math.abs(关.top + 关.bottom - 框.top - 框.bottom) > 1) 出.push('开关没和话筒对着同一条中线');

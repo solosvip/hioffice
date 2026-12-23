@@ -3,6 +3,8 @@ import { beijing } from '../../办公楼/office/feed.js';
 
 export const 分 = 6e4, 时 = 36e5, 日 = 864e5;
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 一块顶上那句总结，一截一个框：窄了整截换到下一行，只在「；」后面折（题头.css 的 .bit）
+export const 断句 = (话) => 话.split(/(?<=；)/).map((x) => `<span class="bit">${esc(x)}</span>`).join('');
 export const 零点 = (t) => Math.floor((t + 8 * 时) / 日) * 日 - 8 * 时; // 那一刻所在的那天，北京时间零点
 export const 时分 = (t) => beijing(t).时分;
 export const 最后 = (x) => x.做完于 ?? x.答于 ?? x.问于;

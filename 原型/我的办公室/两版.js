@@ -1,12 +1,13 @@
 // 标准 / 极简：右下角那个小开关。标准是一屋子小人；极简不放小人，左边换成图和字（画什么由 main.js 定）。
 // 记在这台电脑里，下次打开还是它；网址带 ?版=极简 时照网址，不记（看方案、测试用）。
-// 两版(host, 换) → { 极简（现在是不是）, 摆(竖不竖) }；拨了才叫 换()，这时 极简 已经是新的
+// 两版(host, 换, 一来就要) → { 极简（现在是不是）, 拨(版) }；拨了才叫 换()，这时 极简 已经是新的；一来就要：打开时就当拨过了，不叫 换()
 const 钥匙 = 'hioffice.版', 写死 = new URLSearchParams(location.search).get('版');
 const 读 = () => { try { return localStorage.getItem(钥匙); } catch { return null; } }; // 隔离框里不让存，就只管这一次
 const 记 = (版) => { try { localStorage.setItem(钥匙, 版); } catch { /* 同上 */ } };
 
-export function 两版(host, 换) {
-  let 现 = (写死 ?? 读()) === '极简' ? '极简' : '标准';
+export function 两版(host, 换, 一来就要) {
+  let 现 = (一来就要 ?? 写死 ?? 读()) === '极简' ? '极简' : '标准';
+  if (一来就要 && 写死 === null) 记(现);
   host.innerHTML = `<i aria-hidden="true"></i>${['标准', '极简'].map((版) => `<button role="radio" data-mode="${版}">${版}</button>`).join('')}`;
   const 们 = [...host.querySelectorAll('button')];
   function 标() {
@@ -28,5 +29,5 @@ export function 两版(host, 换) {
     拨(另.dataset.mode); 另.focus();
   });
   标();
-  return { get 极简() { return 现 === '极简'; } };
+  return { 拨, get 极简() { return 现 === '极简'; } };
 }

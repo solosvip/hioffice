@@ -20,7 +20,7 @@ export function 捎出去() {
   const 捎 = (话) => { window.parent.postMessage(话, '*'); }, 递来的 = new WeakSet();
   addEventListener('keydown', (e) => {
     if (递来的.has(e) || !要捎的键.has(e.key) || e.metaKey || e.ctrlKey || e.altKey || 在打字(e)) return;
-    setTimeout(() => { if (!e.defaultPrevented) 捎({ 键: e.key }); }); // 等这一页自己的都听完：它用掉了（preventDefault）的不捎
+    setTimeout(() => { if (!e.defaultPrevented) 捎({ 键: e.key, 连: e.repeat }); }); // 等这一页自己的都听完：它用掉了（preventDefault）的不捎
   });
   addEventListener('wheel', (e) => {
     if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || 自己能滚(e.target, e.deltaX)) return;
@@ -38,9 +38,9 @@ export const 递进去 = (框, 键) => { 框.contentWindow?.postMessage({ 递键
 
 export function 接住() {
   addEventListener('message', (e) => {
-    const { 键, 滑 } = e.data ?? {}, 样 = { bubbles: true, cancelable: true };
+    const { 键, 连, 滑 } = e.data ?? {}, 样 = { bubbles: true, cancelable: true };
     if (![...document.querySelectorAll('iframe')].some((框) => 框.contentWindow === e.source)) return;
-    if (要捎的键.has(键)) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 键, ...样 }));
+    if (要捎的键.has(键)) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 键, repeat: !!连, ...样 }));
     else if (Number.isFinite(滑)) document.body.dispatchEvent(new WheelEvent('wheel', { deltaX: 滑, ...样 }));
   });
 }
