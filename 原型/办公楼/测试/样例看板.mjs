@@ -1,7 +1,8 @@
 // 楼层页的走查用的看板服务：样例模式，读一份拷出来改着用的快照，不碰问答台。走查一退出跟着收。
 //   const 台 = await 起看板(快照);   台.网址('相册') 是那一层的网址；台.写(新的) 换一份快照，服务每 0.02 秒看一眼文件
 //   await 台.停()，await 台.起()      停掉、在原来那个端口上重开（看断开了、回来了页面怎么样）
-//   样例快照()                       看板/测试/样例快照.json 的一份拷贝，随便改
+//   样例快照()                       看板/测试/样例快照.json 的一份拷贝，随便改（看不出忙闲的样子）
+//   忙闲样例()                       看板/测试/样例快照-忙闲.json 的一份拷贝：每种状态都有一个人
 // 几段同时走（分段.mjs）、又各改各的快照，就各起一台：改的是各自的文件，互不相干；几份走查同时跑也一样。
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -14,6 +15,7 @@ const 楼层页 = ['原型', '办公楼', 'office.html'].map(encodeURIComponent)
 let 第几台 = 0;
 
 export const 样例快照 = () => JSON.parse(原样);
+export const 忙闲样例 = () => JSON.parse(readFileSync(`${仓库}看板/测试/样例快照-忙闲.json`, 'utf8'));
 
 export async function 起看板(快照) {
   const 文件 = `${夹}/${process.pid}-${第几台 += 1}.json`; // 带上进程号：一台机器上同时跑两份走查，各写各的，不串

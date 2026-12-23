@@ -90,6 +90,7 @@
 .hit small { padding: 0 80px 0 16px; font-size: var(--text-body-sm); line-height: 16px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
 .need .go { position: absolute; right: 8px; bottom: 8px; }
+.need.bare .hit :is(.why, small) { padding-right: 0; } /* 这一行没有按钮，字写到头 */
 .calm { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; font-size: var(--text-body-md); color: var(--ink-2); }
 .calm svg { width: 16px; height: 16px; fill: none; stroke: var(--st-working); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 /* 看不到谁在等你的时候（连不上、断开），前面不打勾 */
@@ -183,10 +184,29 @@
 .bubble .doing { margin: 0; font-size: var(--text-body-md); line-height: 20px; color: var(--ink); text-spacing-trim: trim-start; } /* 开头的「」括号不留半格空，贴齐左边线 */
 html.live .bubble .doing { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .bubble .go { min-height: var(--tap); border-radius: var(--r-m); font-size: var(--text-body-md); }
+.bubble .acts .ghost-s { border-radius: var(--r-m); font-size: var(--text-body-md); } /* 和并排的「查看」一个形状 */
+/* 停住、等点头：为什么停着比在做什么要紧，跟着状态的颜色；在做的那句退成灰的 */
+.bubble .reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0;
+  font-size: var(--text-body-md); line-height: 20px; font-weight: 600; color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
+.bubble .reason + .doing { color: var(--ink-2); }
+/* 没切成的那句话：写在按钮上面（气泡底边贴着头顶，按钮就不会跳走） */
+.bubble .miss { margin: 0; padding: 8px 12px; border-radius: var(--r-m); background: var(--color-error-container); color: var(--color-on-error-container);
+  font-size: var(--text-body-sm); line-height: 16px; font-weight: 600; }
+/* 正在切：按钮大小不变，不许连点。单独一行的大按钮在字前面转一圈；挤在一排里的小按钮只留那一圈 */
+[data-go][aria-busy="true"] { cursor: progress; }
+[data-go][aria-busy="true"]:active { transform: none; }
+[data-go][aria-busy="true"]::before { content: ''; box-sizing: border-box; width: 12px; height: 12px; border: 2px solid currentColor;
+  border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.bubble > .go[aria-busy="true"]::before { display: inline-block; margin-right: 8px; vertical-align: -1px; } /* 间距例外：和字的基线对齐 */
+:is(.acts, .need) > [data-go][aria-busy="true"] { color: transparent; }
+:is(.acts, .need) > [data-go][aria-busy="true"]::before { position: absolute; inset: 0; margin: auto;
+  border-color: var(--ink) transparent var(--ink) var(--ink); }
+.need > [data-go][aria-busy="true"]::before { border-color: var(--white) transparent var(--white) var(--white); }
 /* 矮窗口：气泡收紧一些（问的话留三行），多数时候就能整个放在头顶上 */
 @media (max-height: 700px) {
   .bubble { gap: 8px; padding: 12px; }
   html.live .bubble .doing { -webkit-line-clamp: 3; }
+  .bubble .reason { -webkit-line-clamp: 2; }
 }
 :is(.bubble, .ask-h) .x { margin: -8px -8px -8px auto; } /* 往角上靠，不把第一行撑高 */
 /* 换状态的小圆点只给调试用：打开右上角「调试」时才显示 */
@@ -274,6 +294,6 @@ body:not(.debug-on) .dbg { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-pill i, .bubble.in, .notice.in { animation: none; }
+  .live-pill i, .bubble.in, .notice.in, [data-go][aria-busy="true"]::before { animation: none; }
   .panels, .chev { transition: none; }
 }
