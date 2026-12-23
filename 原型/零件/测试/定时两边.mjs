@@ -21,9 +21,6 @@ await 走几段({
     await 开好();
     const 字 = async () => `${await 停在()} ${await f.locator('.eg').count()} ${await f.locator('.sw button').allTextContents()}`;
     check(await 字() === '任务 3 任务,脚本1', '一打开停在「任务」：一件任务都没有，摆三行样例；脚本坏了的数在「脚本」那一格', await 字());
-    const 标 = p.locator('#tab-定时 strong');
-    await 标.filter({ hasText: '还没有定时任务' }).waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
-    check(await 标.textContent() === '还没有定时任务', '标签上只说任务：脚本坏了不算进来', await 标.textContent());
 
     await f.locator('.stage').evaluate((台) => { // 数一数叠上来过几回旧的那一层
       window.__叠 = 0;
@@ -57,6 +54,10 @@ await 走几段({
     const 之前 = await 叠();
     await 边('任务').click();
     check(await 停在() === '任务' && await 叠() === 之前 && !(await f.locator('.ghost').count()), '关了动态效果：直接换，不叠那一层');
+
+    const 标 = p.locator('#tab-定时 strong'); // 标签上那句比这一页出来得晚：放最后查，不干等
+    await 标.filter({ hasText: '还没有定时任务' }).waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
+    check(await 标.textContent() === '还没有定时任务', '标签上只说任务：脚本坏了不算进来', await 标.textContent());
   },
 
   点样例: [{ 头一份: 总控('闲'), 版: '极简' }, async ({ p, check }) => {
