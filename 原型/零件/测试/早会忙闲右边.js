@@ -84,7 +84,8 @@ async function 老样例照旧({ page, f, eq, check, 推, 停稳 }) {
   eq([(await 新添的(f)).slice(0, 2), (await 行(f)).map((r) => r[1])], [[0, 0], ['在岗', '在岗', '在岗', '在岗']], '和看板断开：都写在岗，不给切');
 }
 
-async function 右边切过去({ page, f, eq, 推, 停稳, 走, 推到 }) {
+// 右边那栏点「切过去」用的几样：打开相册那组（只看右边，不等会场里的小人走完）
+async function 开相册看按钮({ page, f, 推, 推到 }) {
   const 切 = await 拦下(page);
   const 钮 = (选) => f.evaluate((选) => {
     const b = document.querySelector(选);
@@ -95,9 +96,12 @@ async function 右边切过去({ page, f, eq, 推, 停稳, 走, 推到 }) {
   const 切完 = (选) => 推到((选) => !document.querySelector(选).hasAttribute('aria-busy'), 选);
   await 推(忙闲样例());
   await 点开(f, '相册');
-  await 停稳();
+  return { 切, 钮, 话, 切完 };
+}
 
-  const 行钮 = '.side .pb-pp[data-key="相册-b2"] .pp-go', 事钮 = '.side .pb-need .go[data-go]';
+async function 右边切过去(场) {
+  const { f, eq, 走 } = 场;
+  const { 切, 钮, 话, 切完 } = await 开相册看按钮(场), 行钮 = '.side .pb-pp[data-key="相册-b2"] .pp-go';
   await f.click(行钮);
   await 切.等叫到(1);
   eq([切.叫过, await 钮(行钮)], [['相册-b2'], ['正在切', 'true', 'true']], '点「切过去」：叫对了名字，按钮写正在切');
@@ -107,18 +111,17 @@ async function 右边切过去({ page, f, eq, 推, 停稳, 走, 推到 }) {
   await 切.回('那个窗口刚关了');
   await 切完(行钮);
   eq([await 话(), await 钮(行钮)], [[['相册-b2', 'alert', '那个窗口刚关了']], ['切过去', null, null]], '没切成：那句话写在点的那一行底下');
+}
 
-  await f.click(事钮);
-  await 切.等叫到(2);
-  await 切.回('系统在问许不许');
-  await 切完(事钮);
-  eq([切.叫过[1], await 话()], ['相册-d4', [['在等你', 'alert', '系统在问许不许'], ['相册-b2', 'alert', '那个窗口刚关了']]],
-    '从「在等你」那行切的，话写在那一行，不在他自己那行再写一遍');
-  await f.click(事钮);
-  await 切.等叫到(3);
-  await 切.回();
-  await 切完(事钮);
-  eq((await 话()).map((m) => m[0]), ['相册-b2'], '再切成了：那一句收掉');
+async function 在等你那行切过去(场) {
+  const { f, eq } = 场;
+  const { 切, 话, 切完 } = await 开相册看按钮(场), 事钮 = '.side .pb-need .go[data-go]';
+  const 切一回 = async (几次, 错) => { await f.click(事钮); await 切.等叫到(几次); await 切.回(错); await 切完(事钮); };
+  await 切一回(1, '系统在问许不许');
+  eq([切.叫过, await 话()], [['相册-d4'], [['在等你', 'alert', '系统在问许不许']]], '从「在等你」那行切的，话写在那一行，不在他自己那行再写一遍');
+  await 切一回(2);
+  eq(await 话(), [], '再切成了：那一句收掉');
+  await 切一回(3, '系统在问许不许');
   await 回全部(f);
   await 点开(f, '相册');
   eq(await 话(), [], '换一组再回来，上回没切成的话不留着');
@@ -165,5 +168,6 @@ async function 一叠分忙闲({ page, f, eq, 推, 推到, 拍 }) {
 }
 
 export const 忙闲右边的段 = {
-  右边怎么写: [只摆, 右边怎么写], 老样例照旧: [只摆, 老样例照旧], 右边切过去: [只摆, 右边切过去], 一叠分忙闲: [只摆, 一叠分忙闲],
+  右边怎么写: [只摆, 右边怎么写], 老样例照旧: [只摆, 老样例照旧], 右边切过去: [只摆, 右边切过去], 在等你那行切过去: [只摆, 在等你那行切过去],
+  一叠分忙闲: [只摆, 一叠分忙闲],
 };
