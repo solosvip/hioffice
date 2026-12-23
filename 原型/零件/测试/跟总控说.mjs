@@ -1,7 +1,7 @@
 // 走查「跟总控说」：起样例模式的看板服务，开浏览器，在「我的办公室」里真的点开随身话筒、说一句、等它答（要先装浏览器控制工具，见 README）。
 // 只查规则、不开浏览器：node 跟总控说.mjs --只规则。命令行带 --拍 <夹> 就把每种样子在几种窗口里各拍一张。
 import { 排版, 一行字 } from '../跟总控说/共用/答的.js';
-import { 走几段, 停稳, 里面 } from './走查底子.mjs';
+import { 走几段, 停稳, 里面, 场框, 样例 } from './走查底子.mjs';
 
 const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
 
@@ -85,14 +85,15 @@ const 手 = ({ p, 写 }) => {
 const 段 = (窗, 做, { 整页 = false, ...参 } = {}) => [{
   头一份: { 总控: 样子[2].摆 }, 大小: 窗们[窗], ...参,
   async 先(p) {
-    const 推送 = [];
+    const 推送 = [], 拦下 = [];
+    p.on('console', (m) => { if (m.text().includes('Content Security Policy')) 拦下.push(m.text().slice(0, 160)); });
     p.on('request', (r) => { if (r.url().includes('/api/events')) 推送.push(r.url().split('/').at(-1)); });
     if (!整页 && !拍到) await p.context().addInitScript(白纸);
-    return { 推送 };
+    return { 推送, 拦下 };
   },
 }, async (场) => { const 们 = 手(场); await 们.态('闲'); await 做({ ...场, ...们 }); }];
 
-const 嵌着的几块 = async ({ p, check, 推送, 框 }) => {
+const 嵌着的几块 = async ({ p, check, 推送, 拦下, 框 }) => {
   await 里面(p, '定时').locator('.river li').first().waitFor({ state: 'attached', timeout: 30000 });
   check(推送.join() === 'events?boss=1', '整页一条收数据的连接，从头就带着总控', 推送.join('、'));
   await p.click('#tab-定时'); await 里面(p, '定时').locator('body').evaluate(() => window.focus());
@@ -101,6 +102,31 @@ const 嵌着的几块 = async ({ p, check, 推送, 框 }) => {
     '焦点在嵌着的那几块里，按斜杠也点得开，光标回到框里');
   await p.keyboard.type('2'); // 打的字归框，不会翻页
   check(await 框.inputValue() === '2' && await p.locator('#tab-定时[aria-selected="true"]').count() === 1, '在框里打数字：是在打字，册子不翻');
+  check(!拦下.length, '防混进来的那一道没拦着我们自己的：整页和嵌着的几块，脚本一句都没被拦下', 拦下.join(' | '));
+};
+
+// 别的 AI 写的话里夹着一段脚本：项目名、在等你的问题、定时任务的名字、总控的回答都写成这样。哪一页里跑起来了，那一页就留下 __混进来
+const 脏 = '<img src=x onerror="window.__混进来=1"><script>window.__混进来=1</script>', 夹着 = ['相册', '播放条放在底部还是左边', '收推文'];
+const 脏快照 = () => JSON.parse(夹着.reduce((文, 词) => 文.replaceAll(词, 词 + JSON.stringify(脏).slice(1, -1)), JSON.stringify(样例)));
+const 跑了 = async (p) => (await Promise.all(p.frames().map((f) => f.evaluate(() => window.__混进来 && decodeURI(location.pathname))))).filter(Boolean);
+// 真塞进网页里，当哪处漏了转义。这样塞的 <script> 本来会跑；用 innerHTML 塞的本来就不跑，试不出拦没拦
+const 塞进去 = (话) => new Promise((好) => {
+  const 片 = document.createRange().createContextualFragment(话);
+  片.querySelector('img').addEventListener('error', () => setTimeout(好));
+  document.body.append(片);
+});
+const 混进来的 = async ({ p, check, 写, 等, 开 }) => {
+  写({ ...脏快照(), 总控: { ...样子[2].摆, 件们: [件('脏', '看看', 1, '做完', { 答: 脏 })] } });
+  await 开(true); await 等('.turn', '<img src=x');
+  const 早会 = p.frameLocator(场框);
+  for (const [块, 词] of [[早会, 夹着[0]], [早会, 夹着[1]], [里面(p, '定时'), 夹着[2]]]) {
+    await 块.getByText(`${词}<img src=x`).first().waitFor({ state: 'attached', timeout: 30000 });
+  }
+  const 话里的 = await 跑了(p);
+  check(!话里的.length, '项目名、问题、定时任务、总控的回答里夹着脚本：照字写出来，没有跑', 话里的.join('、'));
+  for (const f of p.frames()) await f.evaluate(塞进去, 脏);
+  const 塞的 = await 跑了(p);
+  check(p.frames().length > 1 && !塞的.length, '哪处漏了转义、脚本真进了网页：外面这页、嵌着的几块里都跑不起来', 塞的.join('、'));
 };
 
 const 打开收起 = async ({ p, check, 框 }) => {
@@ -263,6 +289,7 @@ const 翻册子 = async ({ p, check, 断开, 态, 开, 摆上 }) => {
 const 少动 = { 间: { reducedMotion: 'reduce' } };
 await 走几段({ // 久的写在前面
   '嵌着的几块': 段(1, 嵌着的几块, { 整页: true }),
+  混进来的: 段(1, 混进来的, { 整页: true, 许错: true }),
   ...Object.fromEntries(窗们.map(([w, h], i) => [`每样都摆：${w}×${h}`, 段(i, 每样都摆, 少动)])),
   翻册子: 段(1, 翻册子),
   说一句: 段(1, 说一句, { 许错: true }),

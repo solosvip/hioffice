@@ -5,6 +5,7 @@
 """
 import hmac
 import json
+import re
 import secrets
 import traceback
 
@@ -27,6 +28,17 @@ def 新口令():
 def 口令句(口令):
     """插进网页的一句：网页自己的脚本从这儿拿口令。"""
     return f'<script>window.__总控口令="{口令}"</script>'
+
+
+def 只许自己的脚本(页):
+    """要发出去的网页 → (页, 回应头)。文件里原有的每个 <script 都写上一个号，每回新生成；没有号的，浏览器不跑。
+
+    网页里到处是别的 AI 写的标题和话，哪处漏了转义，夹在里面的脚本就能拿着口令替用户给总控下命令。转义要写对几十处，这一道只在这里。
+    也不让别的网站把这一页套在自己里面，骗用户点总控的按钮。
+    """
+    号 = secrets.token_urlsafe(16)
+    页 = re.sub(rb'<script(?=[\s>])', f'<script nonce="{号}"'.encode(), 页, flags=re.I)
+    return 页, {'Content-Security-Policy': f"script-src 'self' 'nonce-{号}'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"}
 
 
 def 外人连的(头):

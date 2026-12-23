@@ -228,6 +228,19 @@ class 冒充的不收(台):
     def test_别的网站不能把我们的网页套在自己里面_骗用户点(self):
         self.assertIn("frame-ancestors 'self'", self.取(首页)[1]['Content-Security-Policy'])
 
+    def test_网页里只有我们自己的脚本带着号_每回打开换一个(self):
+        号们 = set()
+        for 路 in (首页, '/原型/办公楼/office.html') * 2:                       # 后一页又有内联的、又有 importmap 和模块
+            _, 头, 页 = self.取(路)
+            规 = 头['Content-Security-Policy']
+            号 = re.match(r"script-src 'self' 'nonce-([\w-]{16,})'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'$", 规)[1]
+            有 = re.findall(r'<script\b[^>]*', 页.decode(), re.I)
+            原有 = len(re.findall(r'<script\b', (这里.parents[1] / 路[1:]).read_text(encoding='utf-8'), re.I))
+            self.assertEqual(len(有), 原有 + 2, '我们自己插的两句也算')
+            self.assertEqual([x for x in 有 if not x.startswith(f'<script nonce="{号}"')], [], 路)
+            号们.add(号)
+        self.assertEqual(len(号们), 4)
+
     def test_写的地址用GET打不开_没有的地址和坏的内容不收(self):
         for 路 in 四条:
             self.assertEqual(self.取(路)[0], 404, 路)

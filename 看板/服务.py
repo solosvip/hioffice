@@ -175,8 +175,7 @@ class 处理(BaseHTTPRequestHandler):
         种 = mimetypes.guess_type(目标.name)[0] or 'application/octet-stream'
         头 = None
         if 种 == 'text/html':
-            内容 = 插一句(内容, self.server.答题端口, self.server.口令)
-            头 = {'Content-Security-Policy': "frame-ancestors 'self'"}       # 不让别的网站把这一页套在自己里面，骗用户点总控的按钮
+            内容, 头 = 总控入口.只许自己的脚本(插一句(内容, self.server.答题端口, self.server.口令))
         if 种.startswith('text/') or 种 in ('application/json', 'application/javascript'):
             种 += '; charset=utf-8'
         self._发(200, 内容, 种, 头)

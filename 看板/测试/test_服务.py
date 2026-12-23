@@ -154,7 +154,7 @@ class 样例模式(unittest.TestCase):
         码, 头, 内容 = self.服务.取(首页)
         self.assertEqual(码, 200)
         self.assertIn('text/html', 头['Content-Type'])
-        self.assertIn('<head><script>window.__真数据={"答题":0}</script>', 内容.decode())
+        self.assertRegex(内容.decode(), r'<head><script nonce="[\w-]+">window\.__真数据=\{"答题":0\}</script>')
         码, 头, 内容 = self.服务.取('/原型/办公楼/office/feed.js')
         self.assertEqual(码, 200)
         self.assertIn('javascript', 头['Content-Type'])
