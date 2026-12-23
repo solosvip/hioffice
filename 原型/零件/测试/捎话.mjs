@@ -3,7 +3,7 @@
 // 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会里有动静时每一下都画（以前当成没人看，慢三倍）。
 // 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收；
 // 台上有人时 Esc 归谁由外面说了算，外面递进来的 Esc 早会照办、不再捎回去。
-import { createRequire } from 'node:module';
+import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 
 const 外 = `<!doctype html><meta charset="utf-8"><style>html, body { margin: 0; height: 100% } #a, #b { position: relative; height: 50%; overflow: auto }</style>
@@ -22,8 +22,7 @@ const 顶 = `<!doctype html><meta charset="utf-8"><style>html, body, iframe { di
 <iframe sandbox="allow-scripts" src="/外"></iframe><script>window.收 = []; addEventListener('message', (e) => { if (e.data?.收到) 收.push(e.data.收到); });</script>`;
 
 const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
-const { chromium } = createRequire(new URL('../../办公楼/测试/pw/package.json', import.meta.url))('playwright-core');
-const 台 = await 起小服务({ '/顶': 顶, '/外': 外 }), b = await chromium.launch({ channel: 'chrome', args: ['--window-size=1440,1000'] });
+const 台 = await 起小服务({ '/顶': 顶, '/外': 外 }), b = await 开浏览器({ args: ['--window-size=1440,1000'] });
 try {
   const p = await (await b.newContext({ viewport: null })).newPage(), 错 = []; // 让 playwright 改画面大小的话，隔离框最底下那截会点不到
   p.on('pageerror', (e) => 错.push(e.message));
@@ -41,6 +40,11 @@ try {
     const 收到 = await p.evaluate(() => 收.join(' '));
     check(收到 === 该, 说, 收到);
   };
+  // 该一句都不捎的：做完在早会里按一下 4 当「到了」。话是排着队来的，听到 4 的时候，前面要是多捎了一句一定也到了
+  const 不捎 = (说, 做) => 听(说, '4', async () => {
+    await 做();
+    await 会.evaluate(() => { setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true })), 50); });
+  });
   for (const [名, 框, 点哪] of [['早会', 会, '#room'], ['动态和日记', 河, '.lane']]) {
     await 框.locator(点哪).first().click({ position: { x: 3, y: 3 } });
     await 听(`焦点在「${名}」里：能翻页的键外面都收到，别的不捎`, '2 5 ArrowRight Escape /', async () => {
@@ -68,19 +72,25 @@ try {
   check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
   await 听('在早会里点开一组：外面那页收得到，好翻回来看它', '看组', () => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id)));
   const 外页 = await 找('/外'), 台上 = () => 会.evaluate(() => window.__m.meeting.speaker);
-  await 外页.evaluate(() => window.早.让({ esc: false }));
+  const 送到 = async (说) => { // 外面跟早会说一句：里外隔着一道，话要走一会儿，早会真的收到了才接着往下
+    await 会.evaluate(() => { window.__送到 = new Promise((好) => addEventListener('message', () => setTimeout(好), { once: true })); });
+    await 外页.evaluate(说);
+    await 会.evaluate(() => window.__送到);
+  };
+  const 递Esc = () => 送到(() => { 递('Escape'); });
+  await 送到(() => { window.早.让({ esc: false }); });
   await 听('外面右边翻着别的页：台上有人时按 Esc，先归外面', 'Escape', async () => {
     await 会.locator('#room').click({ position: { x: 3, y: 3 } });
     await p.keyboard.press('Escape');
   });
   check(await 台上(), '这一下台上的人不动', await 台上());
-  await 外页.evaluate(() => window.早.让({ esc: true }));
-  await 听('外面翻回来了：Esc 归早会，不往外捎', '', () => p.keyboard.press('Escape'));
+  await 送到(() => { window.早.让({ esc: true }); });
+  await 不捎('外面翻回来了：Esc 归早会，不往外捎', () => p.keyboard.press('Escape'));
   check(await 台上() === null, '台上的人回座位了');
-  await 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id));
-  await 听('焦点在外面时按的 Esc 递进去，不再捎回来', '', async () => { await 外页.evaluate(() => { 递('Escape'); }); });
+  await 听('再点开这一组，外面又收到一句', '看组', () => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id)));
+  await 不捎('焦点在外面时按的 Esc 递进去，不再捎回来', 递Esc);
   check(await 台上() === null, '递进去的 Esc 也请得动台上的人');
-  await 听('没什么可关的时候递进去，也不来回传', '', () => 外页.evaluate(() => { 递('Escape'); }));
+  await 不捎('没什么可关的时候递进去，也不来回传', 递Esc);
   const 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
   const 平时 = await 场();
   await 外页.evaluate(() => { document.getElementById('a').style.height = '900px'; window.早.让({ side: false, show: 0.5, inset: [0, innerWidth - 480, 0, 0] }); });

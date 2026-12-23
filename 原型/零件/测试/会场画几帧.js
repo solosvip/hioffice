@@ -1,4 +1,4 @@
-// 会场画得多勤的走查（真数据早会.mjs 里调，工单 36）：放着不动时画得稀，不是当前窗口时更稀，看不见时不画；一有动静马上每一下都画。
+// 会场画得多勤的走查（真数据早会.mjs --画几帧，单独一份叫「走查画几帧」，工单 36）：放着不动时画得稀，不是当前窗口时更稀，看不见时不画；一有动静马上每一下都画。
 import { 节拍 } from '../../办公楼/测试/节拍.mjs';
 
 export async function walkFrames({ openPage, push, settled, step, check, eq, sample }) {

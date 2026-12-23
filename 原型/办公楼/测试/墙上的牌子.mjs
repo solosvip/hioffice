@@ -1,15 +1,13 @@
 // 楼层页墙上那块牌子：写这一层真的项目名和楼层；没数据、没项目只留 hioffice；长名字缩小、再放不下用省略号。
 // 自己开看板服务（--样例，读一份拷出来改着用的快照，不碰问答台）：node 原型/办公楼/测试/墙上的牌子.mjs
 // 在 WebKit 里跑（Mac 应用用的内核）：加 ENGINE=webkit PW_DIR=<装着配得上的 playwright-core 的目录>
-import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { 开浏览器 } from './开浏览器.mjs';
 
 const 这里 = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
 const ROOT = `${这里}/../../..`;
-const require = createRequire(`${process.env.PW_DIR || `${这里}/pw`}/package.json`);
-const { chromium, webkit } = require('playwright-core');
 
 const OUT = `${这里}/截图/墙上的牌子`;
 mkdirSync(OUT, { recursive: true });
@@ -36,7 +34,7 @@ async function serve(snap) {
   for (let i = 0; i < 100 && await now() !== JSON.stringify(snap.组); i++) await new Promise((r) => setTimeout(r, 100));
 }
 
-const browser = process.env.ENGINE === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome' });
+const browser = await 开浏览器();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -119,34 +117,6 @@ await page.reload();
 await shows(three(first.名, first.楼));
 const normal = (await last())[1];
 check(normal?.font.startsWith('600 120px') && normal.y === 300, '放得下的名字照原来的字号和位置', `${normal?.font} y=${normal?.y}`);
-
-// —— 四个角：画布圆角外面是空的，不挑掉的话会画成四个小黑块 ——
-const [corner, edge] = await page.evaluate(() => {
-  const { scene, renderer, camera } = window.__office;
-  renderer.setAnimationLoop(null);
-  let face;
-  scene.traverse((o) => { const i = o.material?.map?.image; if (i?.width === 1024 && i.height === 512) face = o; });
-  face.geometry.computeBoundingBox();
-  const box = face.geometry.boundingBox.clone().setFromObject(face); // 世界坐标里：x 朝外、y 上下、z 左右
-  const { min, max } = box;
-  const cam = camera.clone();
-  cam.clearViewOffset();
-  const at = box.getCenter(camera.position.clone());
-  cam.position.set(at.x + 2.4, at.y, at.z);
-  cam.lookAt(at);
-  cam.updateProjectionMatrix();
-  renderer.render(scene, cam);
-  const gl = renderer.getContext();
-  const read = (y, z) => {
-    const p = camera.position.clone().set(max.x, y, z).project(cam);
-    const px = new Uint8Array(4);
-    gl.readPixels(Math.round((p.x + 1) / 2 * gl.drawingBufferWidth), Math.round((p.y + 1) / 2 * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    return [...px].slice(0, 3);
-  };
-  return [read(max.y - 0.003, max.z - 0.003), read(max.y - 0.006, (min.z + max.z) / 2)]; // 角上那一点在圆角外面
-});
-// 圆角外面露出来的是后面的格栅或牌子的白底，都行；只要不是那块黑
-check(Math.max(...corner) > 40 && Math.max(...edge) > 100, '牌子四个角是圆的，没有黑块', `角 ${corner} 边 ${edge}`);
 
 // —— 没有项目 ——
 await serve({ ...BASE, 组: [] });

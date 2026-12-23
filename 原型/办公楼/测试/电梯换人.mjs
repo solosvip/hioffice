@@ -1,15 +1,13 @@
 // 有人正在坐电梯时换组长、换楼层、人没了：快进 2 分钟后电梯得空着、门关着，场上人数等于名单人数。
 // 自己开看板服务（--样例，读一份拷出来改着用的快照，不碰问答台）：node 原型/办公楼/测试/电梯换人.mjs
 // 页面自己的动画先停住，只靠这里一步一步推，才能正好卡在「在楼下等」「在轿厢里」「正走进门」这些时刻换人
-import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { 开浏览器 } from './开浏览器.mjs';
 
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
 const ROOT = `${S}/../../..`;
-const require = createRequire(`${S}/pw/package.json`);
-const { chromium } = require('playwright-core');
 
 const OUT = `${S}/截图/电梯换人`;
 mkdirSync(OUT, { recursive: true });
@@ -26,7 +24,7 @@ const check = (ok, what, extra = '') => { if (!ok) bad++; console.log(ok ? '通�
 const service = spawn('python3', ['-B', `${ROOT}/看板/服务.py`, '--样例', FILE, '--端口', '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
 process.on('exit', () => service.kill()); // 中途抛错退出也收掉，不留看板服务进程
 const port = await new Promise((done) => createInterface({ input: service.stdout }).once('line', (l) => done(JSON.parse(l).端口)));
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await 开浏览器();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 page.on('pageerror', (e) => check(false, '页面报错', e.message));
 const URL_ = `http://127.0.0.1:${port}/${['原型', '办公楼', 'office.html'].map(encodeURIComponent).join('/')}#${encodeURIComponent(FLOOR)}`;

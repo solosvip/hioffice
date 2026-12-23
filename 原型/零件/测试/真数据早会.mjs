@@ -2,7 +2,7 @@
 //   一、规则（只用 node）：看板快照翻成早会认的样子——谁在等你、几件、先后、做到哪、连不上时不冒充
 //   二、走查（要装好的浏览器控制工具）：自己起静态服务发 原型/，用假的推送替掉看板服务和答题面板，在「我的办公室」里点一遍
 // 在仓库根目录运行：node 原型/零件/测试/真数据早会.mjs（只跑规则：加 --只规则；换截图目录：--截图=<目录>；
-// 每种画面三种窗口大小都要截图自查：加 --全部大小）
+// 每种画面三种窗口大小都要截图自查：加 --全部大小；只走「会场画得多勤」：加 --画几帧）
 import { readFileSync } from 'node:fs';
 import { translate, createLiveModel } from '../进度/M/真数据.js';
 import { createModel, stateOf, progress, counts, ago } from '../进度/M/model.js';
@@ -157,16 +157,14 @@ const ANSWER_STUB = `export function setupAnswer({ bounds, onSent, onClose }) {
 
 async function walk() {
   const { mkdir } = await import('node:fs/promises');
-  const { createRequire } = await import('node:module');
-  const pw = decodeURIComponent(new URL('../../办公楼/测试/pw/package.json', import.meta.url).pathname);
-  const { chromium } = createRequire(pw)('playwright-core');
+  const { 开浏览器 } = await import('../../办公楼/测试/开浏览器.mjs');
   const shots = process.argv.find((a) => a.startsWith('--截图='))?.slice('--截图='.length)
     ?? decodeURIComponent(new URL('../../../项目测试文件/真数据早会', import.meta.url).pathname);
   await mkdir(shots, { recursive: true });
   const { 起小服务 } = await import('../../办公楼/测试/小服务.mjs');
   const server = await 起小服务();
   const home = `${server.根}/${encodeURIComponent('我的办公室')}/index.html`;
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const browser = await 开浏览器();
   const errs = [];
   const now = sample().时间 + 60e3; // 时钟钉在快照后一分钟：「今天」「几分钟前」每次一样
   async function openPage(url = home, beats = null) { // beats：画面的钟由测试推（办公楼/测试/节拍.mjs），这时不能再钉时钟，两边会打架
@@ -225,9 +223,16 @@ async function walk() {
     await resize(page, SIZES[0]);
   };
   const step = (name) => console.log(`—— ${name}`);
+  const finish = async () => {
+    eq(errs, [], '页面没有报错');
+    await browser.close();
+    server.关();
+  };
+  // 会场画得多勤单独走一份（工具/跑检查.sh 的「走查画几帧」），不和整份早会挤在一台机器上
+  if (process.argv.includes('--画几帧')) { await walkFrames({ openPage, push, settled, step, check, eq, sample }); return finish(); }
 
   step('打开、快照还没到');
-  const { ctx, page, f } = await openPage();
+  const { page, f } = await openPage();
   check((await text(f)).includes('正在接上看板'), '快照还没到：写明在接');
   const heads = (frame) => frame.evaluate(() => [...document.querySelectorAll('.side .col h3')].map((h) => h.textContent.trim()));
   eq(await heads(f), ['在等你还没接上', '在岗还没接上', '刚刚还没接上'], '快照还没到：三栏都不写 0、不说「没有人」');
@@ -451,12 +456,7 @@ async function walk() {
   const seen = [await shapes(4), await shapes(8), await shapes(4), await shapes(8)];
   eq(seen[3], seen[1], '同样这 8 组走掉再回来，画面里的形状数和原来一样');
 
-  await walkFrames({ openPage, push, settled, step, check, eq, sample });
-
-  eq(errs, [], '页面没有报错');
-  await ctx.close();
-  await browser.close();
-  server.关();
+  await finish();
   console.log(`截图在 ${shots}`);
 }
 
