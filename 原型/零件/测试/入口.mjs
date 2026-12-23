@@ -2,12 +2,10 @@
 // 按 1～5 都到得了、都装得出来（2 是换到极简，左边铺上长河），整页不用往下滚。
 // 起因（11-07）：方案从 临时/ 和 我的办公室/ 搬进 零件库，路径全换了；拍板 A、B、C 早先就因为删了共用文件打不开，没人发现。
 // 自己起服务，不用开预览。要装浏览器控制工具（README）
-import { createRequire } from 'node:module';
+import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
-const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
-const { chromium } = createRequire(`${T}/pw/package.json`)('playwright-core');
 const 台 = await 起小服务(), BASE = `${台.根}/`;
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await 开浏览器();
 const res = [];
 const check = (ok, what, extra = '') => res.push([!!ok, what, extra]);
 const name = (u) => decodeURIComponent(new URL(u).pathname).replace(/^\//, '');

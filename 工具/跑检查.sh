@@ -1,9 +1,9 @@
-#!/bin/zsh
-# 全部检查的统一入口，GitHub 上的 CI 跑全部（见 .github/workflows/检查.yml）。
+#!/bin/bash
+# 全部检查的统一入口。只在 GitHub 的机器上跑，这台电脑上一份都不跑（用户 2026-12-23 定）；要跑就叫 GitHub：python3 工具/云上跑.py 走查长河
 # 提交前由 .githooks/pre-commit 跑护栏套件那几秒的检查（行数、行宽、密钥，见 scripts/guard/git_hook.py），不经这里。
-# 本机只跑几秒的那几份（用户 2026-12-23 定）：护栏、看板、外壳和走查在本机会被拦下，叫 GitHub 跑：python3 工具/云上跑.py 走查长河
-#   工具/跑检查.sh          GitHub 上是全部部分（走查除外），本机是几秒的那几份
-#   工具/跑检查.sh 规则      只跑列出的部分
+# 哪台机器跑哪几份写在 .github/workflows/检查.yml（Linux，合并前必过）和 合并后走查.yml（Mac）。
+# 用法：工具/跑检查.sh 规则 间距    写了几份就同时跑几份；只写一份时边跑边印
+# 只用 Linux 和 Mac 都自带的写法（Mac 自带的 bash 很旧），不用装别的
 # 各部分：
 #   规则    护栏套件 scripts/check.py --base origin/main：从分叉起逐个提交查行数、行宽、密钥，文档登记、规则文件、
 #           会话钩子登记、锁约定
@@ -30,87 +30,83 @@
 #           「标准 / 极简」那个开关真的点一遍（前两个都是楼层页的，分开是为了在 GitHub 上同时跑）。
 #           走查出问题 里还有 共用推送.mjs：「我的办公室」整页只开一条收推送的长连接
 #           占电脑，只在 GitHub 的 Mac 机器上跑
+#   走查极简、走查入口  极简版左边铺满的长河在各种窗口里怎么摆；原型首页、零件库上的每个链接都打得开、不报错
 #   走查内核  在 Mac 应用自己的网页内核里（不是 Chrome）把「我的办公室」点一遍（三种窗口大小），再把标准和极简拨来拨去（两版.js），工具/苹果内核/跑.sh；不用装浏览器控制工具
 #   没收进来的：原型/办公楼/测试/答题面板.mjs 要本机装着问答台（sxx-ask 技能），GitHub 上跑不了，改答题前后在本机单独跑
 # 以后每做一个功能，把它的测试加成新的一部分（写进下面的 command 表和这段说明）。
 # 任何一部分没过，退出码是 1，但会把列出的部分都跑完，最后汇总。
 set -u
-root=${0:A:h:h}
-cd "$root"
+cd "$(dirname "$0")/.." || exit 1
 
-# 几份走查都要开浏览器画 3D，一台机器上只能一份份来；每份报用了几秒，慢了看得出是哪份
-挨个走查() {
-  local 份 从 没过=0
-  for 份 in "$@"; do
-    从=$SECONDS
-    node "原型/办公楼/测试/$份.mjs" || 没过=1
-    print -r -- "── $份 用了 $(( SECONDS - 从 )) 秒"
-  done
-  return $没过
+一份() {
+  case $1 in
+    规则) python3 -B scripts/check.py --base origin/main ;;
+    间距) python3 -B 工具/查间距.py ;;
+    令牌) python3 -B 工具/生成令牌.py --核对 && python3 -B 工具/查令牌.py ;;
+    护栏) python3 -B 工具/同时跑.py tests/guard --从 . --一条一份 ;;
+    工具) python3 -B 工具/同时跑.py 工具/测试 ;;
+    电梯) node 原型/办公楼/测试/电梯规则.mjs ;;
+    排队) node 原型/零件/测试/排队规则.mjs ;;
+    在等你) node 原型/零件/测试/在等你规则.mjs ;;
+    长河) node 原型/零件/测试/长河摆位.mjs && node 原型/零件/测试/长河真数据.mjs --只规则 ;;
+    用量) node 原型/零件/测试/用量规则.mjs ;;
+    出问题) node 原型/零件/测试/出问题规则.mjs ;;
+    定时) node 原型/零件/测试/定时规则.mjs ;;
+    整页) node 原型/零件/测试/整页摆法.mjs && node 原型/零件/测试/要紧规则.mjs && node 原型/零件/测试/整页真数据.mjs --只规则 ;;
+    清单) node 原型/零件/极简/项目清单/测试/规则.mjs ;;
+    楼层页) node 原型/办公楼/测试/快照翻看板.mjs ;;
+    早会) node 原型/零件/测试/早会版式.mjs && node 原型/零件/测试/真数据早会.mjs --只规则 ;;
+    看板) python3 -B 工具/同时跑.py 看板/测试 ;;
+    包) python3 -B 外壳/Tests/test_查包.py && python3 -B 外壳/查包.py . ;;
+    外壳) zsh 外壳/跑测试.sh ;;
+    走查楼层) node 原型/办公楼/测试/真数据楼层.mjs ;;
+    走查总计划) node 原型/办公楼/测试/总计划.mjs ;;
+    走查窄窗) node 原型/办公楼/测试/窄窗样子.mjs ;;
+    走查牌子) node 原型/办公楼/测试/墙上的牌子.mjs ;;
+    走查电梯) node 原型/办公楼/测试/电梯换人.mjs ;;
+    走查电梯屏) node 原型/办公楼/测试/电梯屏和标题.mjs ;;
+    走查圆角) node 原型/办公楼/测试/圆角.mjs ;;
+    走查早会) node 原型/零件/测试/真数据早会.mjs ;;
+    走查长河) node 原型/零件/测试/长河真数据.mjs ;;
+    走查用量) node 原型/零件/测试/用量真数据.mjs ;;
+    走查出问题) node 原型/零件/测试/出问题真数据.mjs ;;
+    走查推送) node 原型/零件/测试/共用推送.mjs ;;
+    走查定时) node 原型/零件/测试/定时真数据.mjs ;;
+    走查捎话) node 原型/零件/测试/捎话.mjs ;;
+    走查整页) node 原型/零件/测试/整页真数据.mjs ;;
+    走查两版) node 原型/零件/测试/两版真数据.mjs ;;
+    走查极简) node 原型/零件/测试/极简左边.mjs ;;
+    走查清单) node 原型/零件/极简/项目清单/测试/走查.mjs ;;
+    走查入口) node 原型/零件/测试/入口.mjs ;;
+    走查内核) zsh 工具/苹果内核/跑.sh ;;
+    走查内核两版) zsh 工具/苹果内核/跑.sh 工具/苹果内核/两版.js ;;
+    *) echo "不认识的部分：$1（有哪些，看 工具/跑检查.sh 里的「一份」）"; return 2 ;;
+  esac
 }
 
-typeset -A command=(
-  规则 "python3 -B scripts/check.py --base origin/main"
-  间距 "python3 -B 工具/查间距.py"
-  令牌 "python3 -B 工具/生成令牌.py --核对 && python3 -B 工具/查令牌.py"
-  护栏 "python3 -B 工具/同时跑.py tests/guard --从 . --一条一份"
-  工具 "python3 -B -m unittest discover -s 工具/测试"
-  电梯 "node 原型/办公楼/测试/电梯规则.mjs"
-  排队 "node 原型/零件/测试/排队规则.mjs"
-  在等你 "node 原型/零件/测试/在等你规则.mjs"
-  长河 "node 原型/零件/测试/长河摆位.mjs && node 原型/零件/测试/长河真数据.mjs --只规则"
-  用量 "node 原型/零件/测试/用量规则.mjs"
-  出问题 "node 原型/零件/测试/出问题规则.mjs"
-  定时 "node 原型/零件/测试/定时规则.mjs"
-  整页 "node 原型/零件/测试/整页摆法.mjs && node 原型/零件/测试/要紧规则.mjs && node 原型/零件/测试/整页真数据.mjs --只规则"
-  清单 "node 原型/零件/极简/项目清单/测试/规则.mjs"
-  楼层页 "node 原型/办公楼/测试/快照翻看板.mjs"
-  早会 "node 原型/零件/测试/早会版式.mjs && node 原型/零件/测试/真数据早会.mjs --只规则"
-  看板 "python3 -B 工具/同时跑.py 看板/测试"
-  外壳 "zsh 外壳/跑测试.sh"
-  走查楼层 '挨个走查 真数据楼层 总计划 窄窗样子 墙上的牌子'
-  走查电梯 '挨个走查 电梯换人 电梯屏和标题'
-  走查早会 "node 原型/零件/测试/真数据早会.mjs"
-  走查长河 "node 原型/零件/测试/长河真数据.mjs"
-  走查用量 "node 原型/零件/测试/用量真数据.mjs"
-  走查出问题 "node 原型/零件/测试/出问题真数据.mjs && node 原型/零件/测试/共用推送.mjs"
-  走查定时 "node 原型/零件/测试/定时真数据.mjs"
-  走查整页 "node 原型/零件/测试/捎话.mjs && node 原型/零件/测试/整页真数据.mjs"
-  走查两版 "node 原型/零件/测试/两版真数据.mjs && node 原型/零件/极简/项目清单/测试/走查.mjs"
-  走查内核 "zsh 工具/苹果内核/跑.sh && zsh 工具/苹果内核/跑.sh 工具/苹果内核/两版.js"
-)
-parts=("$@")
-every=(规则 间距 令牌 护栏 工具 电梯 排队 在等你 长河 用量 出问题 定时 整页 清单 楼层页 早会 看板 外壳)
-for part in $parts; do
-  [[ -n ${command[$part]-} ]] || { print -r -- "不认识的部分：$part（可选：${(j: :)${(k)command}}）"; exit 2; }
-done
-# 要开浏览器、要起一堆进程的，不在本机跑：这台电脑上同时有十几个 AI 在干活，一起跑谁都慢（用户 2026-12-23 定）
-heavy=(护栏 看板 外壳 ${(k)command[(I)走查*]})
-if [[ ${GITHUB_ACTIONS-} != true ]]; then
-  refused=(${parts:*heavy})
-  if (( $#refused )); then
-    print -r -- "这几份不在本机跑：${(j:、:)refused}。推上分支后叫 GitHub 跑：python3 工具/云上跑.py $refused"
-    exit 2
-  fi
-  every=(${every:|heavy})
+if [ "${GITHUB_ACTIONS-}" != true ]; then
+  echo "测试不在这台电脑上跑（用户 2026-12-23 定）。推上分支后叫 GitHub 跑：python3 工具/云上跑.py $*"
+  exit 2
 fi
-(( $#parts )) || parts=($every)
-failed=()
-# 各部分互不相干，同时跑；每部分说的话先记下，按上面的顺序一段一段打印，不混在一起
+if [ $# = 1 ]; then
+  一份 "$1"
+  exit $?
+fi
+# 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
-typeset -A pid
-for part in $parts; do
-  eval "${command[$part]}" >"$logs/$part" 2>&1 &
-  pid[$part]=${!}   # 要带花括号：zsh 给带下标的变量赋值时不认 $!
+for part in "$@"; do
+  ( 一份 "$part" >"$logs/$part" 2>&1; echo $? >"$logs/$part.code" ) &
 done
-for part in $parts; do
-  wait ${pid[$part]} || failed+=$part
-  print -r -- "━━ $part"
+wait
+failed=
+for part in "$@"; do
+  echo "━━ $part"
   cat "$logs/$part"
+  [ "$(cat "$logs/$part.code")" = 0 ] || failed="$failed $part"
 done
-if (( $#failed )); then
-  print -r -- "━━ 没通过：${(j:、:)failed}"
+if [ -n "$failed" ]; then
+  echo "━━ 没通过：$failed"
   exit 1
 fi
-print -r -- "━━ 全部通过：${(j:、:)parts}"
+echo "━━ 全部通过：$*"

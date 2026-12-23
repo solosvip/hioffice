@@ -1,5 +1,5 @@
 // 走查「我的办公室」里的一块：起一个样例模式的看板服务，开浏览器翻到那一块，按几种窗口大小各看一遍（要先装浏览器控制工具，见 README）。
-// 走查(号, 头一份, 一遍, 开页)：号 见 我的办公室/五块.js；头一份、写(改) 都是「盖在样例快照上的几项」；
+// 走查(号, 头一份, 一遍, 开页)：几种窗口同时走，各开各的看板服务和浏览器，互不影响。号 见 我的办公室/五块.js；头一份、写(改) 都是「盖在样例快照上的几项」；
 //   一遍({ w, h, p, f, 写, 等, 指, 量, 拍, check }) 每种窗口叫一次；开页(浏览器, 大小) → 网页，要拨钟、要权限的自己开，平常不用给
 //   等(选, 话)        等那一块里出现它
 //   指(选, 牌)        把鼠标放到它上面，等「牌」冒出来；还在滑时会指空，没冒出来就照它现在的位置再指
@@ -9,9 +9,9 @@
 // 跑完打「全部 N 条通过」并退出，有一条没过退出码是 1。命令行带 --拍 <夹> 就把图存进去。
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
 
 const 仓库 = fileURLToPath(new URL('../../../', import.meta.url));
 export const 样例 = JSON.parse(readFileSync(`${仓库}看板/测试/样例快照.json`, 'utf8'));
@@ -50,28 +50,23 @@ const 量一量 = (框, [选, 牌, 离边]) => {
 
 // 起样例看板服务、开浏览器 → { b, 网址, 写(改), check, 断开(), 收拾(), 结账() }
 //   断开() 停掉看板服务，网页会以为和看板断了；收拾() 关浏览器、停服务、删临时夹，放 finally 里；结账() 打总数并退出
-export async function 开场(头一份) {
-  const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
-  const { chromium } = createRequire(`${仓库}原型/办公楼/测试/pw/package.json`)('playwright-core');
+export async function 开场(头一份, 记 = []) {
+  const check = (ok, what, got = '') => { 记.push(!!ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
   const 夹 = mkdtempSync(`${tmpdir()}/走查-`), 文件 = `${夹}/快照.json`, 写 = (改) => writeFileSync(文件, JSON.stringify({ ...样例, ...改 }));
   写(头一份);
   const 服务 = spawn('python3', ['看板/服务.py', '--样例', 文件, '--端口', '0', '--资料', 夹, '--跟着外壳'], { cwd: 仓库, stdio: ['pipe', 'pipe', 'inherit'] });
   const { 端口 } = JSON.parse(await new Promise((好) => 服务.stdout.once('data', 好)));
-  const b = await chromium.launch({ channel: 'chrome' }), 断开 = () => 服务.stdin.end();
+  const b = await 开浏览器(), 断开 = () => 服务.stdin.end();
   return { b, 网址: `http://127.0.0.1:${端口}/`, 写, check, 断开,
     收拾: async () => { await b.close(); 断开(); rmSync(夹, { recursive: true, force: true }); },
-    结账: () => {
-      const 坏 = res.filter((x) => !x).length;
-      console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${res.length} 条通过`);
-      process.exit(坏 ? 1 : 0);
-    } };
+    结账: () => 结账(记) };
 }
 
 export async function 走查(号, 头一份, 一遍, 开页 = (b, viewport) => b.newPage({ viewport })) {
-  const { b, 网址, 写, check, 收拾, 结账 } = await 开场(头一份), 错 = [];
-  try {
-    for (const [w, h] of 窗口们) {
-      写(头一份);
+  const 记 = [];
+  const 果 = await Promise.allSettled(窗口们.map(async ([w, h]) => {
+    const { b, 网址, 写, check, 收拾 } = await 开场(头一份, 记), 错 = [];
+    try {
       const p = await 开页(b, { width: w, height: h });
       p.on('pageerror', (e) => 错.push(e.message));
       p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
@@ -88,11 +83,19 @@ export async function 走查(号, 头一份, 一遍, 开页 = (b, viewport) => b
         },
         量: (选, 牌, 离边) => 框在(p, 号).evaluate(量一量, [选, 牌, 离边]),
         拍: async (名) => { if (拍到) await p.screenshot({ path: `${拍到}/${号}-${名}-${w}.png` }); } });
-      await p.close();
-    }
-    check(!错.length, '全程没有报错', 错.join('；'));
-  } finally { await 收拾(); }
-  结账();
+      check(!错.length, `${w}：全程没有报错`, 错.join('；'));
+    } catch (e) {
+      check(false, `${w}：走到一半断了`, e.message);
+    } finally { await 收拾(); }
+  }));
+  for (const x of 果) if (x.status === 'rejected') { 记.push(false); console.log(`✗ 没开起来  · ${x.reason}`); }
+  结账(记);
+}
+
+function 结账(记) {
+  const 坏 = 记.filter((x) => !x).length;
+  console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${记.length} 条通过`);
+  process.exit(坏 ? 1 : 0);
 }
 
 // 「我的办公室」里标准和极简换来换去用的几样：会、河 是早会和长河那两层；台上(式子) 在早会里算一句，m 是它那边给测试看的东西；

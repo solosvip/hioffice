@@ -15,7 +15,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/hioffice" "$app/Contents/MacOS/hioffice"
 
 res=$app/Contents/Resources
-zsh "$here/装网页.sh" "$res"
+bash "$here/装网页.sh" "$res"
 
 set=$here/build/图标.iconset
 rm -rf "${set:?}"; mkdir -p "$set"
