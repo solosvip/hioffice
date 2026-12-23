@@ -163,7 +163,7 @@ def 主(家, 参们):
     参 = 参数().parse_args(参们)
     if 参.做 == '守门':
         import 守门
-        return 守门.主(参.哪道, lambda: 盯(家))
+        return 守门.主(参.哪道, lambda: 盯(家), 家)
     try:
         话, 成 = 办(家, 参)
     except 没成 as e:

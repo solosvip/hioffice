@@ -1,6 +1,7 @@
-"""总控家里的规矩：开 AI 窗口只有 ./派人 这一条路，别的路在这里挡。总控每回开起来之前写进它家的 .claude/settings.json。
+"""总控家里的规矩：开 AI 窗口只有 ./派人 这一条路，定到点自己开工的活只有 ./定时 这一条路，别的路在这里挡。总控每回开起来之前写进它家的 .claude/settings.json。
 
-挡：一道动手前的钩子，把整句命令拆开看，写全路径、套一层 sh -c 也认得出；子代理、工作流两样工具也在这里拦。拦的时候写明该走哪条路。
+挡：一道动手前的钩子，把整句命令拆开看，写全路径、套一层 sh -c 也认得出；子代理、工作流两样工具，和往装好的活单里写，也在这里拦。
+拦的时候写明该走哪条路。
 不另写拒绝清单（permissions.deny）：自动模式会把那张清单列给总控看，再加一句「被挡的事不许换个脚本去做」，它就把 ./派人 也当成绕过，
 停下来问用户准不准（2026-12-23 真机上六回里有一回）。钩子拦得比那张清单只多不少。
 
@@ -15,11 +16,15 @@ import os
 import re
 import shlex
 import sys
+from pathlib import Path
 
+import 定时账
 from 存表 import 写好再换
 from 日志 import 记
+from 装定时 import 牌头
 
 另起的 = ('Agent', 'Task', 'Workflow')                     # 子代理（早先的版本叫 Task）、工作流
+改文件的 = ('Write', 'Edit')
 壳 = {'sh', 'bash', 'zsh', 'dash', 'ksh', 'fish'}
 套子 = {'env', 'command', 'builtin', 'exec', 'nohup', 'nice', 'time', 'timeout', 'gtimeout', 'stdbuf', 'xargs', 'sudo', 'caffeinate', 'script', 'setsid', 'arch',
       '!', '{', 'if', 'then', 'else', 'elif', 'do', 'while', 'until'}
@@ -32,9 +37,14 @@ rex只看 = {'ls', 'list', 'whoami', 'hosts', 'capture', 'version', 'help', 'ski
 rex只看细 = {('window', 'ls'), ('window', 'list'), ('window', 'inspect'), ('block', 'ls'), ('block', 'list'), ('block', 'inspect'), ('block', 'types'),
          ('block', 'capture'), ('session', 'ls'), ('session', 'list'), ('session', 'inspect'), ('client', 'ls'), ('client', 'list'), ('client', 'inspect'),
          ('server', 'status')}
+launchctl只看 = {'list', 'print', 'print-disabled', 'print-cache', 'blame', 'help', 'version', 'error', 'getenv', 'hostinfo', 'managername',
+               'manageruid', 'managerpid', 'dumpstate', 'procinfo'}
 走这条 = '开 AI 窗口只有 ./派人 这一条路（先跑 ./派人 说明），hioffice 要数得准开着几个。写文档用 Write，别在命令里带着这几个字开头的行'
 不另起 = '不另起子代理、工作流。要人手用 ./派人（先跑 ./派人 说明）；自己做得了的就自己做'
 盯的时候, 盯多久 = ('Stop', 'SessionStart'), 7 * 86400           # 不写多久的话，十分钟就被掐掉
+走定时 = ('到点自己开工的活只走 ./定时（先跑 ./定时 说明）：在那里装的，用户在 hioffice 里才看得见、点得开。'
+       '用户自己装的定时任务坏了，查清原因告诉他，要重装就派个人去修')
+不直接改 = '装好的活单不直接改：把新的写成你家里的另一份，再用 ./定时 改 <名> --活单 <新写的那份>，它会先看写得对不对。每回的结果也不改，那是到点那位写的'
 只许看 = 'Rex 里你只能看（rex ls、rex capture -b <格>），不能开窗、打字、关窗、改名。派人、关人都用 ./派人；要跟他们说话，发跨窗口消息'
 
 
@@ -53,7 +63,7 @@ def 写规矩(家):
             记(f'总控家里的 settings.json 读不成（{e}），换了一份新的，原来那份在：{留}')
         表 = {'hooks': {x: [] for x in ('PreToolUse', *盯的时候)}}
     命令 = shlex.quote(str(家 / '派人'))
-    表['hooks']['PreToolUse'].append({'matcher': '|'.join(('Bash', *另起的)), 'hooks': [{'type': 'command', 'command': f'{命令} 守门 动手前', 'timeout': 20}]})
+    表['hooks']['PreToolUse'].append({'matcher': '|'.join(('Bash', *另起的, *改文件的)), 'hooks': [{'type': 'command', 'command': f'{命令} 守门 动手前', 'timeout': 20}]})
     for 哪样 in 盯的时候:
         表['hooks'][哪样].append({'hooks': [{'type': 'command', 'command': f'{命令} 守门 盯着', 'asyncRewake': True, 'timeout': 盯多久}]})
     写好再换(文件, 表)
@@ -132,7 +142,16 @@ def _看一段(字们, 值):
         return 犯规(' '.join(余), 值)
     if 程 == 'find':
         return next((x for i, y in enumerate(余) if y in ('-exec', '-execdir', '-ok') for x in [_看一段(余[i + 1:], 值)] if x), '')
+    if _在定时(程, 余):
+        return 走定时
     return 只许看 if 程 == 'rex' and not _只是看(余) else ''
+
+
+def _在定时(程, 余):
+    """是不是在往系统里装、改定时的东西。只是看看的不算；叫用户自己的那件再跑一遍也不算（「出问题」那页就是这么教的），总控定的要走 ./定时 试，那里核对用户的话。"""
+    if 程 == 'launchctl':
+        return bool(余) and 余[0] not in launchctl只看 and (余[0] != 'kickstart' or 牌头 in ' '.join(余))
+    return 程 in ('batch', 'atrm') or 程 == 'crontab' and '-l' not in 余 or 程 == 'at' and not {'-l', '-c'} & set(余)
 
 
 def _只是看(余):
@@ -149,12 +168,21 @@ def _只是看(余):
     return not 做 or 做[0] in rex只看 or tuple(做[:2]) in rex只看细
 
 
-def 动手前(料):
-    为什么 = 不另起 if 料.get('tool_name') in 另起的 else 犯规(str((料.get('tool_input') or {}).get('command') or ''))
+def _装好的活里(料, 家):
+    路 = (料.get('tool_input') or {}).get('file_path')
+    return bool(家 and 路) and 定时账.都在(Path(家).parent).resolve() in Path(料.get('cwd') or 家, 路).resolve().parents
+
+
+def 动手前(料, 家=None):
+    样 = 料.get('tool_name')
+    if 样 in 改文件的:
+        为什么 = 不直接改 if _装好的活里(料, 家) else ''
+    else:
+        为什么 = 不另起 if 样 in 另起的 else 犯规(str((料.get('tool_input') or {}).get('command') or ''))
     return {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': 为什么}} if 为什么 else None
 
 
-def 主(哪道, 盯):
+def 主(哪道, 盯, 家):
     """动手前：不许的回一段 JSON。盯着：等 盯() 回来，有话就写在 stderr、退出码 2，Claude Code 拿这段话把总控叫醒。"""
     try:
         料 = json.load(sys.stdin)
@@ -165,7 +193,7 @@ def 主(哪道, 盯):
         if 话:
             print(f'【hioffice 叫你，不是出错】\n{话}', file=sys.stderr)
         return 2 if 话 else 0
-    出 = 动手前(料)
+    出 = 动手前(料, 家)
     if 出:
         print(json.dumps(出, ensure_ascii=False))
     return 0
