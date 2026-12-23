@@ -16,14 +16,16 @@
     .block.live iframe { display: block; width: 100%; height: 100%; border: 0; }
     .rest { display: grid; gap: 12px; max-width: 1200px; margin: 0 auto; padding: 24px 16px 0; }
     .slot { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 16px 12px 20px; border-radius: var(--r-l); background: var(--fill); }
-    .slot b { font-size: 16px; }
-    .slot .note { font-size: 13px; color: var(--ink-3); }
-    .st { margin-left: auto; padding: 4px 12px; border-radius: 99px; background: var(--fill); color: var(--ink-2);
-      font-size: 12px; font-weight: 650; line-height: 16px; white-space: nowrap; }
+    .slot b { font-size: var(--text-title-md); }
+    .slot .note { font-size: var(--text-body-md); color: var(--ink-3); }
+    .st { margin-left: auto; padding: 4px 12px; border-radius: var(--radius-full); background: var(--fill); color: var(--ink-2);
+      font-size: var(--text-label-md); font-weight: 650; line-height: 16px; white-space: nowrap; }
     .st[data-st="pick"] { background: color-mix(in srgb, var(--st-waiting) 22%, transparent); color: var(--ink); }
-    a.go { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: 99px; background: var(--glass-bg); color: var(--ink); font-weight: 650; text-decoration: none; white-space: nowrap; }
+    a.go { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius-full);
+      background: var(--glass-bg); color: var(--ink); font-weight: 650; text-decoration: none; white-space: nowrap; }
     footer { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1200px; margin: 0 auto; padding: 28px 16px 48px; }
-    footer a { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: 99px; background: var(--fill); color: var(--ink); font-weight: 650; text-decoration: none; }
+    footer a { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius-full);
+      background: var(--fill); color: var(--ink); font-weight: 650; text-decoration: none; }
     @media (max-width: 560px) { .slot { flex-wrap: wrap; } .st { margin-left: 0; } }
   </style>
 </head>

@@ -3,24 +3,21 @@
 /* 进度方案自己加的令牌：楼层页 base.css 没有的值都先在这里定，组件只引用令牌 */
 :root {
   /* 三条线各一个颜色（只用在小圆点、细标签上，不和人的状态色抢） */
-  --line-dev: #5b6ee8;
-  --line-research: #b06ad9;
-  --line-kb: #2aa6b8;
+  --line-dev: #5b6ee8; /* 令牌例外：示例数据里的三条线，真数据没有 */
+  --line-research: #b06ad9; /* 令牌例外：示例数据里的三条线，真数据没有 */
+  --line-kb: #2aa6b8; /* 令牌例外：示例数据里的三条线，真数据没有 */
   /* 一组的状态：等你 / 好久没动 / 在推进 / 全做完 */
   --gs-you: var(--st-waiting);
-  --gs-stall: #8a8f99;
+  --gs-stall: var(--color-stalled);
   --gs-move: var(--st-working);
   --gs-done: var(--st-done);
-  --fill-strong: rgba(24, 26, 32, 0.12);
   --ink-on-dark: var(--white);
   --focus: var(--st-done);
-  --card: rgba(255, 255, 255, 0.78);
+  --card: var(--color-surface-container-low);
   --card-solid: var(--white);
-  --r-xl: 26px;
-  --r-pill: 999px;
-  --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
-  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --font-num: "SF Pro Display", var(--font);
+  --r-pill: var(--radius-full);
+  --ease-out: var(--ease-move);
+  
 }
 
 .side { grid-area: content; position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; padding: 16px; border-radius: var(--r-l);
@@ -37,7 +34,7 @@
 #board[data-layout="float"] #content.side { grid-area: people; justify-self: end; z-index: 5; width: min(320px, 72%); margin: 12px; display: none; }
 #board[data-layout="float"].side-open #content.side { display: block; animation: side-in 0.3s var(--ease-out); }
 #board[data-layout="float"] .open-side { display: block; position: absolute; z-index: 6; top: 8px; right: 8px; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--r-pill);
-  background: var(--card-solid); box-shadow: var(--shadow-1); font: 650 13px var(--font); cursor: pointer; }
+  background: var(--card-solid); box-shadow: var(--shadow-1); font: 650 var(--text-label-lg) var(--font); cursor: pointer; }
 #board[data-layout="float"].side-open .open-side { right: calc(min(320px, 72%) + 16px); }
 @keyframes side-in { from { opacity: 0; transform: translateX(24px); } }
 /* 线的颜色小圆点 */
@@ -47,7 +44,7 @@
 .side .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lc); }
 
 .side ul, .side ol { margin: 0; padding: 0; list-style: none; }
-.side .st { flex: none; padding: 0 8px; line-height: 20px; border-radius: var(--r-pill); font-size: 12px; font-weight: 650; letter-spacing: 0;
+.side .st { flex: none; padding: 0 8px; line-height: 20px; border-radius: var(--r-pill); font-size: var(--text-label-md); font-weight: 650; letter-spacing: 0;
   --c: var(--gs-move); background: color-mix(in srgb, var(--c) 18%, var(--white)); color: color-mix(in srgb, var(--c) 40%, var(--ink)); }
 .side .st[data-state="you"] { --c: var(--gs-you); }
 .side .st[data-state="stall"] { --c: var(--gs-stall); }
@@ -60,12 +57,12 @@
    竖着对齐：最外一条线是摘要的字和各块底色的边；块里（和等你那张卡里）缩进 20：记号和块标题一条线，正文再一条线（记号列 24 宽 + 空 12）；右边同样两条。
    总计划、谁在做、最近进展各一块浅灰底（用户 11-07：原来三块混在一起，标题看不出来），和「全部」那页三栏一样：灰底边 8 + 行内边 12 = 字离边 20 */
 :root {
-  --pb-fs-title: 20px; --pb-fs-item: 15px; --pb-fs-body: 13px; --pb-fs-label: 12px;
+  --pb-fs-title: var(--text-headline-md); --pb-fs-item: var(--text-title-md); --pb-fs-body: var(--text-body-md); --pb-fs-label: var(--text-body-sm);
   --pb-sp-1: 4px; --pb-sp-2: 8px; --pb-sp-3: 12px; --pb-sp-4: 24px;
   --pb-mk: 24px; /* 记号列宽 */
   --pb-in: 20px; /* 块里的字离灰底边多远（8 + 12） */
   --pb-you-bg: color-mix(in srgb, var(--gs-you) 12%, var(--white));
-  --pb-doing: color-mix(in srgb, var(--st-working) 35%, var(--white)); /* 正在做的那段：和卡片的环、3D 圆牌同一种淡绿 */
+  --pb-doing: var(--st-doing); /* 正在做的那段：和卡片的环、3D 圆牌同一种淡绿 */
 }
 .side .pb-nav { margin: calc(-1 * var(--pb-sp-2)) 0 var(--pb-sp-2); }
 .side .back { min-height: 36px; margin-left: calc(-1 * var(--pb-sp-3)); padding: 0 var(--pb-sp-3); border: 0; border-radius: var(--r-pill); background: transparent;
@@ -112,7 +109,8 @@
   border-radius: var(--r-pill); background: var(--ink); color: var(--ink-on-dark);
   font: 650 var(--pb-fs-body) var(--font); cursor: pointer; }
 .side .pb-look::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36 高，能点到的有 44 */
-.side .pb-look:hover { background: var(--ink-2); }
+.side .pb-look:hover { background: var(--color-primary-hover); }
+.side .pb-look:active, .side .back:active { transform: scale(0.97); }
 
 /* 一块：浅灰底，标题（加粗、深色、旁边一个数字）+ 内容 */
 .side .pb-sec { margin-top: var(--pb-sp-4); padding: var(--pb-sp-3) var(--pb-sp-2) var(--pb-sp-2); border-radius: var(--r-l); background: var(--f-col); }
@@ -179,16 +177,19 @@
 #people { isolation: isolate; }
 
 /* —— 总览里的三栏卡片：从 F/f.css 拷来，用 F 矮格子里那种一行的卡（楼层、名字和正在做的事、进度环）；三栏上下排，卡片一排一张 —— */
-:root { --f-col-empty: rgba(24, 26, 32, 0.025); --ink-good: color-mix(in srgb, var(--st-working) 72%, var(--ink)); --ink-heed: color-mix(in srgb, var(--gs-you) 52%, var(--ink)); /* 橙字：小字对比度要过 4.5 */ --fill-hover-strong: rgba(24, 26, 32, 0.16); --f-col: rgba(24, 26, 32, 0.04); --f-ring-todo: rgba(24, 26, 32, 0.1); --card-press: color-mix(in srgb, var(--card-solid) 96%, var(--ink)); --t-fast: 0.18s; }
+:root { --f-col-empty: color-mix(in srgb, var(--fill) 50%, transparent); --ink-good: color-mix(in srgb, var(--st-working) 72%, var(--ink));
+  --fill-hover-strong: var(--fill-strong); --f-col: var(--fill); --f-ring-todo: var(--fill-strong);
+  --card-press: color-mix(in srgb, var(--card-solid) 96%, var(--ink)); --t-fast: 0.18s; }
 /* 左右对齐（用户 11-06）：「今天」、三栏、「刚刚」里的内容都离外框 20——「今天」内边距 20，三栏和「刚刚」是灰底 8 + 白卡 12，标题缩进 8 + 12
    用户 11-06 第二轮打磨：栏与栏之间空 20、栏内卡片之间空 8；每栏一块浅灰底（用户：灰底要留着）；
    卡片压矮一号；楼层块的轻重跟着要不要你管走——在等你橙色实心最醒目，停住了灰色，往前走浅底黑字最轻；
    卡片能点：鼠标经过浮起一点、阴影变深，按下往下沉一点，键盘选中时一圈描边 */
 .side .cols { display: grid; gap: 20px; margin-top: 20px; }
 .side .col { display: flex; flex-direction: column; padding: 12px 8px 8px; border-radius: var(--r-l); background: var(--f-col); }
-.side .col h3 { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink); }
+.side .col h3 { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; font-size: var(--text-label-lg); font-weight: 600; letter-spacing: 0;
+  color: var(--ink); }
 .side .col h3 b { font-weight: inherit; }
-.side .col h3 .n { min-width: 20px; padding: 0 4px; line-height: 20px; text-align: center; border-radius: var(--r-pill); font-size: 12px;
+.side .col h3 .n { min-width: 20px; padding: 0 4px; line-height: 20px; text-align: center; border-radius: var(--r-pill); font-size: var(--text-label-md);
   font-weight: 650; font-variant-numeric: tabular-nums;
   background: var(--fill-strong); color: var(--ink); }
 /* 数字的圆底和这一栏楼层块同色：在等你橙、停住了灰、往前走浅灰；是 0 就淡下去 */
@@ -199,7 +200,8 @@
 /* 空着的一栏收成一行：灰底更淡，右边一句话；在等你、停住了空着是好事，绿勾 */
 .side .col[data-empty] { padding-bottom: 12px; background: var(--f-col-empty); }
 .side .col[data-empty] h3 { margin-bottom: 0; }
-.side .col h3 .none { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.side .col h3 .none { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: var(--text-label-md); font-weight: 600;
+  color: var(--ink-3); }
 .side .col h3 .none[data-good] { color: var(--ink-good); }
 .side .col h3 .none[data-warn] { color: var(--ink-heed); }
 .side .col h3 .none svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -218,21 +220,22 @@
 @media (prefers-reduced-motion: reduce) { .side .card, .side .card:hover, .side .card:active { transform: none; } }
 .side .c-top { display: contents; }
 .side .fl { grid-area: fl; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 4px; border-radius: var(--r-s);
-  background: var(--fill-strong); color: var(--ink); font: 750 13px/1 var(--font-num); font-variant-numeric: tabular-nums; }
+  background: var(--fill-strong); color: var(--ink); font: 750 var(--text-label-lg)/1 var(--font-num); font-variant-numeric: tabular-nums; }
 .side .card[data-state="you"] .fl { background: var(--gs-you); }
 .side .card[data-state="stall"] .fl { background: var(--gs-stall); color: var(--ink-on-dark); }
 .side .c-name { grid-area: name; align-self: end; display: grid; min-width: 0; }
-.side .c-name b { font-size: 15px; font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .c-name b { font-size: var(--text-title-md); font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side .c-ring { grid-area: ring; position: relative; display: grid; place-items: center; }
 .side .c-ring svg { width: 40px; height: 40px; }
 .side .ring circle { fill: none; stroke-width: 6; stroke: var(--f-ring-todo); stroke-linecap: round; transition: stroke 0.4s; }
 .side .ring circle[data-s="done"] { stroke: var(--st-working); }
-.side .ring circle[data-s="doing"] { stroke: color-mix(in srgb, var(--st-working) 35%, var(--white)); }
+.side .ring circle[data-s="doing"] { stroke: var(--st-doing); }
 .side .card[data-state="stall"] .ring circle[data-s="doing"] { stroke: var(--gs-stall); }
-.side .ring-n { position: absolute; font-size: 9px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.side .ring-n b { font-size: 12px; color: var(--ink); }
+.side .ring-n { position: absolute; font-size: 9px; color: var(--ink-3); font-variant-numeric: tabular-nums; } /* 令牌例外：圆环里的几分之几 */
+.side .ring-n b { font-size: var(--text-body-sm); color: var(--ink); }
 .side .c-now { grid-area: now; align-self: start; min-width: 0; }
-.side .c-now b { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .c-now b { display: block; font-size: var(--text-body-sm); font-weight: 500; line-height: 16px; color: var(--ink-2); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
 .side .c-why, .side .c-ppl, .side .c-now small, .side .c-name small { display: none; }
 
 
@@ -245,8 +248,10 @@
 .side .news .dot { grid-area: dot; width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); }
 .side .news li[data-kind="finish"] .dot { background: var(--st-done); }
 .side .news li[data-kind="need"] .dot { background: var(--st-waiting); }
-.side .news b { grid-area: who; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; color: var(--ink); }
-.side .news b small { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
-.side .news time { grid-area: time; font-size: 11px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.side .news li.quiet { display: block; font-size: 12px; color: var(--ink-3); } /* 「刚刚」还没有事时白卡里那句话 */
-.side .news .tx { grid-area: tx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink-2); }
+.side .news b { grid-area: who; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-label-lg);
+  font-weight: 650; color: var(--ink); }
+.side .news b small { margin-left: 8px; font-size: var(--text-label-md); font-weight: 600; color: var(--ink-3); }
+.side .news time { grid-area: time; font-size: var(--text-label-sm); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.side .news li.quiet { display: block; font-size: var(--text-body-sm); color: var(--ink-3); } /* 「刚刚」还没有事时白卡里那句话 */
+.side .news .tx { grid-area: tx; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body-sm);
+  color: var(--ink-2); }

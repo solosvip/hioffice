@@ -26,6 +26,7 @@ from 本机服务 import 本机服务
 这里 = Path(__file__).resolve().parent
 自带 = {                            # /__hioffice__/<名>
     'base.css': (这里.parent / '原型' / '办公楼' / 'base.css', 'text/css'),
+    'tokens.css': (这里.parent / '原型' / '办公楼' / 'tokens.css', 'text/css'),     # base.css 开头载入的令牌
     'embed.css': (这里 / '答题' / '嵌入.css', 'text/css'),
     'embed.js': (这里 / '答题' / '嵌入.js', 'text/javascript'),
 }

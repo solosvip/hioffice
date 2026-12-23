@@ -12,8 +12,8 @@
 /* 飘字摆在会场那块的底下正中（顶上正中是「在等你」那一叠） */
 #board .toast { grid-area: people; }
 
-.done-bubble { display: inline-block; padding: 4px 12px; line-height: 20px; border-radius: 999px; background: var(--ink); color: var(--white);
-  font-size: 13px; font-weight: 650; white-space: nowrap; pointer-events: none;
+.done-bubble { display: inline-block; padding: 4px 12px; line-height: 20px; border-radius: var(--radius-full); background: var(--ink); color: var(--white);
+  font-size: var(--text-label-lg); font-weight: 650; white-space: nowrap; pointer-events: none;
   animation: bubble 1.7s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
 @keyframes bubble { 0% { opacity: 0; transform: translateY(8px) scale(0.8); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
 
@@ -22,36 +22,37 @@
 .seat {
   position: relative; pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; max-width: 11em; line-height: 1;
   padding: 3px 12px 3px 3px; /* 间距例外：楼层号的底要是正圆，22 才装得下 */
-  border: 0; border-radius: 999px; cursor: pointer; font: inherit; color: var(--ink);
+  border: 0; border-radius: var(--radius-full); cursor: pointer; font: inherit; color: var(--ink);
   background: var(--white); box-shadow: var(--shadow-1); transition: background 0.2s, box-shadow 0.2s, transform 0.3s;
 }
 .seat::after { content: ''; position: absolute; inset: -8px 0; }
-.seat small { flex: none; display: grid; place-items: center; padding: 0 4px; box-sizing: border-box; border-radius: 999px;
+.seat small { flex: none; display: grid; place-items: center; padding: 0 4px; box-sizing: border-box; border-radius: var(--radius-full);
   min-width: 22px; height: 22px; /* 间距例外：楼层号的底要是正圆，22 才装得下 */
-  background: var(--ink); color: var(--white); font-family: var(--font-num); font-size: 10px; font-weight: 750; letter-spacing: 0; }
-.seat b { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  background: var(--ink); color: var(--white); font-family: var(--font-num); font-size: 10px; font-weight: 750; letter-spacing: 0; } /* 令牌例外：圆牌里的楼层号，是记号 */
+.seat b { font-size: var(--text-label-lg); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* 做完几项/一共几项（用户 11-07 选乙）：这组颜色的淡底小胶囊，和脚下的进度环同色 */
-.seat i { flex: none; margin-right: -9px; padding: 0 8px; height: 22px; display: grid; place-items: center; border-radius: 999px; /* 间距例外：和左边的正圆一样高 */
-  box-sizing: border-box;
-  background: color-mix(in srgb, var(--g) 24%, var(--white)); color: var(--ink); font-style: normal; font-family: var(--font-num); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.seat i { flex: none; margin-right: -9px; padding: 0 8px; height: 22px; /* 间距例外：和左边的正圆一样高 */
+  display: grid; place-items: center; box-sizing: border-box; border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--g) 24%, var(--white)); color: var(--ink); font-style: normal; font-family: var(--font-num);
+  font-size: var(--text-label-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 .seat.speaking i { background: color-mix(in srgb, var(--g) 45%, var(--ink)); color: var(--white); }
 .seat:hover, .seat.hover { box-shadow: var(--shadow-2); }
 .seat[data-state="need"] { background: color-mix(in srgb, var(--st-waiting) 24%, var(--white)); }
-.seat[data-state="stuck"] { color: var(--ink-stuck); }
+.seat[data-state="stuck"] { color: var(--ink-2); }
 /* 鼠标指着侧栏里这组的卡片：座位牌描一圈这组的颜色（位置由 3D 那边管，这里不能用 transform） */
 .seat.eager { background: var(--white); box-shadow: 0 0 0 3px var(--g), var(--shadow-2); }
 .seat.speaking { background: var(--ink); color: var(--white); box-shadow: 0 0 0 3px var(--g), var(--shadow-2); }
 .seat.speaking small { background: var(--white); color: var(--ink); }
 #board.small .seat { gap: 4px; padding: 2px 8px 2px 2px; max-width: 8em; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
 #board.small .seat small { min-width: 20px; height: 20px; }
-#board.small .seat b { font-size: 12px; }
-#board.small .seat i { height: 20px; margin-right: -6px; padding: 0 4px; font-size: 10px; } /* 间距例外：右边留的和左边正圆一样多 */
+#board.small .seat b { font-size: var(--text-body-sm); }
+#board.small .seat i { height: 20px; margin-right: -6px; padding: 0 4px; font-size: 10px; } /* 间距例外：右边留的和左边正圆一样多 */ /* 令牌例外：小号名字牌里的几分之几 */
 
 /* 分区中线上的分类圆牌画在 3D 里（圆牌.js：人走过时挡住它）。这里只是同一个地方一块看不见的网页块，给读屏和测试用 */
 #people .ln { width: 84px; height: 84px; border-radius: 50%; color: transparent; }
 /* 鼠标指着圆牌（没被人挡着时）：圆牌下面冒一个小胶囊，写分类名和精确的几成 */
 #people .ln .tip { display: none; position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 4px 12px;
-  line-height: 16px; border-radius: 999px;
-  background: var(--ink); color: var(--white); font-size: 12px; font-weight: 650; white-space: nowrap; box-shadow: var(--shadow-1); }
+  line-height: 16px; border-radius: var(--radius-full);
+  background: var(--ink); color: var(--white); font-size: var(--text-label-md); font-weight: 650; white-space: nowrap; box-shadow: var(--shadow-1); }
 #people .ln.on .tip { display: block; }
 #board.small .labels .ln { display: none; }

@@ -1,46 +1,46 @@
-/* 原型的样式令牌：颜色、字体、圆角、阴影都只在这里定；定稿后搬进 DESIGN.md */
+@import "./tokens.css";
+/* 页面用的短名字。值都在 tokens.css（由 DESIGN.md 生成），这里只说「哪个短名是哪个令牌」；要改样子先改 DESIGN.md */
 :root {
-  --paper: #f6f5f2;
-  --paper-deep: #e9e7e2;
-  --ink: #1b1d22;
-  --ink-2: #50555e;
-  --ink-3: #6f747d; /* 最浅的字也要在玻璃上看得清（对比度约 4.5:1） */
-  --line: rgba(24, 26, 32, 0.08);
-  --fill: rgba(24, 26, 32, 0.05);
-  --fill-hover: rgba(24, 26, 32, 0.08);
-  /* 玻璃：所有浮在 3D 画面上的面板只用这一套，改这里就全改。
+  --paper: var(--color-surface);
+  --paper-deep: var(--color-surface-dim);
+  --ink: var(--color-on-surface);
+  --ink-2: var(--color-on-surface-variant);
+  --ink-3: var(--color-on-surface-muted); /* 最浅的字也要在玻璃上看得清（对比度约 4.5:1） */
+  --ink-heed: var(--color-on-waiting-container); /* 橙底上的字，只有这一种深浅 */
+  --white: var(--color-surface-container);
+  --line: var(--color-outline);
+  --fill: var(--color-fill);
+  --fill-hover: var(--color-fill-hover);
+  --fill-strong: var(--color-fill-strong);
+  /* 玻璃：所有浮在 3D 画面上的面板只用这一套。
      --day 由光照写到页面最外层（0 夜里 ~ 1 白天），底色在白天和夜里两种之间渐变：
      白天是半透的暖白；夜里稍厚一点、带一点夜空的蓝，不发灰 */
-  --glass-day: rgba(246, 245, 242, 0.62);
-  --glass-night: rgba(222, 230, 246, 0.72);
-  --glass-bg: color-mix(in srgb, var(--glass-day) calc(var(--day, 1) * 100%), var(--glass-night));
+  --glass-bg: color-mix(in srgb, var(--color-surface-glass-day) calc(var(--day, 1) * 100%), var(--color-surface-glass-night));
   --glass-bg-strong: color-mix(in srgb, var(--glass-bg) 50%, var(--white)); /* 悬停、气泡、小名字牌：更实一点 */
   --glass-filter: blur(30px) saturate(1.6);
-  --glass-rim: rgba(255, 255, 255, 0.7);
-  --glass-shadow: 0 0 0 1px rgba(24, 26, 32, 0.05), 0 2px 6px rgba(24, 26, 32, 0.08), 0 14px 40px rgba(24, 26, 32, 0.12);
-  --white: #ffffff;
-  --shadow-1: 0 1px 2px rgba(24, 26, 32, 0.05), 0 6px 20px rgba(24, 26, 32, 0.07);
-  --shadow-2: 0 2px 6px rgba(24, 26, 32, 0.08), 0 14px 40px rgba(24, 26, 32, 0.1);
+  --glass-rim: var(--color-glass-rim);
+  --glass-shadow: var(--shadow-glass);
 
-  --st-working: #23b26d;
-  --st-waiting: #f4a21f;
-  --st-done: #2f7cf6;
-  --st-idle: #b8bdc6;
-  --st-error: #ef4d4d;
+  --st-working: var(--color-working);
+  --st-doing: var(--color-working-container-high); /* 进度里正在做的那一段 */
+  --st-waiting: var(--color-waiting);
+  --st-done: var(--color-done);
+  --st-idle: var(--color-idle);
+  --st-error: var(--color-error);
 
   /* 中文字重最多写 600（夹着英文的名字 650）：再往上 Chrome 里看不出差别，Mac 外壳却会换成更粗的苹方 */
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-  --r-s: 10px;
-  --r-m: 14px;
-  --r-l: 20px;
-  --tap: 44px;
+  --font: var(--font-text);
+  --r-s: var(--radius-sm);
+  --r-m: var(--radius-md);
+  --r-l: var(--radius-lg);
+  --tap: var(--space-control-height);
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body {
-  font: 14px/1.45 var(--font);
+  font: var(--text-body-lg)/1.45 var(--font);
   color: var(--ink);
   background: radial-gradient(120% 90% at 50% 38%, var(--paper) 0%, var(--paper) 45%, var(--paper-deep) 100%);
   -webkit-font-smoothing: antialiased;
@@ -53,7 +53,7 @@ button { font: inherit; color: inherit; }
   display: grid; place-items: center;
   width: 32px; height: 32px; border-radius: 50%;
   border: 3px solid var(--white);
-  box-shadow: 0 1px 2px rgba(24, 26, 32, 0.12), 0 6px 14px rgba(24, 26, 32, 0.12);
+  box-shadow: var(--shadow-badge);
   color: var(--white);
 }
 .fig-badge.pop .b-face { animation: badge-pop 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
@@ -70,10 +70,10 @@ button { font: inherit; color: inherit; }
 .b-dots i:nth-child(2) { animation-delay: 0.14s; }
 .b-dots i:nth-child(3) { animation-delay: 0.28s; }
 @keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.75; } 30% { transform: translateY(-3px); opacity: 1; } }
-.b-z { position: relative; width: 16px; height: 16px; font: 700 11px/1 var(--font); }
+.b-z { position: relative; width: 16px; height: 16px; font: 700 var(--text-label-sm)/1 var(--font); }
 .b-z i { position: absolute; font-style: normal; animation: zz 2.4s ease-in-out infinite; }
 .b-z i:first-child { left: 2px; top: 5px; } /* 间距例外：图标里的两个 z，不是版面 */
-.b-z i:last-child { left: 8px; top: 0; font-size: 8px; animation-delay: 1.2s; }
+.b-z i:last-child { left: 8px; top: 0; font-size: 8px; animation-delay: 1.2s; } /* 令牌例外：图标里的小 z，不是字 */
 @keyframes zz { 0%, 100% { opacity: 0.35; transform: translateY(1px); } 50% { opacity: 1; transform: translateY(-1px); } }
 
 @media (prefers-reduced-motion: reduce) {

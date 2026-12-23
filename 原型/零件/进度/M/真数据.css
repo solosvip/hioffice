@@ -5,15 +5,15 @@
 /* —— 今天：时间和日期一行，下面四个一样大的数 —— */
 .side .brief { padding: 16px 20px; border-radius: var(--r-m); background: var(--card); box-shadow: var(--shadow-1); }
 .side .b-when { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.side .brief .t-clock { font: 700 26px/28px var(--font-num); font-variant-numeric: tabular-nums; }
-.side .brief .t-date { font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.side .brief .t-clock { font: 700 var(--text-display-md)/28px var(--font-num); font-variant-numeric: tabular-nums; }
+.side .brief .t-date { font-size: var(--text-label-md); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .side .b-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .side .b-kpis .k { min-width: 0; padding-left: 12px; border-left: 1px solid var(--line); }
 .side .b-kpis .k:first-child { padding-left: 0; border-left: 0; }
 .side .b-kpis .v { display: block; white-space: nowrap; line-height: 28px; }
-.side .b-kpis .v b { font: 750 26px/28px var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
-.side .b-kpis .v i { margin-left: 4px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink-2); }
-.side .b-kpis .l { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
+.side .b-kpis .v b { font: 750 var(--text-display-md)/28px var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
+.side .b-kpis .v i { margin-left: 4px; font-style: normal; font-size: var(--text-label-md); font-weight: 600; color: var(--ink-2); }
+.side .b-kpis .l { display: block; font-size: var(--text-body-sm); line-height: 16px; color: var(--ink-3); white-space: nowrap; }
 .side .b-kpis [data-hot] .v b { color: var(--ink-heed); }
 
 /* 项目名可能很长（真数据）：名字牌放宽，挤了由会场往下错开 */
@@ -27,9 +27,9 @@
 /* 地方紧的时候名字牌用小一号（和小格子里同样的尺寸）：右半边挪到下面的窄版式，或 11 组以上挤在小会场里（data-dense，会议.js） */
 #board[data-link][data-layout="tb"] .seat, #board[data-link] [data-dense] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
 #board[data-link][data-layout="tb"] .seat small, #board[data-link] [data-dense] .seat small { min-width: 20px; height: 20px; }
-#board[data-link][data-layout="tb"] .seat b, #board[data-link] [data-dense] .seat b { font-size: 12px; }
+#board[data-link][data-layout="tb"] .seat b, #board[data-link] [data-dense] .seat b { font-size: var(--text-body-sm); }
 #board[data-link][data-layout="tb"] .seat i, #board[data-link] [data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
-  font-size: 10px; }
+  font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
 
 /* 窄窗口（右半边挪到下面）：会场占六成多。沿用的版式这里写了三行，会场只剩一条；示例数据那条路不动 */
 #board[data-link][data-layout="tb"] { grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr); }
@@ -50,7 +50,7 @@
   padding: 0 8px;
   border-radius: var(--r-pill);
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--text-label-sm);
   font-weight: 600;
   line-height: 16px;
 }
@@ -121,7 +121,7 @@
   border-radius: var(--r-m);
   background: color-mix(in srgb, var(--st-waiting) 14%, var(--white));
   color: var(--ink-heed);
-  font-size: 13px;
+  font-size: var(--text-label-lg);
   font-weight: 650;
   line-height: 20px;
 }
@@ -139,7 +139,7 @@
   padding: 0 20px;
   min-height: var(--tap);
   border-radius: var(--r-pill);
-  font-size: 13px;
+  font-size: var(--text-label-lg);
   font-weight: 650;
   background: var(--glass-bg-strong);
   box-shadow: var(--glass-shadow);
@@ -158,15 +158,15 @@
   padding: 20px 32px;
   max-width: 28em;
   text-align: center;
-  border-radius: 24px; /* 弹出来盖在上面的都是 24，固定摆着的 20（用户 12-22 定） */
+  border-radius: var(--radius-xl); /* 弹出来盖在上面的都是 24，固定摆着的 20（用户 12-22 定） */
   background: var(--glass-bg-strong);
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter);
   -webkit-backdrop-filter: var(--glass-filter);
 }
 #board[data-layout="tb"] .empty-card { margin-bottom: 6%; } /* 窄版式会场矮，低一点才不压发言台的光圈 */
-.empty-card b { display: block; font-size: 17px; font-weight: 600; line-height: 24px; }
-.empty-card span { display: block; font-size: 13px; line-height: 20px; color: var(--ink-3); text-wrap: balance; }
+.empty-card b { display: block; font-size: var(--text-title-lg); font-weight: 600; line-height: 24px; }
+.empty-card span { display: block; font-size: var(--text-body-md); line-height: 20px; color: var(--ink-3); text-wrap: balance; }
 /* 断开时场上是断开前的样子：褪色，不让它看着像现在的 */
 #people { transition: filter 0.3s; }
 #board[data-link="lost"] #people { filter: grayscale(1) opacity(0.5); }
