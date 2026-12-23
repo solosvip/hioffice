@@ -3,6 +3,7 @@
    方块取整像素，挨着的缝一样宽，零头留在方块带右边，看不出来 */
 .wrap { display: flex; flex-direction: column; max-width: 860px; }
 .top { flex: none; }
+.sum span { display: inline-block; } /* 折行只在「；」后面，不从一截话中间断开 */
 .four { display: grid; flex: 1; grid-auto-rows: minmax(max-content, 1fr); padding: 4px 20px; }
 .four > li {
   display: grid;
@@ -106,7 +107,7 @@ h3 {
   line-height: 0;
 }
 .left span { display: block; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
-[data-s="over"] .left :is(b, b i) { color: var(--color-error-strong); }
+:is([data-s="over"], [data-s="low"]) .left :is(b, b i), [data-s="low"] .say b { color: var(--color-error-strong); }
 :is([data-s="out"], [data-s="wait"]) .left :is(b, b i, span) { color: var(--color-error-strong); }
 [data-s="none"] .left b { color: var(--ink-3); }
 

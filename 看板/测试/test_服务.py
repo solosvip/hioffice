@@ -16,6 +16,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 from urllib.parse import quote
+from xml.etree import ElementTree
 
 这里 = Path(__file__).resolve().parent
 sys.path.insert(0, str(这里))
@@ -182,8 +183,14 @@ class 样例模式(unittest.TestCase):
         self.assertEqual(听.下一份(8)['日记印'], '新的')
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [{'号': '甲'}])
 
-    def test_样例模式没有图标可转(self):
-        for 路 in ('/api/icon/claude', '/api/icon/', '/api/icon/../board'):
+    def test_样例模式的图标是自己画的占位图_各家不一样(self):
+        图们 = [self.服务.取(f'/api/icon/{编号}') for 编号 in ('claude', 'codex', 'grok', 'antigravity')]
+        self.assertEqual([码 for 码, _, _ in 图们], [200] * 4)
+        self.assertEqual(len({内容 for _, _, 内容 in 图们}), 4)
+        for _, 头, 内容 in 图们:
+            self.assertEqual(头['Content-Type'].split(';')[0], 'image/svg+xml')
+            self.assertEqual(ElementTree.fromstring(内容).tag, '{http://www.w3.org/2000/svg}svg')
+        for 路 in ('/api/icon/', '/api/icon/../board'):
             self.assertEqual(self.服务.取(路)[0], 404, 路)
 
     def test_health(self):

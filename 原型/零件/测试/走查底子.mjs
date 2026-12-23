@@ -1,9 +1,11 @@
 // 走查「我的办公室」右边的一块：起一个样例模式的看板服务，开浏览器翻到那一块，按几种窗口大小各看一遍（要先装浏览器控制工具，见 README）。
 // 走查(号, 头一份, 一遍, 开页)：号 见 我的办公室/五块.js；头一份、写(改) 都是「盖在样例快照上的几项」；
-//   一遍({ w, h, p, f, 写, 等, 量, 拍, check }) 每种窗口叫一次；开页(浏览器, 大小) → 网页，要拨钟、要权限的自己开，平常不用给
+//   一遍({ w, h, p, f, 写, 等, 指, 量, 拍, check }) 每种窗口叫一次；开页(浏览器, 大小) → 网页，要拨钟、要权限的自己开，平常不用给
 //   等(选, 话)        等那一块里出现它
+//   指(选, 牌)        把鼠标放到它上面，等「牌」冒出来；册子还在滑时会指空，没冒出来就照它现在的位置再指
 //   量(选, 牌, 离边)  { 压：叠在一起的和跑出卡片的, 横：横着多出几像素, 切：框比内容矮几像素, 总：顶上那句 }；
 //                     牌是要管「里面的别跑出去」的那些卡片，离卡片边不到 离边（平常 8）就算跑出去；给了 离边，不在「选」里的也管
+// 停稳(p) 等册子滑完、里面几块也不动了再量；写死歇几百毫秒，慢的电脑上不够
 // 跑完打「全部 N 条通过」并退出，有一条没过退出码是 1。命令行带 --拍 <夹> 就把图存进去。
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -19,6 +21,16 @@ const 窗口们 = [[1951, 1308], [1440, 900], [960, 640], [390, 844]]; // 头一
 // 每一块在「我的办公室」里的框；里面(p, 号) 进到那一块里去找东西
 export const 框在 = (号) => `#page-${号} iframe`;
 export const 里面 = (p, 号) => p.frameLocator(框在(号));
+
+export const 停稳 = (p) => p.waitForFunction(() => new Promise((好) => {
+  const 在动 = (d) => d.getAnimations().some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < Infinity); // 一直转的不算
+  const 看 = (静) => { // 连着六帧都没动才算：里面那块长高了，隔一两帧册子才跟着动
+    if (静 === 6) { 好(true); return; }
+    const 们 = [document, ...[...document.querySelectorAll('iframe')].map((框) => 框.contentDocument)];
+    requestAnimationFrame(() => 看(们.some(在动) ? 0 : 静 + 1));
+  };
+  看(0);
+}), null, { timeout: 30000 });
 
 const 量一量 = ([框选, 选, 牌, 离边]) => {
   const 框 = document.querySelector(框选), d = 框.contentDocument, r = (e) => e.getBoundingClientRect(), 压 = [];
@@ -64,6 +76,13 @@ export async function 走查(号, 头一份, 一遍, 开页 = (b, viewport) => b
       const f = 里面(p, 号);
       await 一遍({ w, h, p, f, 写, check,
         等: (选, 话) => f.locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 }),
+        指: async (选, 牌) => {
+          for (let 回 = 1; ; 回++) {
+            await f.locator(选).first().hover({ force: true });
+            try { await f.locator(牌).first().waitFor({ timeout: 1500 }); return; } catch (e) { if (回 === 20) throw e; }
+            await p.mouse.move(0, 0); // 先挪开：鼠标不动，网页不会重新认它指着谁
+          }
+        },
         量: (选, 牌, 离边) => p.evaluate(量一量, [框在(号), 选, 牌, 离边]),
         拍: async (名) => { if (拍到) await p.screenshot({ path: `${拍到}/${号}-${名}-${w}.png` }); } });
       await p.close();
