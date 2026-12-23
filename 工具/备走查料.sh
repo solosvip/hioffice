@@ -18,6 +18,9 @@ cp 原型/办公楼/测试/pw/package.json 原型/办公楼/测试/pw/package-lo
 npm ci --prefix "$kit" --no-audit --no-fund --silent
 PLAYWRIGHT_BROWSERS_PATH=$kit/browsers node "$kit/node_modules/playwright-core/cli.js" install chromium-headless-shell
 shell=$(ls "$kit"/browsers/chromium_headless_shell-*/chrome-linux/headless_shell)
+# 每台机器都要下载这一包，网慢的机器全耗在这上头，能小就小：剥掉浏览器里调试用的符号（306 MB 剩 178 MB），录像用的那件也不要
+strip "$shell"
+rm -rf "$kit"/browsers/ffmpeg-*
 # 它要的系统库也一起带走（最底下那几个和系统绑在一起的除外）
 ldd "$shell" | awk '$3 ~ "^/" { print $3 }' | grep -Ev '/lib(c|m|dl|pthread|rt)\.so' | xargs -I{} cp -L {} "$kit/lib/"
 wait

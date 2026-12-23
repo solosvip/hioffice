@@ -102,7 +102,15 @@ if [ "${GITHUB_ACTIONS-}" != true ]; then
   exit 2
 fi
 logs=$(mktemp -d)
-trap 'rm -rf "$logs"' EXIT
+# 收尾时说一句处理器忙了几成（只有 Linux 看得到）：忙不满的，检查.yml 里可以两份并到一台，少占机器、少排队
+cpu() { [ ! -r /proc/stat ] || awk '/^cpu /{ print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8 }' /proc/stat; }
+start=($(cpu))
+收尾() {
+  local now=($(cpu))
+  rm -rf "$logs"
+  [ -z "${now-}" ] || echo "处理器忙了 $((100 * (now[0] - start[0]) / (now[1] - start[1] + 1)))%"
+}
+trap 收尾 EXIT
 if [ $# = 1 ]; then
   一份 "$1" 2>&1 | tee "$logs/log"
   code=${PIPESTATUS[0]}

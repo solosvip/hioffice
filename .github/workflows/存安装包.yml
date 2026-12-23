@@ -15,6 +15,8 @@ jobs:
     name: 存浏览器和字体
     runs-on: ubuntu-22.04
     timeout-minutes: 5
+    env:
+      ZSTD_CLEVEL: 19 # 压得紧一点：这里慢一分钟，换每台机器少下载两三成
     steps:
       - uses: actions/checkout@v4
       - name: 存着的有就不用再存
@@ -25,6 +27,6 @@ jobs:
             ~/walk
             ~/.local/share/fonts/zh
             ~/.cache/fontconfig
-          key: walk-7fb5a425
+          key: walk-ceeac55b
       - if: steps.kit.outputs.cache-hit != 'true'
         run: bash 工具/备走查料.sh
