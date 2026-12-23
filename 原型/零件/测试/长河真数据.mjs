@@ -2,12 +2,12 @@
 //   规则：看板的日记和快照怎么变成画图的料——node 原型/零件/测试/长河真数据.mjs --只规则（工具/跑检查.sh 的「长河」也跑它）
 //   走查：开浏览器把「我的办公室」换到极简，左边铺着的就是它，真的点一遍（要先装浏览器控制工具，见 README）；带 --拍 <夹> 存图
 import { 真料 } from '../动态日记/D/真料.js';
-import { 近一天 } from '../动态日记/D/数.js';
+import { 近一天, 最近做成, 那天做完 } from '../动态日记/D/数.js';
 import { 零点 } from '../共用/写法.js';
 import { 走查, 样例 } from './走查底子.mjs';
 
 const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
-const 分 = 6e4, 日 = 864e5, 现在 = 样例.时间, { 日记, ...快照 } = 样例;
+const 分 = 6e4, 时 = 36e5, 日 = 864e5, 现在 = 样例.时间, { 日记, ...快照 } = 样例;
 
 // —— 规则 ——
 const 件 = (号, 问于, 答于, 做完于, 改) => ({ 号, 项目: '相册', 名: '相册-a1', 问: '问', 答: 答于 && '选了甲', 话: 做完于 && '好了', 问于, 答于, 做完于, ...改 });
@@ -30,6 +30,20 @@ check(料.天们[0].件.every((x) => x.样子.length === 2), '离岗了的窗口
 const 今天写 = new Date(现在 + 8 * 36e5).toISOString().slice(0, 10), 昨天写 = new Date(现在 + 8 * 36e5 - 日).toISOString().slice(0, 10);
 料 = 做([], {}, { 进度: { 相册: [{ 名: '一', 态: '在做', 件: [今天写, 昨天写, null].map((完) => ({ 名: '单', 态: '做完', 完 })) }], 空的: [] } });
 check(料.进度('相册').件.map((x) => x.完).join('|') === '0|1|' && 料.进度('空的') === null, '工单哪天做完，按北京时间数是几天前；没写日子的不归到哪天', 料.进度('相册').件.map((x) => x.完).join('|'));
+// 没开进度的项目，底下那张卡列它最近做成的
+const 没开的 = [
+  件('刚做的', 现在 - 9 * 分, 现在 - 5 * 分, 现在 - 分, { 话: '新的' }),
+  件('前两天做的', 现在 - 2 * 日, 现在 - 2 * 日 + 分, 现在 - 2 * 日 + 9 * 分, { 话: '旧的' }),
+  件('隔了一夜才做完', 现在 - 日, 现在 - 日 + 分, 现在 - 9 * 分, { 话: '隔夜的' }),
+  件('还在做', 现在 - 9 * 分, 现在 - 分, null),
+  件('别家的', 现在 - 9 * 分, 现在 - 5 * 分, 现在 - 2 * 分, { 项目: '记账本' }),
+];
+料 = 做(没开的);
+const 相册 = 料.项目们.find((g) => g.项目 === '相册'), 列 = 最近做成(料, 相册).map((x) => `${x.哪天} ${x.名}`).join();
+const 摞着 = 料.天们.reduce((n, _, i) => n + 那天做完(料, 相册, i).length, 0);
+check(列 === '今天 新的,今天 隔夜的,前天 旧的' && 摞着 === 3, '没开进度的：做成的几件新的在前，没做完的、别家的不算，和河里的方块一样多', `${列} · ${摞着}`);
+料 = 做(没开的, {}, { 进度: { 相册: [{ 名: '一', 态: '在做', 件: [] }] } });
+check(!最近做成(料, 相册).length, '开了进度的有路线图，不另列');
 // 一过零点，今天的河不能清空：画的是最近 24 小时
 const 刚过 = 零点(现在) + 5 * 分, 夜里 = [件('昨晚', 刚过 - 60 * 分, 刚过 - 50 * 分, 刚过 - 40 * 分), 件('跨零点', 刚过 - 9 * 分, 刚过 - 分, null),
   件('前天', 刚过 - 2 * 日, 刚过 - 2 * 日 + 分, 刚过 - 2 * 日 + 9 * 分), 件('老没答', 刚过 - 3 * 日, null, null)];
@@ -66,6 +80,41 @@ await 走查('动态', 今(), async ({ w, p, f, 写, 等, 指, 量, 拍, check }
   await 拍('平常');
   await 指('.fish', '.tip:not([hidden])');
   check((await f.locator('.tip').innerText()).length > 4, `${w}：指着一条，冒出来龙去脉`);
+  // 没开进度的「记账本」：先一件都没做成，再来二十件
+  const 哪儿 = () => f.locator('html').evaluate((d) => ['.river', '.route'].map((选) => {
+    const r = d.querySelector(选).getBoundingClientRect();
+    return `${(r.top + d.scrollTop).toFixed(1)}+${r.height.toFixed(1)}`;
+  }).join(' '));
+  const 点前 = await 哪儿();
+  await f.locator('.lane[data-name="记账本"] .who').click();
+  await 等('.route h3', '记账本');
+  const 点后 = await 哪儿(), 那句 = (await f.locator('.route').innerText()).replace(/\s+/g, ' ');
+  check(点后 === 点前, `${w}：点一个没开进度的，底下的卡片还是那么高，上面的河不跟着跳`, `${点前} → ${点后}`);
+  check(那句.includes('没开进度') && !那句.includes('做成'), `${w}：一件都没做成的，就只有那句话`, 那句);
+  const 长话 = '这一件写得特别长，一行放不下：'.repeat(12), 此刻 = Date.now();
+  const 二十件 = Array.from({ length: 20 }, (_, i) => {
+    const 完 = 此刻 - i * 7 * 时 - 9 * 分, 底 = 挪(日记).件[0];
+    return { ...底, 号: `记${i}`, 项目: '记账本', 问于: 完 - 20 * 分, 答于: 完 - 9 * 分, 做完于: 完, 答: '选了甲', 话: i === 1 ? 长话 : `第 ${i + 1} 件做好了` };
+  });
+  写(今({}, { 件: [...二十件, ...挪(日记).件] }));
+  await 等('.did li');
+  const 列 = await f.locator('.route').evaluate((卡) => {
+    const r = (e) => e.getBoundingClientRect(), 框 = r(卡.querySelector('.did ul')), 行 = [...卡.querySelectorAll('.did li')];
+    const 露 = 行.filter((x) => r(x).bottom <= 框.bottom + 0.5), 字 = 行[1].querySelector('p');
+    return {
+      露: 露.length, 半行: 行.filter((x) => !露.includes(x) && r(x).top < 框.bottom - 0.5).length, 行高: r(行[0]).height,
+      剩: r(卡).bottom - parseFloat(getComputedStyle(卡).paddingBottom) - 框.bottom,
+      齐: ['.tile', 'small', 'p'].every((选) => new Set(露.map((x) => r(x.querySelector(选)).left.toFixed(1))).size === 1),
+      收: 字.scrollWidth > 字.clientWidth, 出格: r(字).right > r(卡).right - 8, 头: 行[0].querySelector('p').textContent, 话: 卡.querySelector('h3').innerText,
+    };
+  });
+  check(列.露 >= 3 && !列.半行 && 列.剩 >= -0.5 && 列.剩 < 列.行高, `${w}：做成一大堆，放得下几行列几行，不露半行`, JSON.stringify(列));
+  check(列.头 === '第 1 件做好了' && 列.话.includes('20 件'), `${w}：新的在上，说了一共几件`, `${列.头} · ${列.话}`);
+  check(列.齐 && 列.收 && !列.出格, `${w}：方块、日子、字各对齐成一列，长的收成省略号`);
+  await 拍('没开进度的');
+  await f.locator('.did li').nth(1).hover({ position: { x: 200, y: 14 }, force: true });
+  await 等('.tip:not([hidden])', '这一件写得特别长');
+  check((await f.locator('.tip .one').innerText()) === 长话, `${w}：指着那一行，小牌里看得到全文`);
   await f.locator('#prev').click();
   写(今({}, { 件: [{ ...挪(日记).件[0], 号: '新来的', 问: '刚冒出来的一件', 答: null, 话: null, 问于: Date.now() - 分, 答于: null, 做完于: null }, ...挪(日记).件] }));
   await f.locator('#next').click();
