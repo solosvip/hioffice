@@ -1,5 +1,5 @@
 // 一个项目的路线图：上面小方块按段堆起来，中间一条路线说走到哪段，下面是段名和图例（画法照问答台的「进度」）
-import { esc } from '../共用/写法.js';
+import { esc } from '../../共用/写法.js';
 
 export const 态名 = { done: '做完', today: '今天做完', now: '正在做', wait: '等你', open: '还没开始', vague: '还没说清', no: '不做' };
 const 态 = { 做完: 'done', 在做: 'now', 等你: 'wait', 可做: 'open', 没说清: 'vague', 不做: 'no' };

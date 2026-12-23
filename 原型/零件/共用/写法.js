@@ -1,5 +1,5 @@
 // 几点、多久、哪天怎么写，和一天里你离开的几段怎么算。样例和真数据都用这一份，一律北京时间。
-import { beijing } from '../../../办公楼/office/feed.js';
+import { beijing } from '../../办公楼/office/feed.js';
 
 export const 分 = 6e4, 时 = 36e5, 日 = 864e5;
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
