@@ -92,6 +92,7 @@ const 变 = (页, 改) => 页.evaluate(async (改) => {
 const 滑 = (r, id) => Math.abs(r.头[id].上 - r.前[id].上) < 8 && (r.半[id].上 - r.前[id].上) * (r.稳[id].上 - r.半[id].上) > 0;
 const 六组 = (做, 参) => async ({ check }) => {
   const { 页, 错 } = await 开([1351, 1308], 6, 参);
+  await 页.waitForSelector('.pl:not(.sizing)'); // 大小刚定下来的 0.12 秒里，行直接到位、本来就不滑（清单.js 的「摆」），等它过去
   await 做(页, check);
   check(!错.length, '用下来没有报错', 错);
   await 页.context().close();
@@ -164,7 +165,6 @@ await 分段走({
   }),
 
   减少动态: 六组(async (页, check) => {
-    await 页.waitForTimeout(400); // 刚打开那一下本来就不滑，等它过去
     const 直 = await 页.evaluate(async () => {
       const { 收, 示例 } = window.__清单, s = 示例(6); s.组.find((g) => g.名 === '相册').在等你 = []; 收(s);
       const 上 = () => document.querySelector('.pl-row[data-id="天气调研"]').getBoundingClientRect().top, 头 = 上();

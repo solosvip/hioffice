@@ -38,6 +38,7 @@ const 快拨 = (停在, 该是) => async ({ p, 会, 拨, 等到, 到极简, 到�
   check(await 左边() === 该是 && await 在哪版() === 停在, `连着快拨 5 下停在${停在}：左边就是${停在}，旧的不留`, await 左边());
 };
 
+// 分给两台时一台走单数段、一台走双数段：「翻来翻去」最久，和几段短的排在一台
 await 走几段({
   // —— 标准时翻一遍三页，换到极简再翻一遍：左边都一点不动，右边两版一像素不差 ——
   翻来翻去: async ({ p, 会, 河, 台上, 镜头停了, 到极简, check }) => {
@@ -71,6 +72,14 @@ await 走几段({
     await 到极简(); await 到头(p);
     check(await p.locator('#mode').isVisible() && await 标签们() === '早会,用量,出问题,定时', '390 宽：点「动态」拨过去，开关站在空出来的地方，拨得回来', await 标签们());
   }],
+
+  // —— 记得住 ——
+  关掉再开: async ({ p, 会, 河, 拨, 在哪版, 左边, check }) => {
+    await 拨('极简');
+    await p.reload();
+    await 河.locator('.lane').first().waitFor({ timeout: 30000 });
+    check(await 在哪版() === '极简' && await 会.locator('#people canvas').count() === 0, '关掉再开：还是极简，3D 那一套从头到尾没装', await 左边());
+  },
 
   // —— 点「动态」就是换到极简；键盘照剩下的四张数 ——
   点动态: async ({ p, 会, 在哪版, 标签们, 翻在, 左边, 到极简, check }) => {
@@ -106,6 +115,31 @@ await 走几段({
     check(二 && 退, '按 2 是第二张标签「用量」，Esc 回「进行中」', `${await 翻在()}，焦点在 ${焦点}`);
   },
 
+  带着井号打开: [{ 版: '标准', 井号: '动态' }, async ({ p, 会, 河, 在哪版, 翻在, check }) => {
+    await 河.locator('.lane').first().waitFor({ timeout: 30000 });
+    const 带着井号 = [await 在哪版(), await 翻在(), await 会.locator('#people canvas').count(), await 记着的(p)].join();
+    check(带着井号 === '极简,早会,0,极简', '网址带着「#动态」打开：直接是极简，右边是「进行中」，也记住', 带着井号);
+  }],
+
+  快拨停在标准: [{ 版: '极简' }, 快拨('标准', '画布 1，长河 0，层 1')],
+
+  // —— 标签刚换过位置的那一下：鼠标底下、数字键上都已经是别的了，先不认 ——
+  手快连按: async ({ p, 会, 翻在, check }) => {
+    await 会.locator('#people canvas').waitFor({ timeout: 30000 });
+    const 手快 = await p.evaluate(() => { // 两下写在一起，谁的电脑慢都一样快
+      const 按2 = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+      按2(); 按2();
+      document.getElementById('tab-用量').click();
+      return [document.getElementById('mode').dataset.on, window.__办公室.现].join();
+    });
+    check(手快 === '极简,早会', '按 2 也是换到极简；紧跟着再按 2、再点标签，那一下不算', 手快);
+    await p.waitForTimeout(400);
+    await p.keyboard.press('2');
+    check(await 翻在() === '用量', '过一会儿就照常认了', await 翻在());
+  },
+
+  快拨停在极简: 快拨('极简', '画布 0，长河 1，层 1'),
+
   // —— 拨回标准：键盘也能拨 ——
   拨回标准: [{ 版: '极简' }, async ({ p, 会, 到极简, 到标准, 左边, 标签们, 翻在, check }) => {
     await 到极简();
@@ -126,35 +160,4 @@ await 走几段({
     check(淡.join() === 'true', '小人搭好了那一叠才淡进来，不先压在左边第一行上', `淡了 ${淡.length} 回：${淡.join()}`);
     check(await 记着的(p) === '标准', '拨回标准也记住');
   }],
-
-  快拨停在标准: [{ 版: '极简' }, 快拨('标准', '画布 1，长河 0，层 1')],
-  快拨停在极简: 快拨('极简', '画布 0，长河 1，层 1'),
-
-  // —— 记得住 ——
-  关掉再开: async ({ p, 会, 河, 拨, 在哪版, 左边, check }) => {
-    await 拨('极简');
-    await p.reload();
-    await 河.locator('.lane').first().waitFor({ timeout: 30000 });
-    check(await 在哪版() === '极简' && await 会.locator('#people canvas').count() === 0, '关掉再开：还是极简，3D 那一套从头到尾没装', await 左边());
-  },
-  带着井号打开: [{ 版: '标准', 井号: '动态' }, async ({ p, 会, 河, 在哪版, 翻在, check }) => {
-    await 河.locator('.lane').first().waitFor({ timeout: 30000 });
-    const 带着井号 = [await 在哪版(), await 翻在(), await 会.locator('#people canvas').count(), await 记着的(p)].join();
-    check(带着井号 === '极简,早会,0,极简', '网址带着「#动态」打开：直接是极简，右边是「进行中」，也记住', 带着井号);
-  }],
-
-  // —— 标签刚换过位置的那一下：鼠标底下、数字键上都已经是别的了，先不认 ——
-  手快连按: async ({ p, 会, 翻在, check }) => {
-    await 会.locator('#people canvas').waitFor({ timeout: 30000 });
-    const 手快 = await p.evaluate(() => { // 两下写在一起，谁的电脑慢都一样快
-      const 按2 = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
-      按2(); 按2();
-      document.getElementById('tab-用量').click();
-      return [document.getElementById('mode').dataset.on, window.__办公室.现].join();
-    });
-    check(手快 === '极简,早会', '按 2 也是换到极简；紧跟着再按 2、再点标签，那一下不算', 手快);
-    await p.waitForTimeout(400);
-    await p.keyboard.press('2');
-    check(await 翻在() === '用量', '过一会儿就照常认了', await 翻在());
-  },
 }, { 头一份: {}, 大小: [1951, 1308], 同时: 6 });
