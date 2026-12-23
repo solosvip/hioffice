@@ -1,7 +1,7 @@
 // 走查「跟总控说」：起样例模式的看板服务，开浏览器，在「我的办公室」里真的点开随身话筒、说一句、等它答（要先装浏览器控制工具，见 README）。
 // 只查规则、不开浏览器：node 跟总控说.mjs --只规则。命令行带 --拍 <夹> 就把每种样子在几种窗口里各拍一张。
 import { 排版, 一行字 } from '../跟总控说/共用/答的.js';
-import { 停稳, 开场, 框在, 里面 } from './走查底子.mjs';
+import { 停稳, 开场, 里面 } from './走查底子.mjs';
 
 const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
 
@@ -102,7 +102,7 @@ const 说一句 = async ({ p, 浏览器, 网址, check, 等, 态, 推送, 筒, �
   await p.locator('.mic .open').focus();
   for (const 键 of ['Tab', 'Shift+Tab', 'Enter', 'Escape']) await p.keyboard.press(键);
   check(收了 && await p.locator('.mic .open').evaluate((x) => x === document.activeElement), '收起时光标还回原处：按斜杠开的，话筒上不留焦点框；用 Tab 走到它、按回车开的，回到它身上');
-  await p.click('#tab-定时'); await p.locator(框在('定时')).evaluate((f) => f.contentWindow.focus());
+  await p.click('#tab-定时'); await 里面(p, '定时').locator('body').evaluate(() => window.focus());
   await p.keyboard.press('/');
   check(await p.locator('.mic[data-open]').waitFor({ timeout: 5000 }).then(() => true, () => false) && await 框.evaluate((x) => x === document.activeElement),
     '焦点在嵌着的那几块里，按斜杠也点得开，光标回到框里');
