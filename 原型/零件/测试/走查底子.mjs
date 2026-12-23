@@ -25,21 +25,34 @@ const 量一量 = ([块, 选, 牌]) => {
   return { 压, 横: 页.scrollWidth - 框.clientWidth, 高差: Math.abs(r(框).height - 页.scrollHeight), 总: d.querySelector('.sum').textContent };
 };
 
-export async function 走查(块, 简称, 头一份, 一遍) {
+// 起样例看板服务、开浏览器 → { b, 网址, 写(改), check, 断开(), 收拾(), 结账() }
+//   断开() 停掉看板服务，网页会以为和看板断了；收拾() 关浏览器、停服务、删临时夹，放 finally 里；结账() 打总数并退出
+export async function 开场(头一份) {
   const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
   const { chromium } = createRequire(`${仓库}原型/办公楼/测试/pw/package.json`)('playwright-core');
   const 夹 = mkdtempSync(`${tmpdir()}/走查-`), 文件 = `${夹}/快照.json`, 写 = (改) => writeFileSync(文件, JSON.stringify({ ...样例, ...改 }));
   写(头一份);
   const 服务 = spawn('python3', ['看板/服务.py', '--样例', 文件, '--端口', '0', '--资料', 夹, '--跟着外壳'], { cwd: 仓库, stdio: ['pipe', 'pipe', 'inherit'] });
   const { 端口 } = JSON.parse(await new Promise((好) => 服务.stdout.once('data', 好)));
-  const b = await chromium.launch({ channel: 'chrome' }), 错 = [];
+  const b = await chromium.launch({ channel: 'chrome' }), 断开 = () => 服务.stdin.end();
+  return { b, 网址: `http://127.0.0.1:${端口}/`, 写, check, 断开,
+    收拾: async () => { await b.close(); 断开(); rmSync(夹, { recursive: true, force: true }); },
+    结账: () => {
+      const 坏 = res.filter((x) => !x).length;
+      console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${res.length} 条通过`);
+      process.exit(坏 ? 1 : 0);
+    } };
+}
+
+export async function 走查(块, 简称, 头一份, 一遍) {
+  const { b, 网址, 写, check, 收拾, 结账 } = await 开场(头一份), 错 = [];
   try {
     for (const [w, h] of [[1440, 900], [960, 640], [390, 844]]) {
       写(头一份);
       const p = await b.newPage({ viewport: { width: w, height: h } });
       p.on('pageerror', (e) => 错.push(e.message));
       p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
-      await p.goto(`http://127.0.0.1:${端口}/`);
+      await p.goto(网址);
       const f = p.frameLocator(`[data-block="${块}"] iframe`);
       await 一遍({ w, p, f, 写, check,
         等: (选, 话) => f.locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 }),
@@ -48,8 +61,6 @@ export async function 走查(块, 简称, 头一份, 一遍) {
       await p.close();
     }
     check(!错.length, '全程没有报错', 错.join('；'));
-  } finally { await b.close(); 服务.stdin.end(); rmSync(夹, { recursive: true, force: true }); }
-  const 坏 = res.filter((x) => !x).length;
-  console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${res.length} 条通过`);
-  process.exit(坏 ? 1 : 0);
+  } finally { await 收拾(); }
+  结账();
 }

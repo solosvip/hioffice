@@ -8,16 +8,17 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
-const 仓库 = fileURLToPath(new URL('../../../', import.meta.url)), 时 = 36e5, 日 = 864e5;
+const 仓库 = fileURLToPath(new URL('../../../', import.meta.url)), 分 = 6e4, 时 = 36e5, 日 = 864e5;
 const 样例 = JSON.parse(readFileSync(`${仓库}看板/测试/样例快照.json`, 'utf8'));
 const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
-const 前 = (几天) => Date.now() - 几天 * 日;
+// 钟由测试自己拨，停在图上一格（两周的千分之一，约 20 分钟）的开头：不然走到哪一刻全凭运气，线正好挪一格时会误报
+const 格 = (14 * 日) / 1000, 现在 = Math.floor(Date.now() / 格) * 格, 前 = (几天) => 现在 - 几天 * 日;
 const 图 = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="red"/></svg>')}`;
 const 任务 = (名, 几次, 改) => ({ 号: `任务:${名}`, 类: '定时任务', 种: '没跑成', 名, 急: true, 从: 几次[0], 全名: `com.me.${名}`, 定点: true, 码: 1,
   话: '没有完成：找不到今天的接口', 几次, ...改 });
 const 没人接 = (名, 几天, 改) => ({ 号: `事:${名}`, 类: '你答了的事', 种: '没人接', 名, 急: false, 从: 前(几天), 事号: '20261219-210000-hhhh', 项目: '读书笔记',
   窗口: '读书笔记-k1', 答: '选了「网页」', ...改 });
-const 用完 = { 号: '用完了:grok:1', 类: 'AI 额度', 种: '用完了', 名: 'Grok', 急: false, 从: 前(0.2), 编号: 'grok', 图标: 图, 单色: false, 止: Date.now() + 5.5 * 时 };
+const 用完 = { 号: '用完了:grok:1', 类: 'AI 额度', 种: '用完了', 名: 'Grok', 急: false, 从: 前(0.2), 编号: 'grok', 图标: 图, 单色: false, 止: 现在 + 5.5 * 时 };
 const 看着 = { 定时任务: 11, 你答了的事: 6, 'AI 额度': 4, 看板自己: 2 };
 const 平常 = [任务('每周补刊', [前(9), 前(2)]), 没人接('划线导出成什么格式', 4), 用完];
 const 长名 = '首屏方案的三个原型文件夹什么时候删，要不要先留一份压缩包放到备份盘里再说';
@@ -35,6 +36,7 @@ try {
   for (const [w, h] of [[1440, 900], [960, 640], [390, 844]]) {
     写(平常);
     const 场 = await b.newContext({ viewport: { width: w, height: h }, permissions: ['clipboard-read', 'clipboard-write'] }), p = await 场.newPage();
+    await 场.clock.setFixedTime(现在);
     p.on('pageerror', (e) => 错.push(e.message));
     p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
     await p.goto(`http://127.0.0.1:${端口}/`);
@@ -80,9 +82,10 @@ try {
     await 等('.ask', '已复制');
     const 贴 = await p.evaluate(() => navigator.clipboard.readText()).catch((e) => e.message);
     check(贴.includes('com.me.每周补刊') && 贴.includes('连着 2 回没跑成'), `${w}：点「复制给 AI」真的复制到了`, 贴);
+    await 场.clock.setFixedTime(现在 + 15 * 分);
     写([任务('每周补刊', [前(9), 前(2)], { 话: '换了一句' }), ...平常.slice(1)]);
     await 等('.what', '换了一句');
-    check(await f.locator('.rows > li').nth(1).evaluate((li) => li.记号 === true), `${w}：没变的那行不重画`);
+    check(await f.locator('.rows > li').nth(1).evaluate((li) => li.记号 === true), `${w}：过了一刻钟，没变的那行也不重画`);
 
     写(很多);
     await 等('.more', '还有 2 样');

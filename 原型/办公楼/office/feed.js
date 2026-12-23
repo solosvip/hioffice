@@ -14,9 +14,22 @@ export const answerPort = mark?.答题 ?? 0;
 
 const fns = new Set();
 let last = null, es = null;
-const tell = (快照) => { for (const fn of fns) fn(快照); };
+// 一块出错不连累别的块：报出来，接着告诉下一个
+const tell = (快照) => { for (const fn of fns) try { fn(快照); } catch (e) { reportError(e); } };
+
+// 嵌在别的页面里（「我的办公室」里的每一块）就用外层收到的，整页只开一条长连接：
+// 浏览器对同一个地址最多同时连 6 条，一块开一条的话，再加两块别的请求就全卡住。外层是别家的网页时读不到，自己连
+function outer() {
+  try { return parent === window ? null : parent.__订快照; } catch { return null; }
+}
 
 function connect() {
+  const 订 = outer();
+  if (订) {
+    es = 订;
+    queueMicrotask(() => addEventListener('pagehide', 订((快照) => { last = 快照; tell(last); }))); // 这一块被拿掉时退订
+    return;
+  }
   es = new EventSource('/api/events');
   es.addEventListener('快照', (e) => { last = JSON.parse(e.data); tell(last); });
   es.onerror = () => { if (last && !last.断了) { last = { ...last, 断了: true }; tell(last); } };
@@ -28,6 +41,7 @@ export function subscribe(fn) {
   if (!es) connect(); else if (last) fn(last);
   return () => fns.delete(fn);
 }
+if (live) globalThis.__订快照 = subscribe;
 
 const SHAPES = ['sphere', 'egg', 'dango', 'mochi', 'pill', 'marshmallow', 'cube', 'onigiri', 'star', 'drop'];
 const COLORS = ['coral', 'mint', 'ocean', 'lemon', 'grape', 'teal', 'peach', 'matcha', 'apricot', 'lavender', 'cherry', 'haze', 'cocoa', 'oat'];
