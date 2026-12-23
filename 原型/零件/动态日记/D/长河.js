@@ -1,5 +1,6 @@
 // 长河：一个小方块就是一件事。每个项目一条河，从左到右是过去、今天、前面：
-//   前几天每天一摞（点哪天就展开哪天），展开的那天照「一天的河」画，「现在」右边是还没做的。点一个项目，下面是它的路线图（路线.js）
+//   前几天每天一摞（点哪天就展开哪天），展开的那天照「一天的河」画，「现在」右边是还没做的。点一个项目，下面是它的路线图（路线.js）。
+//   鼠标停在项目名上冒出一只眼睛，点了这条河收走；最底下留一句「藏了几个」，点开随时放回来（藏.js）
 // 长河(root, { 点了(项目) }) → { 换(料), 说(话), 看项目(名), 指着(名), 匀开() }：料长什么样见 真料.js 开头；换一份就重画，
 //   展开着哪天、看着哪个项目、指着哪件都不变。说(话) 是料还没来时先写一句；匀开：给的地方（--least）比内容高，每条河都长高一点填满
 import * as 数 from './数.js';
@@ -9,6 +10,9 @@ import { 头像 } from '../../共用/头像.js';
 import { 摆满, 排行, 行高, 格 } from './摆.js';
 import { 路线图, 方块 } from './路线.js';
 import { 小牌 } from './小牌.js';
+import { 藏, 藏着 } from './藏着谁.js';
+import { 眼睛, 藏了几句, 都藏了 } from './藏.js';
+import { 挪 } from './挪.js';
 
 const { 还没做的 } = 数;
 const 架子 = `<p class="off" role="status" hidden></p>
@@ -20,11 +24,12 @@ const 架子 = `<p class="off" role="status" hidden></p>
 
 export function 长河(root, { 点了 } = {}) {
   root.innerHTML = 架子;
-  let 料 = null, 段 = null, 展开 = 0, 看着 = null, 条们 = [], 宽过 = 0; // 段：河里正画着的那段时间，翻到哪天就是哪天，今天的是最近 24 小时
+  let 料 = null, 段 = null, 展开 = 0, 看着 = null, 条们 = [], 宽过 = 0, 翻开 = false; // 段：河里正画着的那段时间，翻到哪天就是哪天，今天的是最近 24 小时
   const $ = (s) => root.querySelector(s), 河 = $('.river');
   const 牌 = 小牌($('.tip'), (号) => 段.件.find((x) => x.号 === 号), () => 料);
   const 铺满 = () => document.documentElement.classList.contains('fill'); // 铺在极简版的左边（极简/长河铺开），右边是侧栏
   const 日末 = () => Math.min(料.现在, 料.天们[展开].零点 + 日);
+  const 露着 = () => 料.项目们.filter((g) => !藏着(g.项目)), 藏了的 = () => 料.项目们.map((g) => g.项目).filter(藏着);
 
   const 那天做完 = (g, i) => 数.那天做完(料, g, i), 前面的 = (g) => 数.前面的(料, g);
   const 收尾 = (x) => Math.min(日末(), x.做完于 ?? (x.答于 && !在那天(x.答于, 料.天们[展开]) ? Infinity : 展开 === 0 ? Infinity : 最后(x) + 时 / 2));
@@ -40,9 +45,11 @@ export function 长河(root, { 点了 } = {}) {
     const 做到 = p ? `<span class="segs">${p.段.map((s) => `<i data-s="${s.态}"></i>`).join('')}</span>
         <small class="num">${完} / ${有效.length} 件</small>` : '<small>没开进度</small>';
     const 摞 = (件, z) => `<div class="heap" style="left:${z.左}px;width:${z.宽}px">${件.map(方块).join('')}</div>`;
-    return `<div class="lane" data-name="${esc(g.项目)}" style="--c:var(--color-group-${g.色});--h:${总高}px" ${看着 === g.项目 ? 'data-on' : ''}>
+    return `<div class="lane" data-name="${esc(g.项目)}" style="--c:var(--color-group-${g.色});--h:${总高}px"
+        ${看着 === g.项目 ? 'data-on' : ''} ${p ? '' : 'data-bare'}>
       <button class="who" ${p || 铺满() ? '' : 'disabled'} aria-pressed="${看着 === g.项目}" aria-label="看${esc(g.项目)}的路线图">
         <img class="face" src="${头像(g.组长, { px: 40 })}" width="40" height="40" alt=""><span><b>${esc(g.项目)}</b>${做到}</span></button>
+      ${眼睛(g.项目)}
       <div class="water">${Object.entries(区.天).map(([i, z]) => 摞(那天做完(g, +i), z)).join('')}
         <div class="flow" style="left:${区.河.左}px;width:${区.河.宽}px">${们.map((f) => `<i class="fish" data-id="${esc(f.x.号)}" data-st="${那时(f.x)}"
           style="left:${f.左}px;top:${起 + f.行 * 行高}px;width:${f.右 - f.左}px;--w:${f.中 - f.左}px"><i></i><u></u></i>`).join('')}</div>
@@ -70,18 +77,20 @@ export function 长河(root, { 点了 } = {}) {
     return { 到像素, 钟, 过零: 展开 === 0 && 起点 < 零点 ? Math.round(到像素(零点)) : null };
   }
 
-  function 画() {
+  function 画(淡入 = false) { // 淡入：换了一天，河里的条重新淡进来；只是料变了、收走一条，不淡，免得整片闪一下
     if (!料) return;
-    const { 项目们, 天们 } = 料, 天 = 天们[展开], 指着 = 牌.在();
-    段 = 展开 ? 天 : 数.近一天(料);
+    const { 天们 } = 料, 项目们 = 露着(), 藏了 = 藏了的(), 天 = 天们[展开], 指着 = 牌.在();
+    const 全段 = 展开 ? 天 : 数.近一天(料), 露 = (x) => !藏着(x.项目);
+    段 = { ...全段, 件: 全段.件.filter(露) };
     const 多 = (数) => Math.max(0, ...项目们.map(数)), 加 = (数) => 项目们.reduce((n, g) => n + 数(g), 0);
     const 旁边有 = 铺满(); // 铺满时右边侧栏一直在，头一块写着几件在等你、今天定了几件：算法不一样，不在同一屏上再写一个对不上的数
-    画顶上(天, [!(旁边有 && 展开 === 0) && [天.件.filter((x) => 在那天(x.答于, 天)).length, '你定了'], [加((g) => 那天做完(g, 展开).length), '做完了'],
+    画顶上(天, [!(旁边有 && 展开 === 0) && [天.件.filter((x) => 露(x) && 在那天(x.答于, 天)).length, '你定了'], [加((g) => 那天做完(g, 展开).length), '做完了'],
       !旁边有 && [加((g) => 前面的(g).filter((x) => x.态 === '等你').length), '等你试或定', 'heed']]);
     条们 = [];
     牌.收();
-    河.hidden = !项目们.length; $('.route').hidden = !看着;
-    if (!项目们.length) return;
+    河.hidden = !料.项目们.length; $('.route').hidden = !看着;
+    河.toggleAttribute('data-none', !项目们.length);
+    if (!项目们.length) { 河.innerHTML = 都藏了(藏了); return; }
     const 宽窗 = 河.clientWidth, 窄 = 宽窗 < 700, 素 = document.documentElement.classList.contains('plain');
     const 名宽 = 素 ? (窄 ? 112 : 160) : 窄 ? 60 : 192; // 要等上面几句把河露出来再量，藏着时量到的是 0
     const 区 = 摆满({
@@ -99,13 +108,16 @@ export function 长河(root, { 点了 } = {}) {
           ${段.件.length ? '' : `<p class="calm">${展开 ? '这天' : '最近一天'}没有动静</p>`}</div>
         ${区.前面 ? `<b class="next" style="left:${区.前面.左}px">前面</b>` : ''}</div>
       ${过零 === null ? '' : `<i class="midnight" style="left:${河左 + 过零}px"></i>`}
-      <div class="away" style="left:${河左}px;width:${区.河.宽}px">${不在(段).map((w) => {
+      <div class="away" style="left:${河左}px;width:${区.河.宽}px">${不在(全段).map((w) => {
       const 攒 = 段.件.filter((x) => x.问于 > w.从 && x.问于 < w.到 && x.答于 >= w.到).length, 左 = 到像素(w.从);
       return `<div style="left:${左}px;width:${到像素(w.到) - 左}px"><span><i>你不在 ${多久(w.到 - w.从)}</i>${攒 ? `<b>攒了 ${攒} 件</b>` : ''}</span></div>`;
     }).join('')}</div>
       <div class="lanes">${项目们.map((g) => 一条(g, 区, 到像素)).join('')}</div>
       ${区.前面 ? `<div class="now" style="left:${名宽 + 区.现在}px">
-        ${展开 === 0 ? '<span>现在</span>' : '<button data-day="0" aria-label="展开今天">今天</button>'}</div>` : ''}`;
+        ${展开 === 0 ? '<span>现在</span>' : '<button data-day="0" aria-label="展开今天">今天</button>'}</div>` : ''}
+      ${藏了.length ? 藏了几句(藏了, 翻开) : ''}`;
+    河.toggleAttribute('data-hid', !!藏了.length);
+    河.toggleAttribute('data-enter', 淡入);
     for (const el of 河.querySelectorAll('.away span')) { // 放得下就两行都写，窄了只写攒了几件，再窄不写
       if (el.offsetWidth > el.parentNode.clientWidth - 8) el.querySelector('i').remove();
       if (!el.childElementCount || el.offsetWidth > el.parentNode.clientWidth - 8) el.remove();
@@ -125,6 +137,21 @@ export function 长河(root, { 点了 } = {}) {
     河.style.setProperty('--more', `${Math.max(0, Math.min(64, Math.floor(多 / 道们 / 2) * 2))}px`); // 双数：河里的条正好在中间，不落在半个像素上
   }
 
+  // 没说看哪个，就看最近一天最忙的那个；能看的是开了进度的，铺满时正看着的没开也算
+  function 看谁(名) {
+    const 近 = 数.近一天(料).件, 件数 = (g) => 近.filter((x) => x.项目 === g.项目).length, 在 = 料.项目们.find((g) => g.项目 === 名);
+    if (在 && (料.进度(名) || 铺满())) return 名;
+    return 露着().filter((g) => 料.进度(g.项目)).sort((a, b) => 件数(b) - 件数(a))[0]?.项目 ?? null;
+  }
+  function 收放(名, 要藏) {
+    藏(名, 要藏);
+    翻开 &&= 藏了的().length > 0;
+    挪(河, () => {
+      if (要藏 ? 名 === 看着 : !看着) 看(看谁(null)); // 收走的正是底下说着的，或者全藏了又放回来一个：底下重新挑一个说
+      画();
+      ($('.hid-n') ?? 河).focus({ preventScroll: true });
+    });
+  }
   function 看(名) {
     const g = 料.项目们.find((x) => x.项目 === 名), 图 = $('.route'), 滑到 = 名 === 看着 ? 图.querySelector('ol')?.scrollLeft : null;
     看着 = 名;
@@ -145,7 +172,7 @@ export function 长河(root, { 点了 } = {}) {
   root.addEventListener('pointerleave', 牌.收);
   addEventListener('scroll', 牌.收, { passive: true, capture: true }); // 路线图自己横着滑也算
 
-  const 展 = (i) => { 展开 = i; 画(); };
+  const 展 = (i) => { 展开 = i; 画(true); };
   function 选(名) { // 没开进度的没有路线图可看，原来看着谁还看着谁；铺满时右边已经换成它了，这里也得圈着它
     if (!料?.进度(名) && !(铺满() && 料?.项目们.some((g) => g.项目 === 名))) return;
     看(名);
@@ -158,8 +185,14 @@ export function 长河(root, { 点了 } = {}) {
   $('#prev').addEventListener('click', () => 展(展开 + 1));
   $('#next').addEventListener('click', () => 展(展开 - 1));
   河.addEventListener('click', (e) => {
-    const 天 = e.target.closest('[data-day]'), 道 = e.target.closest('.lane');
-    if (天) { 展(+天.dataset.day); 河.focus({ preventScroll: true }); 牌.收(); } else if (道) {
+    const 点着 = (选) => e.target.closest(选), 天 = 点着('[data-day]'), 道 = 点着('.lane'), 回来 = 点着('[data-show]');
+    if (点着('.eye')) 收放(道.dataset.name, true);
+    else if (回来) 收放(回来.dataset.show, false);
+    else if (点着('.hid-n')) {
+      翻开 = !翻开;
+      $('.hid').outerHTML = 藏了几句(藏了的(), 翻开);
+      $('.hid-n').focus({ preventScroll: true });
+    } else if (天) { 展(+天.dataset.day); 河.focus({ preventScroll: true }); 牌.收(); } else if (道) {
       选(道.dataset.name);
       点了?.(道.dataset.name);
     }
@@ -181,11 +214,11 @@ export function 长河(root, { 点了 } = {}) {
     说, 匀开, 看项目: 选,
     指着(名) { for (const x of 河.querySelectorAll('.lane')) x.toggleAttribute('data-eager', x.dataset.name === 名); },
     换(新) {
+      const 头一回 = !料;
       料 = 新;
       展开 = Math.min(展开, 料.天们.length - 1);
-      const 近 = 数.近一天(料).件, 件数 = (g) => 近.filter((x) => x.项目 === g.项目).length, 能看 = 料.项目们.filter((g) => 料.进度(g.项目) || (铺满() && g.项目 === 看着));
-      看(能看.some((g) => g.项目 === 看着) ? 看着 : [...能看].sort((a, b) => 件数(b) - 件数(a))[0]?.项目 ?? null); // 先看最近一天最忙的那个
-      画();
+      看(看谁(看着));
+      画(头一回);
     },
   };
 }

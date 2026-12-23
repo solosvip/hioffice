@@ -15,6 +15,7 @@
 //   拍(名)            命令行带 --拍 <夹> 才存图
 // 停稳(p) 等翻完、里面几块也不动了再量；写死歇几百毫秒，慢的电脑上不够。到头(p) 也是等停稳，只是走着的动画一下拨到底：看停下来的样子用它
 // await 记错(p) → 一串话，打开网页前先叫：脚本报错、没拿到的文件、空着或坏了的图，一层层框里的都往里记
+// 添一件做好的(项目, 做完于)：样例的日记里替这个项目多一件做好的事，拿去给 写({ 日记 })
 // 开场(头一份) 是一条线走到底的老走法，还有 跟总控说.mjs 在用
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -25,6 +26,10 @@ import { 分段走 } from '../../办公楼/测试/分段.mjs';
 
 const 仓库 = fileURLToPath(new URL('../../../', import.meta.url));
 export const 样例 = JSON.parse(readFileSync(`${仓库}看板/测试/样例快照.json`, 'utf8'));
+export const 添一件做好的 = (项目, 做完于) => {
+  const { 日记 } = 样例, 件 = { ...日记.件[0], 号: '刚做完的', 项目, 问于: 做完于 - 7 * 6e4, 答: '选了甲', 答于: 做完于 - 3 * 6e4, 话: '做好了', 做完于 };
+  return { ...日记, 印: '多一件', 件: [件, ...日记.件] };
+};
 const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
 const 窗口们 = [[1951, 1308], [1440, 900], [960, 640], [390, 844]]; // 头一个是用户平时开的那么大
 
