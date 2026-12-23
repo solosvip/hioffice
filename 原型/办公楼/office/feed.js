@@ -5,6 +5,8 @@
 //   live               是不是真数据
 //   answerPort         答题那一页的端口（answer.js 用）
 //   subscribe(fn)      fn(快照)：第一份到了、每次变了都叫；和看板服务断了叫 fn({ ...上一份, 断了: true })，连上后再给新的
+//   subscribeBoss(fn)  总控那一路，用法和 subscribe 一样，fn(总控) 见 .scratch/看板第一版/真数据接口.md「跟总控说话」。
+//                      有人听，那条连接才带上 ?boss=1：带了，看板服务才隔一会儿去问一次 Rex 和 Claude Code
 //   looksOf(快照组)    这一组每个人的样子 Map(名字 → [形状, 颜色])：同一个名字在早会和楼层页里永远一个样，组里尽量不撞色
 //   colorOf(楼)        这一组的代表色（样式令牌 --c-<颜色> 里的名字）
 //   beijing(毫秒)      北京时间 { 月, 日, 周, 时, 分, 时分, 日序 }：页面上的几点几号都用它（用户 12-12 定）
@@ -12,27 +14,38 @@ const mark = globalThis.__真数据 ?? null;
 export const live = !!mark;
 export const answerPort = mark?.答题 ?? 0;
 
-const fns = new Set();
-let last = null, es = null;
+const fns = new Set(), bossFns = new Set();
+let last = null, raw = '', boss = null, es = null, 带总控 = false;
 // 一块出错不连累别的块：报出来，接着告诉下一个
-const tell = (快照) => { for (const fn of fns) try { fn(快照); } catch (e) { reportError(e); } };
+const tell = (给, 份) => { for (const fn of 给) try { fn(份); } catch (e) { reportError(e); } };
 
 // 嵌在别的页面里（「我的办公室」里的每一块）就用外层收到的，整页只开一条长连接：
 // 浏览器对同一个地址最多同时连 6 条，一块开一条的话，再加两块别的请求就全卡住。外层是别家的网页时读不到，自己连
-function outer() {
-  try { return parent === window ? null : parent.__订快照; } catch { return null; }
+function outer(名) {
+  try { return parent === window ? null : parent[名]; } catch { return null; }
+}
+
+// 整页就这一条。原来那条没带总控、后来有人要听，就换成带的，不另开第二条
+function open() {
+  es?.close();
+  带总控 = bossFns.size > 0;
+  es = new EventSource(`/api/events${带总控 ? '?boss=1' : ''}`);
+  es.addEventListener('快照', (e) => {
+    if (e.data === raw && !last.断了) return; // 换了一条，头一份多半和手上的一样：不惊动各块
+    raw = e.data; last = JSON.parse(raw); tell(fns, last);
+  });
+  es.addEventListener('总控', (e) => { boss = JSON.parse(e.data); tell(bossFns, boss); });
+  es.onerror = () => {
+    if (last && !last.断了) { last = { ...last, 断了: true }; tell(fns, last); }
+    if (boss && !boss.断了) { boss = { ...boss, 断了: true }; tell(bossFns, boss); }
+  };
 }
 
 function connect() {
-  const 订 = outer();
-  if (订) {
-    es = 订;
-    queueMicrotask(() => addEventListener('pagehide', 订((快照) => { last = 快照; tell(last); }))); // 这一块被拿掉时退订
-    return;
-  }
-  es = new EventSource('/api/events');
-  es.addEventListener('快照', (e) => { last = JSON.parse(e.data); tell(last); });
-  es.onerror = () => { if (last && !last.断了) { last = { ...last, 断了: true }; tell(last); } };
+  const 订 = outer('__订快照');
+  if (!订) { open(); return; }
+  es = 订;
+  queueMicrotask(() => addEventListener('pagehide', 订((快照) => { last = 快照; tell(fns, last); }))); // 这一块被拿掉时退订
 }
 
 export function subscribe(fn) {
@@ -41,7 +54,16 @@ export function subscribe(fn) {
   if (!es) connect(); else if (last) fn(last);
   return () => fns.delete(fn);
 }
-if (live) globalThis.__订快照 = subscribe;
+
+export function subscribeBoss(fn) {
+  if (!live) return () => {};
+  const 订 = outer('__订总控');
+  if (订) { const 退 = 订(fn); addEventListener('pagehide', 退); return 退; }
+  bossFns.add(fn);
+  if (!带总控) open(); else if (boss) fn(boss);
+  return () => { if (bossFns.delete(fn) && !bossFns.size) { boss = null; open(); } };
+}
+if (live) Object.assign(globalThis, { __订快照: subscribe, __订总控: subscribeBoss });
 
 const SHAPES = ['sphere', 'egg', 'dango', 'mochi', 'pill', 'marshmallow', 'cube', 'onigiri', 'star', 'drop'];
 const COLORS = ['coral', 'mint', 'ocean', 'lemon', 'grape', 'teal', 'peach', 'matcha', 'apricot', 'lavender', 'cherry', 'haze', 'cocoa', 'oat'];

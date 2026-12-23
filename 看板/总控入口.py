@@ -13,7 +13,7 @@ from 日志 import 记
 
 最大 = 64 * 1024
 做法 = {
-    '/api/boss/say': lambda 总, 料: 总.说(料.get('说')),
+    '/api/boss/say': lambda 总, 料: 总.说(料.get('说'), 料.get('号') or '', 料.get('替') or ''),
     '/api/boss/call': lambda 总, 料: 总.叫它来(),
     '/api/boss/show': lambda 总, 料: 总.去看(),
     '/api/boss/role': lambda 总, 料: 总.换(料.get('工具'), 料.get('模型')),

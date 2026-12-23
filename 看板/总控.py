@@ -15,7 +15,7 @@ from pathlib import Path
 
 import 总控的家
 from 对话记录 import 留, 记录本
-from 总控送话 import 去原话, 毫秒, 洗, 账
+from 总控送话 import 去原话, 此刻, 洗, 账, 验号
 from 总控连线 import Rex没开, 不成, 会话名, 模型们, 编号样, 连Claude, 连Rex, 没这一格
 from 日志 import 记
 
@@ -179,7 +179,7 @@ class 总控:
             return self._它报的(条)
         if 里['是它'] and self.见过:
             raise 不成('名单上一时没有它')
-        if 毫秒() - (self.表.表.get('开的时候') or 0) < self.开要 * 1000:
+        if 此刻() - (self.表.表.get('开的时候') or 0) < self.开要 * 1000:
             return '正在开', ''
         return ('等准', 接哪种 if self.表.表.get('接着') else 信不信任) if 里['是它'] else ('没开', '')
 
@@ -225,7 +225,7 @@ class 总控:
         with self.锁:
             定 = self._由谁()
             下次 = self.态 != '没开' and (self.表.表.get('开时由谁') or 定) != 定
-            return {'态': self.态, '等什么': self.等什么, '由谁': {**定, '下次': 下次}, '能选': 能选, '件们': self._件们()}
+            return {'态': self.态, '等什么': self.等什么, '可看': self.态 != '没开' or self.退了, '由谁': {**定, '下次': 下次}, '能选': 能选, '件们': self._件们()}
 
     def _记录(self):
         编号 = self.表.表.get('编号')
@@ -294,7 +294,7 @@ class 总控:
         self._写看板()
         格 = self.rex.开(self.claude.命令(编号, 由谁['模型'], 接着), self.家, 会话, 顺手开=not 自己来的)
         with self.锁:
-            self.见过, self.起, self.进程号 = False, 毫秒(), None
+            self.见过, self.起, self.进程号 = False, 此刻(), None
             self._记下(编号=编号, 格=格, 开的时候=self.起, 接着=接着, 由谁=由谁, 开时由谁=由谁)
         self._收掉死的(旧)
         return '原来那段接不上了，给你开了一段新的' if 接不上 else ''
@@ -350,12 +350,14 @@ class 总控:
 
     # ── 送话 ──
 
-    def 说(self, 字):
-        """收下一句。现在就送不了的当场拒，说清为什么；收下了的排着，一次送一句。"""
-        说 = 洗(字)
+    def 说(self, 字, 号='', 替=''):
+        """收下一句。现在就送不了的当场拒，说清为什么；收下了的排着，一次送一句。同一个号又来一遍的（网页没等到回话）不再收。"""
+        说, 号 = 洗(字), 验号(号)
         with self.有话:
+            if 号 and self.手上.有(号):
+                return {}
             self._要能送()
-            self.手上.收下(说)
+            self.手上.收下(说, 号, 替)
             self.有话.notify_all()
         self._报()
         return {}
@@ -396,10 +398,9 @@ class 总控:
             self._要能送(至多旧=.5)
             self._写看板()
             格 = self.表.表.get('格')
+            self._腾出框(格)
             with self.锁:
                 self.手上.动手(件)
-            self.rex.按(格, 'ctrl+s')                          # 用户打了一半的先收起来，送完它自己放回框里
-            time.sleep(self.收起后)
             self.rex.打(格, 件['字'])
             time.sleep(self.打完后)
             try:
@@ -416,6 +417,16 @@ class 总控:
             if self.停了.wait(.2):
                 return
         raise 不成('没送到：它的记录里一直没有这一句。去 Rex 里看看它的输入框，要它做就再说一遍')
+
+    def _腾出框(self, 格):
+        """用户在框里打了一半的先收起来（ctrl+s），送完 Claude Code 自己放回框里。空框不能按：用户自己收着半句的话，那一下是把它放回来，
+        会和这句粘在一起发出去。认不出框里有没有字的，当有。"""
+        头, 有字, 收着 = self.rex.框(格) or ('❯', True, False)
+        if 有字 and 收着:                                       # 它只收得下一句，再收，先收着的那句就没了
+            raise 不成('它的输入框里有你打了一半的字，另外还收着一句，再收会丢一句。去 Rex 里发掉或清掉一句，再说一遍')
+        if 有字 or 头 == '!':                                   # 空着停在命令模式：退出来，不然这句会当成命令跑
+            self.rex.按(格, 'ctrl+s' if 有字 else 'backspace')
+            time.sleep(self.收起后)
 
     def _写看板(self):
         try:

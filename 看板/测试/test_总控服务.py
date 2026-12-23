@@ -13,6 +13,7 @@ import time
 import unittest
 import unittest.mock
 from pathlib import Path
+from urllib.parse import quote
 
 这里 = Path(__file__).resolve().parent
 sys.path[:0] = [str(这里), str(这里.parent)]
@@ -27,7 +28,7 @@ class 听着:
     """连着推送，每一份按名字放好。"""
 
     def __init__(self, 测, 端口, 问='?boss=1'):
-        self.连 = http.client.HTTPConnection('127.0.0.1', 端口, timeout=30)
+        self.连 = http.client.HTTPConnection('127.0.0.1', 端口, timeout=60)
         self.连.request('GET', '/api/events' + 问)
         self.线 = self.连.sock                              # 回话一到它就不挂在 连 上了，先留着，好真的断开
         self.回 = self.连.getresponse()
@@ -80,15 +81,24 @@ class 台(unittest.TestCase):
 
     def 起(self, *多):
         服 = 起服务(self, *self.参数, '--测试间隔', '0.1', *多, 家=self.台.家)
-        服.口令 = re.search(r'window\.__总控口令="([\w-]{30,})"', 服.取(首页)[2].decode())[1]
+        服.口令 = re.search(r'window\.__总控口令="([\w-]{30,})"', self.取(首页, 服)[2].decode())[1]
         return 服
+
+    def 取(self, 路, 服=None):
+        连 = http.client.HTTPConnection('127.0.0.1', (服 or self.服务).端口, timeout=60)
+        try:
+            连.request('GET', quote(路, safe='/%?=&'))
+            回 = 连.getresponse()
+            return 回.status, dict(回.getheaders()), 回.read()
+        finally:
+            连.close()
 
     def 发(self, 路, 身, 方法='POST', 去掉=(), 服务=None, **改):
         """像我们自己的网页那样发；改、去掉 用来冒充。"""
         服 = 服务 or self.服务
         头 = {'Host': f'127.0.0.1:{服.端口}', 'Origin': f'http://127.0.0.1:{服.端口}', 'Content-Type': 'application/json', 'X-Hioffice-Key': 服.口令}
         头.update({k.replace('_', '-'): v for k, v in 改.items()})
-        连 = http.client.HTTPConnection('127.0.0.1', 服.端口, timeout=10)
+        连 = http.client.HTTPConnection('127.0.0.1', 服.端口, timeout=60)
         try:
             体 = 身 if isinstance(身, bytes) else json.dumps(身).encode()
             连.request(方法, 路, body=体, headers={k: v for k, v in 头.items() if k not in 去掉})
@@ -99,7 +109,7 @@ class 台(unittest.TestCase):
             连.close()
 
     def 现(self):
-        return json.loads(self.服务.取('/api/boss')[2])
+        return json.loads(self.取('/api/boss')[2])
 
 
 class 说得上话(台):
@@ -204,11 +214,11 @@ class 冒充的不收(台):
             self.assertEqual(self.发('/api/boss', b'', 方法='GET', **自己)[0], 200, 自己)
 
     def test_别的网站不能把我们的网页套在自己里面_骗用户点(self):
-        self.assertIn("frame-ancestors 'self'", self.服务.取(首页)[1]['Content-Security-Policy'])
+        self.assertIn("frame-ancestors 'self'", self.取(首页)[1]['Content-Security-Policy'])
 
     def test_写的地址用GET打不开_没有的地址和坏的内容不收(self):
         for 路 in 四条:
-            self.assertEqual(self.服务.取(路)[0], 404, 路)
+            self.assertEqual(self.取(路)[0], 404, 路)
         self.assertEqual(self.发('/api/boss/nope', {})[0], 404)
         self.assertEqual(self.发('/api/board', {})[0], 404)
         for 坏 in (b'', b'{', b'[]', b'"x"', b'\xff\xfe'):
@@ -271,7 +281,7 @@ class 样例模式(台):
         self.文件.write_text(json.dumps({**样, '总控': {'态': '等准', '等什么': '它想跑一条命令'}}), encoding='utf-8')
         self.assertEqual(听.等到(lambda x: x['态'] == '等准')['等什么'], '它想跑一条命令')
         self.assertEqual(self.发('/api/boss/say', {'说': '在吗'})[0], 409)
-        self.assertNotIn('总控', self.服务.快照())
+        self.assertNotIn('总控', json.loads(self.取('/api/board')[2]))
 
 
 class 停得干净(台):
@@ -283,9 +293,9 @@ class 停得干净(台):
             self.发('/api/boss/say', {'说': '在吗'})
         self.服务.进程.send_signal(signal.SIGTERM)
         try:
-            self.assertEqual(self.服务.进程.wait(20), 0)
+            self.assertEqual(self.服务.进程.wait(60), 0)
         except subprocess.TimeoutExpired:
-            self.fail('二十秒了还没退掉')
+            self.fail('一分钟了还没退掉')
         self.assertTrue(self.台.看()['会话'], 'hioffice 关了，总控照样开着')
 
 

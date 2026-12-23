@@ -15,10 +15,10 @@ from 总控连线 import 不成  # noqa: E402
 
 class 开起来(台):
     def test_头一回开_编号由我们定_家里放一份守则(self):
-        self.assertEqual((self.态(), self.现()['等什么'], self.现()['件们']), ('没开', '', []))
+        self.assertEqual((self.态(), self.现()['等什么'], self.现()['件们'], self.现()['可看']), ('没开', '', [], False))
         self.开好()
         记着 = json.loads((self.夹 / '总控.json').read_text(encoding='utf-8'))
-        self.assertEqual(self.开的命令(), [['--session-id', 记着['编号'], '--model', 'opus']])
+        self.assertEqual(self.开的命令(), [['--session-id', 记着['编号'], '--model', 'opus', '--name', 'hioffice-总控']])
         self.assertEqual((self.台.克()['cwd'], self.台.看()['会话'][0]['名']), (str(self.夹 / '总控'), 'hioffice-总控'))
         self.assertIn('总控', (self.夹 / '总控' / 'CLAUDE.md').read_text(encoding='utf-8'))
 
@@ -42,7 +42,7 @@ class 开起来(台):
         self.台.关掉()
         self.assertEqual((self.态(), self.短()), ('没开', [('在吗', '做完', '在。')]))
         self.开好()
-        self.assertEqual(self.开的命令()[-1], ['--resume', 编号, '--model', 'opus'])
+        self.assertEqual(self.开的命令()[-1], ['--resume', 编号, '--model', 'opus', '--name', 'hioffice-总控'])
         self.assertEqual(self.短(), [('在吗', '做完', '在。')])
 
     def test_一句没说就关了_没有记录可接_从头开(self):
@@ -97,8 +97,10 @@ class 开起来(台):
         self.总.叫它来()
         self.assertEqual(self.态(), '没开')
         self.assertIn('一开就退', self.现()['等什么'])
+        self.assertTrue(self.现()['可看'], '它退了，那一格还留着最后说的话')
         self.台.规矩(一开就退=False)
         self.开好()
+        self.assertTrue(self.现()['可看'])
         会话 = self.台.看()['会话']
         self.assertEqual((len(会话), len(会话[0]['窗'])), (1, 1), '还在原来那个会话里，死的那格收掉了')
 
@@ -314,8 +316,8 @@ class 由谁当(台):
         self.总.换('Claude Code', 'Sonnet')
         self.台.关掉()
         self.开好()
-        self.assertEqual(self.开的命令()[-1][0::2], ['--resume', '--model'])
-        self.assertEqual(self.开的命令()[-1][-1], 'sonnet')
+        self.assertEqual(self.开的命令()[-1][0::2], ['--resume', '--model', '--name'])
+        self.assertEqual(self.开的命令()[-1][3], 'sonnet')
         self.assertEqual(self.现()['由谁']['下次'], False)
         self.assertEqual(self.新().现在(0)['由谁']['模型'], 'Sonnet', '记在资料夹里，重开还在')
 

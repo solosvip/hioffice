@@ -15,9 +15,11 @@ import time
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
+from 北京时间 import 毫秒
 from 取数 import 取, 逐件
 from 日志 import 记
 from 存表 import 名字表, 楼层表, 起时表, 跑过表
+from 总控连线 import 会话名
 from 定时任务 import 任务源, 取名
 from 额度 import 额度源
 
@@ -29,10 +31,6 @@ from 额度 import 额度源
 # 这些工具自己起文件夹名（一句话或仓库名加一串编号），拿来当楼层名认不出：在它们里面开的活都进同一层，用工具的名字。
 # 右边是它们放活的地方，从用户文件夹写起，* 代表随便什么。Flova 是用户 2026-12-22 定的，CoWe 照同一个道理；别的工具也这样时加一行
 归到一层的 = {'Flova': 'Library/Application Support/Flova/projects', 'CoWe': 'cowe_workspaces*'}
-
-
-def 毫秒(时间):
-    return int(datetime.datetime.fromisoformat(时间).timestamp() * 1000)
 
 
 def 待一件(x):
@@ -286,7 +284,7 @@ class 来源:
         for f in self.登记夹.glob('*.md'):
             try:
                 改 = f.stat().st_mtime
-                if f.name == '说明.md' or time.time() - 改 > 登记有效秒:
+                if f.stem in ('说明', 会话名) or time.time() - 改 > 登记有效秒:      # 总控不算哪一组的人，它有自己的地方（话筒）
                     continue
                 项 = dict(re.findall(r'^(名字|目录|在做)[:：][ \t]*(.+)$', f.read_text(encoding='utf-8', errors='ignore'), re.M))
             except OSError:

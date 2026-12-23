@@ -1,7 +1,8 @@
 """假 Rex、假 claude：总控的测试只用它们，绝不碰用户正在用的 Rex，也不开真的 Claude Code。
 
 两个程序共用一个文件夹里的 状态.json；每次被叫都在 流水.txt 记一行，测试照它看先后。
-它们的脾气照 2026-12-23 在真的上面试出来的编（工单 29）：ctrl+s 把框里的半句收起来、送完自己放回；空闲时回车就记一行「人说的」；
+它们的脾气照 2026-12-23 在真的上面试出来的编（工单 29）：ctrl+s 把框里的半句收起来、送完自己放回，空框时按是把收着的放回来，
+只收得下一句、再收就顶掉前一句；空框里开头打「!」是命令模式，回车就跑命令；空闲时回车就记一行「人说的」；
 忙的时候进它自己的队；/clear 清空对话、编号跟着变；没这一格退出码是 3，Rex 没开着是 4。
 当程序跑：python3 假总控工具.py <文件夹> rex|claude <参数…>（起真服务的测试走这条）；当模块用：台面(测试)，它的 直接跑 是同一套演法，不起进程，快。
 """
@@ -18,7 +19,7 @@ from pathlib import Path          # 别的用到时才载入：每问一句都�
 
 空状态 = {'Rex开着': True, '会话': [], '数': 0, '客户端': [{'client_id': 'client:app', 'info': {'kind': 'app'}, 'connection_state': 'connected',
                                                     'principal': {'transport': 'unix'}}],
-         '规矩': {'开要几秒': 0, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False}, '别人': []}
+         '规矩': {'开要几秒': 0, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': ''}, '别人': []}
 
 
 @contextlib.contextmanager
@@ -81,7 +82,7 @@ def 来一下(夹, 谁, 参):
             得 = 演rex(样, 参) if 谁 == 'rex' else 演claude(样, 参)
     except 退出 as e:
         return e.码, '', f'Error: {e}\n'
-    return 0, '' if 得 is None else json.dumps(得, ensure_ascii=False) + '\n', ''
+    return 0, 得 if isinstance(得, str) else '' if 得 is None else json.dumps(得, ensure_ascii=False) + '\n', ''
 
 
 def 开一个(样, 命令, 夹里):
@@ -93,16 +94,28 @@ def 开一个(样, 命令, 夹里):
     if not 格['死了']:
         睡 = subprocess.Popen(['/bin/sleep', '600'], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         格['claude'] = {'pid': 睡.pid, '编号': 参.get('--resume') or 参.get('--session-id'), 'cwd': 夹里, '开于': int(time.time() * 1000),
-                       '态': 'idle', '等': '', '框': '', '收起': ''}
+                       '态': 'idle', '等': '', '头': '❯', '框': '', '收起': '', '收头': '❯'}
     样['数'] += 1
     return {'id': f'window:{样["数"]}', '格': [格]}
+
+
+def 放回(克):
+    if 克['收起']:
+        克.update(头=克['收头'], 框=克['收起'], 收起='', 收头='❯')
 
 
 def 交(样, 克):
     """框里按了回车。"""
     话, 克['框'] = 克['框'], ''
+    if 克['头'] == '!':                                      # 命令模式：这句当命令跑了，不是跟它说的话
+        克['头'] = '❯'
+        写记录(os.environ['HOME'], 克, {'type': 'user', 'message': {'role': 'user', 'content': f'<bash-input>{话}</bash-input>'}})
+        return
     if 话.endswith('\\'):                                    # 反斜杠加回车是换行，不是发出去
         克['框'] = 话[:-1] + '\n'
+        return
+    if re.search(r'(^|\s)[@/#]\S*$', 话) and not 话.startswith('/'):        # 光标正挨着 @、/、# 开头的词：弹着单子，回车是选中，不是发出去
+        克['框'] = 话 + '选中的 '
         return
     if 话.strip().split('\n')[0] == '/clear':
         import uuid
@@ -110,17 +123,27 @@ def 交(样, 克):
     elif 话.strip() and not 样['规矩']['吞字']:
         家 = os.environ['HOME']
         写记录(家, 克, {'type': 'queue-operation', 'operation': 'enqueue', 'content': 话.strip()} if 克['态'] == 'busy' else 人说(话.strip()))
-    if 克['收起']:
-        克['框'], 克['收起'] = 克['收起'], ''
+    放回(克)
 
 
 def 按(样, 克, 键):
     if not re.fullmatch(r'(ctrl\+)?[a-z]+', 键):
         退(2, f'invalid key "{键}": unknown key "{键}"')
     if 键 == 'ctrl+s':
-        克['框'], 克['收起'] = ('', 克['框']) if 克['框'] else (克['收起'], '')
+        克.update(头='❯', 框='', 收起=克['框'], 收头=克['头']) if 克['框'] else 放回(克)
+    elif 键 == 'backspace':
+        克['头'], 克['框'] = 克['头'] if 克['框'] else '❯', 克['框'][:-1]
     elif 键 == 'enter':
         交(样, 克)
+
+
+def 画(克):
+    """它这一屏，照真的样子：线是灰的，空框里的提示是淡的，收着半句时框上面写着 draft stashed。上面那句说过的话也用 ❯ 开头。"""
+    线, 淡 = '\x1b[0m\x1b[38;2;136;136;136m', '\x1b[0m\x1b[2mTry "fix lint errors"\x1b[0m'
+    头 = '❯\xa0' if 克['头'] == '❯' else '\x1b[0m\x1b[38;2;253;93;177m!\xa0\x1b[0m'
+    return '\n'.join(['❯\xa0早先说过的一句', '', '⏺ 答过了', '\x1b[64C\x1b[0m\x1b[38;2;168;168;168m draft stashed\x1b[0m' if 克['收起'] else '',
+                      f'{线}{"─" * 40} hioffice-总控 ─\x1b[0m', 头 + (克['框'].replace('\n', '\n\x1b[2C') or 淡), f'{线}{"─" * 56}\x1b[0m',
+                      '\x1b[2C\x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m', ''])
 
 
 def 演rex(样, 参):
@@ -132,7 +155,7 @@ def 演rex(样, 参):
             选['顺手开'] = x.endswith('true')
         elif x in ('-b', '-s', '-c', '-C', '--window'):
             选[x] = next(走)
-        elif x != '--json':
+        elif x not in ('--json', '--format=vt'):
             余.append(x)
     if not 样['Rex开着']:
         if not 选.get('顺手开'):
@@ -168,6 +191,8 @@ def 演rex(样, 参):
                 'foreground': {'pid': 克['pid'], 'name': 格.get('前头', 'claude'), 'cwd': 克['cwd']}}
     if 余 == ['client', 'ls']:
         return {'clients': 样['客户端']}
+    if 余[0] == 'capture':
+        return 样['规矩']['屏上'] or 画(格['claude'])
     if 余[0] == 'send':
         格['claude']['框'] += 命令[0]
         if 样['规矩']['打字就弹']:

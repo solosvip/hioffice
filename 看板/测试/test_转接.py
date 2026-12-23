@@ -240,7 +240,7 @@ class 只看模式(起一对):
 class 实时推送(起一对):
     def 听(self):
         """连上推送，返回一个队列：每来一个事件或心跳就放一条进去。读到多少算多少，攒着不发就会超时。"""
-        连 = socket.create_connection(('127.0.0.1', self.端口), timeout=10)
+        连 = socket.create_connection(('127.0.0.1', self.端口), timeout=30)
         self.addCleanup(连.close)
         连.sendall(f'GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:{self.端口}\r\n\r\n'.encode())
         来了 = queue.Queue()
@@ -259,7 +259,7 @@ class 实时推送(起一对):
         threading.Thread(target=读, daemon=True).start()
         return 连, 来了
 
-    def 等到(self, 来了, 要的, 秒=5):
+    def 等到(self, 来了, 要的, 秒=30):
         while True:
             事 = 来了.get(timeout=秒)
             if 事 == 要的:

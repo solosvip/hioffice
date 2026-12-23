@@ -17,6 +17,7 @@ claude默认 = '.local/bin/claude'
 模型们 = {'Fable': 'fable', 'Opus': 'opus', 'Sonnet': 'sonnet', 'Haiku': 'haiku'}      # 画面上的名字 → --model 认的名字
 编号样 = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 带着的 = ('HOME', 'USER', 'LOGNAME', 'TMPDIR')
+样式 = re.compile('\x1b\\[([0-9;]*)([A-Za-z])')
 
 
 class 不成(Exception):
@@ -33,6 +34,29 @@ class 没这一格(不成):
 
 class Rex没开(不成):
     pass
+
+
+def 亮的(行):
+    """这一行里不是淡色的字。Claude Code 自己的提示（空框里的「Try …」）是淡的，用户打的不是。"""
+    出, 淡, 到 = '', False, 0
+    for m in 样式.finditer(行):
+        出, 到 = 出 + ('' if 淡 else 行[到:m.start()]), m.end()
+        if m[2] == 'm':
+            for 数 in re.sub(r'[34]8;(2(;\d+){3}|5;\d+)', '', m[1]).split(';'):       # 先去掉写颜色的数，里面也有 2
+                淡 = 数 == '2' or 淡 and 数 not in ('', '0', '22')
+    return 出 + ('' if 淡 else 行[到:])
+
+
+def 认框(屏):
+    """带样式的一屏 → 它的输入框现在什么样：(头, 有字, 收着)；认不出是 None。
+    头：框里开头的记号，平常是 ❯，命令模式是 !；有字：有人打了一半；收着：另外还用 ctrl+s 收着一句。框是最底下两条横线夹着的那块。"""
+    行们 = 屏.replace('\r', '').split('\n')
+    光 = [样式.sub('', x).strip() for x in 行们]
+    线 = [i for i, x in enumerate(光) if re.fullmatch('─{3}.*─', x)][-2:]
+    if len(线) < 2 or 光[线[0] + 1][:1] not in ('❯', '!'):
+        return None
+    字 = ''.join(亮的(x) for x in 行们[线[0] + 1:线[1]]).strip()
+    return 光[线[0] + 1][0], bool(字[1:].strip()), 光[线[0] - 1].endswith('draft stashed')
 
 
 class 命令行:
@@ -112,6 +136,13 @@ class 连Rex(命令行):
     def 关(self, 格):
         self._叫('block', 'close', 格)
 
+    def 框(self, 格):
+        """它的输入框现在什么样（认框）；读不到、认不出都是 None。"""
+        try:
+            return 认框(self._叫('capture', '-b', 格, '--format=vt').stdout)
+        except 不成:
+            return None
+
     def 按(self, 格, 键):
         self._叫('send-key', '-b', 格, 键)
 
@@ -161,7 +192,7 @@ class 连Claude(命令行):
         return [x for x in 得 if isinstance(x, dict)]
 
     def 命令(self, 编号, 模型, 接着):
-        return [str(self.程序), '--resume' if 接着 else '--session-id', 编号, '--model', 模型们[模型]]
+        return [str(self.程序), '--resume' if 接着 else '--session-id', 编号, '--model', 模型们[模型], '--name', 会话名]
 
     def 记录(self, 编号):
         """这段对话记在哪个文件；一句都没说过就还没有，是 None。"""

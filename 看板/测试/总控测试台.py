@@ -71,4 +71,5 @@ class 台(unittest.TestCase):
         return [参[参.index('--') + 2:] for 参 in self.台.动过手() if 参[0] == 'new' or 参[:2] == ['window', 'new']]
 
     def 打过的(self):
-        return [参[-1] for 参 in self.台.动过手() if 参[0] == 'send']
+        """打进它输入框的每一句；结尾垫着的那个空格去掉。"""
+        return [参[-1][:-1] for 参 in self.台.动过手() if 参[0] == 'send']

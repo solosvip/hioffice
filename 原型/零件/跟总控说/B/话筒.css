@@ -9,10 +9,12 @@
   bottom: 16px;
   width: 232px;
   transform: translateX(-50%);
-  transition: width 280ms var(--ease-move);
+  transition: width 280ms var(--ease-move), box-shadow 280ms;
 }
-.mic[data-s="忙"], .mic[data-s="等准"], .mic[data-s="没开"] { width: 264px; }
-.mic[data-open] { width: min(640px, calc(100vw - 32px)); }
+.mic:is([data-s="忙"], [data-s="没开"], [data-s="断了"]) { width: 264px; }
+.mic[data-s="等准"] { width: 272px; }
+/* 点开以后，影子由整个壳来投：上面那张和底下这条之间不留影子，「由谁当」的单子也能越过这条线 */
+.mic[data-open] { width: min(640px, calc(100vw - 32px)); border-radius: var(--radius-xl); box-shadow: var(--shadow-glass); }
 
 .mic .dock {
   position: relative;
@@ -62,10 +64,33 @@
   font: 600 var(--text-body-sm)/24px var(--font-num);
   text-align: center;
 }
+/* 不用点开就能办的那一下：「去看」「叫它来」，盖在右头 */
+.mic .go {
+  position: absolute;
+  z-index: 1;
+  right: 4px;
+  top: 4px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  font: inherit;
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mic .go[hidden], .mic[data-open] .go { display: none; }
+.mic .open:has(+ .go:not([hidden])) kbd { display: none; }
+.mic .open:has(+ .go:not([hidden])) { padding-right: 88px; }
+.mic[data-s="没开"] .go { background: var(--fill-strong); color: var(--ink); }
+/* 它说过一句、你还没看：键帽换成一个点 */
+.mic[data-unread]:not([data-open]) .open kbd { width: 8px; height: 8px; margin-right: 8px; background: var(--color-done); font-size: 0; } /* 令牌例外：不是字，是个点 */
 .mic .dock:hover .fig { transform: translateY(-4px); }
 .mic[data-s="忙"] .open b { color: var(--color-done); }
 .mic[data-s="等准"] .open b { color: var(--ink-heed); }
-.mic[data-s="没开"] .open b { color: var(--ink-3); }
+.mic:is([data-s="没开"], [data-s="正在开"], [data-s="断了"]) .open b { color: var(--ink-3); }
 .mic .mouth { position: absolute; inset: 0; padding-left: 64px; opacity: 0; pointer-events: none; }
 .mic .say form, .mic .shut { background: none; box-shadow: none; }
 .mic .say form:focus-within { box-shadow: none; }
@@ -76,19 +101,20 @@
   pointer-events: auto;
   transition: opacity 180ms 100ms;
 }
-.mic[data-open] .dock { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+.mic[data-open] .dock { border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-xl) var(--radius-xl); box-shadow: none; }
 
 .mic .sheet {
   display: none;
   flex-direction: column;
+  align-items: center;
   max-height: min(560px, calc(100vh - 160px));
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--white);
-  box-shadow: var(--shadow-glass);
-  clip-path: inset(-48px -48px 0);
 }
+/* 壳还在变宽的那一下，里面已经是最后那么宽：字不会边变宽边重新折行，停在哪一句也才算得准 */
+.mic .sheet > * { width: min(640px, calc(100vw - 32px)); }
 .mic[data-open] .sheet { display: flex; animation: grow 280ms var(--ease-surface-enter); }
-@keyframes grow { from { opacity: 0; transform: translateY(24px); } }
+@keyframes grow { from { opacity: 0; transform: translateY(24px); clip-path: inset(0); } to { clip-path: inset(0); } }
 .mic .sheet header {
   display: flex;
   align-items: center;
@@ -137,8 +163,9 @@
   transform: rotate(45deg);
 }
 .mic .fold:hover { background: var(--fill-hover); color: var(--ink); }
-.mic .sheet .turns { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; scrollbar-width: none; }
+.mic .sheet .turns { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline: 0; padding: 24px; scrollbar-width: none; }
 .mic .sheet .turns:empty { display: none; }
+.mic .sheet .turns:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -4px; }
 .mic .tips { padding: 24px; }
 
 .mic .toast {
@@ -176,7 +203,7 @@
   -webkit-line-clamp: 3;
 }
 @keyframes say { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.96); } }
-.mic :is(.open, .fold, .toast):focus-visible {
+.mic :is(.open, .go, .fold, .toast):focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }

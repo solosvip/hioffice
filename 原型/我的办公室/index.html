@@ -6,6 +6,7 @@
   <title>我的办公室</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../办公楼/base.css">
+  <link rel="stylesheet" href="../零件/跟总控说/B/话筒.css">
   <style>
     /* 我的办公室：用户的总控台。从上往下一块一块排，每块是零件库（原型/零件/）里选中的那个方案；
        第一块「各组进度」和浏览器一样宽、占满一屏，往下滚是其他块。还没做的块先放占位条 */
@@ -28,7 +29,11 @@
     footer a { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius-full);
       background: var(--fill); color: var(--ink); font-weight: 650; text-decoration: none; }
     @media (max-width: 560px) { .slot { flex-wrap: wrap; } .st { margin-left: 0; } }
+    body { padding-bottom: 88px; } /* 滚到最底下时，随身话筒不压着最后一块 */
   </style>
+  <script type="importmap">
+  { "imports": { "three": "../办公楼/vendor/three.module.js", "three/addons/": "../办公楼/vendor/" } }
+  </script>
 </head>
 <body>
   <div id="blocks"></div>
@@ -47,11 +52,11 @@
       { name: '定时任务', part: '定时任务', src: '定时/D/index.html', tall: true },
       { name: '拍板', part: '拍板', note: '方案 D 打磨中，还没定要不要单独占一块' },
       { name: '等你验收', part: '等你验收' },
-      { name: '跟总控说', part: '跟总控说' },
+      { name: '跟总控说', part: '跟总控说', src: '跟总控说/B/index.html', dock: true }, // 浮在窗口底下，不占一块，挂在这一页最后；写在这儿，打包时才会带上它
     ];
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const partUrl = (b) => `../零件/index.html#${encodeURIComponent(b.part)}`;
-    const done = BLOCKS.filter((b) => b.src), wait = live ? [] : BLOCKS.filter((b) => !b.src);
+    const done = BLOCKS.filter((b) => b.src && !b.dock), wait = live ? [] : BLOCKS.filter((b) => !b.src);
     const frame = (b) => `<iframe src="../零件/${b.src}?embed&nopolish" title="${esc(b.name)}"></iframe>`;
     document.getElementById('blocks').innerHTML =
       done.map((b) => `<section class="block live${b.tall ? ' tall' : ''}" data-block="${esc(b.name)}"
@@ -80,6 +85,14 @@
     for (const f of document.querySelectorAll('.block.live iframe')) f.addEventListener('load', () => {
       f.contentWindow.addEventListener('wheel', (e) => { if (!e.ctrlKey && !canScroll(e.target, e.deltaY)) window.scrollBy({ top: e.deltaY * (e.deltaMode === 1 ? 16 : 1), left: 0 }); }, { passive: true });
     });
+  </script>
+  <!-- 跟总控说：随身话筒不占一块，一直在窗口底下正中。先接上总控、再载入画面：这样整页那条收数据的连接从头就带着总控，不用换一条 -->
+  <script type="module">
+    import { live } from '../办公楼/office/feed.js';
+    import { 假总控 } from '../零件/跟总控说/共用/假总控.js';
+    import { 真总控 } from '../零件/跟总控说/共用/真总控.js';
+    const 总 = live ? 真总控() : 假总控();
+    window.__话筒 = (await import('../零件/跟总控说/B/话筒.js')).话筒(总);
   </script>
 </body>
 </html>

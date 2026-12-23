@@ -10,7 +10,7 @@ const { b, 网址, 写, check, 断开, 收拾, 结账 } = await 开场(坏的('�
 try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } }), 错 = [];
   let 推送 = 0;
-  p.on('request', (r) => { if (r.url().endsWith('/api/events')) 推送++; });
+  p.on('request', (r) => { if (new URL(r.url()).pathname === '/api/events') 推送++; });
   p.on('pageerror', (e) => 错.push(e.message));
   await p.goto(网址);
   const 块 = (名) => p.frameLocator(`[data-block="${名}"] iframe`), 等 = (名, 选, 话) => 块(名).locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 });

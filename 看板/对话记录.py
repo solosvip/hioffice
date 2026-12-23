@@ -5,10 +5,11 @@
 什么时候算答完：它说了话、并且停下来不再动手。不等记录里「这一轮用了多久」那行：收工前的钩子要跑几秒才写它，
 额度用完、断了网时干脆没有这一行，等它的话那句就永远停在「在做」。
 """
-import datetime
 import json
 import re
 from pathlib import Path
+
+from 北京时间 import 毫秒
 
 留 = 50                                    # 画面上最多留最近这么多件
 叫停 = '[Request interrupted'
@@ -17,10 +18,10 @@ from pathlib import Path
 活名 = {'Read': '读', 'Write': '写', 'Edit': '改', 'NotebookEdit': '改'}
 
 
-def 毫秒(写的):
+def 几时(条):
     try:
-        return int(datetime.datetime.fromisoformat(写的.replace('Z', '+00:00')).timestamp() * 1000)      # 系统自带的 Python 3.9 不认 Z
-    except (AttributeError, ValueError):
+        return 毫秒(条['timestamp'])
+    except (KeyError, AttributeError, ValueError):
         return 0
 
 
@@ -100,7 +101,7 @@ class 记录本:
                 self._认(条)
 
     def _认(self, 条):
-        类, 时 = 条.get('type'), 毫秒(条.get('timestamp'))
+        类, 时 = 条.get('type'), 几时(条)
         if 类 == 'queue-operation':
             self._排队(条.get('operation'), str(条.get('content') or ''), 时)
         elif 类 == 'attachment' and (条.get('attachment') or {}).get('type') == 'queued_command':

@@ -7,7 +7,7 @@ import threading
 import time
 
 from 总控 import 能选, 默认由谁
-from 总控送话 import 毫秒, 洗
+from 总控送话 import 此刻, 洗, 验号
 from 总控连线 import 不成
 
 一步要 = .4                  # 秒
@@ -23,8 +23,8 @@ def 一件(号, 说, 几时, 态='排着', 步=(), 答='', 用秒=0):
 class 样例总控:
     def __init__(self, 推):
         self.推, self.锁, self.摆的 = 推, threading.RLock(), None
-        件们 = [一件(i + 1, 说, 毫秒() - 前 * 60_000, '做完', 步, 答, 秒) for i, (说, 前, 步, 答, 秒) in enumerate(说过的)]
-        self.样 = {'态': '闲', '等什么': '', '由谁': {**默认由谁, '下次': False}, '能选': 能选, '件们': 件们}
+        件们 = [一件(i + 1, 说, 此刻() - 前 * 60_000, '做完', 步, 答, 秒) for i, (说, 前, 步, 答, 秒) in enumerate(说过的)]
+        self.样 = {'态': '闲', '等什么': '', '可看': True, '由谁': {**默认由谁, '下次': False}, '能选': 能选, '件们': 件们}
 
     def 开跑(self):
         self._改()
@@ -51,13 +51,15 @@ class 样例总控:
             self.摆的 = 摆
             self._改(**{k: v for k, v in 摆.items() if k in self.样})
 
-    def 说(self, 字):
-        说 = 洗(字)
+    def 说(self, 字, 号='', 替=''):
+        说, 号 = 洗(字), 验号(号)
         with self.锁:
+            if any(x['号'] == 号 for x in self.样['件们']):
+                return {}
             if self.样['态'] not in ('闲', '忙'):
                 raise 不成(self.样['等什么'] or '总控没开着，先叫它来', 409)
-            件 = 一件(len(self.样['件们']) + 1, 说, 毫秒())
-            self._改(件们=[*self.样['件们'], 件])
+            件 = 一件(号 or len(self.样['件们']) + 1, 说, 此刻())
+            self._改(件们=[*(x for x in self.样['件们'] if x['号'] != 替 or x['态'] != '没送到'), 件])
         threading.Thread(target=self._做, args=(件,), daemon=True).start()
         return {}
 
@@ -72,7 +74,7 @@ class 样例总控:
             件['步'].append(步)
             self._改()
         time.sleep(一步要)
-        件.update(态='做完', 答=答, 用秒=max(1, round((毫秒() - 件['几时']) / 1000)))
+        件.update(态='做完', 答=答, 用秒=max(1, round((此刻() - 件['几时']) / 1000)))
         self._改(态='闲')
 
     def 叫它来(self):
