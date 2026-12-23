@@ -1,6 +1,6 @@
 // 随身话筒：窗口底下正中一直有一颗，总控站在上面，它在干嘛就写在上面；点开变宽，往上长出整段对话。
 // 它答完、或者哪句没送到，而你没开着时，冒一句话出来；没点它，过一会儿收成话筒上的一个小点。斜杠键随时叫开，Esc 收起。
-// 话筒(总) → { el, 框, 开(要), 开着() }；页面要引 话筒.css，想挪地方就在页面上设 --mic-x（默认正中）
+// 话筒(总) → { el, 框, 开(要), 开着(), 放进(句) }；页面要引 话筒.css，想挪地方就在页面上设 --mic-x（默认正中）
 import { live, subscribe } from '../../../办公楼/office/feed.js';
 import { esc } from '../../共用/写法.js';
 import { createModel } from '../../进度/M/model.js';
@@ -68,6 +68,14 @@ export function 话筒(总) {
     if (件) 框.办(总.说(件.说, 件.号));
   });
 
+  // 替他把一句话写进框里，不发：点开；框里已经有字就接在后面另起一行。它没开着时框收着，说一声字没丢
+  function 放进(句) {
+    window.focus(); // 他多半是在嵌着的那一页里点的：焦点先回到这一页
+    开(true);
+    const 有 = 框.box.value.trimEnd();
+    框.填(有 ? `${有}\n${句}` : 句);
+    if (['没开', '等准'].includes(el.dataset.s)) 框.说明('这句先放在框里了，它来了就看得见');
+  }
   const 键 = (e) => {
     if (e.key === 'Escape' && !e.isComposing && 开着()) 开(false);
     if (e.key === '/' && !开着() && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input, textarea, [contenteditable]')) {
@@ -107,5 +115,5 @@ export function 话筒(总) {
   if (字) 框.填(字);
   开(!!按过);
   if (按过) 框.说明('hioffice 刚重开过，这句还没送出去，再按一下回车');
-  return { el, 框, 开, 开着 };
+  return { el, 框, 开, 开着, 放进 };
 }

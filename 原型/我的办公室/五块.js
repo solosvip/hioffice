@@ -11,7 +11,7 @@ export const 五块 = [
   { 号: '动态', 名: '动态和日记', src: '动态日记/D/index.html' },
   { 号: '用量', 名: 'AI 用量', src: '用量/C/index.html' },
   { 号: '出问题', 名: '出问题了', src: '出问题/C/index.html' },
-  { 号: '定时', 名: '定时任务', src: '定时/D/index.html' },
+  { 号: '定时', 名: '定时', src: '定时/D/index.html' },
 ];
 
 function 框子(号, 参) {

@@ -40,6 +40,11 @@ function 装(块) {
   const 报高 = () => { 块.页.classList.add('ready'); 装下一块(); };
   块.框 = 装块(块.台, 块.号, { 最小: 1, 素: true, 报高 }).框;
 }
+// 「定时」里点了一句样例：放进话筒，改不改、发不发都由他。只认自己嵌着的那几块发来的，只收字、限长度
+addEventListener('message', (e) => {
+  const 句 = e.data?.说一句;
+  if (typeof 句 === 'string' && [...页们.values()].some((x) => x.框?.contentWindow === e.source)) 筒.放进(句.slice(0, 200));
+});
 // 会场先出来，另外几块再一块一块装：一起装会把会场卡住
 const 闲时 = window.requestIdleCallback?.bind(window) ?? ((f) => setTimeout(f, 200)); // Mac 应用用的网页内核没有前一个
 function 装下一块() { const 下 = [...页们.values()].find((x) => !x.框); if (下) 闲时(() => 装(下), { timeout: 800 }); }

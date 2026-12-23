@@ -1,5 +1,6 @@
-// 「定时任务」接真数据（工单 28）：开浏览器把「我的办公室」这一块看一遍：前几天的格子、今天的点落在钟点上、最早的一班在最上面、
-// 名字再长任务再多也不压不出格、每分钟换字不再翻牌、少见情形照实说。怎么说在 定时规则.mjs，成没成在 看板/测试/test_班表.py。
+// 「定时」接真数据（工单 28、43）：开浏览器把「我的办公室」这一块看一遍。「脚本」那边：前几天的格子、今天的点落在钟点上、最早的一班在最上面、
+// 名字再长条数再多也不压不出格、每分钟换字不再翻牌、少见情形照实说。「任务」那边一件都没有时摆三行样例。
+// 怎么说在 定时规则.mjs，成没成在 看板/测试/test_班表.py，换边和点样例在 定时两边.mjs。
 // 「点开」那一段看总控定的活（工单 31）：点一下抽出一张票，写着你怎么说的、最近几回、活单在哪；重画时还开着，再点收回去。
 // 用法：node 原型/零件/测试/定时真数据.mjs [--拍 <放图的文件夹>]
 import { 零点 } from '../共用/写法.js';
@@ -26,8 +27,13 @@ const 很多 = [定(长名, 1, { 干: 长名.repeat(2) }), 定(`总控定的${�
   定('正在跑的', 3, { 点: [{ 时: 今天, 态: '在跑' }], 在跑: true }), ...Array.from({ length: 9 }, (_, i) => 定(`第 ${i} 个`, i * 2.5)), 补刊,
   散('com-some-very-long-task-name-without-breaks', '每 15 秒', { 态: '没跑成', 今天: '坏' }), ...Array.from({ length: 12 }, (_, i) => 散(`小 ${i}`, '文件夹一变就跑'))];
 const 班 = (们) => ({ 定时: { 天, 们, 跑过: {} } });
+const 脚本班 = (们) => 班(们.map(({ 自家: _, ...x }) => x)); // 都当电脑上本来就有的：在「脚本」那边
+// 拨到那一边，等旧的那一层淡完拿掉
+const 拨到 = async (f, 边) => { await f.locator(`.sw [data-v="${边}"]`).click(); await f.locator('.ghost').waitFor({ state: 'detached' }); };
 
 const 看一遍 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
+  写(脚本班(平常));
+  await 拨到(f, '脚本');
   await 等('.river ol li:nth-child(3)');
   let 样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
@@ -56,11 +62,11 @@ const 看一遍 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   check(await f.locator('.past i[data-s="坏"]').first().getAttribute('title').then((x) => x.endsWith('没跑成：缺 2 期')), `${w}：红格指上去写着日志最后一句`);
   await 拍('平常');
 
-  写(班([定('备份照片', 0.5, { 干: '换了一句' }), ...平常.slice(1)]));
+  写(脚本班([定('备份照片', 0.5, { 干: '换了一句' }), ...平常.slice(1)]));
   await 等('.kind', '换了一句');
   check(await f.locator('.flap i').first().evaluate((e) => getComputedStyle(e).animationName) === 'none', `${w}：换字的时候不再翻一遍牌`);
 
-  写(班(很多));
+  写(脚本班(很多));
   await 等('.river ol li:nth-child(14)');
   样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：任务多、名字长、一天跑好几次，也不压不出格`, [...样.压, 样.横, 样.切].slice(0, 8).join('；'));
@@ -71,25 +77,37 @@ const 看一遍 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   const 压的 = [];
   for (const 点 of [0.3, 2.5, 6, 11.4, 17, 18.5, 23.8]) {
     await p.clock.setFixedTime(今天 + 点 * 时);
-    写(班([定('备份照片', 0.5, { 干: `现在 ${点} 点` })]));
+    写(脚本班([定('备份照片', 0.5, { 干: `现在 ${点} 点` })]));
     await 等('.kind', `现在 ${点} 点`);
     压的.push(...(await 量(要量, '.card')).压.map((x) => `${点} 点 ${x}`));
   }
   check(!压的.length, `${w}：一天里「现在」走到哪，都不压钟点、不压「今天」`, 压的.join('；'));
 
-  写(班([散('收推文', '每 5 分钟')]));
+  写(脚本班([散('收推文', '每 5 分钟')]));
   await 等('.sum', '今天没有到点要跑的');
   check(!(await f.locator('.river').count()) && await f.locator('.bus li').count() === 1, `${w}：没有定点的就不摆发车牌`);
   写(班([]));
-  await 等('.sum', '没有你自己的定时任务');
+  await 等('.sum', '没有你自己的定时脚本');
   写({ 定时: null });
   await 等('.sum', '问不到系统');
   check(!(await f.locator('.card').count()), `${w}：一个都没有、问不到系统，各照实说`);
+  await 拨到(f, '任务');
+  check(!(await f.locator('.eg').count()) && (await f.locator('.sum').textContent()).includes('问不到系统'), `${w}：问不着系统时「任务」也不摆样例`);
+
+  写(脚本班(平常)); // 一件任务都没有：这是他现在头一眼看到的样子
+  await 等('.eg');
+  const 空 = await 量('h2, .sum span, .eg h3, .eg .kind, .eg .run, .eg .flap, .eg .next span, .head em, .head span, .today, .hint, .sw button', '.card');
+  check(!空.压.length && 空.横 <= 0 && 空.切 < 1 && await f.locator('.eg').count() === 3 && 空.总 === '还没有交代过到点要做的事',
+    `${w}：一件任务都没有时三行样例，互不压、不出格`, [...空.压, 空.横, 空.切, 空.总].join('；'));
+  const 数 = await f.locator('.sw button').evaluateAll((们) => 们.map((b) => b.textContent).join('｜'));
+  check(数 === '任务｜脚本1', `${w}：脚本那一格带红数字，任务那一格什么都不带`, 数);
+  await 拍('任务空');
 
   if (w !== 1440) return; // 排得开的那种样子只在零件库自己那一页：「现在」那条线从胶囊底下正中一路接到最后一行，中间不断
-  写(班(平常));
+  写(脚本班(平常));
   await p.clock.setFixedTime(今天 + 11.4 * 时);
   await p.goto(new URL('/原型/零件/定时/D/index.html?nopolish', p.url()).href);
+  await 拨到(p, '脚本');
   await p.locator('.river ol li:nth-child(3)').waitFor();
   const 线 = await p.evaluate(() => {
     const r = (e) => e.getBoundingClientRect(), 数 = (e, 样) => parseFloat(getComputedStyle(e, '::after')[样]);
@@ -122,7 +140,7 @@ const 点开 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   await 拍('点开');
 
   await 钮.focus();
-  写(班([定('备份照片', 0.5, { 干: '过了一分钟' }), ...平常.slice(1)]));
+  写(班([平常[0], { ...日报, 话: '过了一分钟' }, ...平常.slice(2)]));
   await 等('.kind', '过了一分钟');
   check(await 票.count() === 1 && await 开着() === 'true' && await 钮.evaluate((e) => e === document.activeElement), `${w}：每分钟重画一次，票还开着，键盘还停在原来那颗上`);
   await f.locator('.copy').click();
