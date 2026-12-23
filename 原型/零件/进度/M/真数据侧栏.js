@@ -40,8 +40,8 @@ function brief(today) {
 
 function card(g) {
   const w = g.waits[0], plan = g.plan.length ? `<span class="c-ring">${ring({ plan: g.plan.map((p) => ({ s: p.st })) }, 40)}</span>` : '';
-  const count = g.waits.length > 1 ? `<em class="c-n">${g.waits.length} 件</em>` : '';
-  const risk = w?.高危 ? '<em class="c-risk">高危</em>' : '';
+  const count = g.waits.length > 1 ? `<em class="tag c-n">${g.waits.length} 件</em>` : '';
+  const risk = w?.高危 ? '<em class="tag risk">高危</em>' : '';
   return `<article class="card" data-key="${esc(g.id)}" data-id="${esc(g.id)}" data-state="${CARD_ST[g.state]}">
     <button class="c-open" aria-label="${esc(`${g.floor} ${g.name}，${g.stateText}。打开看这个项目`)}"></button>
     <header class="c-top"><span class="fl">${g.floor}</span><span class="c-name"><b>${esc(g.name)}</b></span>${plan}</header>
@@ -83,8 +83,8 @@ function needs(g) {
   if (!g.waits.length) return '';
   return `<section class="pb-waits" data-key="waits">${g.waits.map((w) => `<div class="pb-row pb-need" data-key="${w.号}"${w.高危 ? ' data-risk' : ''}>
     <span class="pb-mk">${HEED}</span>
-    <span class="pb-tx"><small>${w.高危 ? '<em>高危</em>' : ''}${esc(w.谁)} 在等你 · <time>${ago(w.从)}</time></small><b>${esc(w.问)}</b></span>
-    <button class="pb-look" data-look="${w.号}">查看</button></div>`).join('')}</section>`;
+    <span class="pb-tx"><small>${w.高危 ? '<em class="tag risk">高危</em>' : ''}${esc(w.谁)} 在等你 · <time>${ago(w.从)}</time></small><b>${esc(w.问)}</b></span>
+    <button class="go" data-look="${w.号}">查看</button></div>`).join('')}</section>`;
 }
 
 function planRows(g) {
@@ -111,7 +111,7 @@ function detail(model, g, expanded) {
   const recent = g.recent.map((r) => `<li class="pb-row pb-news" data-key="${esc(r.t)}"><span class="pb-mk"><i></i></span>
     <span class="pb-tx"><span>${esc(r.t)}</span></span><span class="pb-r">${day(r.at)}</span></li>`).join('');
   const progress = `<div class="pb-prog"><span>总计划</span><span><b>${done}</b> / ${g.plan.length} 项做完</span></div>
-      <div class="pb-track" aria-hidden="true">${track}</div>`;
+      <div class="track" aria-hidden="true">${track}</div>`;
   return `${banner(model.link)}<nav class="pb-nav" data-key="nav"><button class="back" data-back>← 全部 ${model.groups.length} 组</button></nav>
     <header class="pb-head" data-key="head"><small>${g.floor} · ${esc(g.line)} · ${ago(g.lastMove)}有动静</small>
       <h2>${esc(g.name)}<span class="st" data-state="${CARD_ST[g.state]}">${g.stateText}</span></h2>

@@ -70,7 +70,7 @@ const 单们 = {
 };
 
 const 假页 = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><script>window.__真数据={"答题":46221}</script>
-<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panels.css"><link rel="stylesheet" href="answer.css">
+${['base', 'parts', 'panels', 'answer'].map((x) => `<link rel="stylesheet" href="${x}.css">`).join('')}
 <style>body{background:linear-gradient(135deg,#cfe0f5,#f3d9c4)}
 .col-假{position:fixed;top:80px;bottom:16px;width:320px;border-radius:20px;background:var(--glass-bg)}
 #问{position:fixed;left:16px;top:20px;width:200px}</style></head><body><div class="col-假" style="left:16px"></div><div class="col-假" style="right:16px"></div>

@@ -280,10 +280,10 @@ const 下面有新的 = async ({ p, 写, check, 重开, 框 }) => {
   await 颗.waitFor(); await 停稳(p);
   const 位置 = await p.evaluate(() => {
     const [r, 纸] = ['.below', '.sheet'].map((x) => document.querySelector(x).getBoundingClientRect());
-    const 边上 = document.elementFromPoint(r.x + r.width / 2, r.y - 3)?.className;
-    return [Math.round((r.left + r.right - 纸.left - 纸.right) / 2), Math.round(纸.bottom - r.bottom), 边上].join();
+    const 边上 = document.elementFromPoint(r.x + r.width / 2, r.y - 3)?.matches('.below'), 字宽 = r.width < 纸.width / 2; // 撑满一行也算居中，得另外量
+    return [Math.round((r.left + r.right - 纸.left - 纸.right) / 2), Math.round(纸.bottom - r.bottom), 边上, 字宽].join();
   });
-  check(await 滚到() === 原来 && 位置 === '0,12,below', '总控自己又说了：你读着的不挪，底下正中冒一颗「下面有新的」，边上多 4 也点得到', 位置);
+  check(await 滚到() === 原来 && 位置 === '0,12,true,true', '总控自己又说了：你读着的不挪，底下正中冒一颗「下面有新的」，只有字那么宽，边上多 4 也点得到', 位置);
   await 颗.click();
   const 露全了 = await p.waitForFunction(() => {
     const [r, 段] = ['.turn:last-child', '.turns'].map((x) => document.querySelector(x).getBoundingClientRect()); return r.top >= 段.top && r.bottom <= 段.bottom;

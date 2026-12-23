@@ -54,10 +54,7 @@ body.ask-open .plan { display: none; }
 .plan-panel > header h2, .pl-title, .pl-note { text-wrap: pretty; }
 .pl-prog { flex: none; font-size: var(--text-body-md); line-height: 24px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .pl-prog b { font-size: var(--text-title-lg); color: var(--ink); }
-.pl-track { display: flex; gap: 4px; padding: 0 24px 12px; }
-.pl-track i { flex: 1; height: 4px; border-radius: var(--radius-full); background: var(--fill-strong); }
-.pl-track i[data-s="done"] { background: var(--st-working); }
-.pl-track i[data-s="doing"] { background: var(--st-doing); }
+.plan-panel .track { padding: 0 24px 12px; }
 
 .pl-list { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0 12px 12px; list-style: none; display: grid; gap: 4px; align-content: start; scrollbar-width: thin; }
 .pl-item { border-radius: var(--r-m); }
@@ -92,7 +89,6 @@ body.ask-open .plan { display: none; }
 .pl-ask > span { flex: 1; min-width: 0; display: grid; font-size: var(--text-body-md); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
 .pl-ask b { font-weight: 650; color: var(--ink); }
 .pl-ask small { font-size: var(--text-body-sm); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-ask .go { min-height: 36px; }
 .pl-sub { margin: 4px 0 0; font-size: var(--text-label-md); line-height: 16px; font-weight: 650; letter-spacing: 0.06em; color: var(--ink-3); }
 .pl-dec { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .pl-dec li { display: flex; gap: 12px; font-size: var(--text-body-md); line-height: 20px; color: var(--ink); }

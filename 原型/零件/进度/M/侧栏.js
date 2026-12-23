@@ -96,11 +96,11 @@ export function createSide(el, groups, { onSelect, onLook, onHover = () => {}, l
         <small>${g.floor} · ${LINES.find((l) => l.id === g.line).name} · ${ago(g.last)}推进</small>
         <h2>${esc(g.name)}<span class="st" data-state="${s}">${STATE_NAME[s]}</span></h2>
         <div class="pb-prog"><span>${esc(g.goal)}</span><span><b>${n}</b> / ${g.plan.length} 项做完</span></div>
-        <div class="pb-track" aria-hidden="true">${g.plan.map((it) => `<i data-s="${it.s}"></i>`).join('')}</div>
+        <div class="track" aria-hidden="true">${g.plan.map((it) => `<i data-s="${it.s}"></i>`).join('')}</div>
       </header>
       ${g.need ? `<div class="pb-row pb-need"><span class="pb-mk">${HEED}</span>
         <span class="pb-tx"><small>${esc(g.need.who)} 在等你 · ${ago(g.need.since)}</small><b>${esc(g.need.what)}</b></span>
-        <button class="pb-look" data-look="${g.id}">查看</button></div>` : ''}
+        <button class="go" data-look="${g.id}">查看</button></div>` : ''}
       <section class="pb-sec" data-sec="plan">${head('总计划', g.plan.length, '组长维护')}<ol>${g.plan.map((it, i) => item(it, i, g)).join('')}</ol></section>
       <section class="pb-sec" data-sec="people">${head('谁在做', g.people.length)}<ul>${[lead(g), ...members(g)].map(person).join('')}</ul></section>
       <section class="pb-sec" data-sec="recent">${head('最近进展', rs.length)}${rs.length

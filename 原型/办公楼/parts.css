@@ -1,0 +1,47 @@
+/* 公用零件：按钮、关闭叉、小牌、状态圆点、分段进度只写在这里，楼层页、早会、回答框都引用它。样子照 DESIGN.md 的 Components 一节。
+   哪一页里的摆得不一样（靠哪边、多宽、盖在谁上面），那一页自己写那一两句，不把底子再抄一遍 */
+
+/* 谁的状态、什么颜色：标了 data-status，它和它里面用到 --st 的都跟着换 */
+[data-status="working"], [data-status="duty"] { --st: var(--st-working); }
+[data-status="waiting"] { --st: var(--st-waiting); }
+[data-status="done"] { --st: var(--st-done); }
+[data-status="idle"] { --st: var(--st-idle); }
+[data-status="error"] { --st: var(--st-error); }
+/* 等组长：组员交了活在等审，不归你管，用淡一号的等待色 */
+[data-status="lead"] { --st: color-mix(in srgb, var(--st-waiting) 45%, var(--st-idle)); }
+
+/* 状态圆点 */
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st, var(--st-idle)); }
+
+/* 小牌：灰的写楼层号，黑的写「组长」，红的写「高危」 */
+.tag { padding: 0 8px; border-radius: var(--radius-full); background: var(--fill); color: var(--ink-2); font-size: var(--text-label-sm);
+  font-style: normal; font-weight: 600; line-height: 16px; white-space: nowrap; }
+.tag.lead { background: var(--ink); color: var(--white); }
+.tag.risk { background: var(--color-error-strong); color: var(--color-on-error); }
+
+/* 分段进度：总计划一项一段。做完的实色，正在做的浅绿，还没做的灰 */
+.track { display: flex; gap: 4px; }
+.track i { flex: 1; height: 4px; border-radius: var(--radius-full); background: var(--fill-strong); }
+.track i[data-s="done"] { background: var(--st-working); }
+.track i[data-s="doing"] { background: var(--st-doing); }
+
+/* 黑胶囊 .go：这一块里最该点的那一下；灰胶囊 .ghost-s：次要的。看着 36 高，能点到的有 44 */
+.go, .ghost-s { position: relative; flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-full); cursor: pointer;
+  font-size: var(--text-label-lg); font-weight: 600; white-space: nowrap; }
+.go { background: var(--ink); color: var(--white); }
+.ghost-s { background: var(--fill); }
+.go:hover { background: var(--color-primary-hover); }
+.ghost-s:hover { background: var(--fill-hover); }
+.go::after, .ghost-s::after { content: ''; position: absolute; inset: -4px 0; }
+
+/* 圆的关闭叉：看着 36，能点到的有 44 */
+.x { display: grid; position: relative; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink-3); cursor: pointer; }
+.x:hover { background: var(--fill-hover); color: var(--ink); }
+.x::after { content: ''; position: absolute; inset: -4px; }
+.x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+/* 按下都缩一点，不能点都淡到四成，键盘走到了都套一圈蓝 */
+:is(.go, .ghost-s, .x):active { transform: scale(0.97); }
+:is(.go, .ghost-s, .x):disabled { opacity: 0.4; transform: none; cursor: default; }
+:is(.go, .ghost-s, .x):focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }

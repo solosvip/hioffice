@@ -61,10 +61,14 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   check(样.按钮 >= 36, `${w}：按钮够大`, 样.按钮);
   await 拍('平常');
   await f.locator('.rows > li').nth(1).evaluate((li) => { li.记号 = true; });
-  await f.locator('.ask').first().click();
-  await 等('.ask', '已复制');
-  const 贴 = await p.evaluate(() => navigator.clipboard.readText()).catch((e) => e.message);
-  check(贴.includes('com.me.每周补刊') && 贴.includes('连着 2 回没跑成'), `${w}：点「复制给 AI」真的复制到了`, 贴);
+  // 「已复制」只亮 1.6 秒，机器忙的时候等的人一眨眼就错过：先挂上记录再点，它头一句说的是什么都留着
+  const 钮 = f.locator('.ask').first();
+  await 钮.evaluate((e) => {
+    e.说了 = new Promise((好) => { new MutationObserver(() => 好(e.textContent)).observe(e, { childList: true }); setTimeout(好, 30000, '点了没反应'); });
+  });
+  await 钮.click();
+  const 说 = await 钮.evaluate((e) => e.说了), 贴 = await p.evaluate(() => navigator.clipboard.readText()).catch((e) => e.message);
+  check(说 === '已复制' && 贴.includes('com.me.每周补刊') && 贴.includes('连着 2 回没跑成'), `${w}：点「复制给 AI」真的复制到了`, `${说}：${贴}`);
   await p.clock.setFixedTime(现在 + 15 * 分);
   写(有([任务('每周补刊', [前(9), 前(2)], { 话: '换了一句' }), ...平常.slice(1)]));
   await 等('.what', '换了一句');
