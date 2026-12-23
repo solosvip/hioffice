@@ -236,7 +236,7 @@ async function walk() {
     return [[...document.querySelectorAll('.tab b')].map((e) => e.textContent).join(), document.querySelectorAll('a').length,
       会.width === innerWidth && 会.height === innerHeight, document.documentElement.scrollHeight <= innerHeight];
   });
-  eq(whole, ['在等你,动态,用量,出问题,定时', 0, true, true], '我的办公室：早会铺满整窗，边上五张标签，不用往下滚，没有开发用的链接');
+  eq(whole, ['进行中,动态,用量,出问题,定时', 0, true, true], '我的办公室：早会铺满整窗，边上五张标签，不用往下滚，没有开发用的链接');
 
   step('快照来了');
   await push(f, sample());
