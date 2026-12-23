@@ -17,7 +17,7 @@ export function 话筒(总, { 认 = 认名(createModel().groups) } = {}) {
     <div class="dock"><div class="fig" aria-hidden="true"></div><button class="open"><b>跟总控说</b><kbd>/</kbd></button><div class="mouth"></div></div>`;
   document.body.append(el);
   const 选 = (s) => el.querySelector(s), 段 = 选('.turns'), 条 = 选('.toast');
-  小台(选('.fig'), 总);
+  小台(选('.fig'), 总, { 脚下: 0.6 });
   const 框 = 说话框(选('.mouth'), 总);
   由谁当(选('.role'), 总);
 

@@ -1,7 +1,7 @@
 // 摆法：给在工作的组排座位（用户 11-06）——1～4 组排成一排（照拍板：发言台在后面，一排人在前面），5 组以上围成马蹄形。
 // 超过 8 组（真数据里能到十几个项目）圈按组数放大，座位之间还是一样宽。
 // 只算位置，不碰 3D 物件，也不认识状态和发言顺序。order 是排好的组（同一工作分类挨着），eye 是镜头位置（马蹄形按屏幕上看着的距离分座位）。
-// 对外：layoutFor(order, { eye, elev }) → {
+// 对外：tightFor(会场宽, 高) → 有多挤（0 平时～1 最窄）；shapeAt(有多挤) → { wide, deep } 马蹄形左右收成几成、前后拉长几成；layoutFor(order, { eye, elev, wide, deep }) → {
 //   kind: 'row' | 'arc'；labelR: 马蹄形里分类圆牌离台多远；size: 坐着的组长缩到几成（不写＝不缩）
 //   stage: 发言台在哪；reach: 离台多远以外就是坐着的大小（越近越大，台上最大）
 //   seats: Map(组 id → { pos, yaw, crew: [组员站哪], crewK: 组员比平时大几倍, rim: 脚下的进度环多大（名字牌挂在它下面） })
@@ -48,8 +48,12 @@ const BEHIND = { 1: [30], 2: [-55, 55], 3: [-55, 22, 80] };
 // 马蹄形左右收成八成（用户 11-08：在 MacBook 上整个场子太扁、两侧铺到边上）：地上是一个竖一点的椭圆，镜头取景时空出来的地方用来把人放大。
 // 座位、分类圆牌、地上的分区都按它摆（圆牌摆位.js、分区.js、会议.js 用 onGround / WIDE）
 export const WIDE = 0.8;
-export const onGround = (v, phi, r) => v.set(WIDE * r * Math.sin(phi), 0, -r * Math.cos(phi));
-const at = (phi, r) => onGround(V(0, 0, 0), phi, r);
+// 会场又窄又高（嵌在「我的办公室」里、右边翻开一页时）：左右再收一点、前后拉开一点。左右省下来的，镜头用来把人放大，不收人只剩一点点大；
+// 前后拉开，上面那组的名字牌才不压下面那组头上。宽高比到 0.68 都照旧，再窄就收，到 0.64 收到底
+const WIDE_MIN = 0.54, DEEP_MAX = 1.3, NARROW = 0.68, NARROWEST = 0.64;
+export const tightFor = (w, h) => (w && h ? Math.min(1, Math.max(0, (NARROW - w / h) / (NARROW - NARROWEST))) : 0);
+export const shapeAt = (k) => ({ wide: WIDE + (WIDE_MIN - WIDE) * k, deep: 1 + (DEEP_MAX - 1) * k });
+export const onGround = (v, phi, r, wide = WIDE, deep = 1) => v.set(wide * r * Math.sin(phi), 0, -deep * r * Math.cos(phi));
 
 // 组员站哪：tilt 0 是在组长背后排一段弧，±1 是整段排到左边 / 右边
 function crewOf(pos, n, tilt, k = 1) {
@@ -93,8 +97,8 @@ function aside(pos, n, stage, all) {
 const crewCount = (g) => Math.min(3, g.people.filter((p) => !p.lead).length);
 const byLine = (order) => [...new Set(order.map((g) => g.line))].map((line) => ({ line, groups: order.filter((g) => g.line === line) }));
 
-export function layoutFor(order, { eye, elev = 0.68 }) {
-  return order.length <= ROW_MAX ? row(order) : arc(order, eye, elev);
+export function layoutFor(order, { eye, elev = 0.68, wide = WIDE, deep = 1 }) {
+  return order.length <= ROW_MAX ? row(order) : arc(order, eye, elev, wide, deep);
 }
 
 function row(order) {
@@ -134,7 +138,8 @@ function bar(line, groups, x0, x1, z, back) {
     zone: { x0, x1, z0: back, z1: z + ZONE_FRONT, r: ZONE_R } };
 }
 
-function arc(order, eye, elev) {
+function arc(order, eye, elev, wide, deep) {
+  const at = (phi, r) => onGround(V(0, 0, 0), phi, r, wide, deep);
   const r = R * Math.max(1, order.length / ROOMY), crowded = order.length > CROWDED, size = order.length > PACKED ? PACKED_SIZE : 1;
   const span = crowded ? CROWDED_SPAN : SPAN, updown = crowded ? CROWDED_UPDOWN : UPDOWN;
   // 座位角度按屏幕上看起来的距离平均分：离镜头远的（圈的最里面）看着小、挤，角度上要分得开一点
@@ -155,20 +160,23 @@ function arc(order, eye, elev) {
     u += 1;
   });
   // 背后（离镜头更远）挨着别的座位时，组员排到圈外侧（左半边的往左、右半边的往右）
-  const posOf = (g) => at(angles.get(g.id), r);
-  const crewSide = (pos) => (order.some((g) => { const q = posOf(g); return q.z < pos.z - 0.1 && q.distanceTo(pos) < R; }) ? Math.sign(pos.x) || 1 : 0);
+  const posOf = (g) => at(angles.get(g.id), r), plain = (g) => onGround(V(0, 0, 0), angles.get(g.id), r); // plain：没收没拉的位置，会场变宽变窄时组员不换边
+  const crewSide = (g) => {
+    const p = plain(g), 挨着 = order.some((o) => { const q = plain(o); return q.z < p.z - 0.1 && q.distanceTo(p) < R; });
+    return 挨着 ? Math.sign(p.x) || 1 : 0;
+  };
   const seats = new Map();
   for (const g of order) {
     const pos = posOf(g);
-    const side = crewSide(pos), crew = side ? crewOf(pos, crewCount(g), side) : behind(pos, crewCount(g));
+    const side = crewSide(g), crew = side ? crewOf(pos, crewCount(g), side) : behind(pos, crewCount(g));
     seats.set(g.id, { pos, yaw: Math.atan2(-pos.x, -pos.z) * 0.45, crew, crewK: size, rim: SPOT_R }); // 面朝发言台，再往你这边偏一点
   }
   const lines = groupsOf.map(({ line, groups }) => {
     const a0 = angles.get(groups[0].id) - 0.28, a1 = angles.get(groups.at(-1).id) + 0.28;
     const mid = (a0 + a1) / 2;
-    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, r - LABEL_IN), zone: { rIn: ZONE_IN, rOut: r + ZONE_PAST, wide: WIDE } };
+    return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, r - LABEL_IN), zone: { rIn: ZONE_IN, rOut: r + ZONE_PAST, wide, deep } };
   });
-  return { kind: 'arc', stage: V(0, 0, 0), reach: r, labelR: r - LABEL_IN, size, seats, lines, span: [] };
+  return { kind: 'arc', wide, deep, stage: V(0, 0, 0), reach: r, labelR: r - LABEL_IN, size, seats, lines, span: [] };
 }
 
 export { SPOT_R, ZONE_IN };

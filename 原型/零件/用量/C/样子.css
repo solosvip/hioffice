@@ -38,6 +38,11 @@ h3 { font-size: var(--text-title-md-name); font-weight: 650; line-height: 20px; 
 [data-empty] .key, [data-empty] .four { display: none; }
 /* 两列、一列时一行放二十个，不然方块太大，四家看不全 */
 @media (max-width: 1000px) { .four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { --n: 20; } }
+/* 两列、地方又高（一屏看全里窗口高的时候）：一行放十个，格子大、好数，正好把这一页撑起来 */
+@media (min-width: 561px) and (max-width: 1000px) and (min-height: 1040px) {
+  .grid { --n: 10; }
+  .grid i { border-radius: 8px; } /* 令牌例外：方块放大了，圆角跟着大一档 */
+}
 @media (max-width: 560px) { .four { grid-template-columns: 1fr; } .key { margin: 0; } }
 @media (prefers-reduced-motion: reduce) { .first .grid i { animation: none; } }
 /* 嵌在我的办公室里：高度跟着内容，由外面那一页滚 */

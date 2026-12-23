@@ -78,6 +78,7 @@
 .head b { display: block; color: var(--ink); font-size: var(--text-label-lg); font-weight: 600; line-height: 20px; }
 .river .head .day { height: 40px; }
 .head .day span { position: absolute; bottom: 0; }
+.head .day .under { visibility: hidden; }
 .head .day em {
   position: absolute;
   bottom: 0;
@@ -88,7 +89,7 @@
   font-size: var(--text-label-sm);
   font-style: normal;
   font-weight: 600;
-  line-height: 24px;
+  line-height: 20px; /* 再高就碰到上面的「今天」 */
   white-space: nowrap;
   transform: translateX(-50%);
 }
@@ -113,13 +114,13 @@
   .bus { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
 }
 @media (max-width: 720px) { /* 手机：前几天和今天挪到名字下面，占一整行 */
-  .river { --board: 144px; padding-bottom: 4px; }
+  .river { --board: 112px; padding-bottom: 4px; }
   .head { display: none; }
-  .row { grid-template-columns: 96px minmax(0, 1fr) var(--board); }
+  .row { grid-template-columns: 80px minmax(0, 1fr) var(--board); }
   .river ol .row { height: 96px; }
   .who { grid-area: 1 / 1 / 2 / 3; padding-top: 8px; }
   .past { grid-area: 2 / 1; }
-  .past i { width: 12px; height: 12px; }
+  .past i { width: 8px; height: 8px; border-radius: 2px; } /* 令牌例外：方块太小，圆角 2 */
   .river .day { grid-area: 2 / 2; height: 36px; margin: 0 20px; }
   .river ol .day::before { inset: 0 -8px; }
   .run, [data-many] .run { top: 14px; width: 8px; height: 8px; margin-left: -4px; } /* 间距例外：36 的格子里居中；格子窄，圆点小一号 */

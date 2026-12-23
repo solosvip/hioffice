@@ -2,6 +2,7 @@
 //   前几天每天一摞（点哪天就展开哪天），展开的那天照「一天的河」画，「现在」右边是还没做的。点一个项目，下面是它的路线图（路线.js）
 // 长河(root) → { 换(料), 说(话) }：料长什么样见 真料.js 开头；换一份就重画，展开着哪天、看着哪个项目、指着哪件都不变。
 //   说(话) 是料还没来时先写一句
+import * as 数 from './数.js';
 import { 不在, 在那天, 最后, 多久, 叫哪天, esc, 时, 日 } from '../../共用/写法.js';
 import { beijing } from '../../../办公楼/office/feed.js';
 import { 头像 } from '../../共用/头像.js';
@@ -9,7 +10,7 @@ import { 摆满, 排行, 行高, 格 } from './摆.js';
 import { 路线图, 方块 } from './路线.js';
 import { 小牌 } from './小牌.js';
 
-const 还没做的 = ['在做', '等你', '可做', '没说清'];
+const { 还没做的 } = 数;
 const 架子 = `<p class="off" role="status" hidden></p>
   <header class="top"><button class="pill arrow" id="prev" aria-label="前一天"><svg viewBox="0 0 16 16"><path d="M10 4L6 8l4 4"/></svg></button>
     <h2></h2><button class="pill arrow" id="next" aria-label="后一天">
@@ -24,12 +25,7 @@ export function 长河(root) {
   const 牌 = 小牌($('.tip'), (号) => 料.天们[展开].件.find((x) => x.号 === 号), () => 料);
   const 日末 = () => Math.min(料.现在, 料.天们[展开].零点 + 日);
 
-  const 那天做完 = (g, i) => { // 开了「进度」的数工单；没开的数问答台里做成的事
-    const p = 料.进度(g.项目), 天 = 料.天们[i];
-    if (p) return p.件.filter((x) => x.完 === i);
-    return 天.件.filter((x) => x.项目 === g.项目 && 在那天(x.做完于, 天)).map((x) => ({ 名: x.话, 段: '', 态: '做完', 完: i }));
-  };
-  const 前面的 = (g) => (料.进度(g.项目)?.件 ?? []).filter((x) => 还没做的.includes(x.态)).sort((a, b) => 还没做的.indexOf(a.态) - 还没做的.indexOf(b.态));
+  const 那天做完 = (g, i) => 数.那天做完(料, g, i), 前面的 = (g) => 数.前面的(料, g);
   const 收尾 = (x) => Math.min(日末(), x.做完于 ?? (x.答于 && !在那天(x.答于, 料.天们[展开]) ? Infinity : 展开 === 0 ? Infinity : 最后(x) + 时 / 2));
   const 那时 = (x) => (x.做完于 && x.做完于 <= 日末() ? 'done' : x.答于 && x.答于 <= 日末() ? 'doing' : 'wait'); // 翻到那天，只说那天走到哪
 
@@ -135,7 +131,7 @@ export function 长河(root) {
   });
   河.addEventListener('keydown', (e) => {
     const 步 = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (e.key === 'Escape') 牌.收();
+    if (e.key === 'Escape' && 牌.在()) { e.preventDefault(); 牌.收(); }
     if (!步 || !条们.length || e.target !== 河) return;
     e.preventDefault();
     const 顺 = 条们.map((f) => f.x).sort((a, b) => a.问于 - b.问于), 在 = 顺.findIndex((x) => x.号 === 牌.在());
