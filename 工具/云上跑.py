@@ -20,6 +20,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from 排班 import 排了哪几台
+
 根 = Path(__file__).resolve().parent.parent
 隔几秒 = float(os.environ.get('云上跑_隔几秒', 5))
 查法 = '''query($owner: String!, $name: String!, $sha: GitObjectID!) { repository(owner: $owner, name: $name) { object(oid: $sha) { ... on Commit {
@@ -39,24 +41,19 @@ def 有哪些份():
     return re.findall(r'^    ([^\s*()]+)\) ', 表, re.M)
 
 
-def 流程里的(文件):
-    """那份流程平时跑哪几台，一项一台（一台上可以同时跑几份，空格隔开）"""
-    文 = (根 / '.github/workflows' / 文件).read_text(encoding='utf-8')
-    return json.loads(re.search(r"inputs\.parts \|\| '(\[.*?\])'", 文, re.S)[1])
-
-
 def 分台(份们):
     """{流程: 哪几台}：走查、护栏、看板各占一台，平时就分给几台走的照样分；几秒的并在一台上；Mac 上才跑得了的归另一份流程"""
-    只在Mac = 流程里的('合并后走查.yml')
+    if not 份们:
+        return {'检查.yml': []}
+    只在Mac, 平时 = 排了哪几台('合并后走查.yml'), 排了哪几台('检查.yml')
     小的 = [x for x in 份们 if not x.startswith('走查') and x not in ('护栏', '看板') and x not in 只在Mac]
-    平时 = 流程里的('检查.yml')
     大的 = [台 for x in 份们 if x not in 小的 and x not in 只在Mac for 台 in [y for y in 平时 if y.startswith(f'{x}:')] or [x]]
-    台们 = {'检查.yml': ([' '.join(小的)] if 小的 else []) + 大的, '合并后走查.yml': [x for x in 份们 if x in 只在Mac]}
-    return {流程: 台 for 流程, 台 in 台们.items() if 台} if 份们 else {'检查.yml': []}
+    台们 = {'只跑几份.yml': ([' '.join(小的)] if 小的 else []) + 大的, '合并后走查.yml': [x for x in 份们 if x in 只在Mac]}
+    return {流程: 台 for 流程, 台 in 台们.items() if 台}
 
 
 def 先核对(份们):
-    if '全部检查' in 份们:                                   # 合并认的就是这个名字：只跑几份也报一个「全部检查过了」，没跑全的就混进主线了
+    if '全部检查' in 份们:                                   # 合并认的就是这个名字：没跑全也报一个「全部检查过了」，就混进主线了
         sys.exit('「全部检查」不单叫：什么都不写就是全跑。')
     不认识 = [x for x in 份们 if x.partition(':')[0] not in 有哪些份()]
     if 不认识:

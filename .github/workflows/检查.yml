@@ -1,19 +1,14 @@
 # 每个 PR 在 GitHub 的 Linux 机器上自动跑全部检查：一份一台、同时开跑，一轮的时间等于最慢的那一台。
 # 测试只在这儿跑，不在用户的电脑上跑，时间压到最短（用户 2026-12-23 定）。每份是什么，见 工具/跑检查.sh；只跑几份：python3 工具/云上跑.py 走查长河
-# 「全部检查」是合并必过项（main 的锁里写着这个名字），别改名：那台跑完几秒的小检查就盯着别的台，每一台都过了它才过（工具/等大家.py）。
 name: 检查
 
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      parts:
-        description: 只跑哪几份，写成 ["走查长河","走查两版"]；不写就全跑
-        default: ''
 
 concurrency:
-  group: 检查-${{ github.ref }}-${{ inputs.parts }}
+  group: 检查-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -21,51 +16,68 @@ permissions:
   actions: read
 
 jobs:
-  linux:
-    name: ${{ endsWith(matrix.parts, ' 全部检查') && '全部检查' || matrix.parts }}
+  # 合并必过的就是这一台（main 的锁里写着「全部检查」），别改名：它跑完几秒的小检查，就盯着下面每一台，都过了它才过（工具/等大家.py）。
+  # 不写成「等下面都完了再开机」：那样要多排一回队、多开一回机
+  gate:
+    name: 全部检查
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      # 带上 main 的全部历史：护栏（scripts/check.py --base origin/main）要从分叉起逐个提交和它的上一个比
+      - name: 取代码
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q . && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --no-tags origin "$GITHUB_SHA" +refs/heads/main:refs/remotes/origin/main
+          git checkout -q --detach "$GITHUB_SHA"
+      - name: 跑检查
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash 工具/跑检查.sh 规则 间距 令牌 工具 电梯 排队 在等你 长河 用量 出问题 定时 整页 清单 楼层页 早会 包 全部检查
+
+  others:
+    name: ${{ matrix.parts }}
     strategy:
       fail-fast: false
       matrix:
         # 一行一台机器；一行里写几份，就在那一台上同时跑。一份走不快的分给几台：写 走查早会:1/2、走查早会:2/2
-        parts: >-
-          ${{ fromJSON(inputs.parts || '[
-          "规则 间距 令牌 工具 电梯 排队 在等你 长河 用量 出问题 定时 整页 清单 楼层页 早会 包 全部检查",
-          "护栏",
-          "看板",
-          "走查楼层",
-          "走查总计划",
-          "走查窄窗",
-          "走查牌子",
-          "走查电梯",
-          "走查电梯屏",
-          "走查圆角",
-          "走查早会",
-          "走查画几帧",
-          "走查长河",
-          "走查用量",
-          "走查出问题",
-          "走查推送",
-          "走查定时",
-          "走查捎话",
-          "走查整页",
-          "走查两版",
-          "走查清单"
-          ]') }}
+        parts:
+          - 护栏
+          - 看板
+          - 走查楼层
+          - 走查总计划
+          - 走查窄窗
+          - 走查牌子
+          - 走查电梯
+          - 走查电梯屏
+          - 走查圆角
+          - 走查早会
+          - 走查画几帧
+          - 走查长河
+          - 走查用量
+          - 走查出问题
+          - 走查推送
+          - 走查定时
+          - 走查捎话
+          - 走查整页
+          - 走查两版
+          - 走查清单
     runs-on: ubuntu-22.04
-    timeout-minutes: ${{ endsWith(matrix.parts, ' 全部检查') && 15 || 4 }}
+    timeout-minutes: 4
+    # 下面几步和 只跑几份.yml 一样，改一处就改两处（工具/测试/test_走查料.py 会核对）
     steps:
       # 在后台取，和下一步取浏览器同时做。不用现成的 actions/checkout：它自己要先下载、先开起来，多花一两秒
       - name: 取代码
         env:
           TOKEN: ${{ github.token }}
-          # 「规则」要带上全部历史：护栏（scripts/check.py --base origin/main）要从分叉起逐个提交和它的上一个比
-          WHAT: ${{ startsWith(matrix.parts, '规则') && '+refs/heads/main:refs/remotes/origin/main' || '--depth=1' }}
         run: |
           git init -q . && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          ( git -c http.extraheader="$auth" fetch -q --no-tags origin "$GITHUB_SHA" "$WHAT" && git checkout -q --detach "$GITHUB_SHA" \
+          ( git -c http.extraheader="$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA" && git checkout -q --detach "$GITHUB_SHA" \
             && touch ~/code-ok || touch ~/code-bad ) >~/code.log 2>&1 &
-      # 名字后面那串跟着备料的脚本和 package-lock.json 走（工具/测试/test_走查料.py 会核对），两个流程文件里要一样
+      # 名字后面那串跟着备料的脚本和 package-lock.json 走（工具/测试/test_走查料.py 会核对）
       - name: 取存着的浏览器和字体
         id: kit
         if: startsWith(matrix.parts, '走查')
@@ -84,11 +96,8 @@ jobs:
           [ "$READY" = true ] || bash 工具/备走查料.sh
       - name: 跑检查
         env:
-          PARTS: ${{ matrix.parts }}
-          MACHINES: ${{ strategy.job-total }}
-          GH_TOKEN: ${{ endsWith(matrix.parts, ' 全部检查') && github.token || '' }}
           WALK_KIT: ${{ startsWith(matrix.parts, '走查') && '/home/runner/walk' || '' }}
-        run: bash 工具/跑检查.sh $PARTS
+        run: bash 工具/跑检查.sh ${{ matrix.parts }}
       - name: 没过就把截图留下来看
         if: failure() && startsWith(matrix.parts, '走查')
         uses: ./.github/actions/photos

@@ -1,7 +1,7 @@
 #!/bin/bash
 # 全部检查的统一入口。只在 GitHub 的机器上跑，这台电脑上一份都不跑（用户 2026-12-23 定）；要跑就叫 GitHub：python3 工具/云上跑.py 走查长河
 # 提交前由 .githooks/pre-commit 跑护栏套件那几秒的检查（行数、行宽、密钥，见 scripts/guard/git_hook.py），不经这里。
-# 哪台机器跑哪几份写在 .github/workflows/检查.yml（Linux，合并前必过）和 合并后走查.yml（Mac）。
+# 哪台机器跑哪几份写在 .github/workflows/检查.yml（Linux，合并前必过）和 合并后走查.yml（Mac）；只叫几份走 只跑几份.yml。
 # 用法：工具/跑检查.sh 规则 间距    写了几份就同时跑几份；只写一份时边跑边印
 #       工具/跑检查.sh 走查早会:1/2   一份走查分给两台机器，这一台走第 1 份（段怎么分，见 原型/办公楼/测试/分段.mjs；只有下面写着 $share 的才分得开）
 # 只用 Linux 和 Mac 都自带的写法（Mac 自带的 bash 很旧），不用装别的
@@ -44,7 +44,7 @@ cd "$(dirname "$0")/.." || exit 1
   local share=
   [ "$1" = "${1%%:*}" ] || share="--第=${1#*:}"
   case ${1%%:*} in
-    全部检查) python3 -B 工具/等大家.py $((MACHINES - 1)) ;;
+    全部检查) python3 -B 工具/等大家.py ;;
     规则) python3 -B scripts/check.py --base origin/main ;;
     间距) python3 -B 工具/查间距.py ;;
     令牌) python3 -B 工具/生成令牌.py --核对 && python3 -B 工具/查令牌.py ;;
