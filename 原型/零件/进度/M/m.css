@@ -28,7 +28,7 @@
 #people .fig-badge.mini svg { width: 12px; height: 12px; stroke-width: 3; }
 #people .fig-badge.mini .b-z { width: 12px; height: 12px; font-size: 8px; } /* 令牌例外：图标里的 z，不是字 */
 #people .fig-badge.mini .b-z i:first-child { left: 1px; top: 4px; } /* 间距例外：图标里的两个 z，不是版面 */
-#people .fig-badge.mini .b-z i:last-child { left: 6px; top: 0; font-size: 6px; } /* 令牌例外：图标里的小 z，不是字 */
+#people .fig-badge.mini .b-z i:last-child { left: 6px; top: 0; font-size: 6px; } /* 令牌例外：图标里的小 z，不是字；间距例外：也不是版面 */
 
 /* 指着一个小人冒的那一小条（指着.js）：黑底白字，和圆牌的小提示一个样 */
 .point { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: min(320px, calc(100% - 16px)); padding: 8px 12px;

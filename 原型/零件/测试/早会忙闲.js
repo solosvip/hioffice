@@ -114,8 +114,9 @@ const 场上 = () => window.__m.meeting.seats.flatMap((s) => [s.boss, ...s.membe
 
 async function 看得出谁在忙({ f, eq, 推, 换大小, 拍 }) {
   await 推(样例());
-  const 别的样 = (await f.evaluate(场上)).filter(([, 态, 牌]) => `${态}${牌}` !== 'done' && `${态}${牌}` !== 'waiting大waiting');
-  eq(别的样, [], '看不出忙闲的：除了在等你的组长，都安静坐着，不挂牌子');
+  eq((await f.evaluate(场上)).filter(([, 态, 牌]) => 态 !== 'done' || 牌).sort(([a], [b]) => (a < b ? -1 : 1)),
+    [['相册-a1', 'waiting', '大waiting'], ['相册-c3', 'waiting', '小waiting'], ['读书笔记-j0', 'waiting', '大waiting'], ['音乐盒-f6', 'waiting', '大waiting']],
+    '看不出忙闲的：只有问着你的举着「!」，别人都安静坐着，不挂牌子');
   await 推(忙闲样例());
   const 该 = [
     ['小工具-i9', 'idle', '大idle'], ['天气调研-h8', 'done', '大done'], ['相册-a1', 'waiting', '大waiting'], ['相册-b2', 'working', ''],
@@ -207,7 +208,7 @@ async function 点小人({ page, f, check, eq, 推, 走, 拍 }) {
   eq([叫过.at(-1), await 台上和题()], ['相册-d4', ['相册', ['cccc']]], '「在等你」里要去终端点头的那件：直接切过去，不开答题');
 
   // 答完能答的，剩下要去终端里点头的：不替用户翻过去
-  await f.evaluate(() => window.__m.look(window.__m.waits.order[0]));
+  await f.evaluate(() => window.__m.look(window.__m.model.waits.find((w) => !w.far).id));
   for (let i = 0; i < 4; i++) { await f.evaluate(() => window.__ans.send()); await 走(0.2); }
   eq([叫过.length, await f.evaluate(() => [window.__m.answer.current, window.__m.waits.order.length])], [2, [null, 1]], '能答的都答完了：面板关掉，等点头的那件留着，不自己翻过去');
 
