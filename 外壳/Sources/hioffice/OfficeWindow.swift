@@ -22,7 +22,7 @@ import WebKit
     web = WKWebView(frame: .zero, configuration: configuration)
     failure = FailureView(retry: retry)
     stage = Stage(page: web, cover: failure)
-    window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
+    window = QuietWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
     super.init()
     window.title = "hioffice"

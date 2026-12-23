@@ -16,6 +16,7 @@ from 北京时间 import 毫秒
 一口 = 4 << 20                             # 一次读这么多：记录能长到几百 MB，不整份装进内存
 粘的 = re.compile(r'\n?</?pasted_content[^>]*>\n?')      # 用户在 Rex 里粘一大段时，它在外面包的一层
 活名 = {'Read': '读', 'Write': '写', 'Edit': '改', 'NotebookEdit': '改'}
+不成话的 = {'Bash', 'REPL', 'Poll'}         # 没写说明的话，光一个名字说不出在做什么：多半是上一步里头的小动作，或者干等着
 
 
 def 几时(条):
@@ -49,14 +50,14 @@ def 头一句(话):
 
 
 def 一步(块):
-    """它用了一下工具，写成人看得懂的一句：自己写了说明的用说明，读写文件的写文件名，别的写工具名。"""
+    """它用了一下工具，写成人看得懂的一句：自己写了说明的用说明，读写文件的写文件名，别的写工具名。写不成一句的回空的，不算一步。"""
     填 = 块.get('input') or {}
     if 填.get('description'):
         return 头一句(str(填['description']))
     名 = 块.get('name') or ''
     if 名 in 活名 and 填.get('file_path'):
         return f'{活名[名]} {Path(str(填["file_path"])).name}'
-    return f'用了一下 {名.split("__")[-1]}'
+    return '' if 名 in 不成话的 else f'用了一下 {名.split("__")[-1]}'
 
 
 class 记录本:
@@ -156,7 +157,9 @@ class 记录本:
         if not self.手头:
             self.手头 = [self._新件('', 时, '在做')]
         if 块['type'] == 'tool_use':                              # 动手前说的那句就是这一步在干什么；没说的看工具
-            self.手头[-1]['步'].append(头一句(self.话[-1]) if self.话 else 一步(块))
+            步, 写 = self.手头[-1]['步'], 头一句(self.话[-1]) if self.话 else 一步(块)
+            if 写 and 步[-1:] != [写]:
+                步.append(写)
             self.话 = []
 
     def _结果(self, 件, 时, 用了=None):

@@ -78,6 +78,15 @@ for (const [name, patch] of [['连不上问答台', { 连上: false }], ['和看
   g['在等你'] = [...g['在等你'], { ...more['组'].flatMap((x) => x['在等你'])[0], 号: '新来的' }];
   eq(m.load(more).raised, [g['名']], `${name}又恢复以后：真来了新的，那一组跳一下`);
 }
+// 看板刚起来时各项目的进度晚几秒才读到：头一次有不算刚做完，往后真做完一件才算
+{
+  const m = createLiveModel(), bare = sample(), more = sample(), g = more['组'].find((x) => x['名'] === '相册');
+  for (const x of bare['组']) x['总计划'] = x['最近'] = [];
+  m.load(bare);
+  eq(m.load(sample()).cheered, [], '进度头一次读到：不算刚做完，谁都不跳');
+  g['最近'] = [{ 话: '刚写回来的那一件', 时间: more.时间 }, ...g['最近']];
+  eq(m.load(more).cheered, ['相册'], '往后真做完一件：那一组跳一下');
+}
 
 // 名字牌挤在一起：不挤的不动，挤的让开，出画面的收回来
 {
@@ -145,24 +154,6 @@ const ANSWER_STUB = `export function setupAnswer({ bounds, onSent, onClose }) {
   return api;
 }`;
 
-// 只发 原型/ 里的文件
-async function serve() {
-  const { createServer } = await import('node:http');
-  const { readFile } = await import('node:fs/promises');
-  const root = decodeURIComponent(new URL('../../', import.meta.url).pathname);
-  const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
-  const server = createServer(async (req, rsp) => {
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    try {
-      const body = await readFile(root + path.slice(1));
-      rsp.writeHead(200, { 'content-type': `${TYPE[path.split('.').pop()] ?? 'application/octet-stream'}; charset=utf-8` });
-      rsp.end(body);
-    } catch { rsp.writeHead(404); rsp.end(); }
-  });
-  await new Promise((ok) => server.listen(Number(process.env.PORT || 0), '127.0.0.1', ok));
-  return server;
-}
-
 async function walk() {
   const { mkdir } = await import('node:fs/promises');
   const { createRequire } = await import('node:module');
@@ -171,8 +162,9 @@ async function walk() {
   const shots = process.argv.find((a) => a.startsWith('--截图='))?.slice('--截图='.length)
     ?? decodeURIComponent(new URL('../../../项目测试文件/真数据早会', import.meta.url).pathname);
   await mkdir(shots, { recursive: true });
-  const server = await serve();
-  const home = `http://127.0.0.1:${server.address().port}/${encodeURIComponent('我的办公室')}/index.html`;
+  const { 起小服务 } = await import('../../办公楼/测试/小服务.mjs');
+  const server = await 起小服务();
+  const home = `${server.根}/${encodeURIComponent('我的办公室')}/index.html`;
   const browser = await chromium.launch({ channel: 'chrome' });
   const errs = [];
   const now = sample().时间 + 60e3; // 时钟钉在快照后一分钟：「今天」「几分钟前」每次一样
@@ -239,11 +231,12 @@ async function walk() {
   eq(await heads(f), ['在等你还没接上', '在岗还没接上', '刚刚还没接上'], '快照还没到：三栏都不写 0、不说「没有人」');
   eq(await f.evaluate(() => [window.__m.model.groups.length, ...['.seat', '.demo, .polish'].map((q) => document.querySelectorAll(q).length)]),
     [0, 0, 0], '没有示例数据，没有演示按钮和「调一调」');
-  const whole = await page.evaluate(() => [
-    [...document.querySelectorAll('.block')].map((e) => e.dataset.block).join(), document.querySelectorAll('footer, .slot').length,
-    document.querySelector('.block').getBoundingClientRect().height === innerHeight,
-  ]);
-  eq(whole, ['各组进度,动态和日记,AI 用量,出问题,定时任务', 0, true], '我的办公室：早会占满第一屏，下面是另外四块，没有占位条和开发用的链接');
+  const whole = await page.evaluate(() => {
+    const 会 = document.querySelector('#scene iframe').getBoundingClientRect();
+    return [[...document.querySelectorAll('.tab b')].map((e) => e.textContent).join(), document.querySelectorAll('a').length,
+      会.width === innerWidth && 会.height === innerHeight, document.documentElement.scrollHeight <= innerHeight];
+  });
+  eq(whole, ['进行中,动态,用量,出问题,定时', 0, true, true], '我的办公室：早会铺满整窗，边上五张标签，不用往下滚，没有开发用的链接');
 
   step('快照来了');
   await push(f, sample());
@@ -265,7 +258,7 @@ async function walk() {
   eq(await f.evaluate(() => [...document.querySelectorAll('.side .cols h3 .n')].map((n) => n.textContent)), ['3 组', '3 组'],
     '两栏标题数的是组，写明单位：和上面的「几件」「几个 AI」分得清');
   eq(await f.evaluate(() => [...document.querySelectorAll('.side .b-kpis .k')].map((k) => k.innerText.replace(/\s+/g, ''))),
-    ['4件在等你', '10个AI在岗', '2件今天定了', '1件今天做完'], '今天四个数');
+    ['4件在等你', '10个AI在岗', '2件今天定了', '1件今天交回'], '今天四个数');
   const [shownClock, beijingClock] = await f.evaluate(async () => {
     const { beijing } = await import('../../../办公楼/office/feed.js');
     return [document.querySelector('.side .t-clock').textContent, beijing(Date.now()).时分];
@@ -490,7 +483,7 @@ async function walk() {
   eq(errs, [], '页面没有报错');
   await ctx.close();
   await browser.close();
-  server.close();
+  server.关();
   console.log(`截图在 ${shots}`);
 }
 

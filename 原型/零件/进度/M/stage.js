@@ -4,6 +4,9 @@ import { CSS2DRenderer } from 'three/addons/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { Figure, PALETTE } from '../../../办公楼/figure.js';
 
+export const LEAD = 1.16; // 组长比别人大多少
+const TAG_MAX = 1.4;
+
 const ease = { out: (k) => 1 - (1 - k) ** 3, inOut: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), in: (k) => k * k, linear: (k) => k };
 
 export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 0], fog = null } = {}) {
@@ -56,24 +59,48 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   const target = new THREE.Vector3(...look);
   camera.lookAt(target);
   const viewDir = new THREE.Vector3(...eye).sub(target).normalize(); // 镜头从哪个方向看，取景时只改远近和对准哪
-  function resize() {
-    const w = host.clientWidth, h = host.clientHeight;
-    if (!w || !h) return;
+  // 画布：会场正一帧一帧变宽变窄时，先放到整窗那么大、只画在左上角该画的那一块，停稳了再收到正好。
+  // 每帧跟着改大小的话，每帧都要重新分配一整张（两倍清晰度，上千万个点），应用里翻页就卡
+  let 宽 = 0, 高 = 0, 布宽 = 0, 布高 = 0, 收布 = 0;
+  function 换布(w, h) {
+    [布宽, 布高] = [w, h];
     renderer.setSize(w, h, false);
-    renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    renderer.domElement.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px`;
+  }
+  function 铺(w, h) {
+    clearTimeout(收布);
+    if (!布宽) 换布(w, h); // 头一回：正好这么大
+    else if (w !== 布宽 || h !== 布高) {
+      if (w > 布宽 || h > 布高) 换布(Math.max(w, innerWidth), Math.max(h, innerHeight));
+      收布 = setTimeout(() => { if (布宽 === 宽 && 布高 === 高) return; 换布(宽, 高); 框住(宽, 高); 补一帧(); }, 500);
+    }
+    框住(w, h);
+  }
+  const 框住 = (w, h) => { renderer.setViewport(0, 布高 - h, w, h); renderer.setScissor(0, 布高 - h, w, h); renderer.setScissorTest(true); };
+  // 换画布会把它清空：不等下一帧，当场补画上，不然会闪一下白。画之前先让名字牌、圆牌照新镜头站好，不然会场在变宽变窄时它们慢半拍
+  const 补一帧 = () => { if (framing) { for (const h of hooks) h(0, last / 1000); renderer.render(scene, camera); labels.render(scene, camera); } };
+  function resize(补画 = true) {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h || (w === 宽 && h === 高)) return;
+    [宽, 高] = [w, h];
+    铺(w, h);
     labels.setSize(w, h);
     refit();
+    if (补画) 补一帧();
   }
 
   // 取景：镜头只看这一块盒子（host）多大，不看整个窗口——让 pts 这些点都落进画面、四周留 margin。
   // room < 1：只用左边那一截取景（右边留给浮在上面的卡片），画面照样铺满整块
   // top：顶上空出这么多像素（上面叠着别的东西），只在下面那块里取景，画面照样铺到顶
   // glide：镜头慢慢挪过去（队伍变长变短时）；格子大小变了就直接到位
+  // centered：左右对准 x = 0，不写就对准这些点的正中
+  // rims：谁也不许被左右两边切掉的东西 [{ at 正中, half 往两边各多宽, px 挂着的名字牌往两边各多少像素（可不写） }]。
+  //   不用像 pts 那样留 margin，离两边至少 inset 像素就行；名字牌最多算到 half 的 TAG_MAX 倍，再长的由名字牌自己往里挪（名字牌让位.js）
   let framing = null, glide = null;
   const _p = new THREE.Vector3(), _c = new THREE.Vector3();
   // elev（可选）：镜头从多高往下看（弧度），也可以给个函数 (宽, 高) → 弧度，格子变了按新形状重算
-  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, top: headroom = 0 } = {}) {
-    framing = { pts, room, margin, elev, headroom };
+  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, centered = false, rims = [], inset = 12, top: headroom = 0 } = {}) {
+    framing = { pts, room, margin, elev, centered, rims, inset, headroom };
     const from = smooth && { pos: camera.position.clone(), look: target.clone() };
     refit();
     if (from) { glide = { pos: camera.position.clone(), look: target.clone() }; camera.position.copy(from.pos); target.copy(from.look); camera.lookAt(target); }
@@ -83,18 +110,23 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     const w = host.clientWidth, h = host.clientHeight;
     camera.clearViewOffset();
     if (!framing || !w || !h) { camera.aspect = w / h || 1; camera.updateProjectionMatrix(); return; }
-    const { pts, room, margin, elev, headroom } = framing;
+    const { pts, room, margin, elev, centered, rims, inset, headroom } = framing;
     const H = Math.max(1, h - headroom); // 取景用的高：顶上留出的那条不算
     if (elev != null) { const e = typeof elev === 'function' ? elev(w, h) : elev; viewDir.set(0, Math.sin(e), Math.cos(e)); }
     camera.aspect = (w * room) / H;
     const box = new THREE.Box3().setFromPoints(pts);
-    box.getCenter(_c);
+    box.getCenter(_c); if (centered) _c.x = 0;
+    const side = 1 - (2 * inset) / (w * room);
+    const whole = () => rims.every(({ at, half, px = 0 }) => {
+      const body = (half * camera.projectionMatrix.elements[0]) / -_p.copy(at).applyMatrix4(camera.matrixWorldInverse).z; // 在那么远的地方，half 占画面半宽的几成
+      return Math.abs(_p.copy(at).project(camera).x) + Math.max(body, Math.min((2 * px) / (w * room), TAG_MAX * body)) <= side;
+    });
     const fits = (d) => {
       camera.position.copy(_c).addScaledVector(viewDir, d);
       camera.lookAt(_c);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      return pts.every((p) => { _p.copy(p).project(camera); return Math.abs(_p.x) <= 1 - margin && Math.abs(_p.y) <= 1 - margin; });
+      return pts.every((p) => { _p.copy(p).project(camera); return Math.abs(_p.x) <= 1 - margin && Math.abs(_p.y) <= 1 - margin; }) && whole();
     };
     let lo = 1, hi = 120;
     for (let i = 0; i < 28; i++) { const d = (lo + hi) / 2; if (fits(d)) hi = d; else lo = d; }
@@ -114,7 +146,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
         camera.position.copy(_c).addScaledVector(viewDir, d); camera.lookAt(_c); camera.updateMatrixWorld();
         let t = -1, b = 1, okx = true;
         for (const p of pts) { _p.copy(p).project(camera); t = Math.max(t, _p.y); b = Math.min(b, _p.y); if (Math.abs(_p.x) > 1 - margin) okx = false; }
-        return okx && (t - b) / 2 <= 1 - margin;
+        return okx && (t - b) / 2 <= 1 - margin && whole();
       };
       camera.clearViewOffset(); camera.updateProjectionMatrix();
       for (let i = 0; i < 24; i++) { const d = (lo2 + hi2) / 2; if (fits2(d)) hi2 = d; else lo2 = d; }
@@ -125,7 +157,8 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
       camera.updateProjectionMatrix();
     }
   }
-  new ResizeObserver(resize).observe(host);
+  const 量 = new ResizeObserver(() => { resize(); });
+  量.observe(host);
   resize();
 
   // —— 小人 ——
@@ -200,7 +233,10 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   // 照楼层（office/crew-ui.js）：只听这块 3D 区（连名字牌），移出去就当鼠标不在；鼠标指向哪每一帧按当前镜头重算，镜头滑动时眼睛不会盯着老位置
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let pointerIn = false;
-  const toNdc = (e) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
+  const toNdc = (e) => {
+    const r = host.getBoundingClientRect(); // 不量画布：会场正变宽变窄时画布比会场大（见 铺）
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  };
   host.addEventListener('pointermove', (e) => { pointerIn = true; toNdc(e); ray.setFromCamera(ndc, camera); hoverAt(); });
   host.addEventListener('pointerleave', () => { pointerIn = false; if (hovered) { hovered = null; host.style.cursor = ''; onHover?.(null); } });
   let hovered = null;
@@ -220,23 +256,24 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     f.body.getWorldPosition(_s);
     _s.y += 0.25 * f.root.scale.y;
     _s.project(camera);
-    const r = renderer.domElement.getBoundingClientRect();
+    const r = host.getBoundingClientRect();
     return { x: r.left + ((_s.x + 1) / 2) * r.width, y: r.top + ((1 - _s.y) / 2) * r.height };
   }
 
   const hooks = new Set();
-  let last = performance.now();
+  let last = performance.now(), 下一帧 = 0;
   const ctx = { camera, pointerRay: null };
   // 不是当前窗口时降到 20 帧（办法和数字照楼层页）：装进应用后只是被盖住一部分，系统仍当它看得见、照满帧画。
   // 问最外层页面有没有焦点——早会嵌在「我的办公室」的框里，焦点在外层或答题框时，这个框自己会说没有
   const FRAME_AWAY = 1 / 20;
-  const away = () => { try { return !window.top.document.hasFocus(); } catch { return !document.hasFocus(); } };
+  const away = () => { try { return !window.top.document.hasFocus(); } catch { return false; } }; // 读不到最外层（问答台里看方案）就照常画
   function loop(t) {
-    requestAnimationFrame(loop);
+    下一帧 = requestAnimationFrame(loop);
     const idle = away(), gap = (t - last) / 1000;
     if (idle && gap < FRAME_AWAY - 0.002) return;
     // 画得稀了每步就得迈大些，走路、转身、镜头才不变慢；当前窗口照旧一步最多 0.05 秒，切回来第一下不会猛跳
     const dt = Math.min(idle ? 1 / 15 : 0.05, gap);
+    resize(false);
     last = t;
     for (const tw of tweens) {
       tw.t += dt * 1000;
@@ -253,16 +290,27 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     }
     for (const f of figs) {
       f.update(dt, ctx);
-      f.root.scale.setScalar((f.lead ? 1.16 : 1) * f.size);
+      f.root.scale.setScalar((f.lead ? LEAD : 1) * f.size);
     }
     renderer.render(scene, camera);
     labels.render(scene, camera);
   }
-  requestAnimationFrame(loop);
+  下一帧 = requestAnimationFrame(loop);
+
+  // 换成极简、不画小人了：停下来，把显卡里占的也还回去。host 上听的那几样跟着 host 一起拿走
+  function dispose() {
+    cancelAnimationFrame(下一帧);
+    clearTimeout(收布);
+    量.disconnect();
+    for (const f of figs) remove(f);
+    scene.environment.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
 
   return {
     THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf, frame,
-    onFrame: (fn) => hooks.add(fn),
+    onFrame: (fn) => hooks.add(fn), dispose,
     set onPick(fn) { onPick = fn; }, set onHover(fn) { onHover = fn; },
     get figures() { return [...figs]; },
   };

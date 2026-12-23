@@ -1,20 +1,22 @@
 /* 随身话筒：底下一颗，点开变宽、往上长出对话。两种样子是同一个壳，宽和圆角一起变。
-   规则都收在 .mic 名下，嵌到别的页面里不会撞名 */
+   规则都收在 .mic 名下，嵌到别的页面里不会撞名。页面可以给四样：--mic-x 站在哪、--stage-w 它那块地方多宽（点开后不宽过它）、
+   --mic-w 收着时一直这么宽（不给就看它要写几个字）、--flip 挪过去要多久 */
 @import url(../共用/话.css);
 
 .mic {
+  --wide: min(640px, calc(var(--stage-w, 100vw) - 32px));
   position: fixed;
   z-index: 10;
   left: var(--mic-x, 50%);
   bottom: 16px;
-  width: 232px;
+  width: var(--mic-w, 232px);
   transform: translateX(-50%);
-  transition: width 280ms var(--ease-move), box-shadow 280ms;
+  transition: width 280ms var(--ease-move), left var(--flip, 280ms) var(--ease-move), box-shadow 280ms;
 }
-.mic:is([data-s="忙"], [data-s="没开"], [data-s="断了"]) { width: 264px; }
-.mic[data-s="等准"] { width: 272px; }
+.mic:is([data-s="忙"], [data-s="没开"], [data-s="断了"]) { width: var(--mic-w, 264px); }
+.mic[data-s="等准"] { width: var(--mic-w, 272px); }
 /* 点开以后，影子由整个壳来投：上面那张和底下这条之间不留影子，「由谁当」的单子也能越过这条线 */
-.mic[data-open] { width: min(640px, calc(100vw - 32px)); border-radius: var(--radius-xl); box-shadow: var(--shadow-glass); }
+.mic[data-open] { width: var(--wide); border-radius: var(--radius-xl); box-shadow: var(--shadow-glass); }
 
 .mic .dock {
   position: relative;
@@ -26,9 +28,9 @@
   position: absolute;
   z-index: 2;
   left: 8px;
-  bottom: 4px;
+  bottom: 0;
   width: 60px;
-  height: 60px;
+  height: 64px; /* 比小人高 4：给脚下的影子留的 */
   transition: transform 280ms var(--ease-pop);
   pointer-events: none;
 }
@@ -112,7 +114,7 @@
   background: var(--white);
 }
 /* 壳还在变宽的那一下，里面已经是最后那么宽：字不会边变宽边重新折行，停在哪一句也才算得准 */
-.mic .sheet > * { width: min(640px, calc(100vw - 32px)); }
+.mic .sheet > * { width: var(--wide); }
 .mic[data-open] .sheet { display: flex; animation: grow 280ms var(--ease-surface-enter); }
 @keyframes grow { from { opacity: 0; transform: translateY(24px); clip-path: inset(0); } to { clip-path: inset(0); } }
 .mic .sheet header {
@@ -172,7 +174,7 @@
   position: absolute;
   left: 50%;
   bottom: 72px;
-  width: min(360px, calc(100vw - 32px));
+  width: min(360px, calc(var(--stage-w, 100vw) - 32px));
   padding: 12px 16px;
   border: 0;
   border-radius: var(--radius-lg);
@@ -181,7 +183,7 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
-  transform: translateX(-50%);
+  translate: -50%;
   cursor: pointer;
   animation: say 280ms var(--ease-surface-enter);
 }
@@ -202,7 +204,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
-@keyframes say { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.96); } }
+@keyframes say { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
 .mic :is(.open, .go, .fold, .toast):focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

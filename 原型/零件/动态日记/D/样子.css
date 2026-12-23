@@ -8,7 +8,7 @@
 .nums { display: flex; gap: 32px; margin-left: auto; }
 .nums li { display: flex; align-items: baseline; gap: 8px; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
 .nums b { color: var(--ink); font-size: var(--text-display-md); font-weight: 700; line-height: 28px; }
-.nums li:last-child b { color: var(--ink-heed); }
+.nums .heed b { color: var(--ink-heed); }
 
 /* 小方块：一个就是一件事，河里、路线图、图例都用它 */
 .tile { flex: none; width: 10px; height: 10px; border-radius: 3px; } /* 间距例外：10 的方块空 2，一格正好 12；令牌例外：方块太小，圆角 3 */
@@ -35,7 +35,7 @@
 .hours span:first-of-type { transform: none; }
 .lanes { position: relative; display: grid; gap: 8px; }
 .river[data-say] .lanes { padding-bottom: 48px; }
-.lane { display: flex; }
+.lane { display: flex; height: calc(var(--h) + var(--more, 0px)); } /* --h 内容要多高，--more 地方有多时每条河多给的（长河.js 的 匀开） */
 .who { display: flex; align-items: center; gap: 8px; flex: none; width: var(--lab); padding: 0 16px; text-align: left; }
 .who:disabled { cursor: default; }
 .who > span { display: grid; flex: 1; min-width: 0; }
@@ -53,10 +53,10 @@
   background: color-mix(in srgb, var(--c) 9%, transparent);
   transition: box-shadow var(--duration-state-change) var(--ease-move);
 }
-.lane:hover .water { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
+.lane:is(:hover, [data-eager]) .water { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
 .lane[data-on] .water { box-shadow: inset 0 0 0 2px var(--c); }
 .heap { position: absolute; bottom: 8px; display: flex; flex-wrap: wrap-reverse; gap: 2px; align-content: flex-start; } /* 间距例外：小方块之间空 2 */
-.flow { position: absolute; top: 0; bottom: 0; animation: flow var(--duration-surface-enter) var(--ease-move); }
+.flow { position: absolute; top: calc(var(--more, 0px) / 2); bottom: 0; animation: flow var(--duration-surface-enter) var(--ease-move); }
 @keyframes flow { from { opacity: 0; } }
 .fish { position: absolute; height: 8px; transition: opacity var(--duration-state-change) var(--ease-move); }
 .fish::before { content: ''; position: absolute; inset: -2px 0; } /* 间距例外：一行只有 12 高，能指到的范围正好填满 */
@@ -91,22 +91,25 @@
   white-space: nowrap;
 }
 .away i, .away b { font-style: normal; font-weight: inherit; }
-.now { position: absolute; top: 12px; bottom: 16px; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; } /* 间距例外：2 宽的线，压在正中 */
+/* 「现在」：胶囊和「今天」「前面」站在一行上，线从它底下正中垂下来（两边留的空在 摆.js 的 线边） */
+.now { position: absolute; top: 8px; bottom: 16px; width: 40px; margin-left: -20px; pointer-events: none; }
+.now::before { content: ''; position: absolute; top: 12px; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--ink); } /* 间距例外：2 宽的线，压在正中 */
 .now span, .now button {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 0 8px;
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
   border-radius: var(--radius-full);
   background: var(--ink);
   color: var(--color-on-primary);
   font-size: var(--text-label-sm);
   font-weight: 600;
   line-height: 24px;
+  text-align: center;
   white-space: nowrap;
   pointer-events: auto;
 }
-.now button::after { content: ''; position: absolute; inset: -12px 0 -8px -8px; }
+.now button::after { content: ''; position: absolute; inset: -8px -4px -12px; }
 .calm { position: absolute; top: 50%; color: var(--ink-3); text-align: center; }
 
 /* 指着哪个，旁边冒的小牌 */
@@ -157,7 +160,7 @@
   .top { flex-wrap: wrap; }
   .nums { width: 100%; justify-content: space-between; gap: 8px; margin: 0; }
   .who { padding: 0 8px 0 12px; }
-  .who > span { display: none; }
+  html:not(.plain) .who > span { display: none; } /* 窄了只留头像；极简没有头像，名字照写 */
 }
 /* 连不上、还没接上时顶上的一句话；没有料时只剩这一句 */
 .off {
@@ -173,3 +176,7 @@
 .tip time i { display: block; font-style: normal; }
 /* 嵌在我的办公室里：高度跟着内容，由外面那一页滚 */
 .embed, .embed body { overflow: hidden; }
+/* 铺满极简版的左边（?fill）：顶上让外面留、四边和侧栏对齐；地方有多，每条河先长高（匀开），剩下的零头归这张白卡 */
+.fill .wrap { display: flex; flex-direction: column; max-width: none; min-height: var(--least, 0); padding: 8px 16px 16px; }
+.fill .river { flex: 1 0 auto; }
+@media (max-width: 760px) { .fill .nums { gap: 16px; width: auto; margin-left: auto; } } /* 放得下就和日期站一行，放不下才换行 */

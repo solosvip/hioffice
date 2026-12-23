@@ -68,7 +68,7 @@
 .do { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .more { display: flex; margin: 12px auto 0; }
 .more[hidden] { display: none; }
-.calm { display: grid; justify-items: center; gap: 4px; padding: 40px 20px; text-align: center; }
+.calm { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 40px 20px; text-align: center; }
 .calm[hidden] { display: none; }
 @media (max-width: 1000px) {
   .row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
@@ -82,3 +82,4 @@
   .say::before { content: none; }
   .say .what { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
+.embed .card { flex: 1; } /* 没几样的时候撑开的是这张卡（题头.css 的 --least） */

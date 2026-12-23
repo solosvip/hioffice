@@ -1,0 +1,54 @@
+/* 标准 / 极简：右下角，和标签同一列、同一条右边线。选中的那格是一片白，拨的时候滑过去 */
+#mode {
+  position: fixed;
+  z-index: 3;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  grid-auto-rows: 36px;
+  width: 40px;
+  padding: 2px; /* 间距例外：白片四周留 2，像嵌在槽里 */
+  border-radius: var(--r-m);
+  background: var(--fill);
+}
+#mode button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: var(--text-label-md);
+  font-weight: 600;
+  line-height: 16px;
+  cursor: pointer;
+  transition: color var(--duration-state-change) var(--ease-move);
+}
+#mode button::after { content: ''; position: absolute; inset: 0 -4px; } /* 看着 36 宽，点得到的有 44 */
+#mode button:is(:hover, [aria-checked="true"]) { color: var(--ink); }
+#mode button:focus-visible { border-radius: var(--r-s); outline: 2px solid var(--st-done); outline-offset: -2px; }
+#mode > i {
+  position: absolute;
+  top: 2px; /* 间距例外：同上 */
+  left: 2px; /* 间距例外：同上 */
+  width: 36px;
+  height: 36px;
+  border-radius: 12px; /* 令牌例外：外面圆角 14，里面隔 2 就是 12，两条弧才平行 */
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--duration-surface-enter) var(--ease-move);
+}
+#mode[data-on="极简"] > i { transform: translateY(36px); }
+
+/* 上下排：和底下那排标签站一行，横过来 */
+[data-form="tall"] #mode {
+  right: var(--mode-right);
+  bottom: var(--mode-bottom);
+  grid-auto-flow: column;
+  grid-auto-rows: 40px;
+  grid-auto-columns: 40px;
+  width: auto;
+}
+[data-form="tall"] #mode > i { width: 40px; height: 40px; }
+[data-form="tall"] #mode[data-on="极简"] > i { transform: translateX(40px); }
+@media (max-width: 599px) { #mode { display: none; } } /* 手机那么窄：标签都快站不下了，开关不放 */
+@media (prefers-reduced-motion: reduce) { #mode, #mode * { transition: none; } }

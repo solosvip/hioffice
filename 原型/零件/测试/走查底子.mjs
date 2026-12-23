@@ -1,7 +1,11 @@
-// 走查「我的办公室」里的一块：起一个样例模式的看板服务，开浏览器，按三种窗口大小各看一遍（要先装浏览器控制工具，见 README）。
-// 走查(块, 简称, 头一份, 一遍)：头一份、写(改) 都是「盖在样例快照上的几项」；一遍({ w, p, f, 写, 等, 量, 拍, check }) 每种窗口叫一次。
+// 走查「我的办公室」右边的一块：起一个样例模式的看板服务，开浏览器翻到那一块，按几种窗口大小各看一遍（要先装浏览器控制工具，见 README）。
+// 走查(号, 头一份, 一遍, 开页)：号 见 我的办公室/五块.js；头一份、写(改) 都是「盖在样例快照上的几项」；
+//   一遍({ w, h, p, f, 写, 等, 指, 量, 拍, check }) 每种窗口叫一次；开页(浏览器, 大小) → 网页，要拨钟、要权限的自己开，平常不用给
 //   等(选, 话)        等那一块里出现它
-//   量(选, 牌)        { 压：叠在一起的和跑出卡片的, 横：横着多出几像素, 高差：框和内容差多高, 总：顶上那句 }；牌是要管「里面的别跑出去」的那些卡片
+//   指(选, 牌)        把鼠标放到它上面，等「牌」冒出来；册子还在滑时会指空，没冒出来就照它现在的位置再指
+//   量(选, 牌, 离边)  { 压：叠在一起的和跑出卡片的, 横：横着多出几像素, 切：框比内容矮几像素, 总：顶上那句 }；
+//                     牌是要管「里面的别跑出去」的那些卡片，离卡片边不到 离边（平常 8）就算跑出去；给了 离边，不在「选」里的也管
+// 停稳(p) 等册子滑完、里面几块也不动了再量；写死歇几百毫秒，慢的电脑上不够
 // 跑完打「全部 N 条通过」并退出，有一条没过退出码是 1。命令行带 --拍 <夹> 就把图存进去。
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -10,19 +14,35 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const 仓库 = fileURLToPath(new URL('../../../', import.meta.url));
-const 样例 = JSON.parse(readFileSync(`${仓库}看板/测试/样例快照.json`, 'utf8'));
+export const 样例 = JSON.parse(readFileSync(`${仓库}看板/测试/样例快照.json`, 'utf8'));
 const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
+const 窗口们 = [[1951, 1308], [1440, 900], [960, 640], [390, 844]]; // 头一个是用户平时开的那么大
 
-const 量一量 = ([块, 选, 牌]) => {
-  const 框 = document.querySelector(`[data-block="${块}"] iframe`), d = 框.contentDocument, r = (e) => e.getBoundingClientRect(), 压 = [];
-  const 叫 = (e) => e.className || e.textContent || e.tagName, 在 = [...d.querySelectorAll(选)].filter((e) => r(e).width && r(e).height);
-  const 碰 = (a, c) => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1;
+// 每一块在「我的办公室」里的框；里面(p, 号) 进到那一块里去找东西
+export const 框在 = (号) => `#page-${号} iframe`;
+export const 里面 = (p, 号) => p.frameLocator(框在(号));
+
+export const 停稳 = (p) => p.waitForFunction(() => new Promise((好) => {
+  const 在动 = (d) => d.getAnimations().some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < Infinity); // 一直转的不算
+  const 看 = (静) => { // 连着六帧都没动才算：里面那块长高了，隔一两帧册子才跟着动
+    if (静 === 6) { 好(true); return; }
+    const 们 = [document, ...[...document.querySelectorAll('iframe')].map((框) => 框.contentDocument)];
+    requestAnimationFrame(() => 看(们.some(在动) ? 0 : 静 + 1));
+  };
+  看(0);
+}), null, { timeout: 30000 });
+
+const 量一量 = ([框选, 选, 牌, 离边]) => {
+  const 框 = document.querySelector(框选), d = 框.contentDocument, r = (e) => e.getBoundingClientRect(), 压 = [];
+  const 叫 = (e) => e.className || e.textContent || e.tagName, 看得见 = (e) => r(e).width && r(e).height && getComputedStyle(e).visibility !== 'hidden';
+  const 在 = [...d.querySelectorAll(选)].filter(看得见);
+  const 碰 = (a, c) => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1, 离 = 离边 ?? 8;
   在.forEach((a, i) => 在.slice(i + 1).forEach((c) => { if (!a.contains(c) && !c.contains(a) && 碰(r(a), r(c))) 压.push(`${叫(a)}×${叫(c)}`); }));
-  for (const 卡 of d.querySelectorAll(牌)) for (const e of 卡.querySelectorAll('*')) {
-    if (r(e).width && (r(e).right > r(卡).right - 8 || r(e).left < r(卡).left + 8) && 在.includes(e)) 压.push(`出格 ${叫(e)}`);
+  for (const 卡 of [...d.querySelectorAll(牌)].filter((x) => r(x).width)) for (const e of 卡.querySelectorAll('*')) {
+    if (r(e).width && (r(e).right > r(卡).right - 离 || r(e).left < r(卡).left + 离) && (离边 || 在.includes(e))) 压.push(`出格 ${叫(e)}`);
   }
-  const 页 = d.documentElement;
-  return { 压, 横: 页.scrollWidth - 框.clientWidth, 高差: Math.abs(r(框).height - 页.scrollHeight), 总: d.querySelector('.sum').textContent };
+  const 页 = d.documentElement; // 框可能被整块缩小了一点（摆.js），量它没缩时的高
+  return { 压, 横: 页.scrollWidth - 框.clientWidth, 切: 页.scrollHeight - 框.offsetHeight, 总: d.querySelector('.sum')?.textContent.replaceAll('\u00a0', ' ') };
 };
 
 // 起样例看板服务、开浏览器 → { b, 网址, 写(改), check, 断开(), 收拾(), 结账() }
@@ -44,20 +64,27 @@ export async function 开场(头一份) {
     } };
 }
 
-export async function 走查(块, 简称, 头一份, 一遍) {
+export async function 走查(号, 头一份, 一遍, 开页 = (b, viewport) => b.newPage({ viewport })) {
   const { b, 网址, 写, check, 收拾, 结账 } = await 开场(头一份), 错 = [];
   try {
-    for (const [w, h] of [[1440, 900], [960, 640], [390, 844]]) {
+    for (const [w, h] of 窗口们) {
       写(头一份);
-      const p = await b.newPage({ viewport: { width: w, height: h } });
+      const p = await 开页(b, { width: w, height: h });
       p.on('pageerror', (e) => 错.push(e.message));
       p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
-      await p.goto(网址);
-      const f = p.frameLocator(`[data-block="${块}"] iframe`);
-      await 一遍({ w, p, f, 写, check,
+      await p.goto(`${网址}#${encodeURIComponent(号)}`); // 带着 # 打开，直接就是那一页
+      const f = 里面(p, 号);
+      await 一遍({ w, h, p, f, 写, check,
         等: (选, 话) => f.locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 }),
-        量: (选, 牌) => p.evaluate(量一量, [块, 选, 牌]),
-        拍: async (名) => { if (拍到) await p.locator(`[data-block="${块}"]`).screenshot({ path: `${拍到}/${简称}-${名}-${w}.png` }); } });
+        指: async (选, 牌) => {
+          for (let 回 = 1; ; 回++) {
+            await f.locator(选).first().hover({ force: true });
+            try { await f.locator(牌).first().waitFor({ timeout: 1500 }); return; } catch (e) { if (回 === 20) throw e; }
+            await p.mouse.move(0, 0); // 先挪开：鼠标不动，网页不会重新认它指着谁
+          }
+        },
+        量: (选, 牌, 离边) => p.evaluate(量一量, [框在(号), 选, 牌, 离边]),
+        拍: async (名) => { if (拍到) await p.screenshot({ path: `${拍到}/${号}-${名}-${w}.png` }); } });
       await p.close();
     }
     check(!错.length, '全程没有报错', 错.join('；'));

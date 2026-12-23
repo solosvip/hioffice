@@ -1,12 +1,13 @@
-"""总控住在 Rex 里，跑的是用户自己装的 Claude Code。这里只管怎么跟这两个命令行打交道，拿主意在 总控.py。
+"""总控住在 Rex 里，跑的是用户自己装的 Claude Code。这里只管怎么跟这两个命令行、还有系统脚本打交道，拿主意在 总控.py。
 
-应用里开的服务 PATH 很短，两个程序都按完整路径找；测试用环境变量 HIOFFICE_REX、HIOFFICE_CLAUDE 换成假的。
+应用里开的服务 PATH 很短，几个程序都按完整路径找；测试用环境变量 HIOFFICE_REX、HIOFFICE_CLAUDE、HIOFFICE_OSASCRIPT 换成假的。
 叫 rex 时不带 REX_ 开头的环境变量、每条都写明是哪一格：不写明它就挑「现在这一格」，那可能是用户正在用的。
 """
 import json
 import os
 import re
 import subprocess
+import threading
 from pathlib import Path
 
 from 日志 import 记
@@ -18,6 +19,18 @@ claude默认 = '.local/bin/claude'
 编号样 = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 带着的 = ('HOME', 'USER', 'LOGNAME', 'TMPDIR')
 样式 = re.compile('\x1b\\[([0-9;]*)([A-Za-z])')
+# Rex 自带的系统脚本命令 show：把 Rex 拿到前面，显示这个会话。它在这里的编号怎么写没有说死，只认里面带着的那一串，不分大小写；认不出就按名字。
+# 没翻过去它也不报错，所以翻完看一眼停在哪：到了回空的，停在别处就说停在哪（看不出来的当到了）。
+# 真正动手的是「翻」，应用从外面递进来，测试好递假的；系统叫 run 时会自己多塞一个参数，run 只收头一个
+翻到 = '''function 翻(Rex, 会话, 名) {
+  const 全 = Rex.sessions.id().find((x) => x.toLowerCase().includes(会话)), 该 = 全 || 名;
+  const 停在 = () => { try { return Rex.currentSession[全 ? 'id' : 'name'](); } catch (e) { return ''; } };
+  Rex.show(全 ? Rex.sessions.byId(全) : 名);
+  for (let i = 0; i < 20 && 停在() !== 该; i++) delay(.1);
+  const 在 = 停在();
+  return !在 || 在 === 该 ? '' : `要去 ${该}，停在 ${在}`;
+}
+function run([进程, 会话, 名]) { return 翻(Application(Number(进程)), 会话, 名); }'''
 
 
 class 不成(Exception):
@@ -26,6 +39,10 @@ class 不成(Exception):
     def __init__(self, 话, 码=503):
         super().__init__(话)
         self.话, self.码 = 话, 码
+
+
+class 没回音(不成):
+    pass
 
 
 class 没这一格(不成):
@@ -73,7 +90,7 @@ class 命令行:
             return subprocess.run([str(self.程序), *参], stdin=subprocess.DEVNULL, capture_output=True, encoding='utf-8', errors='replace',
                                   timeout=秒, env={**环, 'PATH': '/usr/bin:/bin', 'LANG': 'zh_CN.UTF-8'})
         except subprocess.TimeoutExpired as e:
-            raise 不成(f'{self.叫} {秒} 秒没有回音') from e
+            raise 没回音(f'{self.叫} {秒} 秒没有回音') from e
         except OSError as e:
             raise 不成(self.缺() or f'{self.叫} 跑不起来：{e.strerror}') from e
 
@@ -84,9 +101,38 @@ class 命令行:
             raise 不成(f'{self.叫} 回的话认不出来') from e
 
 
+class 连系统脚本(命令行):
+    """叫别的应用做事，走系统自带的路。头一回叫 Rex，系统会弹一个窗问用户许不许 hioffice 控制它，问着的时候就等在这里；
+    点了不许，系统记着，以后直接回不许，不会再弹。弹窗要两样东西，都在 外壳/打包.sh 里：写给用户看的用途、签名里的一条许可。"""
+    等点 = 60
+
+    def __init__(self):
+        super().__init__('系统脚本', 'HIOFFICE_OSASCRIPT', '/usr/bin/osascript')
+        self.问着 = threading.Lock()
+
+    def 翻到(self, 进程号, 会话):
+        """让这个 Rex 站到前面、显示这个会话。返回空的是成了；没成的说是哪样：没许、在问、没切成。"""
+        if not self.问着.acquire(blocking=False):                              # 上一下还停在那个窗口上，不再叠一个
+            return '在问'
+        try:
+            果 = self.跑('-l', 'JavaScript', '-e', 翻到, str(进程号), 会话.split(':')[-1], 会话名, 秒=self.等点)
+        except 没回音:
+            return '在问'
+        except 不成 as e:
+            果 = subprocess.CompletedProcess([], 1, '', e.话)
+        finally:
+            self.问着.release()
+        没成 = (果.stderr or 果.stdout).strip()
+        if not 没成:
+            return ''
+        记(f'叫 Rex 翻到总控没成：{没成[:300]}')
+        return '没许' if '(-1743)' in 果.stderr else '没切成'
+
+
 class 连Rex(命令行):
     def __init__(self):
         super().__init__('Rex', 'HIOFFICE_REX', rex默认)
+        self.脚本 = 连系统脚本()
 
     def _叫(self, *参, 顺手开=False):
         """顺手开：Rex 没开着时让它自己起来。只有用户点了才用，平时看一眼不能把它看开了。"""
@@ -149,24 +195,30 @@ class 连Rex(命令行):
     def 打(self, 格, 字):
         self._叫('send', '-b', 格, '--', 字)
 
+    def _窗口(self):
+        """这台电脑上开着的 Rex，不算手机、别的电脑上的；开着几份的，挑最近连上的那份。没有是 None。"""
+        们 = [客 for 客 in self._问('client', 'ls', '--json').get('clients', []) if (客.get('info') or {}).get('kind') == 'app'
+             and (客.get('principal') or {}).get('transport') == 'unix' and 客.get('connection_state') == 'connected']
+        return max(们, key=lambda 客: 客.get('connected_at') or '', default=None)
+
     def 切到(self, 格):
-        """让 Rex 的窗口显示那一格，再把它拿到最前面。返回 (有没有开着的 Rex 窗口, 切过去了没有)。"""
+        """让 Rex 显示那一格，站到最前面。返回空的是到了；没到的说是哪样：没窗口、没许、在问、没切成，除了没窗口和在问，Rex 都已经在前面。"""
         在 = self._问('block', 'inspect', 格, '--json')                       # 用户可能把它挪到别的会话去了，当场问
         会话, 窗 = 在['session_id'], (在.get('block') or {}).get('window_id')
         self._叫('focus', '-s', 会话, 格)
-        有, 成 = False, False
-        for 客 in self._问('client', 'ls', '--json').get('clients', []):
-            谁 = 客.get('principal') or {}
-            if (客.get('info') or {}).get('kind') != 'app' or 谁.get('transport') != 'unix' or 客.get('connection_state') != 'connected':
-                continue                                                   # 只管这台电脑上的窗口，不动手机、别的电脑上的
-            有 = True
-            try:
-                self._叫('-C', 客['client_id'], 'do', 'session.select', f'session_id={会话}', *([f'window_id={窗}'] if 窗 else []))
-                成 = True
-            except 不成:                                                  # 「让别的程序遥控」在 Rex 里默认是关的，不替用户改
-                pass
-            拿到前面(谁.get('pid'))
-        return 有, 成
+        客 = self._窗口()
+        if not 客:
+            return '没窗口'
+        进程号 = 客['principal'].get('pid')
+        try:
+            self._叫('-C', 客['client_id'], 'do', 'session.select', f'session_id={会话}', *([f'window_id={窗}'] if 窗 else []))
+            怎样 = ''
+        except 不成:                                                      # 「让别的程序遥控」在 Rex 里默认是关的，不替用户改；换一条用户点一次头就行的路
+            怎样 = self.脚本.翻到(进程号, 会话)
+            if 怎样 in ('', '在问'):
+                return 怎样
+        拿到前面(进程号)
+        return 怎样
 
 
 def 拿到前面(进程号):

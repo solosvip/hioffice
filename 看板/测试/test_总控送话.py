@@ -1,8 +1,10 @@
 """把话送给总控：三步先后、什么时候不送、排着、没送到、没做完就被关了。每一种情形照工单 29 的实测编。"""
 import json
 import sys
+import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
@@ -205,6 +207,23 @@ class 送话(台):
         self.等到(lambda: self.短()[-1][1] == '没送到')
         self.assertEqual([x[:2] for x in self.短()], [('在吗', '做完'), ('在吗', '没送到')])
 
+    def test_同一句同时来两遍_只收一遍(self):
+        """网页没等到回话又发了一遍：两遍都在等「它能不能收」，号是一样的。"""
+        齐, 真的 = threading.Barrier(2, timeout=60), self.总._要能送
+
+        def 一起(*参, **选):
+            if threading.current_thread().name == '同一句':
+                齐.wait()
+            return 真的(*参, **选)
+        with unittest.mock.patch.object(self.总, '_要能送', 一起):
+            线 = [threading.Thread(target=self.总.说, args=('在吗', '页-1234'), name='同一句') for _ in range(2)]
+            for x in 线:
+                x.start()
+            for x in 线:
+                x.join(60)
+            self.等到(lambda: self.短() == [('在吗', '在做', '')] and not self.总.手上)
+        self.assertEqual(self.打过的(), ['在吗'])
+
     def test_以前说过一样的话_不当成这回送到了(self):
         self.说完('在吗', '在。')
         self.总.停()
@@ -258,6 +277,76 @@ class 没做完的(台):
         self.等到(lambda: self.短() == [('在吗', '在做', '')])
         self.总.静了 = 0
         self.等到(lambda: self.短()[0][1] == '做完')
+
+    def test_闲了很久再说一句_刚收到时它还报着闲_中间不说它没留下回答(self):
+        self.开好()
+        self.总.闲时 = 60                                      # 平时闲着，很久才问一回
+        with self.总.锁:
+            self.总.动于 -= 999                                # 它早就闲着、没动静了
+        with self.总.有人看():
+            self.总.说('在吗')
+            self.等到(lambda: self.推的 and [x['态'] for x in self.推的[-1]['件们']] == ['在做'])
+            self.台.改克(态='busy')                              # 真的它收到话以后，名单上晚一点才报忙；这时记录里一行都没多
+            self.等到(lambda: self.推的[-1]['态'] == '忙', 20)
+            self.台.答完('在。')
+            self.等到(lambda: self.推的[-1]['件们'][-1]['答'] == '在。')
+        self.assertEqual({x['答'] for 份 in self.推的 for x in 份['件们']}, {'', '在。'})
+
+    def 问着不回(self):
+        """去问它在做什么，问到了却迟迟不回来（真机上有过二十秒）。返回 (问着了, 放行) 两个信号；放行以后的都照常回。"""
+        问着了, 放行, 真的 = threading.Event(), threading.Event(), self.总.claude.名单
+
+        def 慢(*_):
+            得 = 真的()
+            问着了.set()
+            放行.wait(60)
+            return 得
+        换 = unittest.mock.patch.object(self.总.claude, '名单', 慢)
+        换.start()
+        self.addCleanup(换.stop)
+        self.addCleanup(放行.set)
+        return 问着了, 放行
+
+    def 又问过(self):
+        """从现在起完整地又问过一回。"""
+        此 = time.monotonic()
+        前 = self.台.流水('claude')
+        self.等到(lambda: len(self.台.流水('claude')) >= len(前) + 2 and self.总.看于 > 此)
+
+    def test_答好了先推_不等问完它在做什么_画面不跳回在想(self):
+        self.开好()
+        with self.总.有人看():
+            self.总.说('在吗')
+            self.等到(lambda: self.推的 and [x['态'] for x in self.推的[-1]['件们']] == ['在做'])
+            self.台.改克(态='busy')
+            问着了, 放行 = self.问着不回()
+            self.assertTrue(问着了.wait(60))
+            self.台.答完('在。')
+            self.等到(lambda: self.推的[-1]['件们'][-1]['答'] == '在。', 20)       # 那一问还没回来
+            从 = len(self.推的) - 1
+            放行.set()
+            self.又问过()                                         # 答完了它还在收工，名单上照样写着忙
+            self.assertEqual(self.总.态, '忙')
+            self.台.改克(态='idle')
+            self.又问过()
+        self.assertEqual({(份['态'], 份['件们'][-1]['态']) for 份 in self.推的[从:]}, {('闲', '做完')})
+
+    def test_刚收到就先推_那一问回来的还是闲_也不说它没留下回答(self):
+        self.开好()
+        with self.总.锁:
+            self.总.动于 -= 999                                # 它早就闲着、没动静了
+        with self.总.有人看():
+            self.等到(lambda: self.推的)
+            问着了, 放行 = self.问着不回()
+            self.assertTrue(问着了.wait(60))                     # 这一问看到的是说话之前：闲着
+            self.台.它答(人说('在吗'))                             # 用户在 Rex 里直接说的
+            self.等到(lambda: [x['态'] for x in self.推的[-1]['件们']] == ['在做'], 20)
+            self.assertEqual(self.推的[-1]['态'], '忙', '话已经到它手里了，不写「在听」')
+            放行.set()
+            self.又问过()
+            self.台.答完('在。')
+            self.等到(lambda: self.推的[-1]['件们'][-1]['答'] == '在。')
+        self.assertEqual({x['答'] for 份 in self.推的 for x in 份['件们']}, {'', '在。'})
 
     def test_答里说到的组_长名字先认(self):
         self.开好()

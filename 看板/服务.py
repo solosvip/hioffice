@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 默认资料 = Path.home() / 'Library' / 'Application Support' / 'hioffice'
 
 try:
+    import 占位图标
     import 快照
     import 总控入口
     import 日志
@@ -313,7 +314,6 @@ def 备好(参, 停):
     服务 = 开端口(参.端口, lambda: 本机服务(('127.0.0.1', 参.端口), 处理))
     问答台 = 参.问答台 or (None if 参.样例 else 默认问答台)
     转 = 问答台 and 开端口(参.答题端口, lambda: 起转接(参.答题端口, 问答台, 服务.server_address[1], 参.只看))
-    服务.图标 = lambda 编号: None                                 # 样例模式没有图标可转
     服务.发布, 服务.答题端口 = 出口, 转.server_address[1] if 转 else 0
     服务.口令, 服务.只看 = 总控入口.新口令(), 参.只看
     服务.总控 = (样例总控(出口.放总控) if 参.样例 else
@@ -322,6 +322,7 @@ def 备好(参, 停):
 
     源 = None
     if 参.样例:
+        服务.图标 = 占位图标.画                                # 没有问答台可转，给自己画的
         上次 = 读样例(参.样例, 出口)
         if 上次 is None:
             raise 开不起来(f'样例数据读不出来：{参.样例}。换一个文件再开。')

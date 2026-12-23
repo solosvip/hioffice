@@ -71,7 +71,9 @@ ok('圆牌外圈做完的那段是侧栏环的绿', r.layer.green.length > 0 && 
 ok('人蹦、换人上台时圆牌一动不动', r.still);
 ok('台上空着时光圈照样一圈圈闪', r.pulse > 0.05, `最亮 ${r.pulse.toFixed(2)}`);
 // 鼠标指着圆牌：冒出分类名和精确的几成（挑离发言台最远的那块，免得指到人身上）
-const spots = await p.evaluate(() => { const { meeting } = window.__m, { camera, renderer } = meeting.stage, cr = renderer.domElement.getBoundingClientRect(), st = meeting.layout.stage;
+const spots = await p.evaluate(() => {
+  const { meeting } = window.__m, { camera, renderer } = meeting.stage, st = meeting.layout.stage;
+  const cr = renderer.domElement.parentElement.getBoundingClientRect(); // 量会场，不量画布（见 进度摆位.mjs）
   return meeting.badges().map((b) => { const q = b.at.clone().project(camera); return { name: b.name, x: cr.left + (q.x + 1) / 2 * cr.width, y: cr.top + (1 - q.y) / 2 * cr.height, far: b.at.distanceTo(st) }; }).sort((a, c) => c.far - a.far); });
 await p.mouse.move(spots[0].x, spots[0].y); await p.waitForTimeout(200);
 const tip = await p.evaluate(() => [...document.querySelectorAll('#people .ln.on .tip')].map((e) => e.textContent));

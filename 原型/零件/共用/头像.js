@@ -28,7 +28,7 @@ export function 头像([形状, 颜色], { px = 48, 状态 = 'done', 转 = 0.32 
   const 钥匙 = `${形状}|${颜色}|${px}|${状态}|${转}`;
   if (拍过.has(钥匙)) return 拍过.get(钥匙);
   台 ??= 搭台();
-  const { renderer, scene, camera } = 台, 边 = Math.round(px * Math.max(2, devicePixelRatio));
+  const { renderer, scene, camera } = 台, 边 = Math.round(px * Math.max(3, devicePixelRatio));
   renderer.setSize(边, 边, false);
   const f = new Figure({ shape: 形状, color: PALETTE[颜色].hex, status: 状态 });
   f.shadow.visible = false;

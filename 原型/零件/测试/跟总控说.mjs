@@ -1,7 +1,7 @@
 // 走查「跟总控说」：起样例模式的看板服务，开浏览器，在「我的办公室」里真的点开随身话筒、说一句、等它答（要先装浏览器控制工具，见 README）。
 // 只查规则、不开浏览器：node 跟总控说.mjs --只规则。命令行带 --拍 <夹> 就把每种样子在三种窗口里各拍一张。
 import { 排版, 一行字 } from '../跟总控说/共用/答的.js';
-import { 开场 } from './走查底子.mjs';
+import { 停稳, 开场, 框在, 里面 } from './走查底子.mjs';
 
 const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
 
@@ -46,13 +46,19 @@ const 样子 = [
   样('话很长', { 件们: [...平常, 件('长', '很长的一句，一口气写四千字。'.repeat(290), 3),
     件('长答', '细说一下', 1, '做完', { 答: 长答, 步: Array.from({ length: 24 }, (_, i) => `第 ${i + 1} 步`) })] }),
 ];
-const 窗们 = [[1951, 1308], [1440, 900], [960, 640]];
+const 窗们 = [[1951, 1308], [1440, 900], [960, 640], [980, 1250]]; // 最后一个是上下排
 
-// 有没有挤出格：话筒在窗口里、正中；里面的都在这一张里头；横着没多出来
+// 有没有挤出格：话筒在会场里、正中，没伸到册子上（和标签、开关排在一条里时，右边和册子对齐）；里面的都在这一张里头；横着没多出来
 const 量 = () => {
   const r = (e) => e.getBoundingClientRect(), 筒 = document.querySelector('.mic'), 框 = r(筒), 段 = 筒.querySelector('.turns'), 出 = [];
-  if (框.left < 0 || 框.right > innerWidth || 框.top < 0 || 框.bottom > innerHeight) 出.push('话筒出了窗口');
-  if (Math.abs(框.left + 框.right - document.documentElement.clientWidth) > 2) 出.push('没在正中');
+  const [正中, 会场] = ['--mic-x', '--stage-w'].map((x) => parseFloat(document.documentElement.style.getPropertyValue(x)));
+  if (框.left < 0 || 框.right > 会场 || 框.top < 0 || 框.bottom > innerHeight) 出.push('话筒出了会场');
+  const 并着 = document.documentElement.hasAttribute('data-row'), [册, 签, 关] = ['leaf', 'tabs', 'mode'].map((x) => r(document.getElementById(x)));
+  if (Math.abs(并着 ? 框.right - 册.right : (框.left + 框.right) / 2 - 正中) > 1) 出.push(并着 ? '右边没和册子对齐' : '没在正中');
+  if (并着 && !筒.hasAttribute('data-open')) {
+    if (Math.abs(关.left - 签.right - 8) > 1 || Math.abs(框.left - 关.right - 8) > 1) 出.push('标签、开关、话筒之间隔的不是 8');
+    if (Math.abs(关.top + 关.bottom - 框.top - 框.bottom) > 1) 出.push('开关没和话筒对着同一条中线');
+  }
   if (段.scrollWidth > 段.clientWidth) 出.push(`对话横着多出 ${段.scrollWidth - 段.clientWidth}`);
   for (const e of 筒.querySelectorAll('.turn > *, .ans > *, .shut > *, header > *, .note')) {
     if (r(e).width && (r(e).left < 框.left || r(e).right > 框.right + .5)) 出.push(`出格 ${e.className || e.tagName}`);
@@ -62,7 +68,7 @@ const 量 = () => {
 
 const { b, 网址, 写, check, 断开, 收拾, 结账 } = await 开场({ 总控: 样子[2].摆 });
 try {
-  const p = await b.newPage({ viewport: { width: 1440, height: 900 } }), 错 = [], 推送 = [];
+  const 浏览器 = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await 浏览器.newPage(), 错 = [], 推送 = [];
   p.on('pageerror', (e) => 错.push(e.message));
   p.on('request', (r) => { if (r.url().includes('/api/events')) 推送.push(r.url().split('/').at(-1)); });
   await p.goto(网址);
@@ -70,17 +76,23 @@ try {
   const 等 = (选, 话) => p.locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 });
   const 态 = (s) => p.waitForFunction((x) => document.querySelector('.mic')?.dataset.s === x, s, { timeout: 30000 });
   await 态('闲');
-  await p.frameLocator('[data-block="定时任务"] iframe').locator('.river li').first().waitFor({ timeout: 30000 });
+  await 里面(p, '定时').locator('.river li').first().waitFor({ state: 'attached', timeout: 30000 });
   check(推送.join() === 'events?boss=1', '整页一条收数据的连接，从头就带着总控', 推送.join('、'));
 
   // —— 打开、收起 ——
   await p.keyboard.press('/');
   check(await 框.evaluate((x) => x === document.activeElement) && await 框.inputValue() === '', '按斜杠点开，光标在框里，斜杠没打进去');
   await p.keyboard.press('Escape');
-  await p.locator('[data-block="定时任务"] iframe').evaluate((f) => {
-    f.contentWindow.focus(); f.contentWindow.dispatchEvent(new f.contentWindow.KeyboardEvent('keydown', { key: '/' }));
-  });
-  check(await 筒.getAttribute('data-open') !== null, '焦点在嵌着的那几块里，按斜杠也点得开');
+  const 收了 = await p.evaluate(() => document.activeElement === document.body);
+  await p.locator('.mic .open').focus();
+  for (const 键 of ['Tab', 'Shift+Tab', 'Enter', 'Escape']) await p.keyboard.press(键);
+  check(收了 && await p.locator('.mic .open').evaluate((x) => x === document.activeElement), '收起时光标还回原处：按斜杠开的，话筒上不留焦点框；用 Tab 走到它、按回车开的，回到它身上');
+  await p.click('#tab-定时'); await p.locator(框在('定时')).evaluate((f) => f.contentWindow.focus());
+  await p.keyboard.press('/');
+  check(await p.locator('.mic[data-open]').waitFor({ timeout: 5000 }).then(() => true, () => false) && await 框.evaluate((x) => x === document.activeElement),
+    '焦点在嵌着的那几块里，按斜杠也点得开，光标回到框里');
+  await p.keyboard.type('2'); // 打的字归框，不会翻页
+  check(await 框.inputValue() === '2' && await p.locator('#tab-定时[aria-selected="true"]').count() === 1, '在框里打数字：是在打字，册子不翻');
 
   // —— 说一句：马上摆上，只有一条，答回来 ——
   let 放行; const 拦 = new Promise((好) => { 放行 = 好; }), 前 = await 句.count(), 发的 = [];
@@ -104,6 +116,20 @@ try {
   await p.keyboard.press('Enter'); await 等('.turn[data-s="做完"]', '这句先别收');
   check(true, '再按一下回车就送到了');
 
+  // —— 打了一半：关掉应用再开还在。新开的一页拿不到这一页临时记着的，和重开应用一样 ——
+  await 框.fill('我打到一半'); await p.keyboard.press('Escape');
+  const 牌 = await p.locator('.mic .open b').textContent(), 新页 = await 浏览器.newPage();
+  await 新页.goto(网址); await 新页.locator('.mic[data-s="闲"]').waitFor({ timeout: 30000 });
+  const 新的 = await 新页.locator('.mic').evaluate((m) => {
+    const 框里 = m.querySelector('textarea').value;
+    return [框里, m.querySelector('.open b').textContent, m.hasAttribute('data-open')].join();
+  });
+  check(牌 === '还有半句没说完' && 新的 === `我打到一半,${牌},false`, '打了一半收起来、关掉应用再开：那半句还在，话筒上写着', `${牌}；${新的}`);
+  await 新页.locator('.mic .open').click(); await 新页.locator('.mic textarea').fill('');
+  await 新页.reload(); await 新页.locator('.mic[data-s="闲"]').waitFor({ timeout: 30000 });
+  check(await 新页.locator('.mic textarea').inputValue() === '', '清掉了就不再回来');
+  await 新页.close(); await p.keyboard.press('/');
+
   // —— 收着的时候答完：冒一句，留一个点 ——
   await 框.fill('收起来等它'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   await 等('.toast:not([hidden])', '收起来等它');
@@ -119,13 +145,13 @@ try {
     for (const [w, h] of 窗们) {
       await p.setViewportSize({ width: w, height: h });
       for (const 开 of [true, false]) {
-        await p.evaluate((x) => window.__话筒.开(x), 开); await p.waitForTimeout(350);
+        await p.evaluate((x) => window.__办公室.筒.开(x), 开); await 停稳(p);
         出.push(...(await p.evaluate(量)).map((x) => `${w} ${x}`));
         if (拍到 && (开 || w === 1440)) await p.screenshot({ path: `${拍到}/${名}-${开 ? '点开' : '收着'}-${w}.jpg`, quality: 82 });
       }
     }
     check(!出.length, `${名}：三种窗口都摆得下`, 出.join('；'));
-    await p.evaluate(() => window.__话筒.开(true));
+    await p.evaluate(() => window.__办公室.筒.开(true));
     if (名 === '等你点' || 名 === '缺程序') check(await 框.isHidden() && (await p.locator('.shut span').textContent()) === 摆.等什么, `${名}：打不了字，写着 ${摆.等什么.slice(0, 12)}…`);
     if (名 === '没送到') {
       const 请 = p.waitForRequest('**/api/boss/say'); await p.locator('.again').click();
@@ -133,7 +159,7 @@ try {
       check(身.替 === '丙' && 身.说 === '删掉旧截图' && await p.locator('.miss').count() === 0, '点「再说一遍」：顶掉没送到的那条，不多出一条');
     }
     if (名 === '话很长') {
-      await p.evaluate(() => { window.__话筒.开(false); window.__话筒.开(true); }); await p.waitForTimeout(500);
+      await p.evaluate(() => { window.__办公室.筒.开(false); window.__办公室.筒.开(true); }); await 停稳(p);
       const 露 = await p.evaluate(() => {
         const o = document.querySelector('.turns'); return o.lastElementChild.getBoundingClientRect().top - o.getBoundingClientRect().top;
       });
@@ -152,7 +178,11 @@ try {
       check(全, '还没说过话，纸很矮：「由谁当」的单子不被切掉');
       await p.locator('[data-m="Haiku"]').click(); await 等('.role-menu p', '换成 Haiku');
       check((await p.locator('.role .now').textContent()).startsWith('下次'), '换成 Haiku：写着下次开它时换');
-      await p.keyboard.press('Escape');
+      await p.setViewportSize({ width: 1440, height: 900 });
+      写({ 总控: { ...摆, 件们: 样子.at(-1).摆.件们 } }); await 等('.turn', '细说一下'); await 停稳(p);
+      check(await p.evaluate(() => document.querySelector('.role-menu').getBoundingClientRect().top) >= 8, '单子开着时来了长长一段话：单子跟着换个方向弹，不跑出窗口');
+      await p.evaluate(() => { window.__办公室.筒.开(false); window.__办公室.筒.开(true); });
+      check(await p.locator('.role-menu').isHidden(), '收起话筒，单子也收了：再点开不会还摊着');
     }
     if (名 === '五十件') {
       await p.evaluate(() => { const t = document.querySelector('.turns'); t.scrollTop = 40; });
@@ -161,11 +191,25 @@ try {
       check(await p.evaluate(() => document.querySelector('.turns').scrollTop) < 400, '往上翻着看的时候来了新的，不把你拽到底下');
     }
   }
+  // —— 册子翻宽、会场变窄：话筒跟着让，点开也不伸到册子上 ——
+  写({ 总控: 样子.at(-1).摆 }); await p.setViewportSize({ width: 1440, height: 900 });
+  const 挤 = [];
+  for (const 号 of ['动态', '用量', '早会']) for (const 开 of [true, false]) {
+    await p.evaluate(([x, y]) => { window.__办公室.去(x); window.__办公室.筒.开(y); }, [号, 开]); await 停稳(p);
+    挤.push(...(await p.evaluate(量)).map((x) => `${号} ${x}`));
+    if (拍到 && 号 === '动态') await p.screenshot({ path: `${拍到}/翻到动态-${开 ? '点开' : '收着'}-1440.jpg`, quality: 82 });
+  }
+  check(!挤.length, '册子翻到哪一页，话筒都站在会场正中，点开不压到册子', 挤.join('；'));
+  // —— Esc 一次退一层 ——
+  await p.evaluate(() => { window.__办公室.去('用量'); window.__办公室.筒.开(true); }); await 停稳(p);
+  const 退 = [];
+  for (let i = 0; i < 2; i++) { await p.keyboard.press('Escape'); 退.push(await p.evaluate(() => `${window.__办公室.现} ${window.__办公室.筒.开着() ? '开着' : '收着'}`)); }
+  check(退.join() === '用量 收着,早会 收着', '右边翻着别的、话筒又开着：按一次 Esc 只收话筒，再按一次才收右边', 退.join('，'));
   check(!错.length, '全程没有报错', 错.join('；'));
   断开(); await 态('断了');
   check(await p.locator('.send').isDisabled(), '和看板断开了：话筒上写着，这会儿发不出去');
   if (拍到) for (const [w, h] of 窗们) {
-    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(350);
+    await p.setViewportSize({ width: w, height: h }); await 停稳(p);
     await p.screenshot({ path: `${拍到}/断开了-点开-${w}.jpg`, quality: 82 });
   }
 } finally { await 收拾(); }

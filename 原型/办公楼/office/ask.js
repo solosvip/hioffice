@@ -157,6 +157,7 @@ export function setupAsk({ board, bounds, onSend, onGo, onClose }) {
   });
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !cur) return;
+    e.preventDefault(); // 这一下归它：嵌在别的页面里时不再往外捎
     if (pending) cancel(); else close();
   });
 

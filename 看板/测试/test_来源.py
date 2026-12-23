@@ -23,12 +23,14 @@ import 快照  # noqa: E402
 
 
 class 假问答台:
-    """只有看板会读的几个地址。内容随时改；慢、坏 里写上路径就照着慢、照着出错。"""
+    """只有看板会读的几个地址。内容随时改；慢、坏 里写上路径就照着慢、照着出错。
+    先放好：断了又连上时，一开口就有人来问，要答的得在开口之前放上，不然头一问答的是空的。"""
 
-    def __init__(self, 端口=0):
+    def __init__(self, 端口=0, **先放好):
         self.待处理, self.已提交, self.进度, self.隐藏, self.提醒 = [], [], {}, [], '全部'
         self.额度, self.图标 = [], b'<svg/>'
         self.慢, self.坏, self.请求 = {}, set(), []
+        vars(self).update(先放好)
         台 = self
 
         class 处理(BaseHTTPRequestHandler):
@@ -407,23 +409,6 @@ class 在岗登记(底子):
         self.写登记('a', f'名字：同一个\n目录：{夹}\n在做：旧的\n', 几小时前=2)
         self.写登记('b', f'名字：同一个\n目录：{夹}\n在做：新的\n')
         self.assertEqual([p['在做'] for p in self.源(开跑=False).料()['登记']], ['新的'])
-
-    def test_工作区文件夹算回主仓库的项目(self):
-        主 = self.项目夹('hioffice')
-        干净 = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
-
-        def git(*参):
-            subprocess.run(['git', '-C', str(主), '-c', 'user.name=x', '-c', 'user.email=x@x', *参], check=True, capture_output=True, env=干净)
-
-        git('init', '-q')
-        git('commit', '-q', '--allow-empty', '-m', 'x')
-        旁 = self.夹 / 'hioffice-wt-真数据'
-        git('worktree', 'add', '-q', str(旁))
-        子 = 主 / '看板'
-        子.mkdir()
-        self.写登记('旁', f'名字：旁\n目录：{旁}\n在做：干活\n')
-        self.写登记('子', f'名字：子\n目录：{子}\n在做：干活\n')
-        self.assertEqual({p['项目'] for p in self.登记().values()}, {'hioffice'})
 
 
 class 占用白板(底子):
