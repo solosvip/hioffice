@@ -9,12 +9,15 @@
 
 挡不住的：它写个脚本再跑；在 Python 里调；托别的窗口替它开。这套管的是顺手和忘了，管不了成心绕。
 """
+import itertools
 import json
+import os
 import re
 import shlex
 import sys
 
 from 存表 import 写好再换
+from 日志 import 记
 
 另起的 = ('Agent', 'Task', 'Workflow')                     # 子代理（早先的版本叫 Task）、工作流
 壳 = {'sh', 'bash', 'zsh', 'dash', 'ksh', 'fish'}
@@ -36,14 +39,18 @@ rex只看细 = {('window', 'ls'), ('window', 'list'), ('window', 'inspect'), ('b
 
 
 def 写规矩(家):
-    """并进它家的 settings.json：用户自己加的别的都留着。文件坏了就换一份：坏着的话，一条规矩都不生效。"""
+    """并进它家的 settings.json：用户自己加的别的都留着。文件坏了就换一份：坏着的话，一条规矩都不生效。坏的那份留在旁边，用户加过的还找得回来。"""
     文件 = 家 / '.claude' / 'settings.json'
     try:
         表 = json.loads(文件.read_text(encoding='utf-8'))
         钩 = 表.setdefault('hooks', {})
         for 哪样 in ('PreToolUse', *盯的时候):
             钩[哪样] = [x for x in 钩.get(哪样, []) if ' 守门 ' not in json.dumps(x, ensure_ascii=False)]
-    except (OSError, ValueError, AttributeError, TypeError):
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        if 文件.exists():
+            留 = next(x for n in itertools.count(1) if not (x := 文件.with_name(f'settings.坏了的{n if n > 1 else ""}.json')).exists())
+            os.replace(文件, 留)
+            记(f'总控家里的 settings.json 读不成（{e}），换了一份新的，原来那份在：{留}')
         表 = {'hooks': {x: [] for x in ('PreToolUse', *盯的时候)}}
     命令 = shlex.quote(str(家 / '派人'))
     表['hooks']['PreToolUse'].append({'matcher': '|'.join(('Bash', *另起的)), 'hooks': [{'type': 'command', 'command': f'{命令} 守门 动手前', 'timeout': 20}]})
@@ -54,8 +61,9 @@ def 写规矩(家):
 
 # ── 动手前：把一句命令拆开看 ──
 
-def 犯规(命令):
-    """这句命令会不会绕开 ./派人 去开 AI 窗口、动别人的分屏。会就返回为什么不行。"""
+def 犯规(命令, 值=()):
+    """这句命令会不会绕开 ./派人 去开 AI 窗口、动别人的分屏。会就返回为什么不行。
+    值：同一句里前面写死的 名=值，后面拿 $名 当程序跑就照它的值看。"""
     命令, 喂的 = _去掉正文(命令)
     try:
         字们 = shlex.shlex(命令, posix=True, punctuation_chars='();<>|&`\n')
@@ -71,7 +79,19 @@ def 犯规(命令):
             段.append([])
         else:
             段[-1].append(字)
-    return next((x for x in [*map(_看一段, 段), *map(犯规, 喂的)] if x), '')
+    值 = dict(值)
+    for 一段 in 段:
+        错 = _看一段(一段, 值)
+        if 错:
+            return 错
+        值.update(_写死的(一段))
+    return next((x for x in (犯规(文, 值) for 文 in 喂的) if x), '')
+
+
+def _写死的(字们):
+    """这一段光是在赋值（前面带不带 export 都算），就是 {名: 值}；后面还跟着命令的，只管那条命令自己，不算。"""
+    对 = [re.fullmatch(r'(\w+)=(.*)', x, re.S) for x in (字们[1:] if 字们[:1] == ['export'] else 字们)]
+    return {m[1]: m[2] for m in 对} if all(对) else {}
 
 
 def _去掉正文(命令):
@@ -85,11 +105,11 @@ def _去掉正文(命令):
     return re.sub(r'(?ms)^(?P<前>[^\n]*?)<<-?[ \t]*(["\']?)(?P<名>\w+)\2(?P<后>[^\n]*)\n(?P<文>.*?)^[ \t]*(?P=名)[ \t]*$', 换, 命令), 喂的
 
 
-def _看一段(字们):
+def _看一段(字们, 值):
     里头 = [y for x in 字们 for y in re.findall(r'\$\((.*)\)|`([^`]*)`', x, re.S)]       # 双引号里的 $(…)、`…`
-    for 句 in (a or b for a, b in 里头):
-        if 犯规(句):
-            return 犯规(句)
+    错 = next((x for x in (犯规(a or b, 值) for a, b in 里头) if x), '')
+    if 错:
+        return 错
     while 字们 and (re.fullmatch(r'\w+=.*', 字们[0], re.S) or 字们[0] in 套子):
         套, 字们 = 字们[0], 字们[1:]
         if 套 == 'command' and 字们 and re.fullmatch('-[vV]+', 字们[0]):                       # 只是问装在哪
@@ -98,16 +118,20 @@ def _看一段(字们):
             字们 = 字们[1 + (字们[0] in 带值的.get(套, ())):]
     if not 字们:
         return ''
+    名 = re.fullmatch(r'\$\{?(\w+)\}?', 字们[0])
+    if 名 and 名[1] in 值:                                     # 值里有空格：可能是一条带空格的路径，也可能是「claude -p」，两样都看
+        别的 = {k: v for k, v in 值.items() if k != 名[1]}
+        return next((x for 头 in ([值[名[1]]], 值[名[1]].split()) for x in [_看一段([*头, *字们[1:]], 别的)] if x), '')
     程, 余 = 字们[0].rsplit('/', 1)[-1], 字们[1:]
     if 程 in ('claude', 'codex') or 程 in 代开的 and re.search(r'\b(claude|codex)\b', ' '.join(余)):
         return 走这条
     if 程 in 壳:
         位 = next((i for i, x in enumerate(余) if re.fullmatch('-[a-z]*c[a-z]*', x)), None)
-        return 犯规(余[位 + 1]) if 位 is not None and len(余) > 位 + 1 else ''
+        return 犯规(余[位 + 1], 值) if 位 is not None and len(余) > 位 + 1 else ''
     if 程 == 'eval':
-        return 犯规(' '.join(余))
+        return 犯规(' '.join(余), 值)
     if 程 == 'find':
-        return next((x for i, y in enumerate(余) if y in ('-exec', '-execdir', '-ok') for x in [_看一段(余[i + 1:])] if x), '')
+        return next((x for i, y in enumerate(余) if y in ('-exec', '-execdir', '-ok') for x in [_看一段(余[i + 1:], 值)] if x), '')
     return 只许看 if 程 == 'rex' and not _只是看(余) else ''
 
 

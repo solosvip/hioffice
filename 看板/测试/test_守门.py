@@ -26,6 +26,8 @@ class 动手前(unittest.TestCase):
                   'env -u CLAUDECODE claude -p "x"', 'env -u A -C /tmp codex exec x', 'timeout -s KILL 60 claude -p x',
                   'gtimeout 5 claude', 'sudo -u me claude', 'exec -a x claude', 'ls | xargs -I % claude -p %', 'caffeinate -s claude',
                   'npx @anthropic-ai/claude-code -p x', "tmux new -d 'claude -p x'", 'osascript -e \'tell app "Terminal" to do script "claude"\'',
+                  'C=claude; $C -p x', 'C=/x/bin/claude && "${C}" -p x', 'export C=codex\n$C exec x', 'C="claude -p"; $C x', 'C=claude; timeout 5 $C -p x',
+                  'C=claude; echo "$("$C" -p hi)"', 'B=/x/bin; C=$B/claude; nohup "$C" -p x &', "C=claude; sh -c '$C -p x'",
                   "bash <<'EOF'\ncd /tmp\nclaude -p x\nEOF", 'cat x | bash -s <<EOF\ncodex exec x\nEOF', "echo it's; claude -p x", '\\claude -p x'):
             self.assertEqual(守门.犯规(令), 守门.走这条, 令)
 
@@ -33,10 +35,11 @@ class 动手前(unittest.TestCase):
         for 令 in ('rex new x', 'rex window new -s a b -- claude', 'rex run ls', 'rex split', 'rex -S unix:///x send -b block:1 -- hi', 'rex send-key enter',
                   'rex block close block:1', 'rex session rename x', 'rex kill x', 'rex do session.select', 'rex api call x', "sh -c 'rex new x'",
                   '/Applications/Rex.app/Contents/MacOS/rex new x', 'rex server stop', 'rex block call -b block:1 write',
+                  'REX="/A B/MacOS/rex"; "$REX" run ls', 'REX=/x/rex\n"$REX" send -b block:1 -- hi',
                   'rex new x -- df -h', 'rex send -b block:1 -- ls -h', 'rex run -- claude --help'):
             self.assertEqual(守门.犯规(令), 守门.只许看, 令)
         for 令 in ('rex', 'rex ls', 'rex new --help', 'rex whoami --json', 'rex window ls -s x', 'rex capture -b block:1',
-                  'rex capture -b block:1 --lines 50 | tail -20'):
+                  'rex capture -b block:1 --lines 50 | tail -20', 'REX="/A B/MacOS/rex"; "$REX" --autostart=false capture -b block:1'):
             self.assertEqual(守门.犯规(令), '', 令)
 
     def test_平常的命令不误伤(self):
@@ -44,7 +47,7 @@ class 动手前(unittest.TestCase):
                   'command -v claude && echo 有', 'rex send --help', 'which claude codex', 'git log --author=claude', 'echo "claude 在忙"',
                   'cat > 笔记.md <<EOF\nclaude 在忙\ncodex 没接\nEOF', '# claude\nls', 'cat x > claude',
                   'python3 -c "print(1)"', 'for x in claude codex; do echo $x; done', 'echo $((1 + 2))', 'bash 跑检查.sh', '',
-                  'git commit -m "it\'s ok"'):
+                  'git commit -m "it\'s ok"', 'C=claude; echo $C', 'X=ls; $X ~/.claude', "C='$C'; $C", '$C -p x', 'C=claude ls'):
             self.assertEqual(守门.犯规(令), '', 令)
 
     def test_回的话是Claude_Code认的样子(self):
@@ -98,10 +101,16 @@ class 写进家里(unittest.TestCase):
         表 = self.表()
         self.assertEqual((表['model'], 表['permissions']), ('opus', 用户的['permissions']))
         self.assertEqual((表['hooks']['PreToolUse'][0], len(表['hooks']['PreToolUse'])), (他的, 2))
-        for 坏 in ('{坏', '[]', '{"hooks": 3}', '{"hooks": {"Stop": 5}}'):
-            self.文件.write_text(坏, encoding='utf-8')
-            守门.写规矩(self.家)
-            self.assertEqual([len(self.表()['hooks'][x]) for x in ('PreToolUse', 'Stop', 'SessionStart')], [1, 1, 1], 坏)
+        坏们 = ('{坏', '[]', '{"hooks": 3}', '{"hooks": {"Stop": 5}}')
+        with unittest.mock.patch.object(守门, '记') as 记:
+            for 坏 in 坏们:
+                self.文件.write_text(坏, encoding='utf-8')
+                守门.写规矩(self.家)
+                self.assertEqual([len(self.表()['hooks'][x]) for x in ('PreToolUse', 'Stop', 'SessionStart')], [1, 1, 1], 坏)
+        留着 = [self.文件.with_name(f'settings.坏了的{n}.json').read_text(encoding='utf-8') for n in ('', 2, 3, 4)]
+        self.assertEqual((留着, 记.call_count), (list(坏们), 4), '坏了的那份留在旁边，后来又坏的不盖掉早先的；日志里各记一句')
+        守门.写规矩(self.家)
+        self.assertEqual(len(list(self.文件.parent.iterdir())), 5, '没坏就不留')
 
 
 class 盯着(派人台):
