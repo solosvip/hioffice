@@ -68,10 +68,12 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   await 拍('很多');
   await f.locator('.more').click();
   await 等('.rows > li:nth-child(8)');
-  await p.waitForFunction(() => { // 等框真的跟上了再量，不定死等多久
-    const 框 = document.querySelector('#page-出问题 iframe');
-    return 框.contentDocument.documentElement.scrollHeight <= 框.offsetHeight;
-  }, null, { timeout: 5000 }).catch(() => {}); // 一直没跟上：下面那条照样报红，写明差几像素
+  // 等框真的跟上了再量，不定死等多久。头一回点开要跟两次：内容高了，外面把整块缩小一点；一缩里面变宽，边距跟着变大，又高一截。
+  // 所以要框和台子一样宽（缩小那一步落定了）、又装得下里面，才算跟上；一直没跟上，下面那条照样报红，写明差几像素
+  await p.waitForFunction(() => {
+    const 框 = document.querySelector('#page-出问题 iframe'), 页 = 框.contentDocument.documentElement;
+    return 框.offsetWidth === 框.parentElement.clientWidth && 页.scrollHeight <= 框.offsetHeight;
+  }, null, { timeout: 5000 }).catch(() => {});
   样 = await 看();
   check(!样.压.length && 样.切 < 1 && await f.locator('.more').textContent() === '收起', `${w}：点开全看，框跟着长高`, [...样.压, 样.切].join('；'));
 
