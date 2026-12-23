@@ -1,7 +1,7 @@
 // 「标准 / 极简」两版（工单 35、37）：拨右下角的开关、点「动态」、按 2 都是换到极简——小人全收走，左边铺满长河，那张标签也收起来；
 // 拨回来，小人落回座位。两版的右边一模一样，都站在早会侧栏那块玻璃上，翻来翻去左边一点不动。拨在哪边记得住。左边铺满以后怎么摆，在 极简左边.mjs。
 // node 原型/零件/测试/两版真数据.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查两版」会跑它）
-import { 走几段, 里面, 框在, 停稳, 到头 } from './走查底子.mjs';
+import { 走几段, 里面, 框在, 停稳, 到头, 两版 } from './走查底子.mjs';
 
 const 三页 = ['用量', '出问题', '定时'];
 const 方 = (哪) => 哪.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
@@ -40,24 +40,34 @@ const 快拨 = (停在, 该是) => async ({ p, 会, 拨, 等到, 到极简, 到�
 
 // 分给两台时一台走单数段、一台走双数段：「翻来翻去」最久，和几段短的排在一台
 await 走几段({
-  // —— 标准时翻一遍三页，换到极简再翻一遍：左边都一点不动，右边两版一像素不差 ——
-  翻来翻去: async ({ p, 会, 河, 台上, 镜头停了, 到极简, check }) => {
-    await p.evaluate((三页) => { for (const 号 of [...三页, '早会']) window.__办公室.去(号); }, 三页); // 先都翻一下：三页趁会场在搭的时候一起装
-    await Promise.all(['#people canvas', '#content .card'].map((选) => 会.locator(选).first().waitFor({ timeout: 30000 })));
-    await 到头(p); await 镜头停了();
-    const 镜头 = () => 台上('[m.meeting.stage.renderer.domElement.clientWidth, ...m.meeting.stage.camera.position.toArray().map((x) => x.toFixed(3))].join()');
-    const 侧 = await 会.locator('#content').evaluate((e) => { // 侧栏那块玻璃，去掉边上那圈亮线
-      const r = e.getBoundingClientRect();
-      return [r.x + 1, r.y + 1, r.width - 2, r.height - 2].map(Math.round).join();
-    });
-    const 标准的 = await 翻三页(p, 镜头);
+  // —— 两版各开一页，同时翻那三页，翻完再比：左边都一点不动，右边两版一像素不差 ——
+  翻来翻去: async ({ p, 错, 会, 台上, 镜头停了, check }) => {
+    const 先都翻一下 = (页) => 页.evaluate((三页) => { for (const 号 of [...三页, '早会']) window.__办公室.去(号); }, 三页); // 三页趁左边在搭的时候一起装
+    const 标准一遍 = async () => {
+      await 先都翻一下(p);
+      await Promise.all(['#people canvas', '#content .card'].map((选) => 会.locator(选).first().waitFor({ timeout: 30000 })));
+      await 到头(p); await 镜头停了();
+      const 镜头 = () => 台上('[m.meeting.stage.renderer.domElement.clientWidth, ...m.meeting.stage.camera.position.toArray().map((x) => x.toFixed(3))].join()');
+      const 侧 = await 会.locator('#content').evaluate((e) => { // 侧栏那块玻璃，去掉边上那圈亮线
+        const r = e.getBoundingClientRect();
+        return [r.x + 1, r.y + 1, r.width - 2, r.height - 2].map(Math.round).join();
+      });
+      return { 侧, ...await 翻三页(p, 镜头) };
+    };
+    const 极简一遍 = async () => {
+      const 页 = await p.context().newPage(), 另 = 两版(页), 址 = new URL(p.url()); // 看板首页会跳一下，跳的时候丢掉 ? 后面的，用跳过去以后的
+      页.on('pageerror', (e) => 错.push(e.message));
+      址.search = '?版=极简';
+      await 页.goto(址.href);
+      await 先都翻一下(页);
+      await 另.到极简(); await 到头(页);
+      const 翻的 = await 翻三页(页, () => 方(框在(页, '动态')));
+      if (await 另.河.locator('.face').evaluateAll((们) => 们.some((e) => e.getClientRects().length))) 翻的.不对.push('长河有小人头像');
+      return 翻的;
+    };
+    const [标准的, 极简的] = await Promise.all([标准一遍(), 极简一遍()]);
     check(!标准的.不对.length, '标准：翻到用量、出问题、定时，会场不变窄、镜头不动，也没有小人头像、不横着多出来', 标准的.不对.join('；'));
-    check(三页.every((号) => 标准的.在[号].startsWith(侧)), '那三页正好站在侧栏那块玻璃里，一像素不差', `${侧} · ${标准的.在.用量}`);
-
-    await p.locator('#tab-动态').click();
-    await 到极简(); await 到头(p);
-    const 极简的 = await 翻三页(p, () => 方(框在(p, '动态')));
-    if (await 河.locator('.face').evaluateAll((们) => 们.some((e) => e.getClientRects().length))) 极简的.不对.push('长河有小人头像');
+    check(三页.every((号) => 标准的.在[号].startsWith(标准的.侧)), '那三页正好站在侧栏那块玻璃里，一像素不差', `${标准的.侧} · ${标准的.在.用量}`);
     check(!极简的.不对.length, '极简：翻到用量、出问题、定时，长河一点不动，哪一页都没有小人头像', 极简的.不对.join('；'));
     const 两样的 = 三页.filter((号) => 极简的.在[号] !== 标准的.在[号]);
     check(!两样的.length, '两版的右边一模一样：玻璃、里面那一页、每张白卡片都在同一个地方', 两样的.map((号) => `${号} ${标准的.在[号]} → ${极简的.在[号]}`).join('；'));
@@ -87,6 +97,8 @@ await 走几段({
     await 会.locator('#people canvas').waitFor({ timeout: 30000 });
     check(await 在哪版() === '标准' && await 标签们() === '早会,动态,用量,出问题,定时', '头一回打开是标准：五张标签', await 标签们());
     await p.locator('#tab-定时').click();
+    const 定时在 = async () => { await 里面(p, '定时').locator('.card').first().waitFor({ timeout: 30000 }); await 到头(p); return 方(框在(p, '定时')); };
+    const 换之前 = await 定时在();
     await 会.locator('body').evaluate(() => { // 一帧一帧记：左边最实的那一层有多实
       window.__实 = [];
       const 记 = () => {
@@ -114,6 +126,9 @@ await 走几段({
     await p.keyboard.press('Escape');
     const 退 = await 翻到了('早会');
     check(二 && 退, '按 2 是第二张标签「用量」，Esc 回「进行中」', `${await 翻在()}，焦点在 ${焦点}`);
+    await p.keyboard.press('4');
+    const 换之后 = await 翻到了('定时') && await 定时在();
+    check(换之前 === 换之后, '换过去以后，右边那一页还在原来的地方，一像素不差', `${换之前} → ${换之后}`);
   },
 
   带着井号打开: [{ 版: '标准', 井号: '动态' }, async ({ p, 会, 河, 在哪版, 翻在, check }) => {

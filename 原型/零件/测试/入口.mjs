@@ -7,7 +7,7 @@ import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 import { 分段走 } from '../../办公楼/测试/分段.mjs';
 
 const [台, 览] = await Promise.all([起小服务(), 开浏览器()]), 根 = `${台.根}/`;
-const 办公室 = '我的办公室/index.html', 几份 = 5, 一段几页 = 4;
+const 办公室 = '我的办公室/index.html', 几份 = 7, 一段几页 = 3;
 const 名 = (u) => decodeURIComponent(new URL(u).pathname).slice(1);
 // 3D 的页面一直在画，十几页一起开，光画就把处理器占满了。只看它开不开得起来的，一秒画八下
 const 慢点画 = () => {
@@ -33,7 +33,9 @@ const 入口们 = Promise.all(['index.html', '零件/index.html'].map(async (页
   await p.close();
   return { 页, 坏, 链 };
 }));
-const 链接们 = 入口们.then((们) => [...new Set(们.flatMap((x) => x.链))].filter((u) => u.startsWith(根) && 名(u) !== 办公室));
+const 重的 = (u) => /整版|跟总控说|对比|office\.html/.test(名(u)); // 一页里嵌着好几页，或者一整屋 3D：先开，别留到最后大家等它一页
+const 链接们 = 入口们.then((们) => [...new Set(们.flatMap((x) => x.链))].filter((u) => u.startsWith(根) && 名(u) !== 办公室)
+  .sort((甲, 乙) => 重的(乙) - 重的(甲)));
 const 开链接 = (第) => async ({ check, 说 }) => {
   const 排着 = (await 链接们).filter((_, i) => i % 几份 === 第);
   await Promise.all(Array.from({ length: 一段几页 }, async () => {
@@ -46,7 +48,7 @@ const 开链接 = (第) => async ({ check, 说 }) => {
   }));
 };
 
-// 分给两台时一台走单数段、一台走双数段：办公室那段要翻好几页，抵得上一份链接，和两份链接排在一台；另一台走三份
+// 分给两台时一台走单数段、一台走双数段：办公室那段要翻好几页，抵得上一份链接，和三份链接排在一台；另一台走四份
 await 分段走({
   // 早会铺满整窗、不显示「调一调」；五张标签都到得了；整页一屏放得下
   办公室: async ({ check }) => {
