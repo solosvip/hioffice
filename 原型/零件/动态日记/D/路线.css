@@ -1,0 +1,72 @@
+/* 路线图：小方块按段堆，底下一条路线 */
+.route { margin-top: 8px; padding: 16px 24px 20px; border-radius: var(--radius-lg); background: var(--white); box-shadow: var(--shadow-1); }
+.route header { display: flex; align-items: center; gap: 8px; }
+.route h3 { display: flex; align-items: baseline; gap: 8px; font-size: var(--text-title-lg); font-weight: 600; line-height: 24px; }
+.route h3 small { color: var(--ink-3); font-size: var(--text-body-sm); font-weight: 400; line-height: 16px; }
+.key { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-left: auto; }
+.key li { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--text-body-sm); line-height: 16px; }
+.key b { margin-left: -4px; color: var(--ink-3); font-weight: 400; }
+/* 三行对齐：方块、圆圈、段名；名字长了折两行，圆圈和线不动 */
+.route ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, auto); grid-template-rows: 1fr auto auto; margin-top: 12px; }
+.route ol > li { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; justify-items: center; min-width: 84px; padding: 0 8px; text-align: center; }
+.pile {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-self: end;
+  align-content: flex-start;
+  gap: 2px; /* 间距例外：小方块之间空 2 */
+  grid-area: 1 / 1;
+  width: calc(var(--n) * 12px - 2px); /* 间距例外：最后一列右边没有那 2 的空，方块才正对圆圈 */
+  margin-bottom: 16px;
+}
+.stop {
+  grid-area: 2 / 1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 0 4px var(--white);
+}
+.stop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stop b { font-size: var(--text-label-md); font-weight: 700; line-height: 16px; }
+.stop u { width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); }
+.route li[data-s="做完"] .stop { background: var(--st-working); color: var(--white); }
+.route li[data-s="在做"] .stop { border: 3px solid var(--st-working); }
+.route li[data-s="等你"] .stop { border: 3px solid var(--st-waiting); color: var(--ink-heed); }
+.route li[data-s="没开始"] .stop { border: 3px solid var(--color-idle); }
+/* 路线：每段自己画一截，颜色跟这一段走；头尾两段只画半截 */
+.route ol > li::before {
+  content: '';
+  grid-area: 2 / 1;
+  align-self: start;
+  width: calc(100% + 16px);
+  height: 4px;
+  margin-top: 10px; /* 间距例外：压在 24 高的圆圈正中 */
+  background: var(--fill-strong);
+}
+.route ol > li[data-s="做完"]::before { background: var(--st-working); }
+.route ol > li[data-s="在做"]::before { background: var(--color-working-container-high); }
+.route ol > li[data-s="等你"]::before { background: color-mix(in srgb, var(--st-waiting) 45%, var(--white)); }
+.route ol > li:first-child::before { justify-self: end; width: calc(50% + 8px); margin-right: -8px; }
+.route ol > li:last-child::before { justify-self: start; width: calc(50% + 8px); margin-left: -8px; }
+.name { display: grid; align-content: start; justify-items: center; max-width: 104px; text-wrap: balance; }
+.name b { font-size: var(--text-title-sm-name); font-weight: 600; line-height: 20px; }
+.name small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 20px; }
+.route li[data-s="等你"] small { color: var(--ink-heed); }
+.route li[data-s="在做"] small { color: var(--color-on-working-container); }
+
+@media (max-width: 1000px) { .route ol { overflow-x: auto; margin-right: -24px; margin-left: -24px; padding: 0 16px 4px; } }
+@media (max-width: 760px) {
+  .route { padding: 16px;
+  } .route header { flex-wrap: wrap;
+  } .key { justify-content: flex-start;
+  margin: 0;
+  } .route ol { margin-right: -16px;
+  margin-left: -16px;
+  };
+}

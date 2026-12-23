@@ -1,0 +1,165 @@
+/* C 明信片 */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
+.top h2 { font-size: var(--text-display-md); font-weight: 600; line-height: 28px; }
+.top nav { display: flex; gap: 4px; }
+.d {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  transition: background var(--duration-state-change) var(--ease-move), transform var(--duration-state-change) var(--ease-move);
+}
+.d small { color: var(--ink-3); font-size: var(--text-label-sm); line-height: 16px; }
+.d b { font-size: var(--text-title-lg); font-weight: 700; line-height: 20px; }
+.d:hover { background: var(--fill-hover); }
+.d:active { transform: scale(0.97); }
+.d[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.d[aria-pressed="true"] small { color: inherit; opacity: 0.72; }
+
+.table { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 20px; }
+.pile header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 24px; }
+.pile h3 { font-size: var(--text-title-lg); font-weight: 600; line-height: 24px; }
+.pile header span { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+.stack { position: relative; display: block; width: 100%; padding: 0; text-align: left; }
+.stack .b1, .stack .b2 {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: -8px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--white) 80%, var(--paper-deep));
+  box-shadow: var(--shadow-glass);
+}
+.stack .b1 { z-index: 1; background: color-mix(in srgb, var(--white) 92%, var(--paper-deep)); }
+.stack .card { z-index: 2; }
+.stack .b2 { left: 24px; right: 24px; top: -16px; }
+.stack.empty { display: grid; place-items: center; height: 248px; border: 2px dashed var(--fill-strong); border-radius: var(--radius-md); color: var(--ink-3); }
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 88px;
+  gap: 12px 16px;
+  height: 248px;
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--duration-state-change) var(--ease-move), box-shadow var(--duration-state-change) var(--ease-move);
+}
+.stack:hover .card { transform: translateY(-4px); box-shadow: var(--shadow-2); }
+.stack:active .card { transform: scale(0.99); }
+.card.in { animation: in var(--duration-surface-enter) var(--ease-surface-enter); }
+@keyframes in { from { opacity: 0; transform: translateY(-20px) scale(0.96); } }
+.msg { min-height: 0; overflow: hidden; }
+.msg small {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 8px;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msg p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: var(--text-title-md);
+  line-height: 24px;
+  text-wrap: pretty;
+}
+.msg p.long { -webkit-line-clamp: 6; font-size: var(--text-body-lg); line-height: 20px; }
+/* 邮票：四边打一圈半圆的孔 */
+.stamp {
+  width: 88px;
+  height: 104px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--c) 8%, var(--white));
+  filter: drop-shadow(0 1px 2px var(--fill-strong));
+  mask:
+    linear-gradient(black 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+    radial-gradient(circle at 4px 4px, transparent 2px, black 2.5px) -4px -4px / 8px 8px; /* 间距例外：邮票齿孔，8 一个 */
+}
+.stamp div { position: relative; display: grid; place-items: end center; height: 100%; background: color-mix(in srgb, var(--c) 32%, var(--white)); }
+.stamp img { width: 64px; height: 64px; margin-bottom: 4px; }
+.stamp b {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  color: color-mix(in srgb, var(--c) 40%, var(--ink));
+  font-size: var(--text-label-sm);
+  font-weight: 700;
+  line-height: 16px;
+}
+.mark {
+  position: absolute;
+  top: 84px;
+  right: 12px;
+  width: 112px;
+  height: 64px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.mark text { fill: var(--ink-2); stroke: none; font: 700 10px/1 var(--font-num); text-anchor: middle; } /* 令牌例外：邮戳里的记号，不是要读的字 */
+.card footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-title-sm-name);
+  line-height: 20px;
+}
+.card footer b { font-weight: 650; }
+.card footer time { color: var(--ink-3); font-size: var(--text-body-sm); }
+.card em {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--st-done) 12%, var(--white));
+  color: color-mix(in srgb, var(--st-done) 45%, var(--ink));
+  font-size: var(--text-label-sm);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 20px;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-top: 12px;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+}
+.foot .num + em { margin-left: 8px; }
+.foot b { color: var(--ink); font-weight: 600; }
+.foot span { display: flex; gap: 4px; }
+.foot em { color: var(--color-on-working-container); font-style: normal; }
+.spread { margin-top: 32px; padding: 20px; border-radius: var(--radius-lg); background: var(--fill); }
+.spread h3 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 16px; font-size: var(--text-title-lg); font-weight: 600; line-height: 24px; }
+.spread h3 small { color: var(--ink-3); font-size: var(--text-body-sm); font-weight: 400; line-height: 16px; }
+.spread > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.none { padding: 96px 0; color: var(--ink-3); text-align: center; }
+
+@media (max-width: 1080px) { .table { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .top { display: grid; margin-bottom: 24px; }
+  .top nav { justify-content: space-between; }
+  .d { width: 44px; }
+  .table, .spread > div { grid-template-columns: minmax(0, 1fr); }
+}

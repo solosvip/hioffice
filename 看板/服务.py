@@ -25,6 +25,7 @@ from urllib.parse import quote, unquote, urlsplit
 try:
     import 快照
     import 日志
+    import 日记
     import 来源
     from 日志 import 记
     from 本机服务 import 本机服务
@@ -42,16 +43,18 @@ except Exception:                             # 装得不全、文件改坏了�
 
 
 class 发布:
-    """最新的一份快照。内容变了才叫醒连着的网页：只有「时间」不同不算变，不然每算一次就推一次。"""
+    """最新的一份快照。内容变了才叫醒连着的网页：只有「时间」不同不算变，不然每算一次就推一次。
+    日记那份大，不推，只在快照里带上它的「日记印」；印变了网页自己来 /api/diary 取。"""
 
     def __init__(self):
         self.条件 = threading.Condition()
-        self.序, self.快照, self._印 = 0, None, None
+        self.序, self.快照, self.日记, self._印 = 0, None, None, None
 
-    def 放(self, 新):
+    def 放(self, 新, 日记):
+        新 = {**新, '日记印': 日记['印']}
         印 = json.dumps({k: v for k, v in 新.items() if k != '时间'}, ensure_ascii=False, sort_keys=True)
         with self.条件:
-            self.快照 = 新
+            self.快照, self.日记 = 新, 日记
             if 印 != self._印:
                 self._印 = 印
                 self.序 += 1
@@ -116,6 +119,8 @@ class 处理(BaseHTTPRequestHandler):
             return self._原型(路[len('/原型/'):].split('/'))
         if 路 == '/api/board':
             return self._json(200, self.server.发布.快照)
+        if 路 == '/api/diary':
+            return self._json(200, self.server.发布.日记)
         if 路 == '/api/events':
             return self._推送()
         if 路 == '/api/health':
@@ -204,7 +209,7 @@ def 读样例(文件, 出口, 上次=None):
             return 上次
     except (OSError, ValueError):
         return 上次
-    出口.放(新)
+    出口.放({k: v for k, v in 新.items() if k != '日记'}, 新.get('日记') or 日记.空的(bool(新.get('连上'))))
     return 印
 
 
@@ -218,9 +223,10 @@ def 跟真数据(源, 出口, 停, 隔, 许可):
 
 
 def 合一次(源, 出口):
-    果 = 快照.合成(源.料(), int(time.time() * 1000), 出口.快照)   # 上一份传进去：组长定了就沿用
+    料, 现在 = 源.料(), int(time.time() * 1000)
+    果 = 快照.合成(料, 现在, 出口.快照)                          # 上一份传进去：组长定了就沿用
     源.存楼层表(果['楼层表'])
-    出口.放(果)
+    出口.放(果, 日记.合成(料, 现在))
 
 
 def 看外壳(叫停):
