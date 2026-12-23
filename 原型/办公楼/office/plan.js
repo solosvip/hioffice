@@ -84,7 +84,7 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
       <div class="plan-panel" ${open ? '' : 'hidden'}>
         <header><div><small>${esc(where)} · 总计划 · 组长维护</small><h2>${esc(plan.title)}</h2></div>
           <span class="pl-prog"><b>${done}</b> / ${items.length} 项做完</span></header>
-        <div class="pl-track">${items.map((it) => `<i data-s="${it.status}"></i>`).join('')}</div>
+        <div class="track">${items.map((it) => `<i data-s="${it.status}"></i>`).join('')}</div>
         <ol class="pl-list">${list}${decided}</ol>
       </div>${bar}`);
   }

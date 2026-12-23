@@ -22,7 +22,7 @@ html.live .lead-bar .title h1 { margin: 0; overflow: hidden; text-overflow: elli
   background: var(--glass-bg-strong); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); font-size: var(--text-body-md); white-space: nowrap;
 }
-.state-banner .dot { --st: var(--st-waiting); width: 8px; height: 8px; }
+.state-banner .dot { --st: var(--st-waiting); }
 .state-banner span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-3); font-size: var(--text-body-sm); }
 
 /* 画面正中一张卡片：没人可看的时候 */
@@ -52,7 +52,6 @@ html.live .card-p > .body.more {
   -webkit-mask-image: linear-gradient(var(--white) calc(100% - 28px), transparent);
   mask-image: linear-gradient(var(--white) calc(100% - 28px), transparent);
 }
-.tag.risk { background: color-mix(in srgb, var(--st-error) 14%, var(--white)); color: color-mix(in srgb, var(--st-error) 55%, var(--ink)); }
 
 @media (max-width: 760px) {
   html.live .lead-bar .title { padding: 0 4px; }

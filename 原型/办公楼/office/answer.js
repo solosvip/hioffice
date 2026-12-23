@@ -15,13 +15,13 @@ export function setupAnswer({ bounds, onSent, onClose }) {
   el.setAttribute('aria-label', '回答');
   el.innerHTML = `
     <header class="answer-h">
-      <i class="dot"></i><b></b><small></small>
-      <button class="answer-x" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <i class="dot" data-status="waiting"></i><b></b><small></small>
+      <button class="x answer-x" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
     <div class="answer-lost" role="status" hidden>连不上问答台，正在重连；你填的还在</div>
     <div class="answer-body">
       <div class="answer-wait" hidden><i></i><i></i><i></i></div>
-      <div class="answer-off" hidden><b>连不上问答台</b><span></span><button type="button">再试一次</button></div>
+      <div class="answer-off" hidden><b>连不上问答台</b><span></span><button class="go" type="button">再试一次</button></div>
     </div>`;
   document.body.append(el);
   const $ = (q) => el.querySelector(q);

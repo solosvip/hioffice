@@ -69,7 +69,7 @@ const s5 = await state();
 check(!s5.open && s5.sp && s5.side, 'Esc：先关面板，台上的人和侧栏看板还在', `${s5.sp} ${s5.side}`);
 // 侧栏看板里的「查看」：打开同一个面板
 await p.evaluate((id) => window.__m.open(id), s5.order[0]); await p.waitForTimeout(200);
-await p.click('.side .pb-look'); await p.waitForTimeout(300);
+await p.click('.side .pb-need .go'); await p.waitForTimeout(300);
 const s6 = await state();
 check(s6.open === s5.order[0], '侧栏看板里的「查看」：在会场那块打开同一个面板', s6.open);
 // 最后一件也回复了：一叠收起、面板关上

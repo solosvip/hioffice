@@ -25,19 +25,13 @@
   display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; column-gap: 12px; align-items: center;
   padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--white) 32%, transparent);
 }
-.answer-h .dot { grid-area: 1 / 1; width: 8px; height: 8px; border-radius: 50%; background: var(--st-waiting); }
+.answer-h .dot { grid-area: 1 / 1; }
 .answer-h b { grid-area: 1 / 2; min-width: 0; font-size: var(--text-title-md); font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
 .answer-h small { grid-area: 2 / 2; min-width: 0; font-size: var(--text-body-sm); line-height: 16px; color: var(--ink-3); overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap; }
-.answer-x { grid-area: 1 / 4 / 3 / 5; position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0;
-  border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
-.answer-x::after { content: ""; position: absolute; inset: -4px; }
-.answer-x:active { transform: scale(0.97); }
-.answer-x:hover { background: var(--fill-hover); color: var(--ink); }
-.answer-x:focus-visible { outline: 2px solid var(--st-done); outline-offset: -2px; }
-.answer-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.answer-x { grid-area: 1 / 4 / 3 / 5; }
 
 .answer-lost { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 16px; font-size: var(--text-label-lg);
   font-weight: 600; line-height: 20px; background: color-mix(in srgb, var(--st-waiting) 16%, var(--white));
@@ -74,11 +68,7 @@
 .answer-off { gap: 8px; padding: 24px; text-align: center; }
 .answer-off b { font-size: var(--text-title-lg); font-weight: 650; line-height: 24px; }
 .answer-off span { max-width: 320px; font-size: var(--text-body-md); line-height: 20px; color: var(--ink-3); }
-.answer-off button { min-height: var(--tap); margin-top: 12px; padding: 0 24px; border: 0; border-radius: var(--radius-full); background: var(--ink);
-  color: var(--white);
-  font: 650 var(--text-label-lg) var(--font); cursor: pointer; }
-.answer-off button:hover { background: color-mix(in srgb, var(--ink) 82%, var(--white)); }
-.answer-off button:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+.answer-off .go { min-height: var(--tap); margin-top: 12px; padding: 0 24px; }
 
 @media (max-width: 760px) {
   .answer { left: 0 !important; right: 0 !important; top: 0 !important; height: 100% !important; max-width: none; border-radius: 0; border: 0;

@@ -31,12 +31,12 @@ check(opened.sp === id && opened.mode === 'group', '点侧栏的卡片：他上�
 const b = await p.evaluate((id) => {
   const g = window.__m.model.byId(id), side = document.querySelector('.side');
   const kids = [...side.children].map((e) => e.dataset.sec ?? ['pb-nav', 'pb-head', 'pb-need', 'pb-go'].find((c) => e.classList.contains(c)));
-  const track = [...side.querySelectorAll('.pb-track i')].map((i) => i.dataset.s);
+  const track = [...side.querySelectorAll('.track i')].map((i) => i.dataset.s);
   const doing = side.querySelector('.pb-it[data-s="doing"]');
   return {
     kids, track, plan: g.plan.map((x) => x.st), count: side.querySelector('.pb-prog b')?.textContent,
     done: String(g.plan.filter((x) => x.st === 'done').length),
-    look: side.querySelector('.pb-need .pb-look')?.textContent ?? '', page: g.need.page,
+    look: side.querySelector('.pb-need .go')?.textContent ?? '', page: g.need.page,
     q: side.querySelector('.pb-need b')?.textContent, wantQ: g.need.q,
     items: side.querySelectorAll('.pb-it').length,
     doingHas: doing ? ['为什么做', '定过的事'].filter((t) => doing.textContent.includes(t)) : [], pip: doing?.querySelector('.pb-pip')?.textContent ?? '',
@@ -56,7 +56,7 @@ const st = await p.evaluate((page) => fetch(new URL(`../../../办公楼/asks/${p
 check(st === 200, '这件事的查看页打得开', String(st));
 // 没有查看页的那件（面板里先看原话）：看板上照样有「查看」
 const noPage = await p.evaluate(async () => { const { model, open } = window.__m, g = model.groups.find((x) => x.need && !x.need.page); open(g.id); await new Promise((r) => setTimeout(r, 100));
-  const t = document.querySelector('.side .pb-need .pb-look')?.textContent; open(window.__m.meeting.seats[0].g.id === g.id ? g.id : g.id); return t; });
+  const t = document.querySelector('.side .pb-need .go')?.textContent; open(window.__m.meeting.seats[0].g.id === g.id ? g.id : g.id); return t; });
 check(noPage === '查看', '没有做好查看页的那件，看板上照样有「查看」（用户 11-07）', noPage);
 await p.evaluate((id) => window.__m.open(id), id); await p.waitForTimeout(200);
 check(b.people.every((x) => !x.tx.includes(b.wantQ)) && !b.people.some((x) => x.st === '在干活'), '谁在做：不重复问的内容；在等你时没人写「在干活」', b.people.map((x) => `${x.st}·${x.tx}`).join('；'));
@@ -67,11 +67,11 @@ const L = await p.evaluate(() => {
   const firstText = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects()[0] ?? R(e); };
   const inner = R(side).left + parseFloat(getComputedStyle(side).paddingLeft), right = R(side).right - parseFloat(getComputedStyle(side).paddingRight);
   // 最外一条线：摘要的字、各块灰底和等你那张卡的边、底下的按钮；块里缩进 20：记号和块标题一条、正文一条；右边同样两条
-  const lefts0 = [...side.querySelectorAll('.pb-head small, .pb-head h2, .pb-prog, .pb-track, .pb-need, .pb-sec, .pb-go')].map((e) => R(e).left);
+  const lefts0 = [...side.querySelectorAll('.pb-head small, .pb-head h2, .pb-prog, .track, .pb-need, .pb-sec, .pb-go')].map((e) => R(e).left);
   const leftsIn = [...side.querySelectorAll('.pb-sec h3, .pb-mk, .pb-none')].map((e) => R(e).left);
   const lefts1 = [...side.querySelectorAll('.pb-tx')].map((e) => R(e).left);
-  const rights = [...side.querySelectorAll('.pb-prog > span:last-child, .pb-track, .pb-need, .pb-sec, .pb-go')].map((e) => R(e).right);
-  const rightsIn = [...side.querySelectorAll('.pb-r, .pb-look, .pb-sec h3')].map((e) => R(e).right);
+  const rights = [...side.querySelectorAll('.pb-prog > span:last-child, .track, .pb-need, .pb-sec, .pb-go')].map((e) => R(e).right);
+  const rightsIn = [...side.querySelectorAll('.pb-r, .pb-need .go, .pb-sec h3')].map((e) => R(e).right);
   const heads = [...side.querySelectorAll('.pb-sec h3')].map((h) => ({ name: h.querySelector('b').textContent, n: h.querySelector('.n')?.textContent, bg: getComputedStyle(h.parentElement).backgroundColor }));
   const back = firstText(side.querySelector('.back')).left;
   const sizes = new Set();

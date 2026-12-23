@@ -1,6 +1,6 @@
 /* 「在等你」一叠和它的「查看」面板（用户 11-07）。
    一叠：会场顶上正中，和楼层页顶上那条提醒同一种玻璃胶囊；后面几张从上沿露出一条边，一张比一张小。
-   面板：楼层页的 ask.css 原样用；这里补上它借用的几样楼层页零件（按钮、状态圆点、关闭叉），只在面板和一叠里生效 */
+   面板：楼层页的 ask.css 原样用；按钮、小牌、状态圆点、关闭叉在 办公楼/parts.css，两页同一份 */
 :root {
   --w-card-h: 52px; /* 一张的高：上下各 8 + 按钮 36 */
   --w-peek: 8px;    /* 后面每张从上沿露出多少 */
@@ -30,17 +30,7 @@
 /* 高危（真数据里会删数据、花钱、对外发的那种）：整张红边，名字前一个红小牌 */
 .w-card[data-risk] { border-color: color-mix(in srgb, var(--st-error) 60%, transparent); }
 .w-card[data-risk] .dot { background: var(--st-error); }
-.w-risk {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 0 8px;
-  border-radius: var(--radius-full);
-  font: 600 var(--text-label-sm)/16px var(--font);
-  vertical-align: 1px;
-  color: var(--white);
-  background: color-mix(in srgb, var(--st-error) 76%, var(--ink));
-}
-.w-card .dot { width: 8px; height: 8px; }
+.w-card .tag { display: inline-block; margin-right: 8px; vertical-align: 1px; }
 /* 圆点和名字在同一行，下面那行小字和名字对齐（用户 11-07） */
 .w-tx { flex: 1; min-width: 0; display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px; align-items: center; font-size: var(--text-body-md);
   line-height: 20px; color: var(--ink); }
@@ -51,31 +41,8 @@
 .w-n { flex: none; padding: 0 8px; line-height: 20px; border-radius: var(--radius-full); font-size: var(--text-label-md); font-weight: 650;
   color: var(--ink-heed);
   background: color-mix(in srgb, var(--st-waiting) 22%, var(--white)); }
-.w-go, .w-next { position: relative; flex: none; margin-right: -1px; min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--radius-full);
-  font: 650 var(--text-label-lg) var(--font); cursor: pointer; white-space: nowrap; }
-.w-go::after, .w-next::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36 高，能点到的有 44 */
-.w-go { background: var(--ink); color: var(--white); }
-.w-go:hover { background: var(--color-primary-hover); }
-.w-go:active, .w-next:active { transform: scale(0.97); }
-/* 「下一个」保持灰色（用户 11-07 定）：它是「这件先跳过、等会儿再说」，属于次要操作，和查看面板里的「切过去」「原话」一样用灰色；不改黑 */
-.w-next { background: var(--fill); color: var(--ink); }
-.w-next:hover { background: var(--fill-hover); }
-.w-go:focus-visible, .w-next:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.w-card :is(.go, .ghost-s) { margin-right: -1px; padding: 0 16px; }
 @media (prefers-reduced-motion: reduce) { .w-card { transition: none; } .w-card.in { animation: none; } }
 
 /* 面板：摆在会场那块、叠的下面（左右上由 查看.js 的 bounds 给，下边在这里） */
 #ask.ask { bottom: var(--ask-bottom, 12px); }
-/* 楼层页 panels.css 里的几样零件，面板里要用（值照抄，改了楼层页记得一起改） */
-#ask [data-status="waiting"], .waits [data-status="waiting"] { --st: var(--st-waiting); }
-#ask [data-status="working"] { --st: var(--st-working); }
-#ask .dot, .waits .dot { flex: none; border-radius: 50%; background: var(--st, var(--st-idle)); }
-#ask .go { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--white);
-  font-size: var(--text-label-lg); font-weight: 650; cursor: pointer; white-space: nowrap; }
-#ask .go:hover { background: color-mix(in srgb, var(--ink) 82%, var(--white)); }
-#ask .ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-full); background: var(--fill);
-  font-size: var(--text-label-lg);
-  font-weight: 600; cursor: pointer; }
-#ask .ghost-s:hover { background: var(--fill-hover); }
-#ask .x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
-#ask .x:hover { background: var(--fill-hover); color: var(--ink); }
-#ask .x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }

@@ -28,12 +28,12 @@ export function 话筒(总) {
   el.className = 'mic'; el.setAttribute('aria-label', '跟总控说');
   el.innerHTML = `<div class="sheet"><header><h2>总控</h2><em></em><div class="role"></div><button class="fold" aria-label="收起"></button></header>
     <ol class="turns" tabindex="0" aria-label="说过的话"></ol><div class="tips">${问问看.map((x) => `<button type="button">${x}</button>`).join('')}</div>
-      <button class="below" hidden>下面有新的</button></div>
+      <button class="go below" hidden>下面有新的</button></div>
     <button class="toast" hidden></button>
     <div class="dock"><div class="fig" aria-hidden="true"></div><button class="open"><b>跟总控说</b><kbd>/</kbd></button>
-      <button class="go" hidden></button><div class="mouth"></div></div>`;
+      <button class="go act" hidden></button><div class="mouth"></div></div>`;
   document.body.append(el);
-  const 选 = (s) => el.querySelector(s), 段 = 选('.turns'), 条 = 选('.toast'), 去 = 选('.go'), 下面 = 选('.below');
+  const 选 = (s) => el.querySelector(s), 段 = 选('.turns'), 条 = 选('.toast'), 去 = 选('.act'), 下面 = 选('.below');
   小台(选('.fig'), 总, { 脚下: 0.6 });
   const 框 = 说话框(选('.mouth'), 总), 摆 = 摆对话(段, (有) => { 下面.hidden = !有; });
   const 角 = 由谁当(选('.role'), 总);
