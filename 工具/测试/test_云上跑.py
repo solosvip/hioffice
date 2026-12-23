@@ -67,6 +67,7 @@ class 云上跑(unittest.TestCase):
         self.assertIn('先推：git push -u origin fix/a', self.跑('走查长河')[1])
         self.git('push', '-q', 'origin', 'fix/a')
         self.assertIn('不认识的部分：走查长江', self.跑('走查长江')[1])
+        self.assertIn('不单叫', self.跑('走查长河', '全部检查')[1])   # 不然只跑一份也报得出「全部检查过了」
         with (self.仓 / '工具/云上跑.py').open('a') as f:
             f.write('\n')
         self.assertIn('先提交', self.跑('走查长河')[1])
