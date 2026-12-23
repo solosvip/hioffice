@@ -10,22 +10,34 @@ import json
 import re
 
 import 排格
+from 北京时间 import 毫秒
+from 总控送话 import 此刻
 from 总控连线 import 不成, 模型们, 没这一格, 连Claude, 连Rex
 
 会话名 = 'hioffice-总控派的人'              # 侧栏里看到的就是它。换名字只改这里，总控的守则里也写着（有测试对着）
+只读末尾 = 1 << 18
 不许改名 = ' '.join(f'Bash(rex {x} rename *)' for x in ('session', 'window', 'block'))
 
 
 class 连人手(连Rex):
+    def 刚重启(self, 秒, 开于=0):
+        """Rex 是不是刚起来（开于：比那一刻还晚才起来的才算）。它更新自己时也会重启，会话、格、里面的人是一样一样慢慢回来的，这时看不见的不等于没了。"""
+        写的 = str(self._问('server', 'status', '--json').get('started_at'))[:19]
+        with contextlib.suppress(ValueError):
+            起于 = 毫秒(写的 + 'Z')
+            return 开于 < 起于 and 此刻() - 起于 < 秒 * 1000
+        return False
+
     def 会话们(self):
         """装派出去的人的会话，一般就一个。"""
         return [x['session_id'] for x in self._问('ls', '--json').get('sessions', []) if x.get('label') == 会话名]
 
-    def 收空会话(self):
+    def 收空会话(self, 重启要):
         """最后一格关了，标签自己就没了，会话 Rex 却留着：收掉，侧栏里不剩空壳。数的是格，单拎出来、没放在标签里的也算。
+        Rex 刚起来 重启要 这么多秒以内的不收：会话先回来，里面的格可能还没有，收掉他们就回不来了。
         它不会「空的才收」，所以看和收得在一把锁里（人手账.py），免得中间正好开进来一个人。"""
         for 会话 in self.会话们():
-            if not self.格们(会话):
+            if not self.格们(会话) and not self.刚重启(重启要):
                 self._叫('session', 'kill', 会话)
 
     def 开一格(self, 组, 窗名, 命令, 挨着='', 组长格='', 还要=1):
@@ -89,6 +101,21 @@ class 连同事(连Claude):
         不许改名：Rex 开场、压缩以后都会叫每个 Claude Code 给会话起个名，他一照做，下一组就找不到这个会话。只管他这一个窗口，用户的设置不动。
         它后面跟着的都会被当成不许的，所以不能紧挨着头一句。"""
         return [str(self.程序), '--disallowedTools', 不许改名, '--session-id', 编号, '--name', 名, *(['--model', 模型们[模型]] if 模型 else []), 头一句]
+
+    @staticmethod
+    def 说到(文件):
+        """他上一回开口是哪一刻，照记录里写的；没有是空的。变了，就是他又干过活。
+        不看文件什么时候改的：他闲着、用户走开几分钟，Claude Code 自己也会往里补一行小结。"""
+        if 文件:
+            with 文件.open('rb') as f:
+                f.seek(max(0, 文件.stat().st_size - 只读末尾))
+                for 行 in reversed(f.read().splitlines()):
+                    if b'"assistant"' in 行:
+                        with contextlib.suppress(ValueError, AttributeError):      # 开头那行多半是半截的
+                            条 = json.loads(行)
+                            if 条.get('type') == 'assistant' and not 条.get('isSidechain'):
+                                return 条.get('timestamp') or ''
+        return ''
 
     def 用过(self, 目录):
         """用户在这个文件夹里用过 Claude Code 没有。它给每个文件夹单放一夹记录，夹名里中文都成了横线，会撞，所以再看记录里写的是不是这里。"""

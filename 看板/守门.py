@@ -18,8 +18,12 @@ from 存表 import 写好再换
 
 另起的 = ('Agent', 'Task', 'Workflow')                     # 子代理（早先的版本叫 Task）、工作流
 壳 = {'sh', 'bash', 'zsh', 'dash', 'ksh', 'fish'}
-套子 = {'env', 'command', 'builtin', 'exec', 'nohup', 'nice', 'time', 'timeout', 'stdbuf', 'xargs', 'sudo', 'caffeinate', 'script', 'setsid', 'arch',
+套子 = {'env', 'command', 'builtin', 'exec', 'nohup', 'nice', 'time', 'timeout', 'gtimeout', 'stdbuf', 'xargs', 'sudo', 'caffeinate', 'script', 'setsid', 'arch',
       '!', '{', 'if', 'then', 'else', 'elif', 'do', 'while', 'until'}
+带值的 = {套: set(选.split()) for 套, 选 in {                # 套子的这几个选项后面还跟着一个值，要一起跳过，不然把那个值当成了要跑的程序
+    'env': '-u --unset -C --chdir -P', 'sudo': '-u --user -g --group -p -C -D -h -R -r -T -t -U', 'timeout': '-s --signal -k --kill-after',
+    'gtimeout': '-s --signal -k --kill-after', 'exec': '-a', 'nice': '-n', 'xargs': '-I -J -R -S -n -P -L -s -E -d -a', 'caffeinate': '-t -w',
+    'stdbuf': '-i -o -e', 'time': '-o -f'}.items()}
 代开的 = {'npx', 'bunx', 'pnpx', 'uvx', 'npm', 'pnpm', 'yarn', 'bun', 'tmux', 'screen', 'osascript', 'expect', 'parallel', 'ssh'}      # 话里带着 claude、codex 就算
 rex只看 = {'ls', 'list', 'whoami', 'hosts', 'capture', 'version', 'help', 'skill', 'actions', 'keymap'}
 rex只看细 = {('window', 'ls'), ('window', 'list'), ('window', 'inspect'), ('block', 'ls'), ('block', 'list'), ('block', 'inspect'), ('block', 'types'),
@@ -87,10 +91,11 @@ def _看一段(字们):
         if 犯规(句):
             return 犯规(句)
     while 字们 and (re.fullmatch(r'\w+=.*', 字们[0], re.S) or 字们[0] in 套子):
-        套 = 字们[0] in 套子
-        字们 = 字们[1:]
-        while 套 and 字们 and re.fullmatch(r'-.*|[\d.]+[smhd]?|\{\}|/dev/null', 字们[0]):      # 套子自己的选项、几秒
-            字们 = 字们[1:]
+        套, 字们 = 字们[0], 字们[1:]
+        if 套 == 'command' and 字们 and re.fullmatch('-[vV]+', 字们[0]):                       # 只是问装在哪
+            return ''
+        while 套 in 套子 and 字们 and re.fullmatch(r'-.*|[\d.]+[smhd]?|\{\}|/dev/null', 字们[0]):      # 套子自己的选项、几秒
+            字们 = 字们[1 + (字们[0] in 带值的.get(套, ())):]
     if not 字们:
         return ''
     程, 余 = 字们[0].rsplit('/', 1)[-1], 字们[1:]
@@ -109,6 +114,8 @@ def _看一段(字们):
 def _只是看(余):
     做, 走 = [], iter(余)
     for x in 走:
+        if x == '--':                                          # 后面是要在那一格里跑的，那里头的 -h 不是问 rex 怎么用
+            break
         if x in ('-h', '--help'):
             return True
         if x in ('-S', '-C', '-s', '-b', '--server', '--client', '--session', '--block', '--timeout', '--color'):
