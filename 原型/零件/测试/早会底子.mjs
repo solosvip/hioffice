@@ -7,7 +7,7 @@
 //   场.停稳()            没人在走在跳、名字牌不挪了、淡入淡出走完了
 //   场.走(几秒)          推这么久的钟，不管停没停
 //   场.推到(条件, 参)    推到页面里「条件」成立；30 秒的钟走完还不成立就算没走完
-//   场.换大小([宽, 高])  改窗口，推到停稳
+//   场.换大小([宽, 高], 快照)  改窗口，推到停稳；给了快照就等窗口变好再塞，一起停稳
 //   场.check、场.eq      记一条；没过的当场拍一张，和截图一样放 项目测试文件/真数据早会/
 //   场.拍(名)            平常不拍，命令行带 --截图=<目录> 才拍
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -136,10 +136,11 @@ async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场
         for (let i = 0; i < 150; i++) { if (await f.evaluate(条件, 参)) return; await 走(0.2); }
         throw new Error(`推了 30 秒的钟还没等到：${条件}`);
       },
-      换大小: async ([width, height]) => {
+      换大小: async ([width, height], 快照) => {
         await Promise.all(图们); // 没过的那张还在拍就换窗口，拍完浏览器会把窗口弹回原来那么大，后面几条就都量错了
         await page.setViewportSize({ width, height });
-        await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); await window.__停稳(); }, width);
+        await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); }, width);
+        await (快照 ? 场.推(快照) : 停稳());
       },
       拍: (名) => (截图到 ? 照(名) : null),
     };

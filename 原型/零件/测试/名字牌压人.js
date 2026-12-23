@@ -136,17 +136,11 @@ export function namesCut() {
 
 const 长名 = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g.名}和老客户端后台` })) });
 
-// 换一份快照、换一种窗口大小，都停稳了再量。窗口先变，快照后到
-const 摆上 = async ({ page, f, 推 }, 快照, [width, height]) => {
-  await page.setViewportSize({ width, height });
-  await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); }, width);
-  await 推(快照);
-};
 const 几组 = (组数们) => async (场) => {
-  const { f, eq, 拍 } = 场;
+  const { f, eq, 换大小, 拍 } = 场;
   for (const n of 组数们) {
     for (const [w, h] of 大小们) {
-      await 摆上(场, many(样例(), n), [w, h]);
+      await 换大小([w, h], many(样例(), n));
       const bad = await f.evaluate(crowded);
       eq([bad.count, bad.out], [n, []], `${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
@@ -156,10 +150,10 @@ const 几组 = (组数们) => async (场) => {
   }
 };
 const 长名几组 = (组数们) => async (场) => {
-  const { f, eq, 拍 } = 场;
+  const { f, eq, 换大小, 拍 } = 场;
   for (const n of 组数们) {
     for (const [w, h] of 大小们) {
-      await 摆上(场, 长名(many(样例(), n)), [w, h]);
+      await 换大小([w, h], 长名(many(样例(), n)));
       const bad = await f.evaluate(crowded);
       eq([bad.count, bad.out], [n, []], `长名字 ${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `长名字 ${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
@@ -177,8 +171,8 @@ const 长名几组 = (组数们) => async (场) => {
 };
 // 单开一页：牌子记着上回摆在哪，接着前面的场景看，会恰好停在不跳的那一种摆法上
 const 一动不动 = (什么, 快照, [w, h]) => async (场) => {
-  const { f, eq, 推, 走 } = 场;
-  await 摆上(场, 样例(), [w, h]);
+  const { f, eq, 推, 走, 换大小 } = 场;
+  await 换大小([w, h], 样例());
   await 推(快照);
   await 走(1);
   eq(await f.evaluate(watchTags, 6), [], `${什么} ${w}×${h}：看 6 秒，位置一次都没变`);
