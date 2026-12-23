@@ -70,7 +70,7 @@ class 装和拿掉(台):
         self.系统.装(活(), time.time() * 1000)
         源 = 定时任务.任务源(self.单子夹, 0, 问=lambda: {x: (y['在跑'], y['码']) for x, y in self.装着().items()}, 回数=lambda 号: 0)
         源.看()
-        self.assertEqual([(x['全名'], x['类'], x['说法']) for x in 源.们], [('local.hioffice.timer.a1b2c3d4', '定点', '每天 20:00')])
+        self.assertEqual([(x['号'], x['类'], x['说法']) for x in 源.们], [('local.hioffice.timer.a1b2c3d4', '定点', '每天 20:00')])
 
     def test_刚拿掉时系统还不收_隔一下再来就收了(self):
         self.改系统(lambda 样: 样['规矩'].update(赖着=3))
