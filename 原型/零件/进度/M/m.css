@@ -36,7 +36,7 @@
   background: color-mix(in srgb, var(--g) 24%, var(--white)); color: var(--ink); font-style: normal; font-family: var(--font-num);
   font-size: var(--text-label-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 .seat.speaking i { background: color-mix(in srgb, var(--g) 45%, var(--ink)); color: var(--white); }
-/* 会场小：名字牌缩一号（data-dense，会议.js）。会场又窄又高，或 11 组以上挤在小会场里 */
+/* 会场小：名字牌缩一号（data-dense，会议.js）。会场又窄又高，或 8 组以上挤得平均每组不到 70 宽 */
 #board [data-dense] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
 #board [data-dense] .seat small { min-width: 20px; height: 20px; }
 #board [data-dense] .seat b { font-size: var(--text-body-sm); }

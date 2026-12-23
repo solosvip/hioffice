@@ -222,11 +222,12 @@ async function walk() {
   eq(await heads(f), ['在等你还没接上', '在岗还没接上', '刚刚还没接上'], '快照还没到：三栏都不写 0、不说「没有人」');
   eq(await f.evaluate(() => [window.__m.model.groups.length, ...['.seat', '.demo, .polish'].map((q) => document.querySelectorAll(q).length)]),
     [0, 0, 0], '没有示例数据，没有演示按钮和「调一调」');
-  const whole = await page.evaluate(() => [
-    [...document.querySelectorAll('.block')].map((e) => e.dataset.block).join(), document.querySelectorAll('footer, .slot').length,
-    document.querySelector('.block').getBoundingClientRect().height === innerHeight,
-  ]);
-  eq(whole, ['各组进度,动态和日记,AI 用量,出问题,定时任务', 0, true], '我的办公室：早会占满第一屏，下面是另外四块，没有占位条和开发用的链接');
+  const whole = await page.evaluate(() => {
+    const 会 = document.querySelector('#scene iframe').getBoundingClientRect();
+    return [[...document.querySelectorAll('.tab b')].map((e) => e.textContent).join(), document.querySelectorAll('a').length,
+      会.width === innerWidth && 会.height === innerHeight, document.documentElement.scrollHeight <= innerHeight];
+  });
+  eq(whole, ['在等你,动态,用量,出问题,定时', 0, true, true], '我的办公室：早会铺满整窗，边上五张标签，不用往下滚，没有开发用的链接');
 
   step('快照来了');
   await push(f, sample());
@@ -248,7 +249,7 @@ async function walk() {
   eq(await f.evaluate(() => [...document.querySelectorAll('.side .cols h3 .n')].map((n) => n.textContent)), ['3 组', '3 组'],
     '两栏标题数的是组，写明单位：和上面的「几件」「几个 AI」分得清');
   eq(await f.evaluate(() => [...document.querySelectorAll('.side .b-kpis .k')].map((k) => k.innerText.replace(/\s+/g, ''))),
-    ['4件在等你', '10个AI在岗', '2件今天定了', '1件今天做完'], '今天四个数');
+    ['4件在等你', '10个AI在岗', '2件今天定了', '1件今天交回'], '今天四个数');
   const [shownClock, beijingClock] = await f.evaluate(async () => {
     const { beijing } = await import('../../../办公楼/office/feed.js');
     return [document.querySelector('.side .t-clock').textContent, beijing(Date.now()).时分];

@@ -7,7 +7,7 @@ import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 
 const 外 = `<!doctype html><meta charset="utf-8"><style>html, body { margin: 0; height: 100% } #a, #b { position: relative; height: 50%; overflow: auto }</style>
 <div id="a"></div><div id="b"></div><script type="module">
-import { 嵌早会, 装块 } from '/零件/我的办公室整版/一屏/共用/五块.js';
+import { 嵌早会, 装块 } from '/我的办公室/五块.js';
 const 记 = (话) => parent.postMessage({ 收到: 话 }, '*');
 addEventListener('keydown', (e) => 记(e.key));
 addEventListener('wheel', (e) => 记('滑' + e.deltaX));

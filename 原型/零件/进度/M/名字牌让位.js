@@ -6,7 +6,7 @@
 //           of 是哪组自己的（不挡他自己的牌子）；give 是实在没空位时肯不肯让压：不写＝绝不（头顶标记、别的牌子），
 //           2＝身子先让，1＝脸最后让
 //   gentle  组少时（版面是用户逐个定过的）：先当小人不存在排一遍，只挪真盖到别组的人的那几张（框上带的 pts：人身上的取样点）
-const EDGE = 4, SPACE = 2, DROP = 32, LIFT = 8, STICK = 12; // 离画面边、牌子之间至少空多少；最多往下让一格、往上提多少；省出这么多才换位置
+const EDGE = 12, SPACE = 2, DROP = 32, LIFT = 8, STICK = 12; // 离画面边、牌子之间至少空多少；最多往下让一格、往上提多少；省出这么多才换位置
 const price = ([dx, dy]) => Math.abs(dx) + (dy < 0 ? 200 - dy : 1.5 * dy); // 往上提会贴着自己的小人：别处都放不下才用
 const MOVES = []; // 挪法 [往边上, 往下]，挪得少的排前面
 for (let dy = -LIFT; dy <= DROP; dy += 4) for (let n = 0; n <= 96; n += 4) for (const dx of n ? [-n, n] : [0]) MOVES.push([dx, dy]);

@@ -7,7 +7,7 @@
 export function covered() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
-  const camera = meeting.stage.camera, view = document.querySelector('#people canvas').getBoundingClientRect();
+  const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
   const v = meeting.seats[0].pos.clone();
   const inside = (mesh, box, edge) => { // 这个网格有没有顶点落进框里（离框边 edge 像素以内不算）
     const a = mesh.geometry.attributes.position;
@@ -44,7 +44,7 @@ export function covered() {
 export function underBar() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
-  const camera = meeting.stage.camera, view = document.querySelector('#people canvas').getBoundingClientRect();
+  const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
   const cards = [...document.querySelectorAll('.waits > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 20);
   const bar = Math.max(0, ...cards.map((r) => r.bottom));
   const v = meeting.seats[0].pos.clone();

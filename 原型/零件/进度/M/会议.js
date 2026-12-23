@@ -16,7 +16,7 @@
 //   frame(opts)       按格子取景；where(id) 那个组长在屏幕上的位置（测试用）
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { PALETTE } from '../../../办公楼/figure.js';
-import { setupStage } from './stage.js';
+import { setupStage, LEAD } from './stage.js';
 import { current, counts, progress, stateOf, lineStats, lead } from './model.js';
 import { layoutFor, onGround, shapeAt, tightFor, SPOT_R, ZONE_IN } from './摆法.js';
 import { badgeR } from './圆牌摆位.js';
@@ -36,8 +36,8 @@ const STEP = 1.4; // 走路一步多远（和拍板一样：快）
 const TAG_GAP_PX = 4;     // 名字牌离圈的最低点多远（屏幕上的像素）
 const BADGE_GAP_PX = 8;   // 头顶的牌子离头顶的轮廓多远（屏幕上的像素）
 const GENTLE = 8; // 这么多组以内，名字牌只在真盖到别组的人时才为小人挪（摆法.js 的圈也是这个数以内不变）
-const DENSE = 10, DENSE_W = 760, DENSE_H = 620; // 超过这么多组、会场比这窄或比这矮，名字牌缩一号
-const TALL = 20; // 多于 DENSE 组时取景更紧，最上排高个子的头和头顶牌子会顶到「在等你」那一叠，多空这么多
+const DENSE = 10, DENSE_H = 620, EACH_W = 70; // 名字牌缩一号、名字收短：8 组起平均每组分不到 EACH_W 宽，或多于 DENSE 组、会场又比 DENSE_H 矮
+const TALL = 26; // 多于 DENSE 组时取景更紧，最上排高个子的头和头顶牌子会顶到「在等你」那一叠，多空这么多
 const EAGER_HOP = 0.5, EAGER_REST = 0.1; // 想发言时一下蹦多高、落地后歇多久再蹦（一下约 0.75 秒；坐着的人只有 0.7 倍大，蹦低了看不出来）
 const STATUS = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
 const css = getComputedStyle(document.documentElement);
@@ -159,7 +159,9 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
   function placeTags() {
     const h = host.clientHeight || 1, spots = [], small = wantTight() > 0, apart = spread || small;
     // 会场又窄又高，或组多、会场又小：名字牌缩一号（样子见 m.css）
-    host.toggleAttribute('data-dense', small || (spread && seats.length > DENSE && (host.clientWidth < DENSE_W || h < DENSE_H)));
+    const n = seats.length, packed = (n >= GENTLE && host.clientWidth < n * EACH_W) || (n > DENSE && h < DENSE_H);
+    host.toggleAttribute('data-dense', small || (spread && packed));
+    host.toggleAttribute('data-bare', spread && packed && n > DENSE); // 组还多：连「2/4」也收起来，脚下那圈已经在说
     // 组多：长名字截短（收到多宽见 真数据.css），停上去看得到全名
     if (spread) host.toggleAttribute('data-crowded', seats.length > GENTLE);
     for (const s of seats) {
@@ -353,6 +355,17 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
   const raise = (id) => seatOf(id)?.boss.hop({ height: 0.4 });
   const cheer = (id) => { const s = seatOf(id); if (!s) return; s.boss.react(); s.members.forEach((f) => f.hop({ height: 0.3 })); };
 
+  // 小人身子最宽的地方：离正中多远、在多高（大小是 1 时；他转来转去、一呼一吸都不超出它）
+  const girths = new WeakMap();
+  function girth({ body: { geometry } }) {
+    if (!girths.has(geometry)) {
+      const a = geometry.attributes.position;
+      let most = 0, at = 0;
+      for (let i = 0; i < a.count; i++) { const r = Math.hypot(a.getX(i), a.getZ(i)); if (r > most) { most = r; at = i; } }
+      girths.set(geometry, [most * 1.02, a.getY(at)]);
+    }
+    return girths.get(geometry);
+  }
   // —— 取景：所有座位（连组员和名字牌）+ 台上的人（连头顶）都进画面 ——
   function frame(opts = {}) {
     if (!framed) { framed = true; tight = wantTight(); } // 刚打开：直接站好
@@ -361,14 +374,17 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     const c = L.stage, pts = [V(c.x, HERO * 1.9, c.z), V(c.x - 0.8, 0, c.z + 0.9), V(c.x + 0.8, 0, c.z + 0.9), ...L.span];
     for (const a of zones) if (a.shape) pts.push(a.shape.labelAt.clone().add(V(0, 0, 0.45)), a.shape.labelAt.clone().add(V(0, 0, -0.45))); // 圆牌上下沿
     for (const a of zones) if (a.shape?.kind === 'bar') pts.push(V(a.shape.x0, 0, a.shape.z), V(a.shape.x1, 0, a.shape.z)); // 一排时分区的两头
+    const rims = [], body = (f, at, k) => { const [half, y] = girth(f); rims.push({ at: V(at.x, y * k, at.z), half: half * k }); }; // 身子、脚下的圈、名字牌：站在最边上也不切掉半个
     for (const s of seats) {
+      rims.push({ at: s.pos, half: s.rim, px: spread ? 0 : s.el.offsetWidth / 2 }); // spread 时名字牌出了画面会自己往里挪，不为它把人缩小
+      body(s.boss, s.pos, LEAD * sizeAt(s.pos)); for (const f of s.members) body(f, f.home, f.size);
       pts.push(s.pos.clone().add(V(0, 0, s.rim + 0.9))); // 名字牌挂在圈下面，多留一截
       pts.push(s.pos.clone().add(V(0, 1.0, 0)));          // 组长头顶和牌子
       for (const f of s.members) pts.push(f.home.clone(), f.home.clone().add(V(0, 0.6, 0)));
     }
     const top = headroom && headroom + (seats.length > DENSE ? TALL : 0);
-    // 又窄又高时：台子对准会场正中（和「在等你」那一叠、话筒同一条中线），两边多留一点
-    stage.frame(pts, { margin: 0.06 + 0.05 * tight, axis: tight, elev: elevFor, top, ...opts });
+    // 台子永远对准会场正中：和「在等你」那一叠、话筒同一条中线，哪边多几个组员都不偏。又窄又高时两边多留一点
+    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, ...opts });
   }
 
   // —— 会场变窄变宽：马蹄形跟着收、拉。人、脚下的圈、分区平着滑过去，不跳；正在走的那个，没走完的路一起挪 ——

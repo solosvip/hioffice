@@ -29,18 +29,21 @@ const waits = createWaits(board, {
   })),
 });
 
-function layout({ w, h, side }) {
-  board.dataset.layout = 怎么排({ w, h, side });
+function layout({ w, h, side, lay }) {
+  board.dataset.layout = 怎么排({ w, h, side, lay });
   // 版式定下来之后会场那块才是新的大小：镜头重新取景，开着的答题面板跟着挪
   requestAnimationFrame(() => { meeting?.frame(); answer?.place(); });
 }
 board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');
 
 // —— 点哪组看哪组 ——
+// 嵌在「我的办公室」里时，两件事告诉外面那一页（别处打开就没人听）：要看哪组了，右边翻着别的就翻回来；答掉一件了，标签上的件数跟着减
+const tellOuter = (msg) => { if (window.self !== window.top) window.parent.postMessage(msg, '*'); };
 function open(id) {
   meeting.setSpeaker(id);
   side.show(id);
   board.classList.add('side-open');
+  tellOuter({ 早会: '看组' });
 }
 function close() {
   meeting.setSpeaker(null);
@@ -71,7 +74,7 @@ function look(no) {
 // 带大图时要交几秒，这期间可能已经点开别的或关了面板——眼前的不能动
 function onSent(no) {
   const w = model.waits.find((x) => x.id === no);
-  if (w) apply(model.sent(w.key));
+  if (w) { apply(model.sent(w.key)); tellOuter({ 早会: '答掉', 件: w.key }); }
   if (answer.current !== no) return;
   const next = waits.order[0];
   if (next) return look(next);
