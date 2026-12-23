@@ -46,5 +46,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--st-done); outli
 .logo img { display: block; object-fit: contain; }
 .logo i { width: 24px; height: 24px; background: var(--ink); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
 .face { display: block; flex: none; object-fit: contain; }
+.plain .face { display: none; } /* 极简：不放小人 */
 @media (max-width: 760px) { .wrap { padding: 20px 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

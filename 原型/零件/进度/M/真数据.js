@@ -13,7 +13,6 @@ const 没分类 = '没分类';
 const STATE_TEXT = { need: '在等你', done: '做完了', moving: '在岗' };
 const PLAN_ST = { 做完: 'done', 没做: 'todo' }; // 其余（在做、等你、一半）都算在做
 const NEWS_KIND = { 问: 'need', 答: 'step', 做完: 'finish' };
-const NEWS_N = 3; // 「刚刚」固定几条（用户 11-06：不要那么多条）
 
 // 工作分类按这一类里最低的楼层排（楼层排定了就不动，顺序也就稳）；「没分类」排最后。
 // 一个都还没分过类时（全是「没分类」），地上不画分区和圆牌：只有一类，画出来什么也没说
@@ -54,7 +53,7 @@ export function translate(快照, { hidden = new Set() } = {}) {
   const duty = groups.reduce((n, g) => n + g.people.length, 0);
   const today = { need: fresh ? waits.length : null, duty, decided: fresh ? 快照.今天.定了 : null, done: fresh ? 快照.今天.做完 : null };
   const table = 快照.楼层表 ?? {};
-  const news = (快照.动态 ?? []).slice(0, NEWS_N).map((n) => ({
+  const news = (快照.动态 ?? []).map((n) => ({ // 来多少给多少，写几条侧栏定
     at: n.时间, id: n.项目, name: n.项目, floor: table[n.项目] ? `${table[n.项目].楼}F` : '', kind: NEWS_KIND[n.种] ?? 'step', text: n.话,
   }));
   return { link, lines: linesOf(groups, table), groups, waits, today, news };
@@ -70,7 +69,9 @@ export function createLiveModel() {
   let snap = null, data = translate(null), roster = rosterKey(data);
   const objs = new Map(), hidden = new Set(); // objs：同一组一直是同一个对象（会场的座位拿着它）；hidden：刚答掉、快照还没跟上的
   function rebuild() {
-    const seen = (g) => ({ waits: new Set(g.waits.map((w) => w.号)), done: g.plan.filter((p) => p.st === 'done').length, last: g.recent[0]?.t });
+    const seen = (g) => ({
+      waits: new Set(g.waits.map((w) => w.号)), plan: g.plan.length, done: g.plan.filter((p) => p.st === 'done').length, last: g.recent[0]?.t,
+    });
     const before = new Map(data.groups.map((g) => [g.id, seen(g)]));
     const next = translate(snap, { hidden });
     next.groups = next.groups.map((g) => { const o = Object.assign(objs.get(g.id) ?? {}, g); objs.set(g.id, o); return o; });
@@ -81,6 +82,7 @@ export function createLiveModel() {
       const was = before.get(g.id);
       if (!was || !linked) continue;
       if (g.waits.some((w) => !was.waits.has(w.号))) raised.push(g.id);
+      if (!was.plan) continue; // 看板刚起来时，各项目的进度晚几秒才读到：头一次有，不是刚做完
       if (g.plan.filter((p) => p.st === 'done').length > was.done || (g.recent[0] && g.recent[0].t !== was.last)) cheered.push(g.id);
     }
     const key = rosterKey(next), changed = key !== roster;

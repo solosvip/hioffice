@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [外壳, 走查楼层, 走查电梯, 走查早会, 走查长河, 走查用量, 走查出问题, 走查定时, 走查整页, 走查内核]
+        part: [外壳, 走查楼层, 走查电梯, 走查早会, 走查长河, 走查用量, 走查出问题, 走查定时, 走查整页, 走查两版, 走查内核]
     runs-on: macos-26
     timeout-minutes: 10
     steps:

@@ -20,7 +20,7 @@
     opacity 160ms linear 60ms, visibility 0s 220ms;
 }
 #leaf.on { opacity: 1; visibility: visible; transition-duration: var(--flip), var(--flip), var(--flip), 120ms, 0s; transition-delay: 0s; }
-.still :is(#leaf, #leaf *, #scene, .ear, .mic), #leaf.still, #leaf.still * { transition: none; } /* 开场、窗口变大变小时直接到位 */
+.still :is(#leaf, #leaf *, #scene, #tabs, .ear, .mic), #leaf.still, #leaf.still * { transition: none; } /* 开场、窗口变大变小时直接到位 */
 
 /* 页贴着册子右边，册子变宽变窄时里面的字不动。往下翻从下面上来，往上翻从上面下来；旧的等新的快盖上了才淡掉，中间不露白 */
 .page {

@@ -118,6 +118,10 @@
           ['G', '早会', 'claude-2'], ['H', '工作流水', 'claude-2'], ['I', '雷达', 'claude-2'], ['J', '沙漏', 'claude-3'], ['K', '绕着你转', 'claude-3'], ['L', '进度日报', 'claude-3']]
           .map(([id, name, by]) => ({ name: `${id} · ${name}`, note: by, st: 'try', href: `进度/${id}/index.html` })),
       ] },
+      { id: '极简', note: '不想看小人时，我的办公室左边画什么（工单 35）。右下角「标准 / 极简」拨过去就是它', items: [
+        { name: '长河铺开', note: '把「动态和日记」的长河铺满左边：左边看进度和今天，右边看话，两边不重样。先放进极简版，等用户挑', st: 'pick', href: '极简/长河铺开/index.html' },
+        { name: '项目清单', note: '一行一个项目：在做什么、到哪一步、等不等你。整页里带 ?版=极简&左=清单 看', st: 'try', href: '极简/项目清单/index.html' },
+      ] },
       { id: '等你验收', items: [{ name: '还没开始', st: 'todo' }] },
     ];
     const ST = { done: '定稿', used: '在用', pick: '选中 · 打磨中', try: '没选中', cmp: '对比页', nopage: '没有页面', todo: '还没开始' };

@@ -1,0 +1,190 @@
+/* 项目清单：字直接写在底上，一行一个项目，行和行之间一根细线。
+   只有在等你的那几行浮起来（白纸、黑按钮），别的都安静。
+   颜色只说状态：做完的一截绿、正在做的浅绿、在等你的橙点。三档大小（data-size）由 排.js 定；
+   竖着的位置都是定死的数，和 排.js 里每种行多高是一套，改一处要一起改 */
+.pl {
+  position: absolute;
+  inset: 0;
+  --t-name: var(--text-headline-md);
+  --t-ask: var(--text-headline-md);
+  --t-now: var(--text-body-md);
+  --axis: 28px;  /* 第一行有多高：名字、线、数都对着它的正中 */
+  --sub: 4px;    /* 第一行和下面那行小字之间 */
+  --y-at: 24px;  /* 步子的名字从哪开始 */
+  --y-now: 68px; /* 「在做什么」从哪开始 */
+  --y-way: 68px; /* 在等你的那行，走到哪从哪开始 */
+}
+.pl[data-size="中"] { --t-name: var(--text-title-lg); --t-ask: var(--text-title-lg); --axis: 24px; --y-now: 48px; --y-way: 52px; }
+.pl[data-size="小"] {
+  --t-name: var(--text-title-md-name); --t-ask: var(--text-body-lg); --t-now: var(--text-body-sm);
+  --axis: 20px; --sub: 0px; --y-at: 20px; --y-now: 20px; --y-way: 0px;
+}
+/* 册子翻得宽、左边窄的时候字小一号，行不动 */
+.pl[data-narrow][data-size="大"] { --t-name: var(--text-title-lg); --t-ask: var(--text-title-lg); }
+.pl[data-narrow][data-size="中"] { --t-name: var(--text-title-md-name); --t-ask: var(--text-body-lg); }
+.pl[data-roll] { overflow: hidden auto; scrollbar-width: none; }
+.pl[data-roll]::-webkit-scrollbar { display: none; }
+
+.pl-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: var(--who) minmax(0, 1fr) var(--end);
+  column-gap: var(--gap);
+  padding: var(--pad) var(--side);
+}
+.pl-row > * { position: relative; grid-row: 1; align-self: start; min-width: 0; margin: 0; pointer-events: none; }
+
+/* 底板：平时没有；指着是一层很淡的灰，选中再加一圈细边；在等你是一张白纸，选中是一圈细黑边。
+   选中的不能比在等你的还抢眼。左右比字多伸一截（--out），字还在同一条线上 */
+.pl-row::before {
+  content: '';
+  position: absolute;
+  inset: var(--in) calc(var(--side) - var(--out));
+  border-radius: var(--r-l);
+}
+.pl-row:hover::before, .pl-row[data-eager]::before { background: var(--fill); }
+.pl-row[data-on]::before { background: var(--fill); box-shadow: 0 0 0 1px var(--fill-strong); }
+.pl-row[data-up]::before { background: var(--white); box-shadow: var(--shadow-1); }
+.pl-row[data-up]:is(:hover, [data-eager])::before { box-shadow: var(--shadow-2); }
+.pl-row[data-up][data-on]::before { box-shadow: 0 0 0 1px var(--ink), var(--shadow-1); }
+.pl-row::after { content: ''; position: absolute; left: var(--side); right: var(--side); bottom: 0; height: 1px; background: var(--line); opacity: 0; }
+.pl-row[data-line]::after { opacity: 1; }
+
+.pl-row > .pl-open { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.pl-open:focus-visible { outline: none; }
+.pl-row:has(.pl-open:focus-visible)::before { box-shadow: 0 0 0 2px var(--st-done); }
+
+/* 一行里的字都是一行，放不下就省略 */
+.pl :is(.pl-who b, .pl-ask b, .pl-ask small, .pl-at, .pl-now) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl small { font-size: var(--text-body-sm); line-height: 16px; }
+.pl [data-hang] { text-indent: -0.46em; } /* 开头的「：左半边是空的，挪掉那一半 */
+
+/* 谁 */
+.pl-row > .pl-who { grid-column: 1; }
+.pl-who b { display: block; font-size: var(--t-name); font-weight: 600; line-height: var(--axis); letter-spacing: -0.01em; }
+.pl-who small { display: block; margin-top: var(--sub); color: var(--ink-3); }
+.pl-who i { display: none; font-style: normal; }
+.pl-who::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--out) / -2 - 4px); /* 底板边和名字的正中间 */
+  top: calc(var(--axis) / 2 - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-waiting);
+  opacity: 0;
+}
+.pl-row[data-up] .pl-who::before { opacity: 1; }
+
+/* 走到哪：一步一段细线，名字写在自己那段底下；写不下的那一行换成一行话 */
+.pl-row > .pl-way { grid-column: 2; height: var(--axis); }
+.pl-way ol { display: flex; gap: 4px; margin: 0; padding: calc(var(--axis) / 2 - 1px) 0 0; list-style: none; }
+.pl-way li { flex: 1 1 0; min-width: 0; }
+.pl-way i { display: block; height: 2px; border-radius: 1px; background: var(--fill-strong); } /* 间距例外：就是一根细线 */
+.pl-way li[data-s="done"] i { background: var(--st-working); }
+.pl-way li[data-s="doing"] i { background: linear-gradient(to right, var(--st-working) calc(var(--p) * 100%), var(--st-doing) 0); }
+.pl-way span { position: absolute; top: var(--y-at); white-space: nowrap; opacity: 0; }
+.pl-way li[data-name] span { opacity: 1; }
+.pl-way b { display: block; font-size: var(--text-body-sm); font-weight: 600; line-height: 16px; }
+.pl-way small { display: block; font: 400 var(--text-label-sm)/16px var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.pl-way li[data-s="todo"] b { font-weight: 400; color: var(--ink-3); }
+.pl-way li[data-s="todo"] small { visibility: hidden; }
+.pl-at { position: absolute; left: 0; right: 0; top: var(--y-at); margin: 0; font-size: var(--text-body-sm); font-weight: 600; line-height: 16px; opacity: 0; }
+.pl-at[data-quiet] { font-weight: 400; color: var(--ink-3); }
+.pl-way[data-text] .pl-at { opacity: 1; }
+.pl-row > .pl-n {
+  grid-column: 3;
+  justify-self: end;
+  height: var(--axis); /* 一大一小两种字排一行会把框撑高一点，定死 */
+  font: 400 var(--text-body-sm)/var(--axis) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.pl-n b { margin-right: 1px; font-size: var(--t-name); font-weight: 700; color: var(--ink); }
+.pl-row[data-up] > :is(.pl-way, .pl-n) { margin-top: var(--y-way); }
+
+/* 正在做什么：AI 自己写的话，最淡 */
+.pl-row > .pl-now { grid-column: 2; margin-top: var(--y-now); font-size: var(--t-now); line-height: 20px; color: var(--ink-3); }
+.pl-row > .pl-t {
+  grid-column: 3;
+  justify-self: end;
+  margin-top: var(--y-now);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+/* 没有总计划的，这句提到第一行，字的正中对着名字的正中；大的那档写得下两行 */
+.pl-row:is([data-kind="没"], [data-kind="问"]) > :is(.pl-now, .pl-t) { margin-top: 0; line-height: var(--axis); }
+.pl[data-size="大"] .pl-row:is([data-kind="没"], [data-kind="问"]) > :is(.pl-now, .pl-t) { margin-top: 4px; line-height: 20px; }
+.pl[data-size="大"] [data-kind="没"] .pl-now { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.pl-row[data-up] > :is(.pl-now, .pl-t) { opacity: 0; visibility: hidden; }
+
+/* 在等你：问的那句和名字一样大，黑按钮只有它有 */
+.pl-row > .pl-ask { grid-column: 2; }
+.pl-ask b { display: block; font-size: var(--t-ask); font-weight: 600; line-height: var(--axis); }
+.pl-ask small { display: block; margin-top: var(--sub); color: var(--ink-heed); }
+.pl-ask em {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-error-strong);
+  color: var(--white);
+  font-size: var(--text-label-sm);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 16px;
+  vertical-align: top;
+}
+.pl-row > .pl-look {
+  grid-column: 3;
+  justify-self: end;
+  height: 36px;
+  margin-top: calc((var(--axis) + var(--sub) + 16px - 36px) / 2);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  font: 600 var(--text-label-lg)/20px var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pl-look::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36 高，能点到的有 44 */
+.pl-look:hover { background: var(--color-primary-hover); }
+.pl-look:active { transform: scale(0.97); }
+.pl-look:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+.pl-row:not([data-up]) > :is(.pl-ask, .pl-look) { opacity: 0; visibility: hidden; } /* 刚答掉：淡出去，淡完 清单.js 把它拿走 */
+
+/* 中：步骤底下的几分之几不写。小：一个项目两行字，在做什么只有没总计划的才写；在等你的，走到哪写进左边小字 */
+.pl:not([data-size="大"]) .pl-way small { display: none; }
+.pl:is([data-size="小"], [data-narrow][data-size="中"]) .pl-who b { font-weight: 650; } /* 15 号的名字常带英文，照 DESIGN.md 用 650 */
+.pl[data-size="小"] .pl-who i { display: inline; }
+.pl[data-size="小"] [data-kind="有"] .pl-t { line-height: 16px; }
+.pl[data-size="小"] :is([data-kind="有"] .pl-now, [data-up] .pl-way, [data-up] .pl-n) { opacity: 0; visibility: hidden; }
+
+/* 动：行换位置、变高变矮是滑过去，浮起来、落下去是淡。窗口变高变矮（sizing）直接到位；系统开了「减少动态效果」就全都直接到位 */
+@media (prefers-reduced-motion: no-preference) {
+  .pl.live .pl-row { transition: top 520ms var(--ease-move), height 520ms var(--ease-move), opacity 300ms; }
+  .pl.live .pl-row::before { transition: background 180ms, box-shadow 280ms, inset 520ms var(--ease-move); }
+  .pl.live .pl-row > :is(.pl-way, .pl-n, .pl-now, .pl-t, .pl-ask, .pl-look) {
+    transition: margin-top 520ms var(--ease-move), opacity 280ms, visibility 280ms, background 180ms, transform 180ms;
+  }
+  .pl.live .pl-row::after, .pl.live .pl-who::before, .pl.live :is(.pl-way span, .pl-at) { transition: opacity 280ms; }
+  .pl.live :is(.pl-who b, .pl-ask b, .pl-n b) { transition: font-size 280ms var(--ease-move); }
+  .pl.live.sizing .pl-row, .pl.live.sizing .pl-row::before, .pl.live.sizing .pl-row > * { transition: none; }
+
+  /* 新来的一行、新来的一件淡进来；新来一件在等你（橙）、刚做完一步（绿），那一行轻轻亮一下 */
+  .pl-row.new, .pl-row.rise > :is(.pl-ask, .pl-look) { animation: pl-in 280ms var(--ease-move); }
+  .pl-row.lit::before { animation: pl-lit 1800ms ease-out; }
+}
+.pl-row[data-lit="need"] { --lit: var(--st-waiting); }
+.pl-row[data-lit="done"] { --lit: var(--st-working); }
+.pl-row.gone { opacity: 0; }
+@keyframes pl-lit { 0% { background-color: color-mix(in srgb, var(--lit) 24%, var(--white)); } }
+@keyframes pl-in { from { opacity: 0; } }

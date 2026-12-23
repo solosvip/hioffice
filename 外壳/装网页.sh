@@ -14,7 +14,7 @@ cp "$root/原型/零件/调一调.js" "$root/原型/零件/调一调.css" "$res/
 装() {   # 零件库里的一个文件夹，没有就算了（不是每个零件都有公用的）
   [[ -d "$root/原型/零件/$1" ]] || return 0
   mkdir -p "$res/原型/零件/${1:h}"
-  rsync -a --exclude '.*' "$root/原型/零件/$1" "$res/原型/零件/${1:h}/"
+  rsync -a --exclude '测试/' --exclude '.*' "$root/原型/零件/$1" "$res/原型/零件/${1:h}/"
 }
 装 共用
 python3 -B "$here/查包.py" --哪几块 "$root" | while read -r 块; do   # 比如「动态日记/D」

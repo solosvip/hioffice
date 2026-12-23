@@ -20,7 +20,11 @@ import 查包  # noqa: E402
     '我的办公室/五块.js': "export const 五块 = [\n{ src: '进度/M/index.html' },\n{ src: '日记/D/index.html', 名: '日记' },\n// { src: '没拼进来/A/index.html' },\n];",
     '零件/话筒/B/话筒.js': "import { 色 } from '../共用/色.js';", '零件/话筒/B/index.html': '', '零件/话筒/共用/色.js': '', '零件/话筒/共用/假.js': '',
     '零件/日记/D/index.html': '',
-    '零件/进度/M/index.html': '<script type="module">import "../../调一调.js";</script>', '零件/调一调.js': '',
+    '零件/进度/M/index.html': '<script type="module">import "../../调一调.js";\nawait import(真的 ? \'./真.js\' : \'./示例.js\');</script>', '零件/调一调.js': '',
+    '零件/进度/M/示例.js': '',
+    '零件/进度/M/真.js': "const 几种 = { 小人: () => import('./小人.js'), 图: () => import('../../素的/图/图.js').then((m) => m.图) };", '零件/进度/M/小人.js': '',
+    '零件/素的/图/图.js': "const 页 = new URL('../../日记/E/index.html?plain', import.meta.url).href, 夹 = new URL('../', import.meta.url);",
+    '零件/素的/图/index.html': '', '零件/日记/E/index.html': '',
 }
 
 
@@ -38,15 +42,17 @@ class 漏装(unittest.TestCase):
 
     def test_隔了几层引用的_样式里的图_都查得到(self):
         for 少的, 谁 in (('办公楼/office/b.js', '办公楼/main.js'), ('办公楼/more.css', '办公楼/base.css'), ('办公楼/bg.png', '办公楼/base.css'),
-                       ('零件/调一调.js', '零件/进度/M/index.html'), ('零件/日记/D/index.html', '我的办公室/五块.js'), ('零件/话筒/共用/色.js', '零件/话筒/B/话筒.js')):
+                       ('零件/调一调.js', '零件/进度/M/index.html'), ('零件/日记/D/index.html', '我的办公室/五块.js'), ('零件/话筒/共用/色.js', '零件/话筒/B/话筒.js'),
+                       ('零件/进度/M/真.js', '零件/进度/M/index.html'), ('零件/进度/M/示例.js', '零件/进度/M/index.html'),   # 二选一的两个都要在
+                       ('零件/素的/图/图.js', '零件/进度/M/真.js'), ('零件/日记/E/index.html', '零件/素的/图/图.js')):        # 用到才装的、拿网址去嵌的
             self.assertEqual(self.查([少的]), [(谁, 少的)])
 
-    def test_嵌进来的和页面自己直接用的零件都要装_共用的不单列(self):
+    def test_嵌进来的和一路用到的零件都要装_隔几层都算_共用的不单列(self):
         with tempfile.TemporaryDirectory() as 夹:
             for 名, 内容 in 全.items():
                 (Path(夹) / 名).parent.mkdir(parents=True, exist_ok=True)
                 (Path(夹) / 名).write_text(内容, encoding='utf-8')
-            self.assertEqual(查包.哪几块(夹), ['进度/M', '日记/D', '话筒/B'])
+            self.assertEqual(查包.哪几块(夹), ['进度/M', '日记/D', '日记/E', '素的/图', '话筒/B'])
 
     def test_真的照打包那样装一遍_我的办公室拼的每一块都在_没选中的方案不装(self):
         with tempfile.TemporaryDirectory() as 夹:

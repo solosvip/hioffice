@@ -5,6 +5,11 @@
 #board[data-layout="lr"] { grid-template: "people content" minmax(0, 1fr) / minmax(0, 1fr) min(440px, 46%); }
 #board[data-layout="tb"] { grid-template: "people" minmax(152px, 1fr) "content" fit-content(56%) / minmax(0, 1fr); }
 #people { grid-area: people; position: relative; min-height: 0; overflow: hidden; }
+.look-layer { position: absolute; inset: 0; } /* 会场那块画的东西都在这一层里，换画法时整层换（画法.js） */
+/* 外框上记着画的是哪种：data-draw。别叫 data-look，那是「查看」按钮的记号，侧栏和清单点哪都会被当成点了它 */
+#board[data-draw]:not([data-draw="会场"]) .waits { visibility: hidden; opacity: 0; } /* 极简时在等你的直接写在侧栏和左边，不再叠一摞 */
+.waits { transition: opacity 0.28s ease-out, visibility 0.28s; } /* 和左边一起淡（画法.js） */
+@media (prefers-reduced-motion: reduce) { .waits { transition: none; } }
 #people .labels > * { pointer-events: none; }
 #people .labels .seat { pointer-events: auto; }
 #content { grid-area: content; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px 12px 0; z-index: 3; }
