@@ -151,7 +151,7 @@ try {
       }
     }
     check(!出.length, `${名}：三种窗口都摆得下`, 出.join('；'));
-    await p.evaluate(() => window.__办公室.筒.开(true));
+    await p.evaluate(() => window.__办公室.筒.开(true)); await 停稳(p);
     if (名 === '等你点' || 名 === '缺程序') check(await 框.isHidden() && (await p.locator('.shut span').textContent()) === 摆.等什么, `${名}：打不了字，写着 ${摆.等什么.slice(0, 12)}…`);
     if (名 === '没送到') {
       const 请 = p.waitForRequest('**/api/boss/say'); await p.locator('.again').click();
@@ -170,7 +170,7 @@ try {
       check(decodeURIComponent(名字).endsWith('/办公楼/office.html#相册'), '答里提到的组带着小人，点了去它那一层', decodeURIComponent(名字));
     }
     if (名 === '第一次') {
-      await p.locator('.role .now').click();
+      await p.locator('.role .now').click(); await 停稳(p);
       const 全 = await p.evaluate(() => {
         const 单 = document.querySelector('.role-menu'), r = 单.getBoundingClientRect(), 中 = r.left + r.width / 2;
         return [r.top + 8, r.bottom - 8].every((y) => 单.contains(document.elementFromPoint(中, y)));
