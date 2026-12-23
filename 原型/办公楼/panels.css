@@ -192,12 +192,7 @@ html.live .bubble .doing { display: -webkit-box; -webkit-box-orient: vertical; -
 /* 没切成的那句话：写在按钮上面（气泡底边贴着头顶，按钮就不会跳走） */
 .bubble .miss { margin: 0; padding: 8px 12px; border-radius: var(--r-m); background: var(--color-error-container); color: var(--color-on-error-container);
   font-size: var(--text-body-sm); line-height: 16px; font-weight: 600; }
-/* 正在切：按钮大小不变，不许连点。单独一行的大按钮在字前面转一圈；挤在一排里的小按钮只留那一圈 */
-[data-go][aria-busy="true"] { cursor: progress; }
-[data-go][aria-busy="true"]:active { transform: none; }
-[data-go][aria-busy="true"]::before { content: ''; box-sizing: border-box; width: 12px; height: 12px; border: 2px solid currentColor;
-  border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
-.bubble > .go[aria-busy="true"]::before { display: inline-block; margin-right: 8px; vertical-align: -1px; } /* 间距例外：和字的基线对齐 */
+/* 正在切（转圈的底子在 parts.css）：按钮大小不变。单独一行的大按钮照底子在字前面转一圈；挤在一排里的小按钮只留那一圈 */
 :is(.acts, .need) > [data-go][aria-busy="true"] { color: transparent; }
 :is(.acts, .need) > [data-go][aria-busy="true"]::before { position: absolute; inset: 0; margin: auto;
   border-color: var(--ink) transparent var(--ink) var(--ink); }
@@ -294,6 +289,6 @@ body:not(.debug-on) .dbg { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-pill i, .bubble.in, .notice.in, [data-go][aria-busy="true"]::before { animation: none; }
+  .live-pill i, .bubble.in, .notice.in { animation: none; }
   .panels, .chev { transition: none; }
 }

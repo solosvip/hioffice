@@ -42,6 +42,8 @@
   color: var(--ink-heed);
   background: color-mix(in srgb, var(--st-waiting) 22%, var(--white)); }
 .w-card :is(.go, .ghost-s) { margin-right: -1px; padding: 0 16px; }
+.w-card .go[data-go] { min-width: 96px; } /* 「切过去」换成「正在切」时前面多一个圈：宽先留够，旁边的字不跟着挪 */
+.w-card[data-stuck] { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .w-card { transition: none; } .w-card.in { animation: none; } }
 
 /* 面板：摆在会场那块、叠的下面（左右上由 查看.js 的 bounds 给，下边在这里） */
