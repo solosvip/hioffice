@@ -4,7 +4,7 @@
 import { 五块 } from './五块.js';
 
 const 首 = 五块[0].号;
-const 短名 = { 早会: '在等你', 动态: '动态', 用量: '用量', 出问题: '出问题', 定时: '定时' };
+const 短名 = { 早会: '进行中', 动态: '动态', 用量: '用量', 出问题: '出问题', 定时: '定时' };
 
 export function 摆标签(nav, 去) {
   nav.innerHTML = `<i class="ear" aria-hidden="true"></i>${五块.map(({ 号 }, i) => {

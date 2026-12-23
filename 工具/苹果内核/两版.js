@@ -26,7 +26,7 @@
     ['该', '长河铺满，没被截', () => 看河()], ['该', '标签剩四张', () => 标签们() === '早会,用量,出问题,定时' || 标签们()],
     ['等', 0.6], ['拍', '极简'],
     ['按', '2'], ['该', '按 2 翻到「用量」', () => document.querySelector('.tab[aria-selected="true"]').dataset.id === '用量'], ['等', 0.6], ['拍', '极简-用量'],
-    ['按', 'Escape'], ['该', '按 Esc 回到「在等你」', () => document.querySelector('.tab[aria-selected="true"]').dataset.id === '早会'], ['等', 0.6],
+    ['按', 'Escape'], ['该', '按 Esc 回到「进行中」', () => document.querySelector('.tab[aria-selected="true"]').dataset.id === '早会'], ['等', 0.6],
     ['点', () => 会场().querySelector('#content .c-open')],
     ['该', '点在等你的一组，那件事直接打开', () => !!document.querySelector('#scene iframe').contentWindow.__m.answer?.current || '没打开'],
     ['等', 0.8], ['拍', '极简-打开一件'],

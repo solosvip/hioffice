@@ -1,7 +1,7 @@
 // 走查「跟总控说」：起样例模式的看板服务，开浏览器，在「我的办公室」里真的点开随身话筒、说一句、等它答（要先装浏览器控制工具，见 README）。
 // 只查规则、不开浏览器：node 跟总控说.mjs --只规则。命令行带 --拍 <夹> 就把每种样子在三种窗口里各拍一张。
 import { 排版, 一行字 } from '../跟总控说/共用/答的.js';
-import { 开场, 框在, 里面 } from './走查底子.mjs';
+import { 停稳, 开场, 框在, 里面 } from './走查底子.mjs';
 
 const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
 
@@ -145,7 +145,7 @@ try {
     for (const [w, h] of 窗们) {
       await p.setViewportSize({ width: w, height: h });
       for (const 开 of [true, false]) {
-        await p.evaluate((x) => window.__办公室.筒.开(x), 开); await p.waitForTimeout(350);
+        await p.evaluate((x) => window.__办公室.筒.开(x), 开); await 停稳(p);
         出.push(...(await p.evaluate(量)).map((x) => `${w} ${x}`));
         if (拍到 && (开 || w === 1440)) await p.screenshot({ path: `${拍到}/${名}-${开 ? '点开' : '收着'}-${w}.jpg`, quality: 82 });
       }
@@ -159,7 +159,7 @@ try {
       check(身.替 === '丙' && 身.说 === '删掉旧截图' && await p.locator('.miss').count() === 0, '点「再说一遍」：顶掉没送到的那条，不多出一条');
     }
     if (名 === '话很长') {
-      await p.evaluate(() => { window.__办公室.筒.开(false); window.__办公室.筒.开(true); }); await p.waitForTimeout(500);
+      await p.evaluate(() => { window.__办公室.筒.开(false); window.__办公室.筒.开(true); }); await 停稳(p);
       const 露 = await p.evaluate(() => {
         const o = document.querySelector('.turns'); return o.lastElementChild.getBoundingClientRect().top - o.getBoundingClientRect().top;
       });
@@ -179,7 +179,7 @@ try {
       await p.locator('[data-m="Haiku"]').click(); await 等('.role-menu p', '换成 Haiku');
       check((await p.locator('.role .now').textContent()).startsWith('下次'), '换成 Haiku：写着下次开它时换');
       await p.setViewportSize({ width: 1440, height: 900 });
-      写({ 总控: { ...摆, 件们: 样子.at(-1).摆.件们 } }); await 等('.turn', '细说一下'); await p.waitForTimeout(350);
+      写({ 总控: { ...摆, 件们: 样子.at(-1).摆.件们 } }); await 等('.turn', '细说一下'); await 停稳(p);
       check(await p.evaluate(() => document.querySelector('.role-menu').getBoundingClientRect().top) >= 8, '单子开着时来了长长一段话：单子跟着换个方向弹，不跑出窗口');
       await p.evaluate(() => { window.__办公室.筒.开(false); window.__办公室.筒.开(true); });
       check(await p.locator('.role-menu').isHidden(), '收起话筒，单子也收了：再点开不会还摊着');
@@ -195,16 +195,21 @@ try {
   写({ 总控: 样子.at(-1).摆 }); await p.setViewportSize({ width: 1440, height: 900 });
   const 挤 = [];
   for (const 号 of ['动态', '用量', '早会']) for (const 开 of [true, false]) {
-    await p.evaluate(([x, y]) => { window.__办公室.去(x); window.__办公室.筒.开(y); }, [号, 开]); await p.waitForTimeout(600);
+    await p.evaluate(([x, y]) => { window.__办公室.去(x); window.__办公室.筒.开(y); }, [号, 开]); await 停稳(p);
     挤.push(...(await p.evaluate(量)).map((x) => `${号} ${x}`));
     if (拍到 && 号 === '动态') await p.screenshot({ path: `${拍到}/翻到动态-${开 ? '点开' : '收着'}-1440.jpg`, quality: 82 });
   }
   check(!挤.length, '册子翻到哪一页，话筒都站在会场正中，点开不压到册子', 挤.join('；'));
+  // —— Esc 一次退一层 ——
+  await p.evaluate(() => { window.__办公室.去('用量'); window.__办公室.筒.开(true); }); await 停稳(p);
+  const 退 = [];
+  for (let i = 0; i < 2; i++) { await p.keyboard.press('Escape'); 退.push(await p.evaluate(() => `${window.__办公室.现} ${window.__办公室.筒.开着() ? '开着' : '收着'}`)); }
+  check(退.join() === '用量 收着,早会 收着', '右边翻着别的、话筒又开着：按一次 Esc 只收话筒，再按一次才收右边', 退.join('，'));
   check(!错.length, '全程没有报错', 错.join('；'));
   断开(); await 态('断了');
   check(await p.locator('.send').isDisabled(), '和看板断开了：话筒上写着，这会儿发不出去');
   if (拍到) for (const [w, h] of 窗们) {
-    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(350);
+    await p.setViewportSize({ width: w, height: h }); await 停稳(p);
     await p.screenshot({ path: `${拍到}/断开了-点开-${w}.jpg`, quality: 82 });
   }
 } finally { await 收拾(); }

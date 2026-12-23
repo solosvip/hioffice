@@ -70,7 +70,7 @@ function pick(id) {
   if (w) look(w.id); else open(id);
 }
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || answer?.current) return; // 答题面板开着：Esc 归它
+  if (e.key !== 'Escape' || answer?.current || !shell.ownEsc) return; // 答题面板开着：Esc 归它；外面右边翻着别的页：先归外面
   if (meeting.speaker) { e.preventDefault(); close(); } else board.classList.remove('side-open');
 });
 

@@ -1,18 +1,21 @@
 // 走查「捎话」（原型/零件/共用/捎话.js）：一页里嵌着早会和「动态和日记」，焦点在里面时，外面那页照样收得到翻页的几个键和两指横滑。
 // 照问答台看原型的样子来：外面那页自己也关在隔离框里，里外互相读不到。
 // 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会每一下都画（以前当成没人看，慢三倍）。
-// 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收。
+// 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收；
+// 台上有人时 Esc 归谁由外面说了算，外面递进来的 Esc 早会照办、不再捎回去。
 import { createRequire } from 'node:module';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 
 const 外 = `<!doctype html><meta charset="utf-8"><style>html, body { margin: 0; height: 100% } #a, #b { position: relative; height: 50%; overflow: auto }</style>
 <div id="a"></div><div id="b"></div><script type="module">
 import { 嵌早会, 装块 } from '/我的办公室/五块.js';
+import { 递进去 } from '/零件/共用/捎话.js';
 const 记 = (话) => parent.postMessage({ 收到: 话 }, '*');
 addEventListener('keydown', (e) => 记(e.key));
 addEventListener('wheel', (e) => 记('滑' + e.deltaX));
 addEventListener('message', (e) => { if (e.data?.早会 === '看组') 记('看组'); });
 window.早 = 嵌早会(document.getElementById('a'), { mic: true });
+window.递 = (键) => 递进去(window.早.框, 键);
 装块(document.getElementById('b'), '动态');
 </script>`;
 const 顶 = `<!doctype html><meta charset="utf-8"><style>html, body, iframe { display: block; margin: 0; width: 100%; height: 100%; border: 0 }</style>
@@ -63,7 +66,21 @@ try {
   check(画 >= 该画 - 2, '隔离框里、焦点不在早会上：它照样每一下都画', `屏幕刷新 ${该画} 下画了 ${画} 下`);
   check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
   await 听('在早会里点开一组：外面那页收得到，好翻回来看它', '看组', () => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id)));
-  const 外页 = await 找('/外'), 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
+  const 外页 = await 找('/外'), 台上 = () => 会.evaluate(() => window.__m.meeting.speaker);
+  await 外页.evaluate(() => window.早.让({ esc: false }));
+  await 听('外面右边翻着别的页：台上有人时按 Esc，先归外面', 'Escape', async () => {
+    await 会.locator('#room').click({ position: { x: 3, y: 3 } });
+    await p.keyboard.press('Escape');
+  });
+  check(await 台上(), '这一下台上的人不动', await 台上());
+  await 外页.evaluate(() => window.早.让({ esc: true }));
+  await 听('外面翻回来了：Esc 归早会，不往外捎', '', () => p.keyboard.press('Escape'));
+  check(await 台上() === null, '台上的人回座位了');
+  await 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id));
+  await 听('焦点在外面时按的 Esc 递进去，不再捎回来', '', async () => { await 外页.evaluate(() => { 递('Escape'); }); });
+  check(await 台上() === null, '递进去的 Esc 也请得动台上的人');
+  await 听('没什么可关的时候递进去，也不来回传', '', () => 外页.evaluate(() => { 递('Escape'); }));
+  const 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
   const 平时 = await 场();
   await 外页.evaluate(() => { document.getElementById('a').style.height = '900px'; window.早.让({ side: false, show: 0.5, inset: [0, innerWidth - 480, 0, 0] }); });
   await 会.waitForFunction(() => window.__m.meeting.layout.deep > 1.296, null, { timeout: 20000 }).catch(() => {});
