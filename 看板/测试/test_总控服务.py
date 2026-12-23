@@ -1,4 +1,4 @@
-"""网页跟总控说话的那几条地址：收什么、回什么、谁冒充都不收。起真的服务进程，Rex 和 claude 是假的（假总控工具.py）。"""
+"""网页能让这台电脑动起来的几条地址（跟总控说话、翻到谁那一格）：收什么、回什么、谁冒充都不收。起真的服务进程，Rex 和 claude 是假的（假总控工具.py）。"""
 import http.client
 import json
 import os
@@ -21,7 +21,8 @@ from test_服务 import 起服务, 首页  # noqa: E402
 from 假总控工具 import 台面  # noqa: E402
 
 样例 = 这里 / '样例快照.json'
-四条 = {'/api/boss/say': {'说': '在吗'}, '/api/boss/call': {}, '/api/boss/show': {}, '/api/boss/role': {'工具': 'Claude Code', '模型': 'Sonnet'}}
+五条 = {'/api/boss/say': {'说': '在吗'}, '/api/boss/call': {}, '/api/boss/show': {}, '/api/boss/role': {'工具': 'Claude Code', '模型': 'Sonnet'},
+      '/api/people/show': {'名': '相册-a1'}}
 
 
 class 听着:
@@ -156,7 +157,7 @@ class 说得上话(台):
     def test_没要总控的连接_不推总控_也不去问Rex(self):
         听 = 听着(self, self.服务.端口, '')
         time.sleep(1)
-        self.assertEqual(self.台.流水(), [])
+        self.assertEqual(self.台.流水('rex'), [])
         听着(self, self.服务.端口).等到(lambda x: x['态'] == '闲')
         self.assertIn('快照', 听.全)
         self.assertNotIn('总控', 听.全, '别的网页在看，也不推给它')
@@ -168,20 +169,64 @@ class 说得上话(台):
         听.等到(lambda x: x['态'] == '忙')
         听.走()
         走于, 前 = time.monotonic(), None
-        while 前 != (前 := len(self.台.流水())):
+        while 前 != (前 := len(self.台.流水('rex'))):
             time.sleep(3)
         self.assertLess(time.monotonic() - 走于, 14, '等下一回心跳才发现就太晚了')
+
+
+class 点了谁就翻到谁那一格(台):
+    """登记、Claude Code 报的忙闲、Rex 里的格，几头连起来走一遍。"""
+
+    def 开(self, 会话, 标签, 名):
+        有 = next((x['id'] for x in self.台.看()['会话'] if x['名'] == 会话), None)
+        self.台.直接跑('rex', [*(['window', 'new', '-s', 有, 标签] if 有 else ['new', 会话, '--window', 标签]), '-c', '/', '--json', '--', 'claude', '--name', 名])
+
+    def 登记(self, 名):
+        (self.台.家 / 'AI在岗登记').mkdir(exist_ok=True)
+        (self.台.家 / 'AI在岗登记' / f'{名}.md').write_text(f'名字：{名}（Claude Code，Opus）\n目录：{self.台.家}\n在做：合并分组\n', encoding='utf-8')
+
+    def 人(self):
+        return {p['名']: p for g in json.loads(self.取('/api/board')[2])['组'] for p in g['人']}
+
+    def 等到(self, 成):
+        到 = time.monotonic() + 60
+        while not 成(人 := self.人()):
+            self.assertLess(time.monotonic(), 到, 人)
+            time.sleep(.1)
+        return 人
+
+    def test_看得出谁在忙_点一下就到_一个字都没往里送(self):
+        self.台.规矩(有动静=True, 不让切=True)
+        for 标签, 名 in (('甲', '相册-a1'), ('乙', '相册-b2'), ('丙', '别的-c3')):
+            self.开('我的会话', 标签, 名)
+        self.开('隔壁', '丁', '别的-d4')
+        self.台.改克('乙', 态='busy')
+        开过 = self.台.动过手()
+        for 名 in ('相册-a1', '相册-b2', '没开着的'):
+            self.登记(名)
+        人 = self.等到(lambda 人: len(人) == 3 and 人['相册-a1']['能去'] and 人['相册-b2']['能去'])
+        self.assertEqual({名: (p['状态'], p['忙'], p['能去']) for 名, p in 人.items()},
+                         {'相册-a1': ('闲着', False, True), '相册-b2': ('在忙', True, True), '没开着的': ('在岗', None, False)})
+        for 名, 标签 in (('相册-b2', '乙'), ('相册-a1', '甲')):
+            self.assertEqual(self.发('/api/people/show', {'名': 名}), (200, {'好': True}))
+            self.assertEqual(self.台.眼前(), ('我的会话', 标签))
+        self.台.规矩(脚本='-1743')
+        self.assertIn('在 Rex 里点「我的会话」', self.发('/api/people/show', {'名': '相册-a1'})[1]['话'])
+        for 名 in ('没开着的', '别的-c3', '没这个人', '', None, ['x']):            # 不在画面上的，就算真开着也不给去
+            码, 回 = self.发('/api/people/show', {'名': 名})
+            self.assertEqual((码, '没看见这个窗口' in 回['错']), (409, True), 名)
+        self.assertEqual(self.台.动过手(), 开过)
 
 
 class 冒充的不收(台):
     """总控能在用户电脑上动手：别的网页哪怕只骗进来一句，也等于替用户下命令。"""
 
     def 都不收(self, 码, 说明, **怎么发):
-        for 路, 身 in 四条.items():
+        for 路, 身 in 五条.items():
             得 = self.发(路, 身, **怎么发)
             self.assertEqual(得[0], 码, (说明, 路, 得))
             self.assertFalse([k for k in self.头 if k.lower().startswith('access-control')], '不放开跨站读取')
-        self.assertEqual(self.台.流水(), [], f'{说明}：连 Rex 都不该去碰')
+        self.assertEqual(self.台.流水('rex'), [], f'{说明}：连 Rex 都不该去碰')
 
     def test_Host不对(self):
         端口 = self.服务.端口
@@ -221,7 +266,7 @@ class 冒充的不收(台):
                   {**没源, 'Sec_Fetch_Site': 'same-site'}):
             for 路 in ('/api/events?boss=1', '/api/events?x=1&boss=1', '/api/boss'):
                 self.assertEqual(self.发(路, b'', 方法='GET', **头)[0], 403, (路, 头))
-        self.assertEqual(self.台.流水(), [])
+        self.assertEqual(self.台.流水('rex'), [])
         for 自己 in ({}, 没源, {**没源, 'Sec_Fetch_Site': 'same-origin'}):
             self.assertEqual(self.发('/api/boss', b'', 方法='GET', **自己)[0], 200, 自己)
 
@@ -242,7 +287,7 @@ class 冒充的不收(台):
         self.assertEqual(len(号们), 4)
 
     def test_写的地址用GET打不开_没有的地址和坏的内容不收(self):
-        for 路 in 四条:
+        for 路 in 五条:
             self.assertEqual(self.取(路)[0], 404, 路)
         self.assertEqual(self.发('/api/boss/nope', {})[0], 404)
         self.assertEqual(self.发('/api/board', {})[0], 404)
@@ -250,7 +295,7 @@ class 冒充的不收(台):
             self.assertEqual(self.发('/api/boss/say', 坏)[0], 400, 坏)
         self.assertEqual(self.发('/api/boss/say', {'说': '字' * 70000})[0], 413)
         self.assertEqual(self.发('/api/boss/say', b'', Content_Length='-1')[0], 400)
-        self.assertEqual(self.台.流水(), [])
+        self.assertEqual(self.台.流水('rex'), [])
 
     def test_口令不进日志(self):
         self.都不收(401, '不对', X_Hioffice_Key='wrong-key-wrong-key')
@@ -268,7 +313,7 @@ class 只看模式(台):
     def test_看得到_什么都交不出去_也不自己开(self):
         听 = 听着(self, self.服务.端口)
         self.assertEqual(听.等到(lambda x: True)['态'], '没开')
-        for 路, 身 in 四条.items():
+        for 路, 身 in 五条.items():
             码, 回 = self.发(路, 身)
             self.assertEqual(码, 403, 路)
             self.assertIn('只看', 回['错'])
@@ -295,8 +340,8 @@ class 样例模式(台):
         self.assertEqual(self.发('/api/boss/say', {'说': '在吗'})[0], 200)
         听.等到(lambda x: x['件们'][-1]['说'] == '在吗' and x['件们'][-1]['态'] == '在做')
         self.assertTrue(听.等到(lambda x: x['件们'][-1]['态'] == '做完')['件们'][-1]['答'])
-        for 路 in ('/api/boss/show', '/api/boss/call', '/api/boss/role'):
-            self.assertEqual(self.发(路, 四条[路])[0], 200, 路)
+        for 路 in ('/api/boss/show', '/api/boss/call', '/api/boss/role', '/api/people/show'):
+            self.assertEqual(self.发(路, 五条[路])[0], 200, 路)
         self.assertEqual(self.现()['由谁']['模型'], 'Sonnet')
         self.assertEqual(self.台.流水(), [])
 

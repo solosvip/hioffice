@@ -38,12 +38,26 @@
 ## 查到但未实测的能力
 
 - `rex capture -s SESSION -b BLOCK --trim`：读分屏的屏幕和滚动历史，可输出文本、HTML、VT 格式。
-- `rex focus`、`rex -C CLIENT do session.select session_id=SESSION`：切换 App 显示的会话、分屏。
 - `rex send`、`rex send-key`：往分屏输入文字或按键（第一版不用）。
 - `rex wait`：等某个分屏、标签页或会话结束。
 - `rex do <脚本.lua>`：用 Lua 调同一套 API。
 - 内置 Tailscale：可让同一 tailnet 的设备连这台电脑的 Rex（本机未登录）。
 - `rex skill setup`：给 Claude Code、Codex、OpenCode 装 Rex 的使用说明和开场钩子。本机三个都未装；装了会改 `~/.claude/settings.json` 和 `~/.codex/hooks.json`。它的钩子只告诉 AI 自己所在的会话和分屏编号，不涉及多 AI 协作，和在岗登记钩子不重复。
+
+## 翻到指定的标签（2026-12-23 真机量过）
+
+「去看」「切过去」要让用户眼前的 Rex 停在某个会话的某个标签上。量下来：
+
+| 办法 | 怎样 |
+|---|---|
+| `rex focus -s 会话 格` | 只改服务那头记的「停在哪个标签、哪一格」，用户眼前的窗口不跟着翻标签；同一个标签里左右几格，窗口听它的 |
+| `rex -C 客户端 do session.select session_id= window_id=` | 一步到位，可要用户打开 Rex 的「遥控」（默认关着，不替用户开） |
+| 系统脚本 `show(会话)` | Rex 站到前面、翻到那个会话，停在它上回停的标签；指定不了标签，没翻成也不报错 |
+| 系统脚本 `perform("client.tab.next")`、`"client.tab.previous"` | 一次一个标签，约 50 毫秒。翻到头再翻会跑进隔壁会话，还会改掉那个会话停的位置 |
+| `rex://` 网址 | 只管设置页和配对 |
+
+- 窗口自己停在哪个标签，要它告诉服务才知道（`rex session inspect` 的 `active_window_id`）：从别的会话翻过来、从后面站到前面、每翻一下标签，它都会报；Rex 在后面时翻标签不报。所以先 `show`，再读它停在第几个，算准步数一次走完，再核对一遍，最后才 `focus` 到那一格（先 `focus` 的话，服务记着的就不是窗口自己停在哪了）。整套约 0.6 秒，写在 `看板/总控连线.py` 的 `切到`。
+- `rex block ls -A` 能一次列出所有会话的格，但不肯和 `--json` 一起用，只好一个会话一个会话问。
 
 ## Developer 模式里的设置
 

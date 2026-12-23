@@ -362,9 +362,11 @@ class 系统脚本真跑(unittest.TestCase):
     def test_系统脚本走真的那条路_到得了找应用那一步(self):
         """系统叫 run 时自己会多塞一个参数，真点一回「去看」才发现它把应用顶掉了。指着一个不可能有的进程号跑：该说找不到应用，不该是脚本自己写错。"""
         with unittest.mock.patch.dict('os.environ', HIOFFICE_OSASCRIPT='/usr/bin/osascript'), unittest.mock.patch.object(总控连线, '记') as 记:
-            self.assertEqual(总控连线.连系统脚本().翻到(999999, 'session:aaa'), '没切成')
-        self.assertIn('Error', 记.call_args[0][0])
-        self.assertNotRegex(记.call_args[0][0], 'TypeError|ReferenceError|SyntaxError')
+            脚本 = 总控连线.连系统脚本()
+            for 做 in (lambda: 脚本.翻到(999999, 'session:aaa', 'hioffice-总控'), lambda: 脚本.走(999999, 'client.tab.next', 2)):
+                self.assertEqual(做(), '没切成')
+                self.assertIn('Error', 记.call_args[0][0])
+                self.assertNotRegex(记.call_args[0][0], 'TypeError|ReferenceError|SyntaxError')
 
 
 class 去看(台):
@@ -375,16 +377,16 @@ class 去看(台):
         self.开好()
         self.assertEqual(self.总.去看(), {})
         会 = self.台.看()['会话'][0]
-        self.assertEqual(self.看的(), [['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']],
-                                     ['-C', 'client:app', 'do', 'session.select', f'session_id={会["id"]}', f'window_id={会["窗"][0]["id"]}']])
+        self.assertEqual(self.看的(), [['-C', 'client:app', 'do', 'session.select', f'session_id={会["id"]}', f'window_id={会["窗"][0]["id"]}'],
+                                     ['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']]])
 
     def test_Rex的遥控关着_改走系统脚本_到了就不用说什么(self):
         self.开好()
         self.台.规矩(不让切=True)
         self.assertEqual(self.总.去看(), {})
         会 = self.台.看()['会话'][0]
-        self.assertEqual(self.看的()[0], ['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']], '服务那头先记成是这一格。用户眼前开着的窗口不跟它走（真机量过），所以总控的会话里只放总控一页')
-        self.assertEqual(self.台.看()['翻到过'], [['999999', 会['id'].split(':')[1], 'hioffice-总控']])
+        self.assertEqual(self.看的()[-1], ['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']])
+        self.assertEqual(self.台.看()['翻到过'], [['999999', 会['id'].split(':')[1], 'hioffice-总控']], '本来就停在它那个标签上，不用再翻')
 
     def test_系统不许_命令出错_没报错可没翻到_都把Rex拿到前面_写清自己点哪里(self):
         self.开好()
@@ -421,7 +423,7 @@ class 去看(台):
         self.开好()
         self.台.规矩(不让切=True)
         问着了, 点了, 头一下 = threading.Event(), threading.Event(), []
-        with self.弹着窗(lambda: (问着了.set(), 点了.wait(60))):
+        with self.弹着窗(lambda: (问着了.set(), 点了.wait(60))), unittest.mock.patch.object(总控连线.连Rex, '等前一下', .1):
             线 = threading.Thread(target=lambda: 头一下.append(self.总.去看()))
             线.start()
             self.assertTrue(问着了.wait(60))

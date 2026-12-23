@@ -17,6 +17,10 @@ import sys
 import time
 from pathlib import Path          # 别的用到时才载入：每问一句都要重新开一次这个文件，越轻越好
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import 假标签  # noqa: E402
+from 假标签 import 量, 改排, 有它  # noqa: E402
+
 空状态 = {'Rex开着': True, 'Rex开于': 0, '会话': [], '数': 0, '客户端': [{'client_id': 'client:app', 'info': {'kind': 'app'}, 'connection_state': 'connected',
                                                     'principal': {'transport': 'unix', 'pid': 999999}}],
          '规矩': {'开要几秒': 0, '一开就忙': False, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': '',
@@ -30,8 +34,22 @@ def 状态(夹):
         fcntl.flock(锁, fcntl.LOCK_EX)
         样 = json.loads((夹 / '状态.json').read_text(encoding='utf-8'))
         yield 样
+        if 样['规矩'].get('有动静'):
+            写动静(夹.parent / '.claude' / 'sessions', 样)
         (夹 / '状态.tmp').write_text(json.dumps(样, ensure_ascii=False), encoding='utf-8')
         os.replace(夹 / '状态.tmp', 夹 / '状态.json')
+
+
+def 写动静(夹, 样):
+    """真的 Claude Code 忙了、闲了、停下来等人，都会改自己那份文件。里面放着钥匙，谁都不许打开：权限关死，一打开就报错。"""
+    夹.mkdir(parents=True, exist_ok=True)
+    for 克 in [格['claude'] for _, _, 格 in 格们(样) if 格.get('claude')] + 样['别人']:
+        现 = [克.get(k) for k in ('态', '等', '编号', 'status', 'waitingFor', 'sessionId')]
+        if 克.get('报过') != 现:
+            克['报过'] = 现
+            (夹 / f'{克["pid"]}.json').unlink(missing_ok=True)
+            (夹 / f'{克["pid"]}.json').write_text('这是钥匙', encoding='utf-8')
+            (夹 / f'{克["pid"]}.json').chmod(0)
 
 
 def 格们(样):
@@ -109,31 +127,6 @@ def 开一页(样, 名, 格):
     """窗是 Rex 的一个标签。排：里面几格怎么摆，一棵树，样子和真的 Rex 说的一样，只是不带大小（见 量）。"""
     样['数'] += 1
     return {'id': f'window:{样["数"]}', '名': 名, '格': [格], '排': {'block_id': 格['id']}}
-
-
-def 量(点, 左=0, 上=0, 宽=1, 高=1):
-    """给每一块算上占多大：rect 是左、上、宽、高，整页是 0 0 1 1。"""
-    if 'split' not in 点:
-        return {**点, 'rect': [左, 上, 宽, 高]}
-    刀, 占 = 点['split'], 点['split']['ratio']
-    横 = 刀['direction'] == 'horizontal'
-    前 = 量(刀['before'], 左, 上, 宽 * 占 if 横 else 宽, 高 if 横 else 高 * 占)
-    后 = 量(刀['after'], 左 + 宽 * 占 if 横 else 左, 上 if 横 else 上 + 高 * 占, 宽 * (1 - 占) if 横 else 宽, 高 if 横 else 高 * (1 - 占))
-    return {'rect': [左, 上, 宽, 高], 'split': {**刀, 'before': 前, 'after': 后}}
-
-
-def 有它(点, 号):
-    return 点.get('block_id') == 号 or 'split' in 点 and (有它(点['split']['before'], 号) or 有它(点['split']['after'], 号))
-
-
-def 改排(点, 号, 换成):
-    """把树上那一格换成别的；换成 None 是关掉它，旁边那块占满空出来的。"""
-    if 点.get('block_id') == 号:
-        return 换成
-    if 'split' not in 点:
-        return 点
-    前, 后 = (改排(点['split'][边], 号, 换成) for 边 in ('before', 'after'))
-    return {'split': {**点['split'], 'before': 前, 'after': 后}} if 前 and 后 else 前 or 后
 
 
 def 拆开(样, 窗, 号, 往, 百分, 格):
@@ -263,10 +256,15 @@ def 演rex(样, 参):
         return 挪边线(样, json.loads(余[3]))
     if 余 == ['window', 'ls']:
         return {'windows': [{'window_id': w['id'], 'label': w.get('名', '')} for s in 样['会话'] if s['id'] == 选['-s'] for w in s['窗']]}
+    if 余 == ['session', 'inspect'] + 余[2:]:
+        会 = next((x for x in 样['会话'] if x['id'] == 余[2]), None) or 退(3, 'session not found')
+        return {'session_id': 会['id'], 'label': 会['名'], 'active_window_id': 假标签.服务记的(会)}
     if 余[:2] == ['block', 'ls']:                            # 单拎出来、没放在标签里的也列，只是没有 window_id
+        if '-A' in 余:                                       # 它只肯给人看的时候一次列全
+            退(2, 'rex block ls --json requires one session. Pass -s SESSION')
         单拎 = [(s, {'id': None}, g) for s in 样['会话'] for g in s.get('单拎', [])]
         return {'blocks': [{'block_id': g['id'], 'window_id': w['id'], 'label': g.get('名', 'shell')}
-                           for s, w, g in 格们(样) + 单拎 if '-A' in 余 or s['id'] == 选['-s']]}
+                           for s, w, g in 格们(样) + 单拎 if s['id'] == 选['-s']]}
     if 余[:2] == ['session', 'kill'] and not 样['规矩'].get('不让收'):          # 里面有什么都跟着没，它不问一声
         会 = next((x for x in 样['会话'] if x['id'] == 余[2]), None) or 退(3, 'session not found')
         for _, _, 格 in [三 for 三 in 格们(样) if 三[0] is 会]:
@@ -299,7 +297,12 @@ def 演rex(样, 参):
         return 按(样, 格['claude'], 余[1])
     if 余[:2] == ['do', 'session.select'] and 样['规矩']['不让切']:
         退(1, 'remote control is off')
-    if 余[0] in ('focus', 'do'):
+    if 余[0] == 'focus':                                     # 只改服务那头记的，用户眼前的窗口不跟
+        会['停在'] = 窗['id']
+        return None
+    if 余[:2] == ['do', 'session.select']:
+        料 = dict(x.split('=', 1) for x in 余[2:])
+        假标签.选(样, next(x for x in 样['会话'] if x['id'] == 料['session_id']), 料.get('window_id'))
         return None
     退(2, f'假 Rex 不会这一条：{参}')
 
@@ -332,6 +335,10 @@ def 演脚本(样, 参):
     if re.fullmatch(r'-\d+', 怎样):
         退(1, f'execution error: Error: Error: 不让 ({怎样})')
     样['翻到过'].append(参[-3:])
+    if 参[-2].startswith('client.'):
+        假标签.走(样, *参[-2:])
+    elif not 怎样:
+        假标签.选(样, next(x for x in 样['会话'] if x['id'].split(':')[-1] == 参[-2]))
     return 怎样 + '\n'
 
 
@@ -448,6 +455,12 @@ class 台面:
         行们 = [json.loads(x) for x in 文件.read_text(encoding='utf-8').splitlines()]
         早 = lambda 写的: 刻(datetime.datetime.fromisoformat(写的.replace('Z', '+00:00')).timestamp() * 1000 - 秒 * 1000)
         文件.write_text(''.join(json.dumps({**x, 'timestamp': 早(x['timestamp'])}, ensure_ascii=False) + '\n' for x in 行们), encoding='utf-8')
+
+    def 眼前(self):
+        """用户眼前的 Rex 窗口停在哪：(会话名, 标签名)。"""
+        样 = self.看()
+        会 = next(x for x in 样['会话'] if x['id'] == 样['眼前']['会话'])
+        return 会['名'], next(w['名'] for w in 会['窗'] if w['id'] == 样['眼前']['停在'][会['id']])
 
     def 流水(self, 谁=None):
         """被叫过的命令，早的在前：[(谁, [参数…], 什么时候)]；--autostart 那一项去掉了。"""

@@ -1,13 +1,15 @@
-"""总控住在 Rex 里，跑的是用户自己装的 Claude Code。这里只管怎么跟这两个命令行、还有系统脚本打交道，拿主意在 总控.py。
+"""怎么跟 Rex、Claude Code 这两个命令行，还有系统脚本打交道。总控（总控.py）、派出去的人（人手连线.py）、谁在忙谁闲着（忙闲.py、哪一格.py）都走这里。
 
 应用里开的服务 PATH 很短，几个程序都按完整路径找；测试用环境变量 HIOFFICE_REX、HIOFFICE_CLAUDE、HIOFFICE_OSASCRIPT 换成假的。
 叫 rex 时不带 REX_ 开头的环境变量、每条都写明是哪一格：不写明它就挑「现在这一格」，那可能是用户正在用的。
 """
+import contextlib
 import json
 import os
 import re
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 from 日志 import 记
@@ -18,6 +20,7 @@ claude默认 = '.local/bin/claude'
 模型们 = {'Fable': 'fable', 'Opus': 'opus', 'Sonnet': 'sonnet', 'Haiku': 'haiku'}      # 画面上的名字 → --model 认的名字
 编号样 = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 带着的 = ('HOME', 'USER', 'LOGNAME', 'TMPDIR')
+只读末尾 = 1 << 18
 样式 = re.compile('\x1b\\[([0-9;]*)([A-Za-z])')
 # Rex 自带的系统脚本命令 show：把 Rex 拿到前面，显示这个会话。它在这里的编号怎么写没有说死，只认里面带着的那一串，不分大小写；认不出就按名字。
 # 没翻过去它也不报错，所以翻完看一眼停在哪：到了回空的，停在别处就说停在哪（看不出来的当到了）。
@@ -31,6 +34,16 @@ claude默认 = '.local/bin/claude'
   return !在 || 在 === 该 ? '' : `要去 ${该}，停在 ${在}`;
 }
 function run([进程, 会话, 名]) { return 翻(Application(Number(进程)), 会话, 名); }'''
+走几步 = 'function run([进程, 动作, 几]) { for (let i = 0; i < Number(几); i++) Application(Number(进程)).perform(动作); return ""; }'
+翻着 = threading.Lock()                                        # 几处都能叫 Rex 翻，一次只翻一格：两下一起翻，步数就乱了；系统问着许不许的时候也不再叠一个窗
+
+
+def 没到(怎样, 名):
+    """没翻到那一格时给用户看的一句：为什么、自己点哪里。名：那个会话在 Rex 侧栏里的名字。"""
+    return {'没窗口': f'Rex 的窗口没开着。打开 Rex，点「{名}」',
+            '没许': f'你没许 hioffice 带你过去，在 Rex 里点「{名}」。想一点就到：系统设置 > 隐私与安全性 > 自动化，打开 hioffice 下面的 Rex',
+            '在问': '系统在问许不许 hioffice 控制 Rex，点「允许」。点完没翻过去的话，再点一次',
+            '没切成': f'Rex 没翻到它那一格，在 Rex 里点「{名}」'}.get(怎样, '')
 
 
 class 不成(Exception):
@@ -51,6 +64,14 @@ class 没这一格(不成):
 
 class Rex没开(不成):
     pass
+
+
+def 活着(进程号):
+    try:
+        os.kill(进程号 or 0, 0)
+    except OSError as e:
+        return isinstance(e, PermissionError)
+    return bool(进程号)
 
 
 def 亮的(行):
@@ -108,28 +129,32 @@ class 连系统脚本(命令行):
 
     def __init__(self):
         super().__init__('系统脚本', 'HIOFFICE_OSASCRIPT', '/usr/bin/osascript')
-        self.问着 = threading.Lock()
 
-    def 翻到(self, 进程号, 会话):
+    def 翻到(self, 进程号, 会话, 名):
         """让这个 Rex 站到前面、显示这个会话。返回空的是成了；没成的说是哪样：没许、在问、没切成。"""
-        if not self.问着.acquire(blocking=False):                              # 上一下还停在那个窗口上，不再叠一个
-            return '在问'
+        return self._叫它(翻到, 进程号, 会话.split(':')[-1], 名)
+
+    def 走(self, 进程号, 动作, 几):
+        """让它的窗口连做几下同一个动作（下一个标签、上一个标签）。"""
+        return self._叫它(走几步, 进程号, 动作, str(几))
+
+    def _叫它(self, 脚本, 进程号, *参):
         try:
-            果 = self.跑('-l', 'JavaScript', '-e', 翻到, str(进程号), 会话.split(':')[-1], 会话名, 秒=self.等点)
+            果 = self.跑('-l', 'JavaScript', '-e', 脚本, str(进程号), *参, 秒=self.等点)
         except 没回音:
             return '在问'
         except 不成 as e:
             果 = subprocess.CompletedProcess([], 1, '', e.话)
-        finally:
-            self.问着.release()
         没成 = (果.stderr or 果.stdout).strip()
         if not 没成:
             return ''
-        记(f'叫 Rex 翻到总控没成：{没成[:300]}')
+        记(f'叫 Rex 翻过去没成：{没成[:300]}')
         return '没许' if '(-1743)' in 果.stderr else '没切成'
 
 
 class 连Rex(命令行):
+    等它说, 等前一下 = .1, 3                                               # 秒。窗口换了标签，服务要过一眨眼才知道；前一下还没翻完，等它这么久
+
     def __init__(self):
         super().__init__('Rex', 'HIOFFICE_REX', rex默认)
         self.脚本 = 连系统脚本()
@@ -163,12 +188,26 @@ class 连Rex(命令行):
         return {'活': 得.get('last_exit') is None, '号们': {x['pid'] for x in 都 if x.get('pid')},
                 '是它': 'claude' in f'{前.get("name")} {前.get("path")}'.lower(), '在哪': 前.get('cwd') or ''}
 
+    def 所有会话(self):
+        return self._问('ls', '--json').get('sessions', [])
+
     def 会话们(self):
         """叫这个名字的会话，一般就一个。"""
-        return [x['session_id'] for x in self._问('ls', '--json').get('sessions', []) if x.get('label') == 会话名]
+        return [x['session_id'] for x in self.所有会话() if x.get('label') == 会话名]
 
     def 格们(self, 会话):
-        return [x['block_id'] for x in self._问('block', 'ls', '-s', 会话, '--json').get('blocks', [])]
+        return [x['block_id'] for x in self._列格(会话)]
+
+    def _列格(self, 会话):
+        return self._问('block', 'ls', '-s', 会话, '--json').get('blocks', [])
+
+    def 所有格(self):
+        """这台电脑上 Rex 里的每一格，不管在哪个会话：[{block_id, label}]。它的 -A 能一次列全，可不肯和 --json 一起用，只好一个会话一个会话问。"""
+        出 = []
+        for x in self.所有会话():
+            with contextlib.suppress(没这一格):                           # 这一眨眼整个会话关了
+                出 += self._列格(x['session_id'])
+        return 出
 
     def 开(self, 命令, 家, 会话, 顺手开):
         """跑起来，返回那一格。有原来的会话就开在里面，不多出一个同名的；都不抢用户的前台。"""
@@ -202,23 +241,46 @@ class 连Rex(命令行):
         return max(们, key=lambda 客: 客.get('connected_at') or '', default=None)
 
     def 切到(self, 格):
-        """让 Rex 显示那一格，站到最前面。返回空的是到了；没到的说是哪样：没窗口、没许、在问、没切成，除了没窗口和在问，Rex 都已经在前面。"""
+        """让 Rex 站到最前面，显示那一格。只翻过去，不打字、不按键。返回空的是到了；没到的是给用户看的一句，除了没窗口和在问，Rex 都已经在前面。"""
         在 = self._问('block', 'inspect', 格, '--json')                       # 用户可能把它挪到别的会话去了，当场问
         会话, 窗 = 在['session_id'], (在.get('block') or {}).get('window_id')
-        self._叫('focus', '-s', 会话, 格)
-        客 = self._窗口()
-        if not 客:
-            return '没窗口'
+        名 = next((x.get('label') for x in self.所有会话() if x['session_id'] == 会话), '') or '没起名字的那个会话'
+        if not 翻着.acquire(timeout=self.等前一下):                             # 平时一秒都用不了，这么久还没完，就是系统那个窗还等着用户点
+            return 没到('在问', 名)
+        try:
+            客 = self._窗口()
+            怎样 = self._翻过去(客, 会话, 窗, 名) if 客 else '没窗口'
+            self._叫('focus', '-s', 会话, 格)                               # 一个标签里的左右几格，窗口听服务的。放最后：先叫了，服务记着的就不是窗口自己停在哪了
+        finally:
+            翻着.release()
+        return 没到(怎样, 名)
+
+    def _翻过去(self, 客, 会话, 窗, 名):
         进程号 = 客['principal'].get('pid')
         try:
             self._叫('-C', 客['client_id'], 'do', 'session.select', f'session_id={会话}', *([f'window_id={窗}'] if 窗 else []))
             怎样 = ''
         except 不成:                                                      # 「让别的程序遥控」在 Rex 里默认是关的，不替用户改；换一条用户点一次头就行的路
-            怎样 = self.脚本.翻到(进程号, 会话)
+            怎样 = self.脚本.翻到(进程号, 会话, 名) or self._走到标签(进程号, 会话, 窗)
             if 怎样 in ('', '在问'):
                 return 怎样
         拿到前面(进程号)
         return 怎样
+
+    def _走到标签(self, 进程号, 会话, 窗):
+        """翻到会话以后，窗口停在它上回停的那个标签。脚本指定不了标签，只会「下一个」「上一个」，翻过头还会跑进隔壁会话，所以算准几步再走。
+        它一站到前面、每翻一下，都告诉服务自己停在哪个标签（2026-12-23 真机量过），所以走完再问一眼，不对就照新的再算。"""
+        for _ in range(3):
+            time.sleep(self.等它说)
+            们 = [x['window_id'] for x in self._问('window', 'ls', '-s', 会话, '--json').get('windows', [])]
+            在 = self._问('session', 'inspect', 会话, '--json').get('active_window_id')
+            if 在 == 窗 or 窗 not in 们 or 在 not in 们:                     # 单拎出来的那格不在哪个标签里，翻到会话就算到了
+                return ''
+            差 = 们.index(窗) - 们.index(在)
+            怎样 = self.脚本.走(进程号, f'client.tab.{"next" if 差 > 0 else "previous"}', abs(差))
+            if 怎样:
+                return 怎样
+        return '没切成'
 
 
 def 拿到前面(进程号):
@@ -231,17 +293,43 @@ def 拿到前面(进程号):
 
 
 class 连Claude(命令行):
+    放多久 = 60                                                          # 秒。谁都没动静，手上那份名单也只用这么久
+    问着, 手上的 = threading.Lock(), {}                                   # 总控、派出去的人、看谁在忙的，几处一起用一份
+
     def __init__(self):
         super().__init__('Claude Code', 'HIOFFICE_CLAUDE', claude默认)
-        self.记录夹 = Path.home() / '.claude' / 'projects'
+        夹 = Path.home() / '.claude'
+        self.记录夹, self.动静夹 = 夹 / 'projects', 夹 / 'sessions'
 
-    def 名单(self):
-        """这台电脑上开着的每个 Claude Code：[{pid, sessionId, startedAt, status, waitingFor}]。不读 ~/.claude/sessions/，那里放着钥匙。"""
-        果 = self.跑('agents', '--json')
-        得 = self.读(果) if 果.returncode == 0 else None
-        if not isinstance(得, list):
-            raise 不成('Claude Code 没答上来它在忙什么')
-        return [x for x in 得 if isinstance(x, dict)]
+    def 动静(self):
+        """每个开着的 Claude Code 上一回有动静是什么时候：{进程号: 毫秒}。它忙了、闲了、停下来等用户点头，都会改自己那份文件（2026-12-23 真机量过）。
+        只看文件名和改的时间，一份都不打开：里面放着钥匙。进程没了的不算。没有这个文件夹（别的版本换了地方）就看不出，是 None。"""
+        try:
+            们 = [f for f in os.scandir(self.动静夹) if f.name.endswith('.json') and f.name[:-5].isdecimal() and 活着(int(f.name[:-5]))]
+        except OSError:
+            return None
+        出 = {}
+        for f in 们:
+            with contextlib.suppress(FileNotFoundError):                      # 刚好关掉了
+                出[int(f.name[:-5])] = f.stat().st_mtime_ns // 1_000_000
+        return 出
+
+    def 名单(self, 旧的也行=False):
+        """这台电脑上开着的每个 Claude Code：[{pid, name, sessionId, startedAt, status, waitingFor, 动于}]，动于是它上一回有动静的毫秒，看不出是 None。
+        旧的也行：谁都没动静，就用手上那份。问一次要烧五分之一秒的 CPU，看一眼动静不到一毫秒；要往里送字的，每回都得当场问。"""
+        键 = str(self.程序), str(self.动静夹)
+        with 连Claude.问着:
+            动静 = self.动静()
+            上, 于, 有 = 连Claude.手上的.get(键) or (None, 0, None)
+            if 旧的也行 and 动静 is not None and 动静 == 上 and time.monotonic() - 于 < self.放多久:
+                return 有
+            果 = self.跑('agents', '--json')
+            得 = self.读(果) if 果.returncode == 0 else None
+            if not isinstance(得, list):
+                raise 不成('Claude Code 没答上来它在忙什么')
+            有 = [{**x, '动于': (动静 or {}).get(x.get('pid'))} for x in 得 if isinstance(x, dict)]
+            连Claude.手上的[键] = 动静, time.monotonic(), 有                  # 问的那会儿又动了也不怕：记的是问之前的动静，下回对不上就再问
+            return 有
 
     def 命令(self, 编号, 模型, 接着):
         return [str(self.程序), '--resume' if 接着 else '--session-id', 编号, '--model', 模型们[模型], '--name', 会话名]
@@ -249,3 +337,17 @@ class 连Claude(命令行):
     def 记录(self, 编号):
         """这段对话记在哪个文件；一句都没说过就还没有，是 None。"""
         return next(self.记录夹.glob(f'*/{编号}.jsonl'), None) if 编号样.fullmatch(编号 or '') else None
+
+    @staticmethod
+    def 末一句(文件):
+        """记录里他最后开口的那一条；没有是空的。"""
+        if 文件:
+            with 文件.open('rb') as f:
+                f.seek(max(0, 文件.stat().st_size - 只读末尾))
+                for 行 in reversed(f.read().splitlines()):
+                    if b'"assistant"' in 行:
+                        with contextlib.suppress(ValueError, AttributeError):      # 开头那行多半是半截的
+                            条 = json.loads(行)
+                            if 条.get('type') == 'assistant' and not 条.get('isSidechain'):
+                                return 条
+        return {}

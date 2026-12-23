@@ -15,7 +15,6 @@ from 总控送话 import 此刻
 from 总控连线 import 不成, 模型们, 没这一格, 连Claude, 连Rex
 
 会话名 = 'hioffice-总控派的人'              # 侧栏里看到的就是它。换名字只改这里，总控的守则里也写着（有测试对着）
-只读末尾 = 1 << 18
 不许改名 = ' '.join(f'Bash(rex {x} rename *)' for x in ('session', 'window', 'block'))
 
 
@@ -41,7 +40,7 @@ class 连人手(连Rex):
 
     def 会话们(self):
         """装派出去的人的会话，一般就一个。"""
-        return [x['session_id'] for x in self._问('ls', '--json').get('sessions', []) if x.get('label') == 会话名]
+        return [x['session_id'] for x in self.所有会话() if x.get('label') == 会话名]
 
     def 收空会话(self, 重启要):
         """最后一格关了，标签自己就没了，会话 Rex 却留着：收掉，侧栏里不剩空壳。数的是格，单拎出来、没放在标签里的也算。
@@ -75,7 +74,7 @@ class 连人手(连Rex):
 
     def 找一格(self, 窗名):
         """记着的那格没了（开到一半看板崩了，或者 Rex 重启以后编号换了）：照格的名字，到每个会话里找。"""
-        return [x['block_id'] for x in self._问('block', 'ls', '-A', '--json').get('blocks', []) if x.get('label') == 窗名]
+        return [x['block_id'] for x in self.所有格() if x.get('label') == 窗名]
 
     def 排法(self, 哪):
         """哪：一格，或者一个标签。→ (会话, 标签, 那个标签怎么排的)。浮在上面的格不算；没放在哪个标签里的，当没有这一格。"""
@@ -118,20 +117,6 @@ class 连同事(连Claude):
         """他上一回开口是哪一刻，照记录里写的；没有是空的。变了，就是他又干过活。
         不看文件什么时候改的：他闲着、用户走开几分钟，Claude Code 自己也会往里补一行小结。"""
         return cls.末一句(文件).get('timestamp') or ''
-
-    @staticmethod
-    def 末一句(文件):
-        """记录里他最后开口的那一条；没有是空的。"""
-        if 文件:
-            with 文件.open('rb') as f:
-                f.seek(max(0, 文件.stat().st_size - 只读末尾))
-                for 行 in reversed(f.read().splitlines()):
-                    if b'"assistant"' in 行:
-                        with contextlib.suppress(ValueError, AttributeError):      # 开头那行多半是半截的
-                            条 = json.loads(行)
-                            if 条.get('type') == 'assistant' and not 条.get('isSidechain'):
-                                return 条
-        return {}
 
     def 用过(self, 目录):
         """用户在这个文件夹里用过 Claude Code 没有。它给每个文件夹单放一夹记录，夹名里中文都成了横线，会撞，所以再看记录里写的是不是这里。"""

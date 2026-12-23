@@ -27,7 +27,7 @@ class 台(unittest.TestCase):
         直接 = lambda 它, *参, 秒=20: self.台.直接跑(它.程序.name, 参)               # 不起进程；起进程的那条路 test_总控服务.py 走
         self.拿过 = []                                        # 把哪个应用拿到过前面
         for 换 in (unittest.mock.patch.dict(os.environ, self.台.环境), unittest.mock.patch.object(总控连线.命令行, '跑', 直接),
-                  unittest.mock.patch.object(总控连线, '拿到前面', self.拿过.append)):
+                  unittest.mock.patch.object(总控连线, '拿到前面', self.拿过.append), unittest.mock.patch.object(总控连线.连Rex, '等它说', 0)):
             换.start()
             self.addCleanup(换.stop)
         self.推的, self.空的, self.夹, self.快照 = [], [], self.台.家 / '资料', 快照
