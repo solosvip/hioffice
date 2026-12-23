@@ -17,7 +17,7 @@ import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 import { 节拍 } from '../../办公楼/测试/节拍.mjs';
 
 export const 样例 = () => JSON.parse(readFileSync(new URL('../../../看板/测试/样例快照.json', import.meta.url), 'utf8'));
-export const 大小们 = [[1440, 900], [1728, 1080], [1100, 760], [900, 900], [960, 640]]; // 900 那个是右半边挪到下面的版式；960×640 是应用最小窗口
+export const 大小们 = [[1440, 900], [1728, 1080], [1100, 760], [900, 900], [960, 640], [1951, 1308]]; // 900 那个是右半边挪到下面的版式；960×640 是应用最小窗口；1951 是用户平时开的
 export const 照抄 = (check) => (得, 要, 条) => { // 两样东西写出来一模一样才算对
   const [a, b] = [JSON.stringify(得), JSON.stringify(要)];
   return check(a === b, 条, a === b ? '' : `要 ${b}，得 ${a}`);

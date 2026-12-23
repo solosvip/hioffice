@@ -1,6 +1,6 @@
 // 「长河」接真数据（工单 25）。两段：
 //   规则：看板的日记和快照怎么变成画图的料——node 原型/零件/测试/长河真数据.mjs --只规则（工具/跑检查.sh 的「长河」也跑它）
-//   走查：开浏览器在「我的办公室」里翻到这一块，真的点一遍（要先装浏览器控制工具，见 README）；带 --拍 <夹> 存图
+//   走查：开浏览器把「我的办公室」换到极简，左边铺着的就是它，真的点一遍（要先装浏览器控制工具，见 README）；带 --拍 <夹> 存图
 import { 真料 } from '../动态日记/D/真料.js';
 import { 近一天 } from '../动态日记/D/数.js';
 import { 零点 } from '../共用/写法.js';
@@ -58,9 +58,10 @@ await 走查('动态', 今(), async ({ w, p, f, 写, 等, 指, 量, 拍, check }
       const 们 = [...l.querySelectorAll('.pile .tile')].map(r); // 量方块自己，不量外框
       return Math.abs((Math.min(...们.map((x) => x.left)) + Math.max(...们.map((x) => x.right))) / 2 - 中(l.querySelector('.stop')));
     }));
-    return { 河宽: Math.round(r(d.querySelector('.flow')).width), 压, 偏, 名字窄: [...d.querySelectorAll('.who > span')].filter((e) => r(e).width < 100).length };
+    const 空 = r(d.querySelector('.water')).right - Math.max(...[...d.querySelectorAll('.lane .heap')].map((e) => r(e).right)); // 最右那一摞离河的右头
+    return { 空, 压, 偏, 名字断: [...d.querySelectorAll('.who b')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent) };
   });
-  check(样.河宽 >= 340 && !样.压 && !样.名字窄, `${w}：一打开就照这么宽画，名字看得全，互不压`, JSON.stringify(样));
+  check(样.空 >= 12 && 样.空 < 16 && !样.压 && !样.名字断.length, `${w}：一打开就照这么宽画，右头正好留 12，名字看得全，互不压`, JSON.stringify(样));
   check(样.偏 < 1, `${w}：路线图的方块正对着下面的圆圈`, `最多偏 ${样.偏}`);
   await 拍('平常');
   await 指('.fish', '.tip:not([hidden])');

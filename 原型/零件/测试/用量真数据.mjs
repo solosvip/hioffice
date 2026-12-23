@@ -1,7 +1,7 @@
-// 「AI 用量」接真数据（工单 26）：在「我的办公室」里翻到这一块看一遍：每家用自己的图标、方块数对得上、几种少见情形照实说、
+// 「AI 用量」接真数据（工单 26、37）：在「我的办公室」里翻到这一块看一遍：每家用自己的图标、方块数对得上、几种少见情形照实说、
 // 方块细、不描边、左右几句对得齐（用户 2026-12-23 嫌原来又大又粗），四种窗口大小互不压不出格（要先装浏览器控制工具，见 README）。怎么算、怎么说在 用量规则.mjs，不用开浏览器。
 // 用法：node 原型/零件/测试/用量真数据.mjs [--拍 <放图的文件夹>]
-import { 走查, 停稳 } from './走查底子.mjs';
+import { 走查 } from './走查底子.mjs';
 
 const 分 = 6e4, 时 = 36e5, 日 = 864e5;
 const 圆 = (色) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${色}"/></svg>`;
@@ -12,9 +12,9 @@ const 平常 = () => [家('claude', 76, 25.5 * 时, { 五时: { 用: 31, 止: Da
   家('codex', 22, 12.4 * 日, { 天数: 30, 图标: null })];
 const 要量 = 'h2, h3, .top p, .key li, .off, .small, .say > *, .left > *, .logo, .grid';
 
-await 走查('用量', { 额度: 平常() }, async ({ w, p, f, 写, 等, 量, 拍, check }) => {
-  const 一开始 = 平常(), 没变 = 一开始.slice(1);
-  写({ 额度: 一开始 });
+const 一开始 = 平常(), 没变 = 一开始.slice(1);
+
+await 走查('用量', { 额度: 一开始 }, async ({ w, f, 写, 等, 量, 拍, check }) => {
   await 等('.four > li:nth-child(4)');
   const 看 = async () => ({ ...await 量(要量, '.four', 19), ...await f.locator('html').evaluate((d) => {
     const r = (e) => e.getBoundingClientRect(), 家们 = [...d.querySelectorAll('.four > li')], 块们 = [...d.querySelectorAll('.grid i')];
@@ -23,8 +23,12 @@ await 走查('用量', { 额度: 平常() }, async ({ w, p, f, 写, 等, 量, �
       排: `${头.filter((x) => Math.abs(x.top - 头[0].top) < 1).length}、${new Set(头.map((x) => Math.round(x.top))).size}`,
       描边: 块们.some((e) => { const c = getComputedStyle(e); return c.boxShadow !== 'none' || parseFloat(c.borderWidth) > 0; }),
       高: 家们.map((li) => Math.round(r(li).height)), 右: 家们.map((li) => li.querySelector('.left').innerText.replace(/\s+/g, ' ')),
-      上层歪: Math.max(...家们.map((li) => 差(['h3', '.grid', '.left b'].map((x) => 中(li.querySelector(x)))))),
-      下层歪: Math.max(...家们.map((li) => 差(['.who .small', '.say', '.left span'].map((x) => r(li.querySelector(x)).bottom)))),
+      上层歪: Math.max(...家们.map((li) => 差(['h3', '.left b'].map((x) => 中(li.querySelector(x)))))),
+      下层歪: Math.max(...家们.map((li) => 差(['.who .small', '.left span'].map((x) => r(li.querySelector(x)).bottom)))),
+      两头歪: Math.max(...家们.map((li) => { // 方块带两头对着图标的左边、数的右边
+        const 头 = r(li.querySelector('.grid i')), 尾 = [...li.querySelectorAll('.grid i')].map((e) => r(e).right);
+        return Math.max(Math.abs(头.left - r(li.querySelector('.logo')).left), Math.abs(Math.max(...尾) - r(li.querySelector('.left')).right));
+      })),
       边: [...new Set(块们.flatMap((e) => [r(e).width, r(e).height]))].join(),
       标: [...d.querySelectorAll('.logo')].map((l) => {
         const 图 = l.querySelector('img');
@@ -35,13 +39,13 @@ await 走查('用量', { 额度: 平常() }, async ({ w, p, f, 写, 等, 量, �
       态: 家们.map((li) => li.dataset.s).join(), 牌: [...d.querySelectorAll('.five')].map((x) => `${x.textContent}·${x.dataset.s}`).join(),
     };
   }) });
-  await 停稳(p);                       // 方块弹完
   let 样 = await 看();
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格、不横滚，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
   check(样.排 === '50、2', `${w}：一家一条，两行、一行五十个`, 样.排);
   check(/^\d+$/.test(样.边) && 样.边 >= 4 && 样.边 <= 10 && !样.描边, `${w}：方块个个一样大，4～10 像素、边长是整数，不描边`, `${样.边} ${样.描边 ? '描了边' : ''}`);
   check(new Set(样.高).size === 1 || Math.max(...样.高) - Math.min(...样.高) <= 1, `${w}：四家一样高`, 样.高.join());
-  if (w >= 1440) check(样.上层歪 <= 0.5 && 样.下层歪 <= 0.1, `${w}：名字、方块、数对着一条中线，底下三句踩一条线`, `${样.上层歪} ${样.下层歪}`);
+  check(样.上层歪 <= 0.5 && 样.下层歪 <= 0.1, `${w}：名字和右边的数对着一条中线，底下两句踩一条线`, `${样.上层歪} ${样.下层歪}`);
+  check(样.两头歪 <= 0.5, `${w}：方块带两头正好对着图标的左边、数的右边`, 样.两头歪);
   check(样.右.join('；') === '10% 今天还能用；82% 今天还能用；15% 今天用超了；38% 今天还能用', `${w}：右边的数：今天还能用多少，超了说超了多少`, 样.右.join('；'));
   check(样.标 === '图,图,墨,C', `${w}：每家用自己的图标，单色的上墨色，没有图标的写头一个字`, 样.标);
   check(样.数 === '76/0/10/14 18/0/82/0 43/15/0/42 22/0/38/40', `${w}：用掉、用超、今天还能用、留给后面，一个方块 1%`, 样.数);

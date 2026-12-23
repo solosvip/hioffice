@@ -144,15 +144,14 @@ async function 头顶的牌子({ f, check, 推 }) {
   check(落下.看了 > 300 && 落下.最多 <= 0.3, '牌子一直跟着头顶，蹦的时候也没落下', 说(落下));
 }
 
+// 「我的办公室」里现在没有哪一页会盖住会场（换到极简时 3D 整个收掉）；外面那一页要盖住它，就把它那块变成全透明，这里照着做
 async function 册子盖住({ page, f, check, eq, 推 }) {
-  const 走 = 推着数(f), 会场多淡 = (要) => page.waitForFunction((要) => getComputedStyle(document.getElementById('scene')).opacity === 要, 要);
+  const 走 = 推着数(f), 会场多淡 = (要) => page.evaluate((要) => { document.getElementById('scene').style.opacity = 要; }, 要);
   await 推(样例());
-  await page.keyboard.press('2');
   await 会场多淡('0');
   const 盖着 = await 走(90);
   eq(盖着.画了 <= 1, true, '册子盖满了，看不见会场：一帧都不画');
-  await page.keyboard.press('1');
-  await 会场多淡('1');
+  await 会场多淡('');
   const 翻回来 = await 走(30);
   check(翻回来.画了 > 5, '翻回来：接着画', 说(翻回来));
 }

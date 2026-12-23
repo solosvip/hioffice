@@ -82,12 +82,12 @@ class 云上跑(unittest.TestCase):
 
     def test_只跑写明的那几份_都过了退出码是零_同一个提交上别的轮不掺进来(self):
         self.git('push', '-q', 'origin', 'fix/a')
-        码, 话 = self.跑('走查长河', '走查两版', 轮们=[一轮(41, 一份('护栏', 'FAILURE')), 一轮(42, 一份('走查长河', 'SUCCESS'), 一份('走查两版', 'SUCCESS'))])
+        码, 话 = self.跑('走查长河', '走查极简', 轮们=[一轮(41, 一份('护栏', 'FAILURE')), 一轮(42, 一份('走查长河', 'SUCCESS'), 一份('走查极简', 'SUCCESS'))])
         self.assertEqual(码, 0, 话)
         self.assertIn('✓ 走查长河  94 秒', 话)
         self.assertNotIn('护栏', 话)
         叫的 = json.loads(self.记.read_text(encoding='utf-8').splitlines()[0])
-        self.assertEqual(叫的[3:], ['--ref', 'fix/a', '-f', 'parts=["走查长河", "走查两版"]'])
+        self.assertEqual(叫的[3:], ['--ref', 'fix/a', '-f', 'parts=["走查长河", "走查极简"]'])
 
     def test_有一份没过_说是哪份_把打叉的那行印出来(self):
         self.git('push', '-q', 'origin', 'fix/a')

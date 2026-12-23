@@ -1,7 +1,7 @@
 // 「AI 用量」怎么算、怎么说（工单 26）：今天还能用多少、什么算用快了、什么算快见底、什么时候提醒先用它、照这样用什么时候见底。
 // 只用 node，不用开预览：node 原型/零件/测试/用量规则.mjs（工具/跑检查.sh 也会跑它）
 import { 算, 总说, 五时的, 多旧 } from '../用量/共用/算.js';
-import { 几点 } from '../共用/写法.js';
+import { 几点, 断句 } from '../共用/写法.js';
 import { 真料 } from '../用量/C/真数据.js';
 const res = [], 时 = 36e5, 现在 = Date.UTC(2026, 11, 22, 14, 10); // 北京时间周二 22:10
 const check = (ok, what, got = '') => res.push([ok, what, got]);
@@ -52,6 +52,9 @@ check(句(平常, 坏的) === '别的都够用，丁 暂时没有数' && 句(坏
 check([[{ 断了: true, 连上: true, 额度: [] }, '和看板断开了，正在重连'], [{ 连上: false, 额度: [坏的] }, '连不上问答台，下面是断开前的'], [{ 连上: false, 额度: null }, '连不上问答台'],
   [{ 连上: true, 额度: null }, '还没读到额度'], [{ 连上: true, 额度: [] }, '问答台里没有哪家的额度'], [{ 连上: true, 额度: [坏的] }, '']].every(([快照, 该]) => 真料(快照, 现在).说 === 该),
   '断开了、连不上、还没读到、一家都没有，各说各的；正常时不说');
+
+check(断句('甲 < 乙；丙；丁') === '<span class="bit">甲 &lt; 乙；</span><span class="bit">丙；</span><span class="bit">丁</span>'
+  && 断句('一截') === '<span class="bit">一截</span>', '顶上那句只在「；」后面断开，字一个不多一个不少', 断句('甲 < 乙；丙；丁'));
 
 for (const [ok, what, got] of res) console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`);
 const bad = res.filter((x) => !x[0]).length;
