@@ -91,17 +91,43 @@ class GitHooksTest(unittest.TestCase):
         ok = self.commit('-m', '正常')
         self.assertEqual(ok.returncode, 0, ok.stderr)
 
+    def project_commands(self, key, *command):
+        """把临时仓库 guard.json 里本项目自己的检查（提交前、推送前那两项）换成这一条"""
+        guard_json = os.path.join(self.repo.dir, 'scripts', 'guard', 'guard.json')
+        with open(guard_json, encoding='utf-8') as file:
+            raw = json.load(file)
+        raw[key] = {'说明': '测试用', '值': [list(command)]}
+        with open(guard_json, 'w', encoding='utf-8') as file:
+            json.dump(raw, file, ensure_ascii=False)
+
+    def test_project_push_checks_get_what_git_gives_them(self):
+        """推送前跑本项目自己的检查：远端名、网址和要推的那几行照 git 给钩子的样子交给它，没过就拦下"""
+        self.start()
+        self.repo.git('switch', '-q', '-c', 'feat/p')
+        self.repo.git('commit', '-q', '--allow-empty', '-m', 'p')
+        seen = os.path.join(self.temp, 'seen.txt')
+
+        def check(code):
+            self.project_commands('pre_push_commands', 'python3', '-c', 'import sys; open(sys.argv[1], "w", encoding="utf-8").write('
+                                  f'" ".join(sys.argv[2:]) + "\\n" + sys.stdin.read()); print("本项目的检查没过"); sys.exit({code})', seen)
+
+        check(3)
+        self.assertRefused(self.git('push', 'origin', 'feat/p'), '推送前检查', '本项目自己的推送前检查没过')
+        self.assertEqual(self.repo.git('ls-remote', 'origin', 'refs/heads/feat/p'), '', '远端一点都没收到')
+        check(0)
+        pushed = self.git('push', 'origin', 'feat/p')
+        self.assertEqual(pushed.returncode, 0, pushed.stderr)
+        with open(seen, encoding='utf-8') as file:
+            words, refs = file.read().split('\n', 1)
+        self.assertEqual(words, f'origin {self.remote}')
+        self.assertIn('refs/heads/feat/p', refs)
+
     def test_project_checks_run_after_the_kit_ones(self):
         self.start()
         self.repo.git('switch', '-q', '-c', 'feat/p')
-        guard_json = os.path.join(self.repo.dir, 'scripts', 'guard', 'guard.json')
 
         def project_check(*command):
-            with open(guard_json, encoding='utf-8') as file:
-                raw = json.load(file)
-            raw['pre_commit_commands'] = {'说明': '测试用', '值': [list(command)]}
-            with open(guard_json, 'w', encoding='utf-8') as file:
-                json.dump(raw, file, ensure_ascii=False)
+            self.project_commands('pre_commit_commands', *command)
 
         project_check('python3', '-c', 'import sys; print("本项目的检查没过"); sys.exit(3)')
         self.repo.write('README.md', 6)
