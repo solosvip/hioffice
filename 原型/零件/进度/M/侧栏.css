@@ -29,6 +29,8 @@
 #board[data-layout="tb"] { grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr); } /* 上下排：会场占六成多，两行分完，底下不留空 */
 #board[data-layout="tb"] #content.side { margin: 0 16px 16px; }
 @media (max-width: 760px) { #board[data-layout="tb"] #content.side { margin: 0 12px 12px; padding: 12px; } }
+#board[data-layout="solo"] { grid-template: "people" minmax(0, 1fr) / minmax(0, 1fr); }
+#board[data-layout="solo"] #content.side { display: none; }
 .open-side { display: none; }
 #board[data-layout="float"] { grid-template: "sum" auto "people" minmax(0, 1fr) / minmax(0, 1fr); }
 #board[data-layout="float"] #content.side { grid-area: people; justify-self: end; z-index: 5; width: min(320px, 72%); margin: 12px; display: none; }

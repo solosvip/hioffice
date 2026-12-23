@@ -63,6 +63,8 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     labels.setSize(w, h);
     refit();
+    // 改大小会把画布清空：不等下一帧，当场补画上，不然会闪一下白
+    if (framing) { renderer.render(scene, camera); labels.render(scene, camera); }
   }
 
   // 取景：镜头只看这一块盒子（host）多大，不看整个窗口——让 pts 这些点都落进画面、四周留 margin。

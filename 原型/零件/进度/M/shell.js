@@ -1,7 +1,7 @@
 // 演示外壳：顶上一条演示按钮（快进一步、自动走、放进哪种格子），和分给「进度」的那一格 #board。
 // 放进 iframe、或网址带 ?embed / ?bare 时不显示演示按钮，整页就是这一格（给对比页用）。
 // 对外：mountShell({ title, model, onSize }) → { board, toast }
-//   onSize({ w, h, shape: 'wide'|'square'|'tall', small }) 格子变了就调
+//   onSize({ w, h, side, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏
 //   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
 const SHAPES = { full: ['铺满', null], wide: ['宽 16:9', 16 / 9], square: ['方', 1], tall: ['竖', 9 / 16], small: ['小格子', 'small'] };
 
@@ -14,7 +14,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   room.append(board);
   document.body.append(room);
 
-  let shape = 'full', auto = true;
+  let shape = 'full', auto = true, side = true;
   if (!bare) {
     const bar = document.createElement('div'); bar.className = 'demo';
     bar.innerHTML = `<span class="ttl">${title}</span>
@@ -39,12 +39,31 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     board.style.width = `${w}px`; board.style.height = `${h}px`;
     board.classList.toggle('boxed', shape !== 'full');
     const r = w / h;
-    const info = { w, h, shape: r >= 1.3 ? 'wide' : r > 0.8 ? 'square' : 'tall', small: w < 520 || h < 480 };
+    const info = { w, h, side, shape: r >= 1.3 ? 'wide' : r > 0.8 ? 'square' : 'tall', small: w < 520 || h < 480 };
     board.dataset.shape = info.shape;
     board.classList.toggle('small', info.small);
     onSize?.(info);
   }
   new ResizeObserver(size).observe(room);
+
+  // 嵌在「我的办公室」里时，四边各让出多少给浮着的面板、要不要自己的侧栏，由外面那一页说了算：
+  // 网址带 ?inset=上,右,下,左&side=0；之后要变，外面那一页 postMessage({ 早会: { inset: [上, 右, 下, 左], side: true } })
+  function give({ inset, side: want }) {
+    if (Array.isArray(inset) && inset.length === 4 && inset.every(Number.isFinite)) {
+      room.style.inset = inset.map((n) => `${Math.max(0, n)}px`).join(' ');
+      board.style.overflow = inset.some((n) => n > 0) ? 'visible' : ''; // 让出来的地方还是同一张底，侧栏的影子别在边上被切断
+    }
+    if (typeof want === 'boolean') side = want;
+  }
+  if (window.self !== window.top) {
+    give({ inset: qs.get('inset')?.split(',').map(Number), side: qs.get('side') !== '0' });
+    addEventListener('message', (e) => {
+      if (e.source !== window.parent || !e.data?.早会) return;
+      give(e.data.早会);
+      size();
+    });
+    window.parent.postMessage({ 早会: '在' }, '*'); // 告诉外面那一页：听得见了
+  }
 
   // 自动演示：每隔一会儿有一组往前走
   if (demo) setInterval(() => { if (auto && !document.hidden) model.next(); }, tickMs);

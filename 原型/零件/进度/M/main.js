@@ -26,8 +26,8 @@ const waits = createWaits(board, { onOpen: (id) => look(id), onNext: (id) => loo
 const redraw = () => { refresh(views, model.groups); log.sync(views); side.render(); waits.sync(model.groups); };
 
 // —— 格子：宽的左右摆，方和竖上下摆；又小又矮时侧栏收起来，点「概况」才浮出来（D 的做法） ——
-function layout({ w, h }) {
-  board.dataset.layout = 怎么排({ w, h });
+function layout({ w, h, side }) {
+  board.dataset.layout = 怎么排({ w, h, side });
   requestAnimationFrame(() => meeting.frame());
 }
 board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');

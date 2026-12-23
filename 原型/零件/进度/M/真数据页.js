@@ -29,8 +29,8 @@ const waits = createWaits(board, {
   })),
 });
 
-function layout({ w, h }) {
-  board.dataset.layout = 怎么排({ w, h });
+function layout({ w, h, side }) {
+  board.dataset.layout = 怎么排({ w, h, side });
   // 版式定下来之后会场那块才是新的大小：镜头重新取景，开着的答题面板跟着挪
   requestAnimationFrame(() => { meeting?.frame(); answer?.place(); });
 }
