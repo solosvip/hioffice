@@ -94,3 +94,28 @@ export async function 走查(号, 头一份, 一遍, 开页 = (b, viewport) => b
   } finally { await 收拾(); }
   结账();
 }
+
+// 「我的办公室」里标准和极简换来换去用的几样：会、河 是早会和长河那两层；台上(式子) 在早会里算一句，m 是它那边给测试看的东西；
+//   等到(选, 几) 等到正好有几个，到时候还不是，就照实还回来现在几个；到极简()、到标准() 等新的画好、旧的收走；
+//   标签们() 看得见的是哪几张；翻在() 右边翻到哪一页；左边() 左边现在铺着什么
+export function 两版(p) {
+  const 会 = p.frameLocator(场框), 河 = 里面(p, '动态'), 模 = p.locator('#mode');
+  const 等到 = async (选, 几, 多久 = 15000) => {
+    const 到 = Date.now() + 多久;
+    while (await 选.count() !== 几 && Date.now() < 到) await p.waitForTimeout(50);
+    return 选.count();
+  };
+  const 换好 = async (新的) => { await 新的.waitFor({ timeout: 30000 }); await 等到(会.locator('.look-layer'), 1); };
+  return {
+    会, 河, 等到,
+    台上: (式子) => p.locator(场框).evaluate((框, 式子) => new Function('m', `return ${式子}`)(框.contentWindow.__m), 式子),
+    拨: (版) => 模.locator(`button[data-mode="${版}"]`).click(),
+    在哪版: () => 模.getAttribute('data-on'),
+    翻在: () => p.evaluate(() => window.__办公室.现),
+    标签们: () => p.locator('#tabs .tab').evaluateAll((们) => (
+      们.filter((x) => getComputedStyle(x).visibility === 'visible').map((x) => x.id.slice(4)).join())),
+    到极简: () => 换好(河.locator('.lane').first()),
+    到标准: () => 换好(会.locator('#people canvas')),
+    左边: async () => `画布 ${await 会.locator('#people canvas').count()}，长河 ${await 会.locator(河框).count()}，层 ${await 会.locator('.look-layer').count()}`,
+  };
+}

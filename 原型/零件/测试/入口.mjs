@@ -1,11 +1,12 @@
 // 原型的入口都打得开：原型首页、零件库、我的办公室上的每个链接，打开后不缺文件、不报错；办公室左边是早会、不显示「调一调」，
 // 按 1～5 都到得了、都装得出来（2 是换到极简，左边铺上长河），整页不用往下滚。
 // 起因（11-07）：方案从 临时/ 和 我的办公室/ 搬进 零件库，路径全换了；拍板 A、B、C 早先就因为删了共用文件打不开，没人发现。
-// 先开预览（README），在仓库根目录运行：node 原型/零件/测试/入口.mjs；预览开在别的端口就前面写上 BASE=http://127.0.0.1:<端口>/
+// 自己起服务，不用开预览。要装浏览器控制工具（README）
 import { createRequire } from 'node:module';
+import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 const T = decodeURIComponent(new URL('../../办公楼/测试/', import.meta.url).pathname).replace(/\/$/, '');
 const { chromium } = createRequire(`${T}/pw/package.json`)('playwright-core');
-const BASE = process.env.BASE ?? 'http://127.0.0.1:8794/';
+const 台 = await 起小服务(), BASE = `${台.根}/`;
 const browser = await chromium.launch({ channel: 'chrome' });
 const res = [];
 const check = (ok, what, extra = '') => res.push([!!ok, what, extra]);
@@ -74,6 +75,7 @@ await Promise.all(Array.from({ length: 6 }, 挨个开)); // 六页一起开：�
   await p.close();
 }
 await browser.close();
+台.关();
 for (const [ok, what, extra] of res) console.log(`${ok ? '✓' : '✗'} ${what}${extra ? `  · ${extra}` : ''}`);
 const nbad = res.filter((r) => !r[0]).length;
 console.log(nbad ? `━━ ${nbad} 条没通过` : `━━ 全部 ${res.length} 条通过`);

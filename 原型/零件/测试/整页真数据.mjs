@@ -1,7 +1,7 @@
 // 「我的办公室」外层接真数据（工单 32）：五张标签上的件数和那两句，要和点进去看到的一样；断开了、没读到就照实说。两段：
 //   规则：推来一份快照，标签该写什么、什么时候不用重写——node 原型/零件/测试/整页真数据.mjs --只规则（只用 node，几秒）
 //   走查：起一个样例模式的看板服务，开浏览器真的翻一遍（要先装浏览器控制工具，见 README）
-import { 开场, 样例, 里面, 框在, 场框, 河框, 停稳 } from './走查底子.mjs';
+import { 开场, 样例, 里面, 框在, 场框, 停稳, 两版 } from './走查底子.mjs';
 
 const 现在 = 样例.时间, 分 = 6e4, 时 = 60 * 分;
 let 没过 = 0, 共 = 0;
@@ -119,21 +119,18 @@ try {
   const 字们 = (号, 选) => 里面(p, 号).locator(选).allTextContents();
 
   await 等标签('早会', '件在等你'); await 等标签('动态', '今天做完');
-  // 动态在左边铺着（点它就是换到极简），看完拨回来接着看右边三页
-  const 到极简 = async () => { await p.click('#tab-动态'); await 里面(p, '动态').locator('.nums li').first().waitFor({ timeout: 30000 }); };
-  const 回标准 = async () => {
-    await p.click('#mode [data-mode="标准"]');
-    await 会.locator('#people canvas').first().waitFor({ timeout: 30000 }); await 会.locator(河框).waitFor({ state: 'detached', timeout: 30000 });
-  };
+  const { 拨, 到极简, 到标准 } = 两版(p);
   // 翻到每一页，拿页里写的和标签对：标签上写的数不另算一遍，从页里读
   async function 对一遍(何时) {
     const 几件 = await 等你的数.textContent(), 签 = await 标签('早会');
     check(签.数 === 几件 && 签.句 === `${几件} 件在等你`, `${何时}｜在等你：和左边会场的侧栏是同一个数`, 印(签));
     const 动 = await 标签('动态');
+    await p.click('#tab-动态'); // 动态在左边铺着，点它就是换到极简；看完拨回来，接着看右边三页
     await 到极简();
     const 顶 = (await 字们('动态', '.nums li')).map((x) => x.replace(/\s/g, ''));
     check(顶.length === 1 && 动.句 === `今天做完 ${parseInt(顶[0], 10)} 件`, `${何时}｜动态：和左边长河顶上那个数对得上`, `${印(动)}  长河 ${顶.join(' ')}`);
-    await 回标准();
+    await 拨('标准');
+    await 到标准();
     await 翻('用量', '.sum');
     const 总 = (await 字们('用量', '.sum'))[0], 量 = await 标签('用量');
     const 哪家 = (态们) => 有('用量', 态们.map((x) => `.four > li[data-s="${x}"]`).join()); // 页里有没有哪家是这几种
