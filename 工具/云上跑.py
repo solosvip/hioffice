@@ -7,9 +7,11 @@
 
 外壳、走查内核、走查内核两版 只有 Mac 上跑得了，要写明才跑；Mac 只有几台，常要排队。
 跑的是已经推上去的这条分支，没提交、没推的改动 GitHub 看不到，会先拦下。
-看进度走 GraphQL：这台电脑上的 AI 合用一个 GitHub 账号，gh run view 那一套一小时只能问 5000 次，2026-12-23 一早就问光过；这一套另算。
+看进度走 GraphQL：这台电脑上的 AI 合用一个 GitHub 账号，gh run view 那一套一小时只能问 5000 次，2026-12-23 一早就问光过；这一套另算，
+一小时 5000 点，带着批注问一次要 5 点，中午也问光了。所以平时不带批注，一次 1 点，哪台没过再单问它的。
+GitHub 还是说问得太多了，就歇一会儿接着等，不当没过。
 每跑完一份说一句过没过、跑了几秒；没过的把打叉的那几行印出来，截图在那一轮的网页上能下载。
-有一份没过，退出码是 1。放后台跑，等的时候接着写别的。
+有一份没过，退出码是 1；一直问不到、不知道过没过，是 2。放后台跑，等的时候接着写别的。
 """
 import json
 import os
@@ -24,16 +26,37 @@ from 排班 import 排了哪几台
 
 根 = Path(__file__).resolve().parent.parent
 隔几秒 = float(os.environ.get('云上跑_隔几秒', 5))
+歇几秒 = float(os.environ.get('云上跑_歇几秒', 20))        # GitHub 说问得太多了，隔这么久再问
+最多歇 = float(os.environ.get('云上跑_最多歇', 20 * 60))   # 连着这么久都问不到，才不等了
 查法 = '''query($owner: String!, $name: String!, $sha: GitObjectID!) { repository(owner: $owner, name: $name) { object(oid: $sha) { ... on Commit {
   checkSuites(last: 8, filterBy: {appId: 15368}) { nodes { status conclusion workflowRun { databaseId url workflow { name } }
-    checkRuns(first: 60) { nodes { name status conclusion startedAt completedAt annotations(first: 3) { nodes { message annotationLevel } } } } } } } } } }'''
+    checkRuns(first: 60) { nodes { id name status conclusion startedAt completedAt } } } } } } } }'''
+批注查法 = 'query($id: ID!) { node(id: $id) { ... on CheckRun { annotations(first: 3) { nodes { message annotationLevel } } } } }'
+
+
+class 问不到(Exception):
+    """GitHub 一直说问得太多了：过没过不知道，不能说成没过"""
+
+
+说过歇了 = []
 
 
 def 问(*话):
-    果 = subprocess.run(话, cwd=根, capture_output=True, text=True)
-    if 果.returncode:
-        sys.exit(f"{' '.join(话[:3])} 没成：{(果.stderr or 果.stdout).strip()[:300]}")
-    return 果.stdout.strip()
+    头一回 = None
+    while True:
+        果 = subprocess.run(话, cwd=根, capture_output=True, text=True)
+        if not 果.returncode:
+            return 果.stdout.strip()
+        错 = (果.stderr or 果.stdout).strip()
+        if 话[0] != 'gh' or 'rate limit' not in 错.lower():
+            sys.exit(f"{' '.join(话[:3])} 没成：{错[:300]}")
+        头一回 = 头一回 or time.monotonic()                  # 一阵有一阵没有，同一分钟里问几回能成一回
+        if time.monotonic() - 头一回 >= 最多歇:
+            raise 问不到
+        if not 说过歇了:
+            说过歇了.append(True)
+            print('GitHub 说问得太多了，歇一会儿接着等', flush=True)
+        time.sleep(歇几秒)
 
 
 def 有哪些份():
@@ -45,9 +68,9 @@ def 分台(份们):
     """{流程: 哪几台}：走查、护栏、看板各占一台，平时就分给几台走的照样分；几秒的并在一台上；Mac 上才跑得了的归另一份流程"""
     if not 份们:
         return {'检查.yml': []}
-    只在Mac, 平时 = 排了哪几台('合并后走查.yml'), 排了哪几台('检查.yml')
+    只在Mac, 平时 = 排了哪几台('合并后走查.yml'), ' '.join(排了哪几台('检查.yml')).split()   # 一台上写着几份的拆开认，排在后头的那段也要叫到
     小的 = [x for x in 份们 if not x.startswith('走查') and x not in ('护栏', '看板') and x not in 只在Mac]
-    大的 = [台 for x in 份们 if x not in 小的 and x not in 只在Mac for 台 in [y for y in 平时 if y.startswith(f'{x}:')] or [x]]
+    大的 = [台 for x in 份们 if x not in 小的 and x not in 只在Mac for 台 in [段 for 段 in 平时 if 段.startswith(f'{x}:')] or [x]]
     台们 = {'只跑几份.yml': ([' '.join(小的)] if 小的 else []) + 大的, '合并后走查.yml': [x for x in 份们 if x in 只在Mac]}
     return {流程: 台 for 流程, 台 in 台们.items() if 台}
 
@@ -67,14 +90,15 @@ def 先核对(份们):
 
 
 def 开跑(流程, 支, 台们):
+    """→ 这一轮的网址，最后一截是第几轮"""
     单 = json.dumps(台们, ensure_ascii=False)
     if len(f'只跑几份-refs/heads/{支}-{单}'.encode()) > 400:   # 只跑几份.yml 拿它当排队的组名，GitHub 只收 400 个字节：超了一台都不开，只说「流程文件有问题」
         sys.exit('一次叫得太多，GitHub 收不下：分两回叫；要全跑就什么都不写。')
     只跑 = ['-f', f'parts={单}'] if 台们 else []
-    找到 = re.search(r'/runs/(\d+)', 问('gh', 'workflow', 'run', 流程, '--ref', 支, *只跑))
+    找到 = re.search(r'https://\S+/runs/\d+', 问('gh', 'workflow', 'run', 流程, '--ref', 支, *只跑))
     if not 找到:
         sys.exit(f'叫了 GitHub 开跑，但没拿到是哪一轮。看这里：gh run list --branch {支}')
-    return 找到[1]
+    return 找到[0]
 
 
 def 几秒(份):
@@ -84,7 +108,11 @@ def 几秒(份):
 
 def 打叉的(份):
     """跑检查.sh 把没过的那几行写成了批注；机器自己断了的，只有 GitHub 说的一句"""
-    return [行 for 注 in 份['annotations']['nodes'] if 注['annotationLevel'] == 'FAILURE' for 行 in 注['message'].splitlines()][:20]
+    try:
+        答 = json.loads(问('gh', 'api', 'graphql', '-f', f"id={份['id']}", '-f', f'query={批注查法}'))
+    except 问不到:                                           # 没过是知道的，只是说不出哪几行
+        return ['GitHub 说问得太多了，没拿到打叉的是哪几行，到网页上看']
+    return [行 for 注 in 答['data']['node']['annotations']['nodes'] if 注['annotationLevel'] == 'FAILURE' for 行 in 注['message'].splitlines()][:20]
 
 
 def 看(号, 要的轮):
@@ -115,13 +143,26 @@ def 等(号, 要的轮):
         time.sleep(隔几秒)
 
 
+def 网页(提交):
+    """这个提交上所有检查的那一页。没叫机器、只等着的时候，手上没有哪一轮的网址"""
+    仓 = re.search(r'github\.com[:/](.+?)(?:\.git)?$', 问('git', 'remote', 'get-url', 'origin'))
+    return f'https://github.com/{仓[1]}/commit/{提交}/checks' if 仓 else f'提交 {提交[:7]} 的检查那一页'
+
+
 def main():
-    份们 = [x for x in sys.argv[1:] if x != '--看']
+    份们, 只等 = [x for x in sys.argv[1:] if x != '--看'], '--看' in sys.argv
     支, 提交 = 先核对(份们), 问('git', 'rev-parse', 'HEAD')      # 等的时候本机可能又提交了新的，一直问开跑的这一个
-    从 = time.monotonic()
-    号们 = [] if '--看' in sys.argv else [开跑(流程, 支, 台们) for 流程, 台们 in 分台(份们).items()]
-    print(f"GitHub 上开跑了（{支}：{'、'.join(份们) or '全部'}），第 {'、'.join(号们)} 轮" if 号们 else f'等 {支} 这个提交已经在跑的几轮', flush=True)
-    没过, 网页们 = 等(提交, 号们)
+    从, 要叫, 叫了 = time.monotonic(), {} if 只等 else 分台(份们), []
+    try:
+        for 流程, 台们 in 要叫.items():
+            叫了.append(开跑(流程, 支, 台们))
+        号们 = [x.rsplit('/', 1)[1] for x in 叫了]
+        print(f"GitHub 上开跑了（{支}：{'、'.join(份们) or '全部'}），第 {'、'.join(号们)} 轮" if 号们 else f'等 {支} 这个提交已经在跑的几轮', flush=True)
+        没过, 网页们 = 等(提交, 号们)
+    except 问不到:
+        怎样 = '不知道过没过' if len(叫了) == len(要叫) else '没叫成，过会儿再叫一遍'
+        print(f"━━ {怎样}：GitHub 连着 {最多歇 / 60:.0f} 分钟都说问得太多了。到网页上看：{'  '.join(叫了) or 网页(提交)}", flush=True)
+        sys.exit(2)
     用了 = f'从叫到完 {time.monotonic() - 从:.0f} 秒'
     if 网页们:
         sys.exit(f"━━ 没通过：{'、'.join(没过) or '中途停了'}（{用了}）  {'  '.join(网页们)}")

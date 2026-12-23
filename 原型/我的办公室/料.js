@@ -61,6 +61,7 @@ function 跟着真的(收) {
   订日记((新) => { 日记 = 新; 给(); });
   // 早会里刚答掉一件：它当场就藏了，快照要晚几秒才跟上，标签跟着它减
   addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.早会 === '答掉') { 会.sent(e.data.件); 给(); } });
+  addEventListener('storage', 给); // 左边长河里刚藏起来、放回来一个项目（动态日记/D/藏着谁.js）：那句「今天做完几件」当场跟着改
   setInterval(给, 60000);
 }
 
