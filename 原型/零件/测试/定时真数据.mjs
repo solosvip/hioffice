@@ -31,6 +31,21 @@ const 脚本班 = (们) => 班(们.map(({ 自家: _, ...x }) => x)); // 都当�
 // 拨到那一边，等旧的那一层淡完拿掉
 const 拨到 = async (f, 边) => { await f.locator(`.sw [data-v="${边}"]`).click(); await f.locator('.ghost').waitFor({ state: 'detached' }); };
 
+// 「现在」那条线是 .day::after 画的：一天里它从这一排的最左走到最右，往上下冒出几像素看它的 top、bottom。
+// 还回它走着走着会戳进哪几行样例字（清早走在左边才碰得到，下午看不出来），所以不挑钟点，整排都算
+const 线碰字 = (河) => {
+  const 字 = [...河.querySelectorAll('.eg h3, .eg .kind')].flatMap((e) => { // 一行字一个框
+    const 围 = document.createRange();
+    围.selectNodeContents(e);
+    return [...围.getClientRects()];
+  });
+  return [...河.querySelectorAll('ol .day')].flatMap((天, i) => {
+    const d = 天.getBoundingClientRect(), 样 = getComputedStyle(天, '::after'), 顶 = d.top + parseFloat(样.top), 底 = d.bottom - parseFloat(样.bottom);
+    return 字.filter((z) => z.left < d.right + 1 && z.right > d.left - 1 && z.top < 底 && z.bottom > 顶)
+      .map((z) => `线 ${i + 1} 叠 ${(Math.min(z.bottom, 底) - Math.max(z.top, 顶)).toFixed(1)}`);
+  });
+};
+
 const 看一遍 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   写(脚本班(平常));
   await 拨到(f, '脚本');
@@ -102,6 +117,9 @@ const 看一遍 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   const 数 = await f.locator('.sw button').evaluateAll((们) => 们.map((b) => b.textContent).join('｜'));
   check(数 === '任务｜脚本1', `${w}：脚本那一格带红数字，任务那一格什么都不带`, 数);
   await 拍('任务空');
+
+  const 戳 = await f.locator('.river').evaluate(线碰字);
+  check(!戳.length, `${w}：一天里哪个钟点，「现在」那条线都不碰样例的字`, 戳.slice(0, 6).join('；'));
 
   if (w !== 1440) return; // 排得开的那种样子只在零件库自己那一页：「现在」那条线从胶囊底下正中一路接到最后一行，中间不断
   写(脚本班(平常));
