@@ -322,6 +322,8 @@ def 开(argv=None):
         threading.Thread(target=看外壳, args=(叫停,), daemon=True).start()
 
     叫停.get()
+    for 信号 in (signal.SIGTERM, signal.SIGINT):              # 已经在收尾，再来叫停的不用理：Python 正关灯时撞上一个，会被系统当场掐掉
+        signal.signal(信号, signal.SIG_IGN)
     停.set()
     for x in 开着:
         x.shutdown()
