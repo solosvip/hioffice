@@ -14,14 +14,8 @@ rm -rf "${app:?}"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/hioffice" "$app/Contents/MacOS/hioffice"
 
-# 看板服务和网页：只装跑起来要用的，测试、截图、没选中的方案不装
 res=$app/Contents/Resources
-rsync -a --exclude '测试/' --exclude '__pycache__/' --exclude '.*' "$root/看板" "$res/"
-rsync -a --exclude '测试/' --exclude '.*' --exclude '*.zip' "$root/原型/办公楼" "$root/原型/我的办公室" "$res/原型/"
-mkdir -p "$res/原型/零件/进度"
-rsync -a --exclude '.*' "$root/原型/零件/进度/M" "$res/原型/零件/进度/"
-cp "$root/原型/零件/调一调.js" "$root/原型/零件/调一调.css" "$res/原型/零件/"
-python3 -B "$here/查包.py" "$res"
+zsh "$here/装网页.sh" "$res"
 
 set=$here/build/图标.iconset
 rm -rf "${set:?}"; mkdir -p "$set"

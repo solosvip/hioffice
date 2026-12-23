@@ -1,11 +1,13 @@
 """打包时查一遍：装进应用的网页从几个入口一路引用到的文件，是不是都在。
-少一个，网页就是一片空白、也没有提示，所以缺了就不让打包成功。用法：python3 外壳/查包.py <放着 原型/ 的文件夹>"""
+少一个，网页就是一片空白、也没有提示，所以缺了就不让打包成功。
+用法：python3 外壳/查包.py [--哪几块] <放着 原型/ 的文件夹>，带 --哪几块 只列出我的办公室拼了零件库的哪几块"""
 import re
 import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-入口 = ('办公楼/office.html', '我的办公室/index.html', '零件/进度/M/index.html')
+入口 = ('办公楼/office.html', '我的办公室/index.html')
+块 = re.compile(r'''\bsrc:\s*['"]([^'"]+)/index\.html['"]''')      # 我的办公室 BLOCKS 里的一块，如 src: '进度/M/index.html'
 注释 = re.compile(r'/\*.*?\*/|<!--.*?-->|^\s*//.*?$', re.S | re.M)
 引用 = {
     '.js': re.compile(r'''(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}/[^'"]+)['"]'''),
@@ -14,10 +16,16 @@ from urllib.parse import unquote
 }
 
 
+def 哪几块(根):
+    页 = Path(根) / '我的办公室/index.html'
+    return 块.findall(注释.sub('', 页.read_text(encoding='utf-8'))) if 页.is_file() else []
+
+
 def 缺的(根):
     """从入口出发顺着引用走一遍，回 [(谁引用的, 缺了哪个)]。"""
     根 = Path(根).resolve()
     要看, 看过, 缺 = [(根 / x, '入口') for x in 入口], set(), []
+    要看 += [(根 / f'零件/{x}/index.html', '我的办公室/index.html') for x in 哪几块(根)]
     while 要看:
         文件, 谁 = 要看.pop()
         if 文件 in 看过:
@@ -35,7 +43,11 @@ def 缺的(根):
 
 
 if __name__ == '__main__':
-    少 = 缺的(Path(sys.argv[1]) / '原型')
+    原型 = Path(sys.argv[-1]) / '原型'
+    if '--哪几块' in sys.argv:
+        print(*哪几块(原型), sep='\n')
+        sys.exit()
+    少 = 缺的(原型)
     for 谁, 哪个 in 少:
         print(f'原型/{谁} 要用的 原型/{哪个} 没装进来', file=sys.stderr)
     sys.exit(1 if 少 else 0)
