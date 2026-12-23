@@ -1,0 +1,55 @@
+// 走查「我的办公室」里的一块：起一个样例模式的看板服务，开浏览器，按三种窗口大小各看一遍（要先装浏览器控制工具，见 README）。
+// 走查(块, 简称, 头一份, 一遍)：头一份、写(改) 都是「盖在样例快照上的几项」；一遍({ w, p, f, 写, 等, 量, 拍, check }) 每种窗口叫一次。
+//   等(选, 话)        等那一块里出现它
+//   量(选, 牌)        { 压：叠在一起的和跑出卡片的, 横：横着多出几像素, 高差：框和内容差多高, 总：顶上那句 }；牌是要管「里面的别跑出去」的那些卡片
+// 跑完打「全部 N 条通过」并退出，有一条没过退出码是 1。命令行带 --拍 <夹> 就把图存进去。
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const 仓库 = fileURLToPath(new URL('../../../', import.meta.url));
+const 样例 = JSON.parse(readFileSync(`${仓库}看板/测试/样例快照.json`, 'utf8'));
+const 拍到 = process.argv.includes('--拍') ? process.argv[process.argv.indexOf('--拍') + 1] : null;
+
+const 量一量 = ([块, 选, 牌]) => {
+  const 框 = document.querySelector(`[data-block="${块}"] iframe`), d = 框.contentDocument, r = (e) => e.getBoundingClientRect(), 压 = [];
+  const 叫 = (e) => e.className || e.textContent || e.tagName, 在 = [...d.querySelectorAll(选)].filter((e) => r(e).width && r(e).height);
+  const 碰 = (a, c) => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1;
+  在.forEach((a, i) => 在.slice(i + 1).forEach((c) => { if (!a.contains(c) && !c.contains(a) && 碰(r(a), r(c))) 压.push(`${叫(a)}×${叫(c)}`); }));
+  for (const 卡 of d.querySelectorAll(牌)) for (const e of 卡.querySelectorAll('*')) {
+    if (r(e).width && (r(e).right > r(卡).right - 8 || r(e).left < r(卡).left + 8) && 在.includes(e)) 压.push(`出格 ${叫(e)}`);
+  }
+  const 页 = d.documentElement;
+  return { 压, 横: 页.scrollWidth - 框.clientWidth, 高差: Math.abs(r(框).height - 页.scrollHeight), 总: d.querySelector('.sum').textContent };
+};
+
+export async function 走查(块, 简称, 头一份, 一遍) {
+  const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
+  const { chromium } = createRequire(`${仓库}原型/办公楼/测试/pw/package.json`)('playwright-core');
+  const 夹 = mkdtempSync(`${tmpdir()}/走查-`), 文件 = `${夹}/快照.json`, 写 = (改) => writeFileSync(文件, JSON.stringify({ ...样例, ...改 }));
+  写(头一份);
+  const 服务 = spawn('python3', ['看板/服务.py', '--样例', 文件, '--端口', '0', '--资料', 夹, '--跟着外壳'], { cwd: 仓库, stdio: ['pipe', 'pipe', 'inherit'] });
+  const { 端口 } = JSON.parse(await new Promise((好) => 服务.stdout.once('data', 好)));
+  const b = await chromium.launch({ channel: 'chrome' }), 错 = [];
+  try {
+    for (const [w, h] of [[1440, 900], [960, 640], [390, 844]]) {
+      写(头一份);
+      const p = await b.newPage({ viewport: { width: w, height: h } });
+      p.on('pageerror', (e) => 错.push(e.message));
+      p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
+      await p.goto(`http://127.0.0.1:${端口}/`);
+      const f = p.frameLocator(`[data-block="${块}"] iframe`);
+      await 一遍({ w, p, f, 写, check,
+        等: (选, 话) => f.locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 }),
+        量: (选, 牌) => p.evaluate(量一量, [块, 选, 牌]),
+        拍: async (名) => { if (拍到) await p.locator(`[data-block="${块}"]`).screenshot({ path: `${拍到}/${简称}-${名}-${w}.png` }); } });
+      await p.close();
+    }
+    check(!错.length, '全程没有报错', 错.join('；'));
+  } finally { await b.close(); 服务.stdin.end(); rmSync(夹, { recursive: true, force: true }); }
+  const 坏 = res.filter((x) => !x).length;
+  console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${res.length} 条通过`);
+  process.exit(坏 ? 1 : 0);
+}

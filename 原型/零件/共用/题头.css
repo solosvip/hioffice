@@ -1,0 +1,7 @@
+/* 「AI 用量」「出问题了」「定时任务」这几块一样的：顶上的名字和一句总结、白卡片、小字。先引它，再写自己的 */
+@import './页.css';
+.top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 16px; }
+.top h2 { font-size: var(--text-headline-md); font-weight: 600; line-height: 28px; }
+.top p { color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
+.card { border-radius: var(--r-l); background: var(--white); box-shadow: var(--shadow-1); }
+.kind { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }

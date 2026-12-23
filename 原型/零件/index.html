@@ -94,6 +94,13 @@
         { name: 'C · 坏了多久', note: '最近两周的时间横着排，一条从坏的那天拖到现在，和「长河」同一种画法；用户 12-22 选定，拼进第四块', st: 'pick', href: '出问题/C/index.html' },
         { name: '三个方案对比', st: 'cmp', href: '出问题/对比.html' },
       ] },
+      { id: '定时任务', note: '今天该跑的跑了没有、成没成、下一次什么时候（工单 28）', items: [
+        { name: 'A · 发车牌', note: '像车站的大牌子，下一班最早的在最上面，写着上一班准不准点、还有多久', st: 'try', href: '定时/A/index.html' },
+        { name: 'B · 值班钟', note: '一圈 24 小时，小人坐在自己上班的钟点上：跑完的醒着，没到点的睡着', st: 'try', href: '定时/B/index.html' },
+        { name: 'C · 今天的河', note: '和「长河」同一种画法：左边是前几天，一天一个方块；中间是今天，点在钟点上；右边是下一次', st: 'try', href: '定时/C/index.html' },
+        { name: 'D · 今天的班次', note: '用户选了 C、想把 A 合进来（2026-12-23）：左边前几天、中间今天，右头接上发车牌；不看钟点的收成小卡', st: 'pick', href: '定时/D/index.html' },
+        { name: '四个方案对比', st: 'cmp', href: '定时/对比.html' },
+      ] },
       { id: '进度', note: '各组做到哪了（工单 18）', items: [
         { name: 'M · 围坐看进度', note: '主控做：左边组长们围坐一圈（从 G 借来），右边借 D 的侧栏和 F 的三栏卡片，点进一组是项目看板；我的办公室第一块就是它', st: 'done', href: '进度/M/index.html' },
         { name: '十三个方案对比', st: 'cmp', href: '进度/对比.html' },
@@ -102,7 +109,7 @@
           ['G', '早会', 'claude-2'], ['H', '工作流水', 'claude-2'], ['I', '雷达', 'claude-2'], ['J', '沙漏', 'claude-3'], ['K', '绕着你转', 'claude-3'], ['L', '进度日报', 'claude-3']]
           .map(([id, name, by]) => ({ name: `${id} · ${name}`, note: by, st: 'try', href: `进度/${id}/index.html` })),
       ] },
-      ...['等你验收', '定时任务', '跟总控说'].map((id) => ({ id, items: [{ name: '还没开始', st: 'todo' }] })),
+      ...['等你验收', '跟总控说'].map((id) => ({ id, items: [{ name: '还没开始', st: 'todo' }] })),
     ];
     const ST = { done: '定稿', used: '在用', pick: '选中 · 打磨中', try: '没选中', cmp: '对比页', nopage: '没有页面', todo: '还没开始' };
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -21,7 +21,8 @@ class 有任务夹(unittest.TestCase):
         临时 = tempfile.TemporaryDirectory()
         self.addCleanup(临时.cleanup)
         self.夹, self.系统 = Path(临时.name), {}
-        self.源 = 定时任务.任务源(self.夹, 问=lambda: self.系统)
+        self.回数, self.开机 = {}, 0
+        self.源 = 定时任务.任务源(self.夹, 问=lambda: self.系统, 回数=lambda 号: self.回数.get(号, 1), 开机=lambda: self.开机)
 
     def 放(self, 号, 在跑=False, 码=0, 日志=None, **单):
         if 日志 is not None:
@@ -100,14 +101,6 @@ class 从哪天起(有任务夹):
         条 = self.看()['c.常跑']
         self.assertEqual((条['几次'], 条['话']), ([], 'ValueError: 网断了'))
 
-    def test_上一个点(self):
-        现 = datetime.datetime(2026, 12, 22, 8, 0)                                      # 周二
-        for 定, 应 in (({'Weekday': 0, 'Hour': 9, 'Minute': 0}, (12, 20, 9, 0)), ({'Weekday': 7, 'Hour': 9, 'Minute': 0}, (12, 20, 9, 0)),
-                     ({'Hour': 10, 'Minute': 30}, (12, 21, 10, 30)), ([{'Hour': 7, 'Minute': 0}, {'Hour': 21, 'Minute': 0}], (12, 22, 7, 0)),
-                     ({'Day': 1, 'Hour': 0, 'Minute': 0}, (12, 1, 0, 0)), ({'Minute': 15}, (12, 22, 7, 15))):
-            t = 定时任务.上一个点(定, 现)
-            self.assertEqual((t.month, t.day, t.hour, t.minute), 应, 定)
-
 
 class 读日志(unittest.TestCase):
     def 看(self, 字, 现在=None):
@@ -134,6 +127,40 @@ class 读日志(unittest.TestCase):
                 os.utime(f, (time.time() - 早,) * 2)
             self.assertEqual(任务日志.最新的([str(甲), str(乙), str(空), None, '/没有'])[0], str(乙))
             self.assertEqual(任务日志.最新的([None]), (None, None))
+
+
+
+class 上回跑成没有(有任务夹):
+    """每天一次、一小时前刚到过点的任务。"""
+
+    def 上回(self, 几分钟前=60, **改):
+        点 = datetime.datetime.now().replace(second=0, microsecond=0) - datetime.timedelta(minutes=几分钟前)
+        self.放('d.备份', StartCalendarInterval={'Hour': 点.hour, 'Minute': 点.minute}, **改)
+        条 = self.看()['d.备份']
+        self.assertEqual((条['上'], 条['下'] > time.time() * 1000), (int(点.timestamp() * 1000), True))
+        return 条['上回']
+
+    def test_看退出码(self):
+        self.assertEqual([self.上回(), self.上回(码=1)], ['好', '坏'])
+
+    def test_正跑着_刚到点还没跑起来_说不准(self):
+        self.assertEqual([self.上回(在跑=True), self.上回(几分钟前=0)], [None, None])
+
+    def test_从没跑过的退出码也是0_不当成跑成了(self):
+        self.回数 = {'d.备份': 0}
+        self.assertIsNone(self.上回())
+
+    def test_到点时关着机_不拿开机后那一回充数(self):
+        self.开机 = time.time() - 600
+        self.assertIsNone(self.上回())
+
+
+class 起名(unittest.TestCase):
+    def test_用户起了的用他的_没起的用代号(self):
+        们 = [{'号': 'com.me.a', '名': 'a'}, {'号': 'com.me.b', '名': 'b'}]
+        self.assertEqual(定时任务.取名(们, {'com.me.a': {'名': '收推文', '干什么': '存成笔记'}, 'com.me.b': {'名': '', '干什么': ''}}),
+                         [{'号': 'com.me.a', '名': '收推文', '干': '存成笔记'}, {'号': 'com.me.b', '名': 'b', '干': ''}])
+        self.assertIsNone(定时任务.取名(None, {}))
 
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 // 坏多久(root) → { 换({ 行们, 看着, 现在, 说 }) }
 //   行们 [{ 类, 名, 小, 急, 从, 几次, 怎样, 话, 办, 图 }]，小是名字下面那行（没有就写类），图是一小段网页（小人或工具图标）；看着 {类: 几样}；说 是照实讲的一句（断开了），没有就不写
 import { 总说, 哪天几点 } from '../共用/说.js';
-import { 大概多久, esc, 日 } from '../../共用/写法.js';
+import { 大概多久, esc, 日, 零点 } from '../../共用/写法.js';
 import { 复制 } from '../../共用/复制.js';
 import { 头像 } from '../../共用/头像.js';
 import { beijing } from '../../../办公楼/office/feed.js';
@@ -10,7 +10,7 @@ import { beijing } from '../../../办公楼/office/feed.js';
 const 几天 = 14, 先看几样 = 6;
 
 function 尺(现在) { // 时间 → 横着的百分之几；比两周还早的都在最左边
-  const 起 = 现在 - 几天 * 日, 今天零点 = 现在 - ((现在 + 8 * 36e5) % 日);
+  const 起 = 现在 - 几天 * 日, 今天零点 = 零点(现在);
   const 位 = (t) => Math.round((Math.max(0, Math.min(现在, t) - 起) / (几天 * 日)) * 1000) / 10;
   return { 起, 位, 零点们: Array.from({ length: 几天 }, (_, i) => 今天零点 - (几天 - 1 - i) * 日) };
 }

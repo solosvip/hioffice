@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import 日记  # noqa: E402
-from 快照 import 北京  # noqa: E402
+from 北京时间 import 北京  # noqa: E402
 
 分, 天 = 60_000, 86400_000
 现在 = int(datetime.datetime(2026, 12, 22, 14, tzinfo=北京).timestamp() * 1000)
