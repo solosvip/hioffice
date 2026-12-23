@@ -135,7 +135,7 @@
   transition: background var(--duration-state-change) var(--ease-move);
 }
 .eg .who h3, .eg .who .kind { color: var(--ink-3); transition: color var(--duration-state-change) var(--ease-move); }
-.eg .who .kind { overflow: visible; white-space: normal; text-wrap: balance; } /* 两行就两行匀着，末行不剩一两个字 */
+.eg .who .kind { overflow: visible; white-space: normal; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; } /* 两行匀着、不劈开词 */
 .river ol .eg .day::after { background: var(--color-idle); } /* 「现在」那条线也跟着淡 */
 .eg .flap i { background: color-mix(in srgb, var(--white) 8%, var(--ink)); color: color-mix(in srgb, var(--white) 56%, transparent); }
 .take { position: absolute; z-index: 2; inset: 0; width: 100%; padding: 0; }
