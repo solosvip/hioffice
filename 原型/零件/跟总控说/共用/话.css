@@ -1,0 +1,260 @@
+/* 三个方案共用：说话框、对话、由谁当 */
+.say { position: relative; }
+.say form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 28px; /* 令牌例外：一行时正好是半圆头 */
+  background: var(--white);
+  box-shadow: var(--shadow-2);
+}
+.say textarea {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 12px 0 12px 16px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-title-md);
+  line-height: 20px;
+}
+.say textarea::placeholder { color: var(--ink-3); }
+.say form:focus-within { box-shadow: var(--shadow-2), 0 0 0 2px var(--color-primary); }
+.send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  cursor: pointer;
+  transition: background 180ms, transform 180ms var(--ease-pop);
+}
+.send:hover { transform: scale(1.06); }
+.send:active { transform: scale(0.96); }
+.send:disabled { background: var(--fill); color: var(--ink-3); transform: none; cursor: default; }
+.shut {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 4px 4px 4px 20px;
+  border-radius: var(--radius-full);
+  background: var(--white);
+  box-shadow: var(--shadow-2);
+  color: var(--ink-2);
+  font-size: var(--text-title-md);
+}
+.call {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.say:is([data-s="没开"], [data-s="等准"]) form { display: none; }
+.say:is([data-s="没开"], [data-s="等准"]) .shut { display: flex; }
+.say[data-s="等准"] .shut { color: var(--ink-heed); font-weight: 600; }
+
+.turns { display: flex; flex-direction: column; gap: 24px; margin: 0; padding: 0; list-style: none; }
+.turn { display: flex; flex-direction: column; align-items: flex-end; }
+.turn p { margin: 0; overflow-wrap: anywhere; }
+.turn .me {
+  max-width: 86%;
+  padding: 8px 16px;
+  border-radius: 20px 20px 4px; /* 令牌例外：说话的一角收尖 */
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--text-body-lg);
+  line-height: 20px;
+}
+.turn time { margin: 4px 4px 0; color: var(--ink-3); font-size: var(--text-label-sm); line-height: 16px; }
+.turn[data-s="排着"] .me { background: var(--fill-strong); color: var(--ink-2); }
+.turn .it, .turn > .steps { align-self: stretch; margin-top: 12px; }
+.turn .it > p { font-size: var(--text-body-lg); line-height: 24px; }
+.who { font-weight: 600; white-space: nowrap; }
+.who img { margin: 0 4px 0 0; vertical-align: -4px; } /* 间距例外：小人往字上靠半格才像连着的 */
+.turn details { margin-top: 4px; color: var(--ink-3); font-size: var(--text-body-sm); }
+.turn summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  cursor: pointer;
+  list-style: none;
+}
+.turn summary::-webkit-details-marker { display: none; }
+.turn summary::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin: -3px 0 0 8px; /* 间距例外：小箭头 */
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.turn details[open] summary::after { margin-top: 3px; transform: rotate(-135deg); } /* 间距例外：小箭头 */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--text-body-md);
+  line-height: 20px;
+}
+.steps li { position: relative; padding-left: 20px; }
+.steps li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px; /* 令牌例外：小方块 */
+  background: var(--color-done);
+}
+.steps [data-now] { color: var(--ink); font-weight: 600; }
+.steps [data-now]::before { background: var(--color-working); animation: beat 1.2s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(0.55); opacity: 0.5; } }
+.crew { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }
+.crew i {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  font-style: normal;
+}
+
+.role { position: relative; }
+.role .now {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.role .now::before { content: ''; position: absolute; inset: -8px 0; } /* 看着小，点得着的有 44 高 */
+.role .now::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin-top: -3px; /* 间距例外：小箭头 */
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.role .now:hover, .role .now[aria-expanded="true"] { background: var(--fill-hover); color: var(--ink); }
+.role-menu {
+  position: absolute;
+  z-index: 9;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 264px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-glass);
+  color: var(--ink);
+  text-align: left;
+  animation: menu 280ms var(--ease-surface-enter);
+}
+@keyframes menu { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.role-menu h3 { margin: 0 0 8px; font-size: var(--text-title-md); font-weight: 600; line-height: 20px; }
+.role-menu h4 {
+  margin: 12px 0 4px;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  font-weight: 400;
+  line-height: 16px;
+}
+.role-menu .set { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.role-menu .set button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body-md);
+  cursor: pointer;
+}
+.role-menu .set button:hover { background: var(--fill-hover); }
+.role-menu .set [aria-pressed="true"] { background: var(--ink); color: var(--white); font-weight: 600; }
+.role-menu p { margin: 12px 0 0; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 18px; }
+:is(.role, .shut, .turn, .tips, .scenes) :is(button, summary):focus-visible, .send:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) { .say *, .turn *, .role-menu, .steps ::before { animation: none; transition: none; } }
+
+/* 还没说过话时，摆几句能点的 */
+.tips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tips[hidden] { display: none; }
+.tips button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body-lg);
+  cursor: pointer;
+}
+.tips button:hover { background: var(--fill-hover); }
+
+/* 示例开关：只在单独打开时有，嵌进办公室或对比页就不露出来 */
+.scenes {
+  position: fixed;
+  z-index: 20;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--shadow-1);
+}
+.scenes button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+.scenes [aria-pressed="false"]:hover { background: var(--fill); }
+.scenes [aria-pressed="true"] { background: var(--ink); color: var(--white); }
