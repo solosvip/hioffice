@@ -66,12 +66,12 @@ const 量 = () => {
   return 出;
 };
 
-// —— 真的点一遍：几段同时走，各开各的看板服务和浏览器，互不影响 ——
+// —— 真的点一遍：分四段同时走（GitHub 那台机器四个核），各开各的看板服务和浏览器，互不影响 ——
 const 记 = [];
-async function 一段(名, [width, height], 走) {
+async function 一段(名, [width, height], 走, 别的 = {}) {
   const { b, 网址, 写, check, 断开, 收拾, 结账 } = await 开场({ 总控: 样子[2].摆 }, 记), 错 = [], 推送 = [];
   try {
-    const 浏览器 = await b.newContext({ viewport: { width, height } }), p = await 浏览器.newPage();
+    const 浏览器 = await b.newContext({ viewport: { width, height }, ...别的 }), p = await 浏览器.newPage();
     p.on('pageerror', (e) => 错.push(e.message));
     p.on('request', (r) => { if (r.url().includes('/api/events')) 推送.push(r.url().split('/').at(-1)); });
     await p.goto(网址);
@@ -153,21 +153,25 @@ const 说一句 = async ({ p, 浏览器, 网址, check, 等, 态, 推送, 筒, �
   check(await 筒.getAttribute('data-unread') === null && await p.locator('.toast').isHidden(), '点那句就打开，点和那句都收掉');
 };
 
-const 每样都摆 = (窗) => async ({ p, check, 开, 摆上 }) => {
-  const 出 = [];
+// 只看停下来以后摆得对不对，所以开着系统的「减少动态效果」走，不用等动画
+const 每样都摆 = (几种) => async ({ p, check, 开, 摆上 }) => {
+  const 出 = 几种.map(() => []);
   for (const { 名 } of 样子) {
     await 摆上(名);
-    for (const 开着 of [true, false]) {
-      await 开(开着);
-      出.push(...(await p.evaluate(量)).map((x) => `${名} ${x}`));
-      if (拍到 && (开着 || 窗[0] === 1440)) await p.screenshot({ path: `${拍到}/${名}-${开着 ? '点开' : '收着'}-${窗[0]}.jpg`, quality: 82 });
+    for (const [i, [width, height]] of 几种.entries()) {
+      await p.setViewportSize({ width, height });
+      for (const 开着 of [true, false]) {
+        await 开(开着);
+        出[i].push(...(await p.evaluate(量)).map((x) => `${名}${开着 ? '' : '收着'} ${x}`));
+        if (拍到 && (开着 || width === 1440)) await p.screenshot({ path: `${拍到}/${名}-${开着 ? '点开' : '收着'}-${width}.jpg`, quality: 82 });
+      }
     }
   }
-  check(!出.length, `${窗.join('×')}：${样子.length} 种样子，点开、收着都摆得下`, 出.join('；'));
+  几种.forEach((窗, i) => check(!出[i].length, `${窗.join('×')}：${样子.length} 种样子，点开、收着都摆得下`, 出[i].join('；')));
 };
 
 const 挨个点 = async ({ p, 写, check, 等, 开, 摆上, 框 }) => {
-  const 重开 = async (名) => { await 开(false); const 摆 = await 摆上(名); await 开(true); return 摆; };
+  const 重开 = async (名) => { await p.evaluate(() => window.__办公室.筒.开(false)); const 摆 = await 摆上(名); await 开(true); return 摆; };
   for (const 名 of ['等你点', '缺程序']) {
     const { 等什么 } = await 重开(名);
     check(await 框.isHidden() && (await p.locator('.shut span').textContent()) === 等什么, `${名}：打不了字，写着 ${等什么.slice(0, 12)}…`);
@@ -233,8 +237,9 @@ const 翻册子 = async ({ p, check, 断开, 态, 开, 摆上 }) => {
 };
 
 const 果 = await Promise.allSettled([
-  一段('说一句', 窗们[1], 说一句), 一段('挨个点', 窗们.at(-1), 挨个点), 一段('翻册子', 窗们[1], 翻册子),
-  ...窗们.map((窗) => 一段(窗.join('×'), 窗, 每样都摆(窗))),
+  一段('说一句、翻册子', 窗们[1], async (场) => { await 说一句(场); await 翻册子(场); }),
+  一段('挨个点', 窗们[3], 挨个点),
+  ...[窗们.slice(0, 2), 窗们.slice(2)].map((几种) => 一段(几种.map(([w]) => w).join('、'), 几种[0], 每样都摆(几种), { reducedMotion: 'reduce' })),
 ]);
 for (const x of 果) if (x.status === 'rejected') { 记.push(false); console.log(`✗ 没开起来  · ${x.reason}`); }
 const 有 = 果.find((x) => x.value);
