@@ -190,8 +190,40 @@ class 数得准(派人台):
         with 状态(self.台.夹) as 样:
             self.台._哪格(样, '首页-甲')['只剩命令行'] = False
         self.手.换了要 = 0
+        self.assertEqual(self.开着几个(), 2, '几十个窗口一起接，不止要二十秒')
+        self.手.接回要 = 0
         self.assertEqual(self.开着几个(), 1, '甲 接回来了，丙 没有')
         self.assertEqual((self.账上('丙')['了结'], self.账上('甲')['换于']), ('自己退了', 0))
+
+    def test_Rex重启_会话先回来_格还没有_不当成都走了_也不收那个会话(self):
+        """Rex 自己更新时就会重启。当成走了，就会多开出人来，回来的那几个也没人盯；这时把「空」会话收掉，他们就回不来了。"""
+        self.开('甲', '乙', 组长='丙')
+        self.台.Rex重启(格在=False)
+        self.不开('超过 4 个', '丁', '戊')
+        self.手.收摊隔 = 0
+        self.手.收摊()
+        self.assertNotIn('session', [x[0] for x in self.台.动过手()])
+        self.台.都回来了()
+        self.assertEqual((self.开着几个(), self.手.等()['话']), (3, ''))
+
+    def test_当他走了_其实回来得晚_重新算上_跟总控说一声(self):
+        self.开('甲', 组长='丙')
+        self.台.Rex重启(格在=False)
+        self.手.接回要 = 0
+        self.assertIn('首页-甲 没了', self.手.等()['话'])
+        self.台.都回来了()
+        self.assertEqual(self.开着几个(), 2)
+        self.assertIn('首页-甲 又回来了', self.手.等()['话'])
+        self.assertEqual(self.手.等()['话'], '')
+        self.台.关掉('首页-甲')
+        self.assertIn('首页-甲 没了', self.手.等()['话'], '这回真走了，照样说')
+
+    def test_走了的_用户在自己的格里接着那段聊_不算回来(self):
+        self.开('甲', 组长='丙')
+        self.台.关掉('首页-甲')
+        self.assertEqual(self.开着几个(), 1)
+        self.台.改状态(别人=[{'pid': 1, 'sessionId': self.账上('甲')['编号'], 'name': '官网-a1', 'status': 'idle'}])
+        self.assertEqual(self.开着几个(), 1)
 
     def test_看板重开_接得上(self):
         self.开('甲', '乙', 组长='丙')

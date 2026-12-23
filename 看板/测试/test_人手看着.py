@@ -1,12 +1,11 @@
 """总控派出去的人：看着他们做、有事叫总控、关掉、收摊。怎么开、怎么数在 test_人手.py。"""
 import sys
 import unittest
-import unittest.mock
 import uuid
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
-from 假总控工具 import 状态, 人说, 格们  # noqa: E402
+from 假总控工具 import 状态, 人说, 格们, 记录文件  # noqa: E402
 from 派人测试台 import 不成, 派人台  # noqa: E402
 
 
@@ -25,12 +24,32 @@ class 看着做完(派人台):
         self.assertEqual(self.手.等(), {'话': '', '盯着': True})
         self.写结果(self.满)
         得 = self.手.等()
-        self.assertRegex(得['话'], f'^{self.满} .*结果写好了。去看「结果」：.*没问题就 ./派人 关 小满')
+        self.assertRegex(得['话'], f'^{self.满} .*结果写好了。去看「结果」：.*没问题就 ./派人 关 {self.满}；')
         self.assertEqual((得['盯着'], self.手.等()['话']), (True, ''))
         self.台.改克(self.满, 态='busy')
         self.assertEqual(self.手.等()['话'], '')
         self.台.改克(self.满, 态='idle')
         self.assertIn('结果写好了', self.手.等()['话'])
+
+    def test_两眼之间又干完一轮_没看见他忙_照样再说(self):
+        """总控叫他改，他十几秒就改好了；或者总控自己一直忙着，没人来看。不再说的话，总控和用户就一直干等。"""
+        self.写结果(self.满)
+        self.手.等()
+        self.台.答完('改好了', 名=self.满)
+        self.assertIn('结果写好了', self.手.等()['话'])
+        self.assertEqual(self.手.等()['话'], '')
+        self.手.点头要 = 0
+        self.台.改克(self.满, 态='waiting', 等='permission prompt')
+        self.assertIn('你不能替用户点', self.手.等()['话'])
+        self.台.答完('接着做，又要点头了', 名=self.满)
+        self.assertIn('你不能替用户点', self.手.等()['话'], '点过头，又停在下一处')
+
+    def test_他闲着时记录里自己多出来的行_不算又干了一轮(self):
+        """Claude Code 见用户走开几分钟，会往记录里补一行小结。"""
+        self.写结果(self.满)
+        self.手.等()
+        self.台.它答({'type': 'system', 'subtype': 'away_summary', 'content': '做完了，等验收'}, 名=self.满)
+        self.assertEqual(self.手.等()['话'], '')
 
     def test_忙着的时候写了结果_还不算交(self):
         self.写结果('首页-小禾')
@@ -55,17 +74,12 @@ class 看着做完(派人台):
     def test_组员刚交_组长还没来得及接_先不算他停太久(self):
         self.台.改克('首页-小禾', 态='idle')
         self.写结果(self.满)
-        with self.手.账.拿着() as 表:
-            老 = next(x for x in 表['窗们'] if x['叫'] == '小禾')
-            老['动于'] -= 11 * 60_000
-        with unittest.mock.patch.object(self.手.claude, '记录', lambda 编号: None):
-            self.assertNotIn('小禾', self.手.等()['话'])
-            self.手.关('小满')
-            self.assertEqual(self.手.等()['话'], '', '刚关掉组员，也给他留够时间')
-            with self.手.账.拿着() as 表:
-                for x in 表['窗们']:
-                    x['动于'], x['了结于'] = x['动于'] - 11 * 60_000, x['了结于'] - 11 * 60_000
-            self.assertRegex(self.手.等()['话'], '首页-小禾 停了 22 分钟，结果还没写')
+        self.放了一阵(11, '小禾')
+        self.assertNotIn('小禾', self.手.等()['话'])
+        self.手.关('小满')
+        self.assertEqual(self.手.等()['话'], '', '刚关掉组员，也给他留够时间')
+        self.放了一阵(11)
+        self.assertRegex(self.手.等()['话'], '首页-小禾 停了 22 分钟，结果还没写')
 
     def test_在问答台等用户答的_不算停太久(self):
         self.手.停太久 = 0
@@ -186,6 +200,36 @@ class 关得对(派人台):
         self.文档(self.满, '做完了')
         self.台.改克(self.满, 编号=str(uuid.uuid4()))
         self.关不了('说过话', '小满')
+
+    def test_用户在他框里打了一半字的不关(self):
+        self.文档(self.满, '做完了')
+        for 半句 in ({'框': '等一下'}, {'框': '', '收起': '等一下'}):
+            self.台.改克(self.满, **半句)
+            self.关不了('打了一半', '小满')
+        self.台.改克(self.满, 收起='')
+        self.手.关('小满')
+
+    def test_读不到他的对话记录_说不准用户说过话没有_不关(self):
+        self.文档(self.满, '做完了')
+        记录文件(self.台.家, self.台.克(self.满)).unlink()
+        self.关不了('读不到', '小满')
+
+    def test_两组里都有叫小满的_只写小名不关_写全名关对那一个(self):
+        self.开('小满', 组='样式')
+        for 窗名 in (self.满, '样式-小满'):
+            self.文档(窗名, '做完了')
+        self.关不了('有 2 个：首页-小满、样式-小满.*写全名', '小满')
+        self.手.关('样式-小满')
+        self.assertEqual(self.窗名们(), ['首页-小禾', self.满])
+
+    def test_那一格里已经不是他了_不关那一格(self):
+        """他退了，那一格剩下命令行，用户拿来干自己的事；他那段对话用户在别处接着聊，所以名单上还有他。"""
+        self.文档(self.满, '做完了')
+        with 状态(self.台.夹) as 样:
+            格 = self.台._哪格(样, self.满)
+            格['只剩命令行'] = True
+            样['别人'] = [{'pid': 1, 'sessionId': 格['claude']['编号'], 'name': self.满, 'status': 'idle'}]
+        self.关不了('找不到', '小满')
 
     def test_别人的窗口关不了(self):
         with 状态(self.台.夹) as 样:

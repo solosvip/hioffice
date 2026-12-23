@@ -23,6 +23,8 @@ class 动手前(unittest.TestCase):
                   'bash -lc "cd /tmp; codex exec x"', 'x=$(claude -p hi); echo $x', 'echo "$(claude -p hi)"', 'echo `codex exec x`', 'eval "claude -p x"',
                   'nohup \\\n  claude -p x', '(claude -p x)', 'if true; then claude; fi', 'ls | xargs -I{} claude -p {}',
                   'find . -name x -exec claude -p {} \\;',
+                  'env -u CLAUDECODE claude -p "x"', 'env -u A -C /tmp codex exec x', 'timeout -s KILL 60 claude -p x',
+                  'gtimeout 5 claude', 'sudo -u me claude', 'exec -a x claude', 'ls | xargs -I % claude -p %', 'caffeinate -s claude',
                   'npx @anthropic-ai/claude-code -p x', "tmux new -d 'claude -p x'", 'osascript -e \'tell app "Terminal" to do script "claude"\'',
                   "bash <<'EOF'\ncd /tmp\nclaude -p x\nEOF", 'cat x | bash -s <<EOF\ncodex exec x\nEOF', "echo it's; claude -p x", '\\claude -p x'):
             self.assertEqual(守门.犯规(令), 守门.走这条, 令)
@@ -30,7 +32,8 @@ class 动手前(unittest.TestCase):
     def test_在Rex里动手的都拦_只看的不拦(self):
         for 令 in ('rex new x', 'rex window new -s a b -- claude', 'rex run ls', 'rex split', 'rex -S unix:///x send -b block:1 -- hi', 'rex send-key enter',
                   'rex block close block:1', 'rex session rename x', 'rex kill x', 'rex do session.select', 'rex api call x', "sh -c 'rex new x'",
-                  '/Applications/Rex.app/Contents/MacOS/rex new x', 'rex server stop', 'rex block call -b block:1 write'):
+                  '/Applications/Rex.app/Contents/MacOS/rex new x', 'rex server stop', 'rex block call -b block:1 write',
+                  'rex new x -- df -h', 'rex send -b block:1 -- ls -h', 'rex run -- claude --help'):
             self.assertEqual(守门.犯规(令), 守门.只许看, 令)
         for 令 in ('rex', 'rex ls', 'rex new --help', 'rex whoami --json', 'rex window ls -s x', 'rex capture -b block:1',
                   'rex capture -b block:1 --lines 50 | tail -20'):
@@ -38,8 +41,9 @@ class 动手前(unittest.TestCase):
 
     def test_平常的命令不误伤(self):
         for 令 in ('./派人 开 --依据 "用 claude 把首页重写" --组 首页', './派人 看', 'ls ~/.claude/projects', 'cat ~/.claude/CLAUDE.md', 'grep -rn claude docs',
-                  'which claude codex', 'git log --author=claude', 'echo "claude 在忙"', 'cat > 笔记.md <<EOF\nclaude 在忙\ncodex 没接\nEOF', '# claude\nls',
-                  'cat x > claude', 'python3 -c "print(1)"', 'for x in claude codex; do echo $x; done', 'echo $((1 + 2))', 'bash 跑检查.sh', '',
+                  'command -v claude && echo 有', 'rex send --help', 'which claude codex', 'git log --author=claude', 'echo "claude 在忙"',
+                  'cat > 笔记.md <<EOF\nclaude 在忙\ncodex 没接\nEOF', '# claude\nls', 'cat x > claude',
+                  'python3 -c "print(1)"', 'for x in claude codex; do echo $x; done', 'echo $((1 + 2))', 'bash 跑检查.sh', '',
                   'git commit -m "it\'s ok"'):
             self.assertEqual(守门.犯规(令), '', 令)
 

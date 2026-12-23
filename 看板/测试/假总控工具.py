@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path          # 别的用到时才载入：每问一句都要重新开一次这个文件，越轻越好
 
-空状态 = {'Rex开着': True, '会话': [], '数': 0, '客户端': [{'client_id': 'client:app', 'info': {'kind': 'app'}, 'connection_state': 'connected',
+空状态 = {'Rex开着': True, 'Rex开于': 0, '会话': [], '数': 0, '客户端': [{'client_id': 'client:app', 'info': {'kind': 'app'}, 'connection_state': 'connected',
                                                     'principal': {'transport': 'unix', 'pid': 999999}}],
          '规矩': {'开要几秒': 0, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': '',
               '脚本': ''}, '别人': [], '翻到过': []}
@@ -223,12 +223,14 @@ def 演rex(样, 参):
     if not 样['Rex开着']:
         if not 选.get('顺手开'):
             退(4, 'no Rex server is running, and autostart is disabled')
-        样['Rex开着'] = True
+        样.update(Rex开着=True, Rex开于=time.time() * 1000)
     if '-b' in 选 or 余[:2] in (['block', 'inspect'], ['block', 'close']) or 余[0] == 'focus':
         号 = 选.get('-b') or 余[-1]
         if not 找格(样, 号):
             退(3, f'block target "{号}" not found')
         会, 窗, 格 = 找格(样, 号)
+    if 余 == ['server', 'status']:                           # 没重启过的，当它昨天就开着
+        return {'started_at': 刻(样['Rex开于'] or time.time() * 1000 - 86400_000)}
     if 余 == ['ls']:
         return {'sessions': [{'session_id': 会['id'], 'label': 会['名']} for 会 in 样['会话']]}
     if 余[0] == 'new':
@@ -408,9 +410,11 @@ class 台面:
         with 状态(self.夹) as 样:
             关格(样, self._哪格(样, 名))
 
-    def Rex重启(self, 换号=False, 丢名=False, 接回=True):
-        """照官方文档写的演：会话、页、格都回来，Claude Code 在原来那格接着原来那段，进程号变了。文档没说格的编号变不变，两样都演得了。"""
+    def Rex重启(self, 换号=False, 丢名=False, 接回=True, 格在=True):
+        """照官方文档写的演：会话、页、格都回来，Claude Code 在原来那格接着原来那段，进程号变了。文档没说格的编号变不变，两样都演得了。
+        也没说要多久，慢的两样也演：接回=False 是格里先只有命令行；格在=False 是会话先回来，格还没有。等 都回来了()。"""
         with 状态(self.夹) as 样:
+            样['Rex开于'] = time.time() * 1000
             for _, 窗, 格 in 格们(样):
                 if 格.get('claude'):
                     with contextlib.suppress(ProcessLookupError):
@@ -421,13 +425,21 @@ class 台面:
                     窗['排'], 格['id'] = 改排(窗['排'], 格['id'], {'block_id': 格['id'] + '新'}), 格['id'] + '新'
                 if 丢名:
                     窗['名'] = 格['名'] = ''
+            if not 格在:
+                样['没回来'], 样['会话'] = 样['会话'], [{**会, '窗': []} for 会 in 样['会话']]
+
+    def 都回来了(self):
+        with 状态(self.夹) as 样:
+            样['会话'] = 样.pop('没回来', 样['会话'])
+            for _, _, 格 in 格们(样):
+                格['只剩命令行'] = False
 
     def 它答(self, *行们, 名=''):
         写记录(self.家, self.克(名), *行们)
 
-    def 答完(self, 话, 毫秒=2000):
+    def 答完(self, 话, 毫秒=2000, 名=''):
         self.它答({'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 话}], 'stop_reason': 'end_turn'}},
-                 {'type': 'system', 'subtype': 'turn_duration', 'durationMs': 毫秒})
+                 {'type': 'system', 'subtype': 'turn_duration', 'durationMs': 毫秒}, 名=名)
 
     def 等记录变旧(self, 秒=60, 名=''):
         """把已经写下的那几行都往前挪，当是老早说的。"""
