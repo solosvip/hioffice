@@ -120,6 +120,7 @@
   font-size: var(--text-label-lg);
   font-weight: 650;
   background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-rim);
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter);
   -webkit-backdrop-filter: var(--glass-filter);
@@ -138,6 +139,7 @@
   text-align: center;
   border-radius: var(--radius-xl); /* 弹出来盖在上面的都是 24，固定摆着的 20（用户 12-22 定） */
   background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-rim);
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter);
   -webkit-backdrop-filter: var(--glass-filter);
