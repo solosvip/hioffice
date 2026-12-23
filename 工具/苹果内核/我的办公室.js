@@ -1,30 +1,34 @@
-// 「我的办公室」在应用自己的网页内核里点一遍：五页都装得出来、内容看得全、按键和标签都翻得动、点会场里的人会翻回来、全程不报错。
-// 三种窗口大小：用户平时的 1951×1308、普通笔记本的 1440×900、应用最小的 960×640。怎么跑、每一步怎么写，见 跑.sh 开头。
+// 「我的办公室」在应用自己的网页内核里点一遍（标准那版；极简在 两版.js）：右边三页都装得出来、内容看得全、按键和标签都翻得动、
+// 点会场里的人会翻回来、全程不报错。三种窗口大小：用户平时的 1951×1308、普通笔记本的 1440×900、应用最小的 960×640。
+// 怎么跑、每一步怎么写，见 跑.sh 开头。
 const 翻一圈 = (宽, 高) => [
-  ['大小', 宽, 高], ['等', 1], ['该', `${宽}×${高}：五张标签都在窗口里、都点得到`, () => 看标签()], ['拍', `${宽}-在等你`],
-  ...['动态', '用量', '出问题', '定时'].flatMap((号, i) => [
-    ['按', `${i + 2}`], ['该', `${宽}×${高}：按 ${i + 2} 翻到「${号}」，内容看得全`, `看页('${号}')`], ['拍', `${宽}-${号}`],
+  ['大小', 宽, 高], ['等', 1], ['该', `${宽}×${高}：五张标签都在窗口里、都点得到`, () => 看标签()], ['拍', `${宽}-进行中`],
+  ['该', `${宽}×${高}：顶上那一叠不碰窗口左上角的三个系统按钮`, () => 看那叠()],
+  ...['用量', '出问题', '定时'].flatMap((号, i) => [
+    ['按', `${i + 3}`], ['该', `${宽}×${高}：按 ${i + 3} 翻到「${号}」，内容看得全，左边不动`, `看页('${号}')`], ['拍', `${宽}-${号}`],
   ]),
 ];
 ({
   页: '我的办公室/index.html', 宽: 1951, 高: 1308,
   先: () => {
     if (window !== top) return;
-    // 翻到了、册子不动了、里面有字、没被截，才算好；不对就说哪儿不对。平时的窗口要一眼看全，小窗口放不下时要滚得到底
+    // 翻到了、不动了、里面有字、没被截，才算好；不对就说哪儿不对。放不下时要滚得到底。玻璃和侧栏是同一块，翻到哪页会场都不让位
     window.看页 = (号) => {
       const 在 = document.querySelector('.tab[aria-selected="true"]')?.dataset.id, 面 = document.getElementById('leaf');
       if (在 !== 号) return `还在「${在}」`;
-      if (面.getAnimations({ subtree: true }).some((x) => x.playState === 'running')) return '册子还在动、旧的一页还没淡完';
-      const 露 = getComputedStyle(面).opacity;
-      if (号 === '早会') return 露 === '0' || `册子还露着 ${露}`;
-      if (露 !== '1') return `册子只露出 ${露}`;
+      if (面.getAnimations({ subtree: true }).some((x) => x.playState === 'running')) return '还在动、旧的一页还没淡完';
+      const 露着 = [...document.querySelectorAll('.page')].filter((x) => getComputedStyle(x).visibility === 'visible').map((x) => x.id.slice(5)).join();
+      const 字 = getComputedStyle(会场().querySelector('#content > *')).visibility;
+      if (号 === '早会') return (!露着 && 字 === 'visible') || `玻璃上还露着「${露着}」，侧栏的字 ${字}`;
+      if (露着 !== 号 || 字 !== 'hidden') return `玻璃上露着「${露着}」，侧栏的字 ${字}`;
+      const 侧 = 会场().getElementById('content').getBoundingClientRect(), 叶 = 面.getBoundingClientRect();
+      if (Math.abs(侧.left + 1 - 叶.left) > 1 || Math.abs(侧.bottom - 1 - 叶.bottom) > 1) return `和侧栏那块玻璃对不上：${叶.left}、${侧.left}`;
       const 台 = document.querySelector(`#page-${号} .host`), 里 = 台.querySelector('iframe').contentDocument, 根 = 里.documentElement;
       if (里.body.innerText.trim().length < 20) return '里面是空的';
       if (根.scrollHeight > 根.clientHeight + 1) return '里面的内容比框高，被截了';
       if (根.scrollWidth > 根.clientWidth + 1 || 台.scrollWidth > 台.clientWidth + 1) return '里面的内容比框宽，右边被截了';
       if (台.scrollHeight <= 台.clientHeight + 1) return true;
-      if (innerHeight >= 1300) return '框比册子高，要滚才看得全';
-      if (!/auto|scroll/.test(getComputedStyle(台).overflowY)) return '框比册子高，又不能滚';
+      if (!/auto|scroll/.test(getComputedStyle(台).overflowY)) return '里面比玻璃高，又不能滚';
       const 原 = 台.scrollTop;
       台.scrollTop = 台.scrollHeight;
       const 差 = 台.scrollHeight - 台.clientHeight - 台.scrollTop;
@@ -38,6 +42,10 @@ const 翻一圈 = (宽, 高) => [
       });
       return !不行.length || `${不行.map((t) => t.dataset.id).join('、')} 出了窗口或被挡住`;
     };
+    window.看那叠 = () => { // 系统的三个按钮占左上角 78×28
+      const 叠 = 会场().querySelector('.waits'), r = 叠.getBoundingClientRect();
+      return !(r.width && r.left < 78 && r.top < 28) || `从左边 ${Math.round(r.left)}、顶上 ${Math.round(r.top)} 开始，压着了`;
+    };
     window.撑高 = (号) => { // 样例里东西少，都放得下：在里面加一截空白，像内容多了那样
       const 里 = document.querySelector(`#page-${号} iframe`).contentDocument, 空 = 里.createElement('div');
       空.style.height = '700px';
@@ -49,12 +57,12 @@ const 翻一圈 = (宽, 高) => [
     window.台上 = () => document.querySelector('#scene iframe').contentWindow.__m.meeting.speaker;
   },
   步: [
-    ['等到', () => document.querySelectorAll('.page.ready').length === 4],
+    ['等到', () => document.querySelectorAll('.page.ready').length === 3],
     ['该', '会场里的人都到了', () => 会场().querySelectorAll('.seat').length >= 5 || `只有 ${会场().querySelectorAll('.seat').length} 组`],
     ...翻一圈(1951, 1308),
     ['点', () => document.querySelector('#page-定时 iframe')],
     ['该', '点进里面那一页，焦点跟着进去', () => document.activeElement.tagName === 'IFRAME' || document.activeElement.tagName],
-    ['按', '2'], ['该', '焦点在里面时按 2 照样翻', `看页('动态')`],
+    ['按', '3'], ['该', '焦点在里面时按 3 照样翻', `看页('用量')`],
     ['按', 'Escape'], ['该', '按 Esc 回到「进行中」', `看页('早会')`],
     ...翻一圈(1440, 900), ['按', 'Escape'], ['该', '1440×900：按 Esc 回到「进行中」', `看页('早会')`],
     ...翻一圈(960, 640),

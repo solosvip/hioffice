@@ -1,4 +1,4 @@
-# 合进 main 时把走查要的中文字体和浏览器控制工具存一份。GitHub 规定：一个 PR 存的东西别的 PR 拿不到，main 存的大家都能拿，
+# 合进 main 时把走查要的浏览器、中文字体存一份（工具/备走查料.sh）。GitHub 规定：一个 PR 存的东西别的 PR 拿不到，main 存的大家都能拿，
 # 所以要在 main 上存，不然每个新 PR 的第一轮都要重新下载。
 name: 存安装包
 
@@ -11,10 +11,22 @@ permissions:
   contents: read
 
 jobs:
-  browser:
-    name: 存字体和浏览器工具
-    runs-on: ubuntu-24.04
+  kit:
+    name: 存浏览器和字体
+    runs-on: ubuntu-22.04
     timeout-minutes: 5
+    env:
+      ZSTD_CLEVEL: 19 # 压得紧一点：这里慢一分钟，换每台机器少下载两三成
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/browser
+      - name: 存着的有就不用再存
+        id: kit
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/walk
+            ~/.local/share/fonts/zh
+            ~/.cache/fontconfig
+          key: walk-2f965521
+      - if: steps.kit.outputs.cache-hit != 'true'
+        run: bash 工具/备走查料.sh

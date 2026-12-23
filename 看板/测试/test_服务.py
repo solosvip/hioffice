@@ -390,14 +390,12 @@ class 停得干净(unittest.TestCase):
             self.停了(服务)
 
     def test_叫停的信号连着来_也不会自己等自己(self):
-        """信号会打断主线程：它手里正拿着锁时，处理信号的那段再去要同一把锁，就永远退不掉、端口一直占着。"""
-        起的 = [起服务(self, '--样例', str(样例)) for _ in range(4)]
-        for 服务 in 起的:
-            for _ in range(200):
-                if 服务.进程.poll() is not None:
-                    break
+        """信号会打断主线程：它手里正拿着锁时，处理信号的那段再去要同一把锁，就永远退不掉、端口一直占着。
+        一直发到它退干净：Python 退到最后会把信号改回「一收到就死」，赶在那时来的也不能把它打死。"""
+        for 服务 in [起服务(self, '--样例', str(样例)) for _ in range(4)]:
+            止 = time.monotonic() + 30
+            while 服务.进程.poll() is None and time.monotonic() < 止:
                 服务.进程.send_signal(signal.SIGTERM)
-        for 服务 in 起的:
             self.停了(服务)
 
     def test_跟着外壳_标准输入一断就退(self):

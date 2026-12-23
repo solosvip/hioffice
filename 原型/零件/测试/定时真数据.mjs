@@ -24,7 +24,6 @@ const 班 = (们) => ({ 定时: { 天, 们, 跑过: {} } });
 
 await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   await 等('.river ol li:nth-child(3)');
-  await p.waitForTimeout(900);            // 牌翻完
   let 样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
   const 看 = () => f.locator('.river').evaluate((河, 今天) => {
@@ -58,7 +57,6 @@ await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check 
 
   写(班(很多));
   await 等('.river ol li:nth-child(13)');
-  await p.waitForTimeout(400);            // 框跟着内容长高要等下一帧
   样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：任务多、名字长、一天跑好几次，也不压不出格`, [...样.压, 样.横, 样.切].slice(0, 8).join('；'));
   const 头卡 = await f.locator('.bus li').first().evaluate((li) => `${li.dataset.bad !== undefined}${li.querySelector('.kind').textContent}`);
@@ -82,4 +80,18 @@ await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check 
   写({ 定时: null });
   await 等('.sum', '问不到系统');
   check(!(await f.locator('.card').count()), `${w}：一个都没有、问不到系统，各照实说`);
+
+  if (w !== 1440) return; // 排得开的那种样子只在零件库自己那一页：「现在」那条线从胶囊底下正中一路接到最后一行，中间不断
+  写(班(平常));
+  await p.clock.setFixedTime(今天 + 11.4 * 时);
+  await p.goto(new URL('/原型/零件/定时/D/index.html?nopolish', p.url()).href);
+  await p.locator('.river ol li:nth-child(3)').waitFor();
+  const 线 = await p.evaluate(() => {
+    const r = (e) => e.getBoundingClientRect(), 数 = (e, 样) => parseFloat(getComputedStyle(e, '::after')[样]);
+    const 胶囊 = r(document.querySelector('.head .day em')), 天们 = [...document.querySelectorAll('.river ol .day')];
+    const 段们 = [[胶囊.top, 胶囊.bottom + 数(document.querySelector('.head .day em'), 'height')],
+      ...天们.map((e) => [r(e).top + 数(e, 'top'), r(e).bottom - 数(e, 'bottom')])];
+    return { 断: Math.max(...段们.slice(1).map(([上], i) => 上 - 段们[i][1])), 偏: 胶囊.left + 胶囊.width / 2 - r(天们[0]).left - 数(天们[0], 'left') };
+  });
+  check(线.断 < 0.5 && Math.abs(线.偏) < 0.6, '排得开时：「现在」那条线从胶囊底下正中接下来，中间不断', `最大一处断开 ${线.断.toFixed(1)}，偏 ${线.偏.toFixed(1)}`);
 });

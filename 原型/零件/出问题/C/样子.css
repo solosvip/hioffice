@@ -1,28 +1,50 @@
-/* C 坏了多久 */
-.time { padding: 16px 20px 20px; }
-.row { display: grid; grid-template-columns: 184px minmax(0, 1fr) 176px; align-items: center; gap: 24px; }
-.rows .row { margin-top: 8px; }
+/* C 坏了多久。此刻离右沿 20：「现在」那颗胶囊 40 宽，骑在线的正中，右边正好和卡片里的东西对齐。
+   一根线从胶囊底下一直垂到最后一行（一行画自己那一截，连上面空的 --gap 一起画，接得上）；灰底铺到头，条到线为止 */
+.time { --after: 20px; --gap: 8px; padding: 16px 20px 20px; }
+.row { display: grid; position: relative; grid-template-columns: 184px minmax(0, 1fr) 176px; align-items: center; gap: 24px; }
+.row::after {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--gap));
+  right: calc(var(--do, 200px) + var(--after) - 1px); /* 线右边还有「复制给 AI」那一列：176 加 24 的缝 */
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.row.head::after { top: 12px; }
+.rows .row { margin-top: var(--gap); }
+.span { position: absolute; inset: 0 var(--after) 0 0; } /* 时间从左到右正好铺满它，右头就是此刻 */
 .who > div { min-width: 0; }
 .who h3 { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; }
 .who .kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .axis { position: relative; height: 40px; }
 .axis span { position: absolute; color: var(--ink-3); font-size: var(--text-label-sm); line-height: 16px; }
-.axis b { display: block; color: var(--ink); font-family: var(--font-num); font-size: var(--text-label-lg); font-weight: 600; line-height: 20px; }
+.axis b { /* 行高和胶囊一样，对着同一条中线 */
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-size: var(--text-label-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
 .axis em {
   position: absolute;
+  z-index: 1;
   top: 0;
   right: 0;
-  padding: 0 8px;
-  border-radius: var(--radius-full) 0 0 var(--radius-full);
+  width: 40px;
+  border-radius: var(--radius-full);
   background: var(--ink);
   color: var(--white);
   font-size: var(--text-label-sm);
   font-style: normal;
   font-weight: 600;
   line-height: 24px;
+  text-align: center;
 }
 .who { display: flex; align-items: center; gap: 12px; }
-.track { position: relative; height: 72px; border-right: 2px solid var(--ink); border-radius: var(--radius-sm) 0 0 var(--radius-sm); background: var(--paper); }
+.track { position: relative; overflow: hidden; height: 72px; border-radius: var(--radius-sm); background: var(--paper); }
 .day { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
 .bar { /* 刚坏的也留 14 长，正好从叉的正中开始 */
   position: absolute;
@@ -59,7 +81,7 @@
   transform: rotate(45deg);
 }
 .miss::after { transform: rotate(-45deg); }
-/* 字从条的开头写起；写不下时前面那段空着的先缩，字就往左让 */
+/* 字从条的开头写起；写不下时前面那段空着的先缩，字就往左让。它装在 .span 里，最多写到「现在」那根线 */
 .say { display: flex; position: absolute; inset: auto 0 8px; }
 .say::before { content: ''; flex: 0 1 var(--at); }
 .say .what { flex: none; overflow: hidden; max-width: 100%; padding: 0 8px; text-overflow: ellipsis; white-space: nowrap; }
@@ -70,16 +92,31 @@
 .more[hidden] { display: none; }
 .calm { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 40px 20px; text-align: center; }
 .calm[hidden] { display: none; }
-@media (max-width: 1000px) {
+.calm svg { display: none; }
+.plain .calm svg { /* 不画小人的地方：一个安静的勾 */
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--st-working) 12%, var(--white));
+  fill: none;
+  stroke: var(--st-working);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+@media (max-width: 1000px) { /* 名字和按钮挪到条的上面：右边让出 40，线从按钮旁边过 */
+  .time { --do: 0px; --gap: 20px; }
   .row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
-  .rows .row { margin-top: 20px; }
   .row > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .row.head { display: block; }
   .row.head > span { display: none; }
+  .do { margin-right: calc(2 * var(--after)); }
 }
 @media (max-width: 560px) {
   .axis span:nth-child(even), .axis span:last-of-type { display: none; }
   .track { height: 92px; }
   .say::before { content: none; }
-  .say .what { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .say .what { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; } /* 折成两行时匀着折，不剩一个字单独掉下去 */
 }
-.embed .card { flex: 1; } /* 没几样的时候撑开的是这张卡（题头.css 的 --least） */

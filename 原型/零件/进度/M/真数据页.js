@@ -21,10 +21,11 @@ const people = board.querySelector('#people'), sideEl = board.querySelector('#co
 const banner = board.querySelector('.link-banner'), empty = board.querySelector('.empty-card');
 const BANNER = { wait: '正在接上看板…', down: '连不上问答台', lost: '和看板断开了，正在重连' };
 
-board.dataset.draw = shell.look;
-meeting = await 画板(people, model, { 画法: shell.look, 给: { onPick: (id) => open(id), onLook: (no) => look(no), 会场: { headroom: 64, spread: true } } });
+meeting = await 画板(people, model, {
+  画法: shell.look, 给: { onPick: (id) => open(id), onLook: (no) => look(no), 会场: { headroom: 64, spread: true, foot: () => shell.foot } },
+  换了(画法) { board.dataset.draw = 画法; answer?.place(); }, // 顶上那一叠、侧栏、开着的答题面板跟着换
+});
 const side = createLiveSide(sideEl, model, { onSelect: pick, onLook: (no) => look(no), onHover: (id) => meeting.eager(id) });
-side.短(meeting.画法 === '清单');
 const waits = createWaits(board, {
   onOpen: (no) => look(no), onNext: (no) => look(no),
   items: () => model.waits.map((w) => ({
@@ -34,19 +35,9 @@ const waits = createWaits(board, {
 
 function layout({ w, h, side: own, lay, look }) {
   board.dataset.layout = 怎么排({ w, h, side: own, lay });
-  换画(look);
+  meeting?.换(look);
   // 版式定下来之后会场那块才是新的大小：镜头重新取景，开着的答题面板跟着挪
   requestAnimationFrame(() => { meeting?.frame(); answer?.place(); });
-}
-// 左边换一种画法。等它真换过去的那一刻，顶上那一叠、侧栏、开着的答题面板才跟着换：搭小人要小半秒，早换了会压在旧的上面
-function 换画(look) {
-  if (!meeting || look === meeting.画法) return;
-  meeting.换(look).then((换好) => {
-    if (!换好) return; // 还没装好又拨走了
-    board.dataset.draw = look;
-    side.短(look === '清单'); // 清单里写着各个项目，侧栏就不重样
-    answer?.place();
-  });
 }
 board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');
 
@@ -142,7 +133,7 @@ addEventListener('pagehide', () => outer.removeEventListener('hashchange', readH
 
 status();
 side.render();
-换画(shell.look); // 上面几样还在装的时候就拨过开关了
+meeting.换(shell.look); // 上面几样还在装的时候就拨过开关了
 readHash();
 subscribe((快照) => { apply(model.load(快照)); openWanted(); });
 setInterval(() => { waits.sync(model.groups); side.render(); openWanted(); }, 5000); // 「几分钟前」和时钟随时间走

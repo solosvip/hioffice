@@ -1,0 +1,64 @@
+# 只叫 GitHub 跑写明的几份，做到一半想看看时用：python3 工具/云上跑.py 走查长河 走查两版
+# 单独放一个文件：合并认的是「全部检查」这个名字，只跑几份的这里绝不能冒出它来，不然没跑全的也合得进主线。
+name: 只跑几份
+
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: 跑哪几份，写成 ["走查长河","走查两版"]
+        required: true
+
+concurrency:
+  group: 只跑几份-${{ github.ref }}-${{ inputs.parts }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  some:
+    name: ${{ matrix.parts }}
+    strategy:
+      fail-fast: false
+      matrix:
+        parts: ${{ fromJSON(inputs.parts) }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 4
+    # 下面几步和 检查.yml 里 others 那一段一样，改一处就改两处（工具/测试/test_走查料.py 会核对）
+    steps:
+      # 在后台取，和下一步取浏览器同时做。不用现成的 actions/checkout：它自己要先下载、先开起来，多花一两秒
+      - name: 取代码
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q . && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          ( git -c http.extraheader="$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA" && git checkout -q --detach "$GITHUB_SHA" \
+            && touch ~/code-ok || touch ~/code-bad ) >~/code.log 2>&1 &
+      # 名字后面那串跟着备料的脚本和 package-lock.json 走（工具/测试/test_走查料.py 会核对）
+      - name: 取存着的浏览器和字体
+        id: kit
+        if: startsWith(matrix.parts, '走查')
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/walk
+            ~/.local/share/fonts/zh
+            ~/.cache/fontconfig
+          key: walk-2f965521
+      - name: 等代码取好，没有存着的浏览器才现备一份
+        env:
+          READY: ${{ steps.kit.outputs.cache-hit == 'true' || !startsWith(matrix.parts, '走查') }}
+        run: |
+          until [ -e ~/code-ok ]; do [ ! -e ~/code-bad ] || { cat ~/code.log; exit 1; }; sleep 0.05; done
+          [ "$READY" = true ] || bash 工具/备走查料.sh
+      - name: 跑检查
+        env:
+          WALK_KIT: ${{ startsWith(matrix.parts, '走查') && '/home/runner/walk' || '' }}
+        run: bash 工具/跑检查.sh ${{ matrix.parts }}
+      - name: 没过就把截图留下来看
+        if: failure() && startsWith(matrix.parts, '走查')
+        uses: ./.github/actions/photos
+        with:
+          name: 截图-${{ strategy.job-index }}

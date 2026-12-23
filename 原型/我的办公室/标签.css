@@ -1,40 +1,63 @@
-/* 册子边上的标签。没翻到的像塞在册子后面、只露出一截；翻到的那张（.ear）和册子是同一片玻璃 */
-#tabs { position: fixed; z-index: 3; display: grid; grid-auto-rows: var(--each); gap: 4px; transition: top var(--flip) var(--ease-move); }
+/* 玻璃边上的标签。没翻到的像塞在玻璃后面、只露出一截；翻到的那张（.ear）和玻璃是同一片。
+   每张自己记着第几格（--i），整列从多高起（--top）也算在自己身上：收起一张、整列重新居中，都是同一下滑过去，只动 transform，电脑忙的时候也不卡 */
+#tabs { --step: calc(var(--each) + 4px); position: fixed; z-index: 3; top: 0; left: var(--left); width: var(--wide); }
+.tab, .ear { position: absolute; top: 0; left: 0; width: 100%; height: var(--high); transition: transform var(--flip) var(--ease-move); }
 .tab {
-  position: relative;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink-2);
   font: inherit;
   cursor: pointer;
+  transform: translateY(calc(var(--top) + var(--i) * var(--step)));
 }
-.tab::before {
+.tab[aria-selected="true"] { color: var(--ink); }
+/* 名字一直在正中（没翻到的那几张右边少露 4，照它们居中，翻到时字不挪）；上面冒出件数时往下让一点，正好还是一起居中 */
+.name { position: relative; display: grid; place-items: center; height: 100%; padding-right: 4px; overflow: clip; }
+.name::before {
   content: '';
   position: absolute;
   inset: 0 4px 0 0;
   border-radius: 0 var(--r-m) var(--r-m) 0;
   background: var(--fill);
-  transition: background 180ms, opacity 180ms, right 180ms var(--ease-move);
+  transition: background 180ms, opacity 180ms, right 180ms var(--ease-move), transform var(--flip) var(--ease-move);
 }
-.tab:hover::before { right: 0; background: var(--fill-hover); }
-.tab:active::before { background: var(--fill-strong); }
-.tab[aria-selected="true"]::before { opacity: 0; }
-.tab[aria-selected="true"] { color: var(--ink); }
-.name {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 100%;
-  padding-right: 4px; /* 没翻到的那几张右边少露 4，字照它们居中；翻到时字不挪 */
-}
+.tab:hover .name::before { right: 0; background: var(--fill-hover); }
+.tab:active .name::before { background: var(--fill-strong); }
+.tab[aria-selected="true"] .name::before { opacity: 0; }
+.name > span { position: relative; transition: transform var(--flip) var(--ease-move); }
+[data-form="wide"] .name > span:has(> .n[data-on]) { transform: translateY(8px); }
+[data-form="wide"] .name > span:has(> .n[data-on]:not(:empty)) { transform: translateY(14px); } /* 间距例外：件数 20 高、离名字 8，两样加起来的一半 */
 /* 不许折行：窗口拉窄成横排再拉宽，苹果内核会照横排时的宽窄把竖着的字折成两列 */
-.name b { font-size: var(--text-title-md); font-weight: 600; line-height: 16px; letter-spacing: 2px; white-space: nowrap; writing-mode: vertical-rl; }
-.n { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--c); font: 700 var(--text-label-md)/20px var(--font-num); }
+.name b {
+  display: block;
+  font-size: var(--text-title-md);
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+/* 收起来：字和底往玻璃后面塞进去（.name 在玻璃边上裁掉它），原来那格让别人占 */
+.tab[data-away] { visibility: hidden; transition-property: transform, visibility; transition-delay: 0s, var(--flip); }
+.tab[data-away] .name::before, .tab[data-away] .name > span { transform: translateX(-48px); }
+
+/* 件数、色点：从没有到有时轻轻冒出来；数变了只换字，不闪、不挪 */
+.n {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--c);
+  font: 700 var(--text-label-md)/20px var(--font-num);
+  opacity: 0;
+  translate: -50% 0;
+  scale: 0.4;
+  transition: opacity 120ms linear, scale 160ms var(--ease-move);
+}
+.n[data-on] { opacity: 1; scale: 1; transition: opacity 120ms linear, scale 340ms var(--ease-pop); }
 .n:not(:empty) { width: auto; min-width: 20px; height: 20px; padding: 0 4px; color: var(--white); text-align: center; } /* 两位数撑成小胶囊 */
 .n[data-s="waiting"] { --c: var(--st-waiting); }
 .n[data-s="error"] { --c: var(--st-error); }
@@ -42,27 +65,23 @@
 .n[data-s="working"] { --c: var(--st-working); }
 
 .ear {
-  position: absolute;
-  top: 0;
   left: -1px;
   width: calc(100% + 1px);
-  height: var(--each);
   border-radius: 0 var(--r-m) var(--r-m) 0;
   background: var(--glass-bg);
   box-shadow: var(--glass-shadow);
   clip-path: inset(-48px -48px -48px 0);
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
-  transform: translateY(calc(var(--at) * (var(--each) + 4px)));
-  transition: transform var(--flip) var(--ease-move);
+  transform: translateY(calc(var(--top) + var(--at) * var(--step)));
 }
-/* 和册子相接的上下两个内圆角：标签像从册子里长出来，不是贴上去的 */
+/* 和玻璃相接的上下两个内圆角：标签像从玻璃里长出来，不是贴上去的 */
 .ear::before,
 .ear::after {
   --at-y: 0;
   content: '';
   position: absolute;
-  left: 1px; /* 间距例外：.ear 往左多伸 1，盖住册子那圈描边；这里收回来，正好贴着册子外沿 */
+  left: 1px; /* 间距例外：.ear 往左多伸 1，盖住玻璃那圈描边；这里收回来，正好贴着玻璃外沿 */
   top: -12px;
   width: 12px;
   height: 12px;
@@ -111,20 +130,28 @@
   transform: translate(0, -50%);
   transition-delay: 240ms, 240ms, 240ms; /* 只是路过不冒 */
 }
+#tabs[data-moved] .tip { visibility: hidden; } /* 标签自己挪到了鼠标底下：不算停在它上面，鼠标真动了再冒 */
 .tab:focus-visible { outline: none; }
 .tab:focus-visible .name { border-radius: var(--r-s); outline: 2px solid var(--st-done); outline-offset: -4px; }
-[data-form="tall"] #tabs { grid-auto-flow: column; grid-auto-rows: auto; grid-auto-columns: var(--each); }
+
+/* 上下排：横着排在玻璃底边 */
+[data-form="tall"] .tab { width: var(--each); transform: translate(calc(var(--i) * var(--step)), var(--top)); transition-property: transform, width; }
 [data-form="tall"] .tip, [data-form="tall"] .ear::before, [data-form="tall"] .ear::after { display: none; }
-[data-form="tall"] .tab::before { inset: 0 0 4px; border-radius: 0 0 var(--r-m) var(--r-m); }
-[data-form="tall"] .name { flex-direction: row; gap: 4px; padding: 0; }
+[data-form="tall"] .name { padding: 0 0 4px; } /* 同上：照没翻到的那几张居中 */
+[data-form="tall"] .name::before { inset: 0 0 4px; border-radius: 0 0 var(--r-m) var(--r-m); }
+[data-form="tall"] .name > span { display: flex; align-items: center; gap: 4px; transform: none; }
 [data-form="tall"] .name b { font-size: var(--text-label-lg); letter-spacing: 0; writing-mode: horizontal-tb; }
+[data-form="tall"] .n { position: static; translate: none; }
+[data-form="tall"] .n:not([data-on]) { display: none; }
+[data-form="tall"] .tab[data-away] { transition-property: transform, width, visibility; transition-delay: 0s, 0s, var(--flip); }
+[data-form="tall"] .tab[data-away] .name::before, [data-form="tall"] .tab[data-away] .name > span { transform: translateY(-44px); }
 [data-form="tall"] .ear {
-  top: -1px;
   left: 0;
   width: var(--each);
-  height: calc(100% + 1px);
+  height: calc(var(--high) + 1px);
   border-radius: 0 0 var(--r-m) var(--r-m);
   clip-path: inset(0 -48px -48px);
-  transform: translateX(calc(var(--at) * (var(--each) + 4px)));
+  transform: translate(calc(var(--at) * var(--step)), calc(var(--top) - 1px));
+  transition-property: transform, width;
 }
-@media (prefers-reduced-motion: reduce) { #tabs, .ear, .tab::before, .tip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tab, .ear, .name::before, .name > span, .n, .tip { transition: none; } }

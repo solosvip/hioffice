@@ -245,10 +245,10 @@ def 起转接(端口, 问答台, 看板端口, 只看, 模块='转接'):
         return None
 
 
-def 跟样例(文件, 出口, 停, 假总控):
+def 跟样例(文件, 出口, 停, 隔, 假总控):
     """样例文件一改就换上；写到一半读不成的，下一轮再读。"""
     上次 = None
-    while not 停.wait(0.2):
+    while not 停.wait(隔):
         上次 = 读样例(文件, 出口, 上次, 假总控)
 
 
@@ -316,7 +316,7 @@ def 备好(参, 停):
     转 = 问答台 and 开端口(参.答题端口, lambda: 起转接(参.答题端口, 问答台, 服务.server_address[1], 参.只看))
     服务.发布, 服务.答题端口 = 出口, 转.server_address[1] if 转 else 0
     服务.口令, 服务.只看 = 总控入口.新口令(), 参.只看
-    服务.总控 = (样例总控(出口.放总控) if 参.样例 else
+    服务.总控 = (样例总控(出口.放总控, 参.测试间隔) if 参.样例 else
              总控(参.资料, 出口.放总控, lambda: 出口.快照, f'http://127.0.0.1:{服务.server_address[1]}', 参.只看, 问答台))
     派人入口.备好(服务)
 
@@ -326,7 +326,7 @@ def 备好(参, 停):
         上次 = 读样例(参.样例, 出口)
         if 上次 is None:
             raise 开不起来(f'样例数据读不出来：{参.样例}。换一个文件再开。')
-        干活 = threading.Thread(target=lambda: 跟样例(参.样例, 出口, 停, 服务.总控), daemon=True)
+        干活 = threading.Thread(target=跟样例, args=(参.样例, 出口, 停, 参.测试间隔 or 0.2, 服务.总控), daemon=True)
     else:
         隔 = 参.测试间隔
         源 = 来源.来源(问答台, 参.资料, **({'状态间隔': 隔, '进度间隔': 隔, '已提交间隔': 隔, '额度间隔': 隔, '任务间隔': 隔} if 隔 else {}))
@@ -374,6 +374,8 @@ def 开(argv=None):
         threading.Thread(target=看外壳, args=(叫停,), daemon=True).start()
 
     叫停.get()
+    for 信号 in (signal.SIGTERM, signal.SIGINT):              # 已经在收尾，再来叫停的不用理：Python 正关灯时撞上一个，会被系统当场掐掉
+        signal.signal(信号, signal.SIG_IGN)
     停.set()
     for x in 开着:
         x.shutdown()
@@ -381,6 +383,9 @@ def 开(argv=None):
     服务.总控.停()
     if 源:
         源.停()
+    # 收完了。Python 退到最后会把信号改回「一收到就死」，这时再来一个叫停的，退出码就成了被打死的：一律不理
+    for 信号 in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(信号, signal.SIG_IGN)
 
 
 if __name__ == '__main__':

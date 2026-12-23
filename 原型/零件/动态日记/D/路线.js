@@ -1,5 +1,5 @@
 // 一个项目的路线图：上面小方块按段堆起来，中间一条路线说走到哪段，下面是段名和图例（画法照问答台的「进度」）
-import { esc } from '../../共用/写法.js';
+import { esc, 时分 } from '../../共用/写法.js';
 
 export const 态名 = { done: '做完', today: '今天做完', now: '正在做', wait: '等你', open: '还没开始', vague: '还没说清', no: '不做' };
 const 态 = { 做完: 'done', 在做: 'now', 等你: 'wait', 可做: 'open', 没说清: 'vague', 不做: 'no' };
@@ -18,9 +18,16 @@ function 一段(s) {
     <div class="stop">${站}</div><div class="name"><b>${esc(s.名)}</b><small>${话}</small></div></li>`;
 }
 
-export function 路线图(g, p, 脸) { // p 是空的：这个项目没开进度，只说一句
+// 一件一行。卡片多高早就定了，放得下几行露几行（路线.css）；最高的卡片也放不下十二行，再多的不用写
+const 一行 = (x) => `<li>${方块(x)}<small>${x.哪天}</small><time class="num">${时分(x.做完于)}</time><p>${esc(x.名)}</p></li>`;
+const 做成的 = (件们) => `<div class="did"><ul>${件们.slice(0, 12).map(一行).join('')}</ul></div>`;
+
+export function 路线图(g, p, 脸, 做成 = []) { // p 是空的：这个项目没开进度，说一句，下面列最近做成的；一件都没有就只剩那句
   const 头 = (话) => `<header><img class="face" src="${脸}" width="40" height="40" alt=""><h3>${esc(g.项目)}<small>${话}</small></h3>`;
-  if (!p) return `${头('没开进度，看不到走到哪了')}</header>`;
+  if (!p) { // 列不全的时候，从那句话里看得出一共几件
+    const 共 = 做成.length ? `；最近两周做成 ${做成.length} 件` : '';
+    return `${头(`没开进度，看不到走到哪了${共}`)}</header>${做成.length ? 做成的(做成) : ''}`;
+  }
   const 数 = Object.keys(态名).map((t) => [t, p.件.filter((x) => 哪态(x) === t).length]).filter(([, n]) => n);
   return `${头('走到哪了')}
       <ul class="key">${数.map(([t, n]) => `<li><i class="tile" data-t="${t}"></i>${态名[t]}<b class="num">${n}</b></li>`).join('')}</ul></header>

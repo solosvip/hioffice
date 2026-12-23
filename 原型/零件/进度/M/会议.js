@@ -21,8 +21,7 @@ import { setupStage, LEAD } from './stage.js';
 import { current, counts, progress, stateOf, lineStats, lead } from './model.js';
 import { layoutFor, onGround, shapeAt, tightFor, SPOT_R, ZONE_IN } from './摆法.js';
 import { badgeR } from './圆牌摆位.js';
-import { spreadTags } from './名字牌让位.js';
-import { createFigureBlocks } from './小人占位.js';
+import { createTags, DENSE } from './名字牌.js';
 import { createZone } from './分区.js';
 import { createBadge } from './圆牌.js';
 import { esc } from './shell.js';
@@ -34,10 +33,6 @@ const SEAT = 0.6, HERO = 1.05, MEMBER = 0.38; // 坐着的组长、台上的组�
 const RING_IN = SPOT_R - 0.14; // 脚下进度环的里沿（外沿是 SPOT_R；台上那组按光圈放大）
 const RING_DIM = 0.2, RING_LIT = 0.75; // 进度环没做的那段、做完的那段多亮
 const STEP = 1.4; // 走路一步多远（和拍板一样：快）
-const TAG_GAP_PX = 4;     // 名字牌离圈的最低点多远（屏幕上的像素）
-const BADGE_GAP_PX = 8;   // 头顶的牌子离头顶的轮廓多远（屏幕上的像素）
-const GENTLE = 8; // 这么多组以内，名字牌只在真盖到别组的人时才为小人挪（摆法.js 的圈也是这个数以内不变）
-const DENSE = 10, DENSE_H = 620, EACH_W = 70; // 名字牌缩一号、名字收短：8 组起平均每组分不到 EACH_W 宽，或多于 DENSE 组、会场又比 DENSE_H 矮
 const TALL = 26; // 多于 DENSE 组时取景更紧，最上排高个子的头和头顶牌子会顶到「在等你」那一叠，多空这么多
 const EAGER_HOP = 0.5, EAGER_REST = 0.1; // 想发言时一下蹦多高、落地后歇多久再蹦（一下约 0.75 秒；坐着的人只有 0.7 倍大，蹦低了看不出来）
 const STATUS = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
@@ -46,8 +41,8 @@ const tok = (name) => css.getPropertyValue(name).trim();
 
 // headroom：顶上空出多少像素给叠在上面的东西（人不会被「在等你」那一叠压着；地面照样铺满）
 // spread：名字牌挤在一起时往下错开、出画面的往回收（真数据里项目多、名字长）。会场又窄又高时不写也开，名字牌还缩一号
-// drop：一开场人从天上落进座位（从极简换回来时）；不写就直接坐好
-export function createMeeting(host, model, { onPick, headroom = 0, spread = false, drop = false }) {
+// drop：一开场人从天上落进座位（从极简换回来时）；不写就直接坐好。foot()：底下正中的话筒占多高（名字牌.js）
+export function createMeeting(host, model, { onPick, headroom = 0, spread = false, drop = false, foot }) {
   const stage = setupStage(host, { fov: FOV, eye: [0, Math.sin(ELEV0) * 14, Math.cos(ELEV0) * 14], look: [0, 0.3, 0] });
   const { THREE, scene } = stage;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -120,7 +115,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
       if (k) { f.badge.visible = false; f.badgeEl.hidden = true; } else f.badge.center.set(0.5, 1); // 牌子按底边挂
       return f;
     });
-    for (const f of old.values()) { stage.remove(f); tops.delete(f); }
+    for (const f of old.values()) stage.remove(f);
     s.boss = boss; s.members = members;
   }
   function makeSeat(g) {
@@ -130,14 +125,14 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     el.className = 'seat'; el.dataset.id = g.id;
     el.style.setProperty('--g', `var(--c-${g.color})`);
     const label = new CSS2DObject(el);
-    label.center.set(0.5, 0); // 每一帧按屏幕摆到组长正下方（placeTags）
+    label.center.set(0.5, 0); // 每一帧按屏幕摆到组长正下方（名字牌.js）
     scene.add(label);
     const s = { g, pos: V(0, 0, 0), yaw: 0, crewK: 1, rim: SPOT_R, boss: null, members: [], ring, el, label };
     cast(s);
     return s;
   }
   function dropSeat(s) {
-    for (const f of [s.boss, ...s.members]) { stage.remove(f); tops.delete(f); }
+    for (const f of [s.boss, ...s.members]) stage.remove(f);
     scene.remove(s.ring.back, s.ring.front, s.label);
     for (const m of [s.ring.back, s.ring.front]) { m.geometry.dispose(); m.material.dispose(); }
     s.el.remove();
@@ -151,79 +146,9 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     const seat = SEAT * (L.size ?? 1); // 组太多时坐着的人缩一点（摆法.js），上了台还是原来那么大
     return seat + (HERO - seat) * k * k * (3 - 2 * k);
   };
-  // 名字牌按屏幕摆：左右对准座位中心，上边缘在脚下那圈最低点下面一点（镜头斜着看，在地上往前挪会被透视带歪）
-  const ray = new THREE.Raycaster(), ground = new THREE.Plane(V(0, 1, 0), 0), _q = V(0, 0, 0), _n = new THREE.Vector2();
+  const plates = createTags(host, stage, { spread, sizeAt, tight: wantTight, foot }); // 名字牌、头顶的牌子挂在哪（名字牌.js）
+  const _q = V(0, 0, 0);
   const px = (v) => { _q.copy(v).project(stage.camera); return [((_q.x + 1) / 2) * host.clientWidth, ((1 - _q.y) / 2) * host.clientHeight]; }; // 地上一点在这块画面里的像素位置
-  const RIM = Array.from({ length: 24 }, (_, i) => [Math.cos((i / 24) * Math.PI * 2), Math.sin((i / 24) * Math.PI * 2)]); // 单位圆，乘上这个座位的 rim
-  // 别组组长的脸、身子和头顶的「!」「✓」挪不动，名字牌挤在一起时先给它们占着位（小人占位.js）
-  const figureBlocks = createFigureBlocks(THREE, stage.camera, (s) => (s.boss.root.scale.x / (s.boss.size || 1)) * sizeAt(s.pos));
-  let tagInput = ''; // 上一帧摆牌子用的输入：没变就不重排（挤的时候要试很多位置）
-  function placeTags() {
-    const h = host.clientHeight || 1, spots = [], small = wantTight() > 0, apart = spread || small;
-    // 会场又窄又高，或组多、会场又小：名字牌缩一号（样子见 m.css）
-    const n = seats.length, packed = (n >= GENTLE && host.clientWidth < n * EACH_W) || (n > DENSE && h < DENSE_H);
-    host.toggleAttribute('data-dense', small || (spread && packed));
-    host.toggleAttribute('data-bare', spread && packed && n > DENSE); // 组还多：连「2/4」也收起来，脚下那圈已经在说
-    // 组多：长名字截短（收到多宽见 真数据.css），停上去看得到全名
-    if (spread) host.toggleAttribute('data-crowded', seats.length > GENTLE);
-    for (const s of seats) {
-      _q.copy(s.pos).project(stage.camera);
-      const cx = _q.x;
-      let low = 1;
-      for (const [dx, dz] of RIM) { _q.set(s.pos.x + dx * s.rim, 0, s.pos.z + dz * s.rim).project(stage.camera); low = Math.min(low, _q.y); }
-      _n.set(cx, low - (2 * TAG_GAP_PX) / h);
-      const x = ((_n.x + 1) / 2) * host.clientWidth, y = ((1 - _n.y) / 2) * h;
-      if (apart) {
-        const name = s.el.querySelector('b'), full = name && name.scrollWidth > name.clientWidth ? s.g.name : '';
-        if (s.el.title !== full) s.el.title = full;
-        spots.push({ s, id: s.g.id, x, y, w: s.el.offsetWidth, h: s.el.offsetHeight, last: s.nudge });
-      }
-      ray.setFromCamera(_n, stage.camera);
-      if (ray.ray.intersectPlane(ground, _q)) s.label.position.copy(_q);
-    }
-    if (!apart) { // 又宽回来了：挪过的名字牌都放回原处
-      if (tagInput) for (const s of seats) { s.nudge = undefined; s.el.style.margin = ''; }
-      tagInput = '';
-      return;
-    }
-    const W = host.clientWidth, gentle = seats.length <= GENTLE;
-    const blocks = figureBlocks(seats.filter((s) => s.g.id !== speaker), W, h, { exact: gentle, gap: BADGE_GAP_PX });
-    const at = (t) => [t.id, Math.round(t.x), Math.round(t.y), t.w], box = (b) => [Math.round(b.l), Math.round(b.t), Math.round(b.r)];
-    const input = JSON.stringify([W, spots.map(at), blocks.map(box)]);
-    if (input === tagInput) return;
-    tagInput = input;
-    for (const [{ s }, move] of spreadTags(spots, blocks, W, { gentle })) {
-      s.nudge = move;
-      const [dx, dy] = move.map(Math.round);
-      const margin = dy || dx ? `${dy}px 0 0 ${dx}px` : '';
-      if (s.el.style.margin !== margin) s.el.style.margin = margin;
-    }
-  }
-  // 头顶的牌子：按屏幕摆——牌子底边在头顶轮廓（从斜上方看，方块的顶面、圆球的上沿都比头顶那一点高）上面 BADGE_GAP_PX
-  const _v = V(0, 0, 0), _w = V(0, 0, 0);
-  const tops = new Map(); // 组长 → 身体上半截的顶点（第一次用时取一次）
-  function topVerts(f) {
-    if (tops.has(f)) return tops.get(f);
-    const out = [];
-    f.root.updateMatrixWorld(true);
-    f.hopper.traverse((o) => {
-      if (!o.isMesh || o.material?.transparent) return;
-      const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) if (a.getY(i) > 0) out.push([o, i]);
-    });
-    tops.set(f, out);
-    return out;
-  }
-  function placeBadge(s) {
-    const f = s.boss, h = host.clientHeight || 1, sc = f.root.scale.y || 1;
-    let top = -1;
-    for (const [o, i] of topVerts(f)) { _v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld).project(stage.camera); top = Math.max(top, _v.y); }
-    const want = top + (2 * BADGE_GAP_PX) / h; // 屏幕上想挂到的高度
-    f.hopper.getWorldPosition(_w);
-    const y0 = _w.y + f.shape.top * sc;
-    const a = _v.set(_w.x, y0, _w.z).project(stage.camera).y, b = _v.set(_w.x, y0 + 1, _w.z).project(stage.camera).y;
-    f.badge.position.y = f.shape.top + ((want - a) / (b - a || 1)) / sc;
-  }
   stage.onFrame((dt, t) => {
     clock = t;
     const to = wantTight();
@@ -231,8 +156,8 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
       tight = still.matches || Math.abs(to - tight) < 0.004 ? to : tight + (to - tight) * (1 - Math.exp(-14 * dt));
       frame();
     }
-    placeTags();
-    for (const s of seats) if (s.boss.badge.visible) placeBadge(s);
+    plates.place(seats, speaker);
+    for (const s of seats) if (s.boss.badge.visible) plates.badge(s);
     const ef = eagerId && seatOf(eagerId)?.boss;
     if (ef && !ef.jump && !ef.path && t >= eagerNext) ef.hop({ height: EAGER_HOP, onLand: () => { eagerNext = clock + EAGER_REST; } });
     for (const s of seats) {
@@ -386,7 +311,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     }
     const top = headroom && headroom + (seats.length > DENSE ? TALL : 0);
     // 台子永远对准会场正中：和「在等你」那一叠、话筒同一条中线，哪边多几个组员都不偏。又窄又高时两边多留一点
-    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, ...opts });
+    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, foot, clear: () => plates.clear(seats), ...opts });
   }
 
   // —— 会场变窄变宽：马蹄形跟着收、拉。人、脚下的圈、分区平着滑过去，不跳；正在走的那个，没走完的路一起挪 ——
@@ -423,7 +348,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
   // —— 在工作的组变了：重新排座位、重画分区。first：刚打开页面，人直接站到位 ——
   // 新来的从天上落进座位；走了的整个拿走；其余的人（连台上的）走到新位置；镜头慢慢跟过去
   function syncRoster(first = false) {
-    tagInput = ''; // 座位换过了，名字牌重排一遍
+    plates.renew(); // 座位换过了，名字牌重排一遍
     buildZones();
     L = seatNow();
     swapping++; // 正在让行的人作废让行（不然他让完会接着走回老座位），下面直接走去新座位
