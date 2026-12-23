@@ -1,7 +1,8 @@
 // 演示外壳：顶上一条演示按钮（快进一步、自动走、放进哪种格子），和分给「进度」的那一格 #board。
 // 放进 iframe、或网址带 ?embed / ?bare 时不显示演示按钮，整页就是这一格（给对比页用）。
 // 对外：mountShell({ title, model, onSize }) → { board, toast }
-//   onSize({ w, h, side, lay, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏，lay 是外面定好的排法（没定是空的）
+//   onSize({ w, h, side, lay, look, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏，lay 是外面定好的排法（没定是空的），
+//     look 是会场那块画什么（画法.js）；网址带 ?look=清单 能单独看
 //   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
 import { 捎出去 } from '../../共用/捎话.js';
 
@@ -16,7 +17,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   room.append(board);
   document.body.append(room);
 
-  let shape = 'full', auto = true, side = true, lay = '';
+  let shape = 'full', auto = true, side = true, lay = '', look = qs.get('look') || '会场';
   if (!bare) {
     const bar = document.createElement('div'); bar.className = 'demo';
     bar.innerHTML = `<span class="ttl">${title}</span>
@@ -41,7 +42,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     board.style.width = `${w}px`; board.style.height = `${h}px`;
     board.classList.toggle('boxed', shape !== 'full');
     const r = w / h;
-    const info = { w, h, side, lay, shape: r >= 1.3 ? 'wide' : r > 0.8 ? 'square' : 'tall', small: w < 520 || h < 480 };
+    const info = { w, h, side, lay, look, shape: r >= 1.3 ? 'wide' : r > 0.8 ? 'square' : 'tall', small: w < 520 || h < 480 };
     board.dataset.shape = info.shape;
     board.classList.toggle('small', info.small);
     onSize?.(info);
@@ -50,10 +51,10 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
 
   // 嵌在「我的办公室」里时，四边各让出多少给浮着的面板、要不要自己的侧栏，由外面那一页说了算：
   // 网址带 ?inset=上,右,下,左&side=0&mic=1；之后要变，外面那一页 postMessage({ 早会: { inset: [上, 右, 下, 左], side: true, mic: true, show: 1 } })
-  // mic：窗口底下正中浮着随身话筒，飘字冒在它上面；show：侧栏有多实（0～1），外面那一页拿别的内容换它时，叠着淡进淡出
-  // lay：左右排还是上下排（版式.js），外面照整个窗口定
+  // mic：窗口底下正中浮着随身话筒，飘字冒在它上面，会场那块要是能滚，底下多空一截（--foot）；show：侧栏有多实（0～1），外面那一页拿别的内容换它时，叠着淡进淡出
+  // lay：左右排还是上下排（版式.js），外面照整个窗口定；look：会场那块画什么（画法.js）
   let edges = [0, 0, 0, 0], mic = false;
-  function give({ inset, side: want, mic: has, show, lay: how }) {
+  function give({ inset, side: want, mic: has, show, lay: how, look: draw }) {
     if (Array.isArray(inset) && inset.length === 4 && inset.every(Number.isFinite)) {
       edges = inset.map((n) => Math.max(0, n));
       room.style.inset = edges.map((n) => `${n}px`).join(' ');
@@ -62,8 +63,11 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     if (typeof want === 'boolean') side = want;
     if (typeof has === 'boolean') mic = has;
     if (typeof how === 'string') lay = how;
+    if (typeof draw === 'string') look = draw;
     if (Number.isFinite(show)) board.style.setProperty('--side-show', show);
-    board.style.setProperty('--toast-bottom', `${Math.max(16, mic ? 76 - edges[2] : 0)}px`); // 话筒离底 16、高 52，再空 8
+    const 筒占 = Math.max(0, mic ? 76 - edges[2] : 0); // 话筒离底 16、高 52，再空 8
+    board.style.setProperty('--toast-bottom', `${Math.max(16, 筒占)}px`);
+    board.style.setProperty('--foot', `${筒占}px`);
   }
   if (window.self !== window.top) {
     give({ inset: qs.get('inset')?.split(',').map(Number), side: qs.get('side') !== '0', mic: qs.get('mic') === '1', lay: qs.get('lay') });
@@ -84,7 +88,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     const el = document.createElement('div'); el.className = 'toast'; el.textContent = text;
     board.append(el); setTimeout(() => el.remove(), 2600);
   }
-  return { board, toast, size };
+  return { board, toast, size, get look() { return look; } };
 }
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

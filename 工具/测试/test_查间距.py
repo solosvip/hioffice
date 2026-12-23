@@ -177,7 +177,7 @@ class 查哪些文件(unittest.TestCase):
     def 跑(self, 文件们):
         坏样式 = '.a { gap: 6px; }\n'
         底 = dict.fromkeys(('原型/办公楼/base.css', '原型/零件/进度/M/m.css', '看板/答题/嵌入.css', '原型/我的办公室/index.html',
-                            '原型/我的办公室/样子.css', '原型/零件/我的办公室整版/一屏/换台/样子.css'), '')
+                            '原型/我的办公室/样子.css', '原型/零件/我的办公室整版/一屏/换台/样子.css', '原型/零件/极简/项目清单/样子.css'), '')
         底.update({名: 坏样式 for 名 in 查间距.不查})
         底.update(文件们)
         with tempfile.TemporaryDirectory() as 根:

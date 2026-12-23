@@ -1,5 +1,6 @@
 // 册子边上竖着的五张标签：名字竖着写，要你管的带件数或色点；翻到的那张和册子连成一片，换页时它滑过去。
-// 摆标签(nav, 去) → { 选(号), 摆(位), 写(要紧) }；写：换掉每张上的件数、色点、停上去看到的两句，没变的不动。要紧 见 算要紧.js
+// 摆标签(nav, 去) → { 选(号), 摆(位), 写(要紧), 留(号们) }；写：换掉每张上的件数、色点、停上去看到的两句，没变的不动，要紧 见 算要紧.js；
+//   留：只留这几张（极简版左边就是「动态」，不用再有它那张），数字键照剩下的重新数
 import { 五块 } from './五块.js';
 
 const 首 = 五块[0].号;
@@ -12,7 +13,8 @@ export function 摆标签(nav, 去) {
       <span class="name"><i class="n" hidden></i><b>${短名[号]}</b></span>
       <span class="tip"><strong></strong><small hidden></small><kbd>${i + 1}</kbd></span></button>`;
   }).join('')}`;
-  const 们 = [...nav.querySelectorAll('.tab')], 写着 = {};
+  const 全 = [...nav.querySelectorAll('.tab')], 写着 = {};
+  let 们 = 全, 选着 = 首;
   nav.addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) 去(b.dataset.id); });
   // 上下键在标签之间走，走到哪翻到哪
   nav.addEventListener('keydown', (e) => {
@@ -23,8 +25,14 @@ export function 摆标签(nav, 去) {
     到.focus(); 去(到.dataset.id);
   });
   return {
+    留(号们) {
+      们 = 全.filter((b) => 号们.includes(b.dataset.id));
+      for (const b of 全) b.hidden = !们.includes(b);
+      们.forEach((b, i) => { b.querySelector('kbd').textContent = i + 1; });
+      this.选(选着);
+    },
     写(要紧) {
-      for (const b of 们) {
+      for (const b of 全) {
         const 号 = b.dataset.id, { 句, 补, 数, 色 } = 要紧[号], 记 = [句, 补, 数, 色].join('\n');
         if (写着[号] === 记) continue;
         写着[号] = 记;
@@ -36,6 +44,7 @@ export function 摆标签(nav, 去) {
       }
     },
     选(号) {
+      选着 = 号;
       nav.style.setProperty('--at', 们.findIndex((b) => b.dataset.id === 号));
       const 焦点在标签上 = nav.contains(document.activeElement);
       for (const b of 们) {
@@ -46,7 +55,7 @@ export function 摆标签(nav, 去) {
     },
     摆({ 左, 上, 宽, 高, 每 }) {
       Object.assign(nav.style, { left: `${左}px`, top: `${上}px`, width: `${宽}px`, height: `${高}px` });
-      nav.style.setProperty('--each', 每 ? `${每}px` : `${(宽 - 16) / 5}px`);
+      nav.style.setProperty('--each', 每 ? `${每}px` : `${(宽 - 4 * (们.length - 1)) / 们.length}px`);
       nav.setAttribute('aria-orientation', 每 ? 'vertical' : 'horizontal');
     },
   };

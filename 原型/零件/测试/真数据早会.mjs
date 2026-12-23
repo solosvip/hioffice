@@ -78,6 +78,15 @@ for (const [name, patch] of [['连不上问答台', { 连上: false }], ['和看
   g['在等你'] = [...g['在等你'], { ...more['组'].flatMap((x) => x['在等你'])[0], 号: '新来的' }];
   eq(m.load(more).raised, [g['名']], `${name}又恢复以后：真来了新的，那一组跳一下`);
 }
+// 看板刚起来时各项目的进度晚几秒才读到：头一次有不算刚做完，往后真做完一件才算
+{
+  const m = createLiveModel(), bare = sample(), more = sample(), g = more['组'].find((x) => x['名'] === '相册');
+  for (const x of bare['组']) x['总计划'] = x['最近'] = [];
+  m.load(bare);
+  eq(m.load(sample()).cheered, [], '进度头一次读到：不算刚做完，谁都不跳');
+  g['最近'] = [{ 话: '刚写回来的那一件', 时间: more.时间 }, ...g['最近']];
+  eq(m.load(more).cheered, ['相册'], '往后真做完一件：那一组跳一下');
+}
 
 // 名字牌挤在一起：不挤的不动，挤的让开，出画面的收回来
 {
