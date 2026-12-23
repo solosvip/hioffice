@@ -5,7 +5,7 @@
 import { 怎么排 } from './版式.js';
 import { mountShell } from './shell.js';
 import { createModel } from './model.js';
-import { createMeeting } from './会议.js';
+import { 画板 } from './画法.js';
 import { createSide } from './侧栏.js';
 import { refresh } from './侧栏数据.js';
 import { createWorkLog } from './工时.js';
@@ -14,11 +14,15 @@ import { createLook } from './查看.js';
 import { mountPolish } from '../../调一调.js';
 
 const model = createModel();
+let meeting = null; // 会场在下面装；版式回调可能比它早
 const shell = mountShell({ title: 'M · 围坐看进度', model, onSize: (s) => layout(s) }), { board, toast } = shell;
 board.innerHTML = `<div id="people"></div><aside id="content" class="side" aria-live="polite"></aside><button class="open-side">概况</button>`;
 const sideEl = board.querySelector('#content');
 
-const meeting = createMeeting(board.querySelector('#people'), model, { onPick: (id) => open(id), headroom: 64 }); // 顶上留 64 给「在等你」那一叠，和真数据那页一样
+meeting = await 画板(board.querySelector('#people'), model, { // 标准画小人、极简铺长河，和真数据那页一样换
+  画法: shell.look, 给: { onPick: (id) => open(id), 会场: { headroom: 64 } }, // 顶上留 64 给「在等你」那一叠
+  换了(画法) { board.dataset.draw = 画法; },
+});
 const views = refresh([], model.groups);
 const log = createWorkLog(); log.sync(views);
 const side = createSide(sideEl, views, { onSelect: (id) => (id ? open(id) : close()), onLook: (id) => look(id), onHover: (id) => meeting.eager(id), log });
@@ -26,9 +30,10 @@ const waits = createWaits(board, { onOpen: (id) => look(id), onNext: (id) => loo
 const redraw = () => { refresh(views, model.groups); log.sync(views); side.render(); waits.sync(model.groups); };
 
 // —— 格子：宽的左右摆，方和竖上下摆；又小又矮时侧栏收起来，点「概况」才浮出来（D 的做法） ——
-function layout({ w, h, side, lay }) {
+function layout({ w, h, side, lay, look }) {
   board.dataset.layout = 怎么排({ w, h, side, lay });
-  requestAnimationFrame(() => meeting.frame());
+  meeting?.换(look);
+  requestAnimationFrame(() => meeting?.frame());
 }
 board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');
 
@@ -140,8 +145,9 @@ mountPolish('进度', [{
   apply(v) { side.tune({ recent: this.choices.find((c) => c.v === v).recent }); },
 }]);
 
+meeting.换(shell.look); // 上面几样还在装的时候就拨过开关了
 side.show(null); // 一打开：台上空着，侧栏是全部
 waits.sync(model.groups);
 
 // 测试脚本用
-window.__m = { model, meeting, side, open, close, waits, panel, look };
+window.__m = { model, get meeting() { return meeting.现; }, 画板: meeting, side, open, close, waits, panel, look };

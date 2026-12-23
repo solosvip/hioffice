@@ -74,7 +74,7 @@ export function createFigureBlocks(THREE, camera, sizeOf) {
     return out;
   }
   const withPts = (box, make) => { let pts; return Object.defineProperty(box, 'pts', { get: () => (pts ??= make()) }); };
-  // 头顶牌子占的框：左右对准头顶正中，底边在头顶轮廓（top）上面 gap 像素（会议.js 的 placeBadge 就这么挂）
+  // 头顶牌子占的框：左右对准头顶正中，底边在头顶轮廓（top）上面 gap 像素（名字牌.js 的 badge 就这么挂）
   function sign(s, W, H, top, gap) {
     const el = s.boss.badge.visible && s.boss.badgeEl, w = el ? el.offsetWidth : 0;
     if (!w) return [];

@@ -1,5 +1,5 @@
 // D 今天的班次：今天的河接上发车牌。左边前几天成没成，中间今天跑了没有，右边翻牌写下一班；最早的一班在最上面。不看钟点的收成下面的小卡
-import { 日, 时分, 零点, esc } from '../../共用/写法.js';
+import { 日, 时分, 零点, 断句, esc } from '../../共用/写法.js';
 import { beijing } from '../../../办公楼/office/feed.js';
 import { 几列, 几时, 分开, 哪天, 图说, 坏了, 总结, 还有 } from './说.js';
 
@@ -35,7 +35,7 @@ export function 班次(根) {
   new ResizeObserver(让位).observe(根);
   return { 换(料) {
     const 今天 = 零点(料.现在), 位 = ((料.现在 - 今天) / 日) * 100, { 定, 散 } = 分开(料.们), { 话, 坏 } = 总结(料.们, 料.现在, 料.说);
-    const 新 = `<header class="top"><h2>定时任务</h2><p class="sum"><span>${esc(话)}</span>${坏 ? `<b>${esc(坏)}</b>` : ''}</p></header>
+    const 新 = `<header class="top"><h2>定时任务</h2><p class="sum"><span>${断句(话)}</span>${坏 ? `<b>${esc(坏)}</b>` : ''}</p></header>
       ${定.length ? `<div class="card river">${表头(料, 位)}<ol style="--now:${位}%">${定.map((x, i) => 行(x, 料, 今天, i)).join('')}</ol></div>` : ''}
       ${散.length ? `<ul class="bus" style="--cols:${几列(散.length)}">${散.map((x) => 小卡(x, 料)).join('')}</ul>` : ''}`;
     if (新 === 上次) return;

@@ -6,9 +6,16 @@ import { 真料 } from './真料.js';
 const 订的 = new Set();
 let 印 = null, 手上的 = null, 取着 = false, 跟着 = false; // 印：最新的快照说日记是哪一份；跟着：已经在跟着快照走
 
-// 日记整页只取一份：嵌在别的页面里就从外层那儿拿，和 feed.js 收推送一个办法。外层没有，才自己取
+// 日记整页只取一份：嵌在别的页面里就从外层那儿拿，和 feed.js 收推送一个办法。极简版里长河和最外那页隔着早会，早会不管日记，
+// 就一层层接着往外找。哪一层都没有，才自己取
 function 外层() {
-  try { return parent === window ? null : parent.__订日记; } catch { return null; }
+  try {
+    for (let 窗 = window; 窗 !== 窗.parent; ) {
+      窗 = 窗.parent;
+      if (窗.__订日记) return 窗.__订日记;
+    }
+  } catch { /* 外层是别家的网页，读不到 */ }
+  return null;
 }
 
 async function 取() {

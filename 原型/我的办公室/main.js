@@ -1,6 +1,6 @@
-// 我的办公室：会场一直在左边，右边是一本能翻的册子，册子边上竖着五张标签（用户 2026-12-23 从三种摆法里挑的，工单 32）。
-// 翻到「在等你」就是早会自己的侧栏；翻到别的，册子从侧栏那儿长出来，会场跟着让，镜头一帧一帧重新取景。
-// 右下角能拨成极简（两版.js）：左边不放小人，铺上长河，右边定成侧栏那么宽。
+// 我的办公室：会场铺满整窗，右边是早会自己那条侧栏，玻璃边上竖着五张标签（用户 2026-12-23 从三种摆法里挑的，工单 32）。
+// 「进行中」就是侧栏自己；翻到用量、出问题、定时，那一页站到同一块玻璃上：旧的字淡掉、新的淡进来，别的都不动（工单 37）。
+// 点「动态」是换成极简：小人收走，长河铺到左边，这张标签也收起来。和拨右下角的开关是一回事（两版.js）。
 import { live } from '../办公楼/office/feed.js';
 import { 五块, 嵌早会, 装块 } from './五块.js';
 import { 递进去 } from '../零件/共用/捎话.js';
@@ -10,165 +10,103 @@ import { 摆标签 } from './标签.js';
 import { 跟着料 } from './料.js';
 import { 算要紧 } from './算要紧.js';
 import { 两版 } from './两版.js';
-import { 在等你, 一页, 标签, 版式, 是竖的 } from './摆.js';
+import { 玻璃, 里面, 标签, 版式, 是竖的 } from './摆.js';
 
-const 号们 = 五块.map((x) => x.号), 首 = 号们[0];
-const 面 = document.getElementById('leaf'), 场 = document.getElementById('scene'), 根 = document.documentElement;
-let 现 = 号们.includes(decodeURIComponent(location.hash.slice(1))) ? decodeURIComponent(location.hash.slice(1)) : 首;
-
+const 号们 = 五块.map((x) => x.号), 首 = 号们[0], 左边的 = '动态'; // 左边的：不在右边翻，看它就是拨到极简
+const 叶 = document.getElementById('leaf'), 场 = document.getElementById('scene'), 根 = document.documentElement;
 const 宽 = () => innerWidth, 高 = () => innerHeight;
-const 版 = 两版(document.getElementById('mode'), 换版);
-// 极简时左边画什么：长河 或 清单，两种还等用户挑（工单 35），网址带 ?左=清单 看另一种
-const 极简画 = new URLSearchParams(location.search).get('左') ?? '长河', 画什么 = () => (版.极简 ? 极简画 : '会场');
-const 定栏 = () => 画什么() === '长河'; // 长河铺满左边：右边翻到哪页都一样宽，左边一点不动；「动态」就是它，不用再有那张标签
-const 有的 = () => (定栏() ? 号们.filter((x) => x !== '动态') : 号们);
-if (!有的().includes(现)) 现 = 首;
-const 有筒 = !live, 等你位 = () => 在等你(宽(), 高(), 有筒);
-const 会 = 嵌早会(场, { inset: 等你位().让, side: 现 === 首, esc: 现 === 首, mic: 有筒, lay: 版式(宽(), 高()), look: 画什么() });
+
+const 想看 = decodeURIComponent(location.hash.slice(1));
+const 版 = 两版(document.getElementById('mode'), 换版, 想看 === 左边的 ? '极简' : undefined);
+const 画什么 = () => (版.极简 ? '长河' : '会场'), 有的 = () => 号们.filter((x) => x !== 左边的 || !版.极简);
+let 现 = 号们.includes(想看) && 想看 !== 左边的 ? 想看 : 首;
+const 有筒 = !live;
+const 会 = 嵌早会(场, { inset: 玻璃(宽(), 高(), 有筒).让, show: 现 === 首, mic: 有筒, lay: 版式(宽(), 高()), look: 画什么() });
 // 总控还没接进来（工单 29）：假的那个只会背台词，真数据的页面上不放它。接上以后换成 话筒(live ? 真总控() : 假总控())，有筒 一直是真
 const 筒 = 有筒 ? 话筒(假总控()) : null;
-const 签们 = 摆标签(document.getElementById('tabs'), 去);
+const 签们 = 摆标签(document.getElementById('tabs'), 点);
 跟着料((料们) => 签们.写(算要紧(料们)));
 
-// —— 四块：每块一页，都装好了藏着，翻到就在，不用等 ——
-const 页们 = new Map(号们.slice(1).map((号) => {
+// —— 用量、出问题、定时：每块一页，装好了藏着，翻到就在，不用等 ——
+const 页们 = new Map(号们.filter((x) => x !== 首 && x !== 左边的).map((号) => {
   const 页 = document.createElement('div'), 台 = document.createElement('div');
   页.className = 'page'; 页.id = `page-${号}`; 页.setAttribute('role', 'tabpanel'); 页.setAttribute('aria-labelledby', `tab-${号}`);
-  台.className = 'host'; 页.append(台); 面.append(页);
-  return [号, { 号, 页, 台, 框: null, 件: null, 高: 0, 缩过: 1 }];
+  台.className = 'host'; 页.append(台); 叶.append(页);
+  return [号, { 号, 页, 台, 框: null }];
 }));
+// 缩多少由 摆.js 定，这里不让它再缩；素：右边只有一栏宽，不画小人头像，3D 那一套也就不用装
 function 装(块) {
   if (块.框) return;
-  const 报高 = (高) => {
-    块.高 = 高;
-    块.页.classList.add('ready');
-    摆一页(块);
-    装下一块();
-  };
-  const { 至少 } = 一页(块.号, 宽(), 高(), { 有筒, 定栏: 定栏() });
-  块.件 = 装块(块.台, 块.号, { 最小: 1, 撑满: true, 至少, 素: 版.极简, 报高 }); // 缩多少由 摆.js 定，这里不让它再缩；撑满：它看得到有多高能用
-  块.框 = 块.件.框;
+  const 报高 = () => { 块.页.classList.add('ready'); 装下一块(); };
+  块.框 = 装块(块.台, 块.号, { 最小: 1, 素: true, 报高 }).框;
 }
-// 在会场里点了小人、或点了「查看」：翻回「在等你」，那一组的事写在那儿
-addEventListener('message', (e) => { if (e.source === 会.框.contentWindow && e.data?.早会 === '看组') 去(首); });
 // 会场先出来，另外几块再一块一块装：一起装会把会场卡住
 const 闲时 = window.requestIdleCallback?.bind(window) ?? ((f) => setTimeout(f, 200)); // Mac 应用用的网页内核没有前一个
-function 装下一块() { const 下 = [...页们.values()].find((x) => !x.框 && 有的().includes(x.号)); if (下) 闲时(() => 装(下), { timeout: 800 }); }
+function 装下一块() { const 下 = [...页们.values()].find((x) => !x.框); if (下) 闲时(() => 装(下), { timeout: 800 }); }
 setTimeout(装下一块, 900);
 
-// —— 摆 ——
-const 减动 = matchMedia('(prefers-reduced-motion: reduce)');
-const 侧栏位 = () => 等你位().面;
-
-// 会场让到册子边上：册子左边在 左（竖排时上边在 上）。
-// 侧实：早会自己的侧栏有多实（0～1）。翻开、收回时它贴着册子左边一起走，和玻璃上的新内容叠着一出一进，哪一帧都不是空白
-let 侧实 = 现 === 首 ? 1 : 0, 跟着 = 0;
-function 让会场(左, 上) {
-  const W = 宽(), H = 高(), { 让, 栏 } = 等你位(), 露 = 侧实 > 0, side = 露, show = 侧实;
-  const inset = 是竖的(W, H) ? (露 ? 让 : [0, 0, H - 上, 0]) : [0, Math.max(0, W - 左 - (露 ? 栏 : 0)), 0, 0];
-  会.让({ side, show, inset, lay: 版式(W, H) }); // 版式照整个窗口定：会场变窄的半路上，早会不会自己改成上下排
-}
-const 淡 = 160; // 早会的侧栏淡掉、淡出来要多久（毫秒）
-function 跟(动) { // 册子在动时，每一帧都让到它边上，镜头就一帧一帧跟着重新取景
-  cancelAnimationFrame(跟着);
-  let 上回 = performance.now();
-  const 一步 = (时) => {
-    const r = 面.getBoundingClientRect(), 要 = 现 === 首 ? 1 : 0, 步 = 动 && !减动.matches ? Math.max(0, 时 - 上回) / 淡 : 1;
-    上回 = 时;
-    侧实 = 要 ? Math.min(1, 侧实 + 步) : Math.max(0, 侧实 - 步);
-    让会场(Math.round(r.left), Math.round(r.top));
-    if (面.getAnimations().length || 侧实 !== 要) 跟着 = requestAnimationFrame(一步);
-  };
-  一步(上回);
-}
-// 册子去 位；盖：窗口太小、册子整个盖上来，会场留着原来的样子淡掉。
-// 从盖着的样子出来：会场早淡掉了，直接摆到位再淡回来，不从一条缝里长出来
-function 动(位, { 盖 = false, 直接 = false } = {}) {
-  const 原来盖 = 场.classList.contains('away'), 左 = 宽() - 位.右 - 位.宽, 竖 = 是竖的(宽(), 高());
-  Object.assign(面.style, { right: `${位.右}px`, top: `${位.上}px`, width: `${位.宽}px`, height: `${位.高}px` });
-  场.classList.toggle('away', 盖);
-  // 话筒站在会场底下正中，和册子同样快慢地滑过去（样子.css）
-  const 会场宽 = 竖 ? 宽() : 盖 ? 宽() - 位.右 : 现 === 首 ? 等你位().会场 : 左;
-  根.style.setProperty('--mic-x', `${会场宽 / 2}px`);
-  根.style.setProperty('--stage-w', `${会场宽}px`);
-  cancelAnimationFrame(跟着);
-  if (盖) return;
-  if (原来盖) { 侧实 = 现 === 首 ? 1 : 0; 让会场(左, 位.上); } else 跟(!直接);
-}
-function 摆一页(块, 直接) {
-  const { 面: 位, 盖, 至少, 台 } = 一页(块.号, 宽(), 高(), { 内容高: 块.高, 缩过: 块.缩过, 有筒, 定栏: 定栏() });
-  块.缩过 = 台.比;
-  块.件?.改({ 至少 });
-  Object.assign(块.台.style, { left: `${台.左}px`, top: `${台.上}px`, width: `${台.宽}px`, height: `${台.高}px`, transform: `scale(${台.比})` });
-  // 页贴着册子的右边和上边，册子变宽变窄时里面的字不动。减 2 是玻璃那圈描边
-  Object.assign(块.页.style, { width: `${位.宽 - 2}px`, height: `${位.高 - 2}px` });
-  if (块.号 === 现) 动(位, { 盖, 直接 });
-}
-
-// —— 翻：册子从早会侧栏那儿长出来、收回去；尺寸、会场、新旧两页一起变 ——
+// —— 翻：往下翻，新的从下面上来，旧的往上走；往上翻反过来。侧栏在最上面，早会那边和这里同一下、同样快慢（进度/M/侧栏.css） ——
 function 翻到(号) {
   const 第 = 号们.indexOf(号);
   for (const { 号: x, 页 } of 页们.values()) { 页.classList.toggle('on', x === 号); 页.classList.toggle('past', 号们.indexOf(x) < 第); }
+  if (页们.has(号)) 装(页们.get(号));
 }
-export function 去(号) {
-  if (号 === 现 || !有的().includes(号)) return;
+function 去(号) {
+  if (号 === 左边的) return 版.拨('极简');
+  if (号 === 现 || !号们.includes(号)) return;
   现 = 号;
-  会.让({ esc: 号 === 首 });
+  会.让({ show: 号 === 首 });
   签们.选(号);
-  if (号 === 首) { 面.classList.remove('on'); 动(侧栏位()); return; } // 那一页留在玻璃上，跟着玻璃一起淡掉
-  if (!面.classList.contains('on') && !面.getAnimations().length) { // 从收好的样子翻开：先放到侧栏那儿，新的一页直接在玻璃上，跟着玻璃一起出来
-    面.classList.add('still');
-    const 位 = 侧栏位();
-    Object.assign(面.style, { right: `${位.右}px`, top: `${位.上}px`, width: `${位.宽}px`, height: `${位.高}px` });
-    翻到(号);
-    面.getBoundingClientRect();
-    面.classList.remove('still');
-  } else 翻到(号);
-  面.classList.add('on');
-  装(页们.get(号));
-  摆一页(页们.get(号));
+  翻到(号);
 }
+// 在会场里点了小人、或点了「查看」：翻回「进行中」，那一组的事写在那儿
+addEventListener('message', (e) => { if (e.source === 会.框.contentWindow && e.data?.早会 === '看组') 去(首); });
 
-function 摆全(直接) {
-  const 位 = 标签(宽(), 高(), 有筒, 有的().length);
-  根.dataset.form = 是竖的(宽(), 高()) ? 'tall' : 'wide';
-  签们.摆(位);
-  根.style.setProperty('--mode-right', `${位.左}px`);
-  根.style.setProperty('--mode-bottom', `${高() - 位.上 - 位.高}px`);
-  for (const 块 of 页们.values()) { 块.缩过 = 1; 摆一页(块, 直接); }
-  if (现 === 首) 动(侧栏位(), { 直接 });
+// —— 摆：窗口多大、哪一版，各样东西就在哪 ——
+function 摆全() {
+  const W = 宽(), H = 高(), { 让, 面, 会场 } = 玻璃(W, H, 有筒), 签位 = 标签(W, H, 有筒, 有的().length), 位 = 里面(W, H, 有筒);
+  根.dataset.form = 是竖的(W, H) ? 'tall' : 'wide';
+  // 话筒站在会场底下正中（样子.css）；开关在上下排时跟着标签走（两版.css）
+  const 量 = { 'mic-x': 会场 / 2, 'stage-w': 会场, 'mode-right': 签位.左, 'mode-bottom': H - 签位.上 - 签位.高 };
+  for (const [k, n] of Object.entries(量)) 根.style.setProperty(`--${k}`, `${n}px`);
+  Object.assign(叶.style, { left: `${面.左 + 1}px`, top: `${面.上 + 1}px`, width: `${面.宽 - 2}px`, height: `${面.高 - 2}px` }); // 1 是玻璃边上那圈亮线
+  for (const { 台 } of 页们.values()) {
+    Object.assign(台.style, { left: `${位.左}px`, top: `${位.上}px`, width: `${位.宽}px`, height: `${位.高}px`, transform: `scale(${位.比})` });
+  }
+  会.让({ inset: 让, lay: 版式(W, H), look: 画什么() });
+  签们.摆(签位);
 }
-// —— 开场、窗口变大变小：直接到位，不做动作 ——
+// 开场、窗口变大变小：直接到位，不做动作
 function 重摆() {
   根.classList.add('still');
-  摆全(true);
-  面.getBoundingClientRect();
+  摆全();
+  叶.getBoundingClientRect();
   requestAnimationFrame(() => 根.classList.remove('still'));
 }
-// —— 拨成标准或极简：左边当场换，右边滑到新的位置。正看着「动态」拨成极简，它就到左边去了，右边回「在等你」 ——
+// 拨成极简或标准：左边换一种画法，「动态」那张标签收起来、长回来，右边都回「进行中」
+let 挪过 = -Infinity;
 function 换版() {
-  会.让({ look: 画什么() });
+  挪过 = performance.now();
   签们.留(有的());
-  for (const { 件 } of 页们.values()) 件?.改({ 素: 版.极简 });
-  if (!有的().includes(现)) 去(首);
-  摆全(false);
-  setTimeout(装下一块, 900); // 换回标准：「动态」那页还没装过的补上
+  去(首);
+  摆全();
 }
 签们.留(有的()); 签们.选(现); 翻到(现);
-if (现 !== 首) { 装(页们.get(现)); 面.classList.add('on'); }
 重摆();
 addEventListener('resize', 重摆);
 
-// —— 键盘：1～5 翻到那一页。Esc 一次退一层：右边翻着别的，先回「在等你」；已经在了，才关掉开着的题、请台上的人回座位（早会自己管）。
-// 焦点在外面、在会场里、在哪一页里，都是这个顺序。话筒开着时 Esc 归它 ——
+// —— 点标签、按 1～5 翻到那一页。标签刚收起一张、长回一张时，鼠标底下和数字键上都换成了别的：先不认，连点两下不会误开「用量」 ——
+function 点(号) { if (performance.now() - 挪过 > 300) 去(号); }
+// Esc 一次退一层：右边翻着别的，先回「进行中」；已经在了，才关掉开着的题、请台上的人回座位（早会自己管）。
+// 焦点在外面、在会场里、在哪一页里，都是这个顺序。话筒开着时 Esc 归它
 function 按键(键) {
   if (键 === 'Escape') { if (现 === 首) 递进去(会.框, 键); else 去(首); }
-  else if (/^[1-5]$/.test(键)) 去(有的()[键 - 1]);
+  else if (/^[1-5]$/.test(键)) 点(有的()[键 - 1]);
 }
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.target.closest?.('input, textarea')) return;
   if (e.key === 'Escape' && 筒?.开着()) return;
-  按键(e.key);
+  if (!e.repeat) 按键(e.key); // 按住不放只算一下
 }, true);
 
 window.__办公室 = { 去, 会, 筒, 页们, 版, get 现() { return 现; } }; // 测试用

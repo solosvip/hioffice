@@ -11,6 +11,7 @@
   grid-area: people; align-self: start; justify-self: center; position: relative; z-index: 4;
   width: min(520px, calc(100% - 32px)); height: calc(var(--w-card-h) + var(--peek) * (var(--shown, 1) - 1)); margin-top: 16px; }
 .waits[hidden] { display: none; }
+.in-app .waits { width: min(520px, calc(100% - 172px)); } /* 应用里左上角三个系统按钮占 78 宽，再空 8：窗口小时两边一起让开 */
 @media (max-width: 760px) { .waits { width: calc(100% - 24px); margin-top: 12px; } } /* 手机宽：离边和楼层页一样，都是 12 */
 .w-card { position: absolute; left: 0; right: 0; bottom: 0; height: var(--w-card-h);
   display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--radius-full); cursor: pointer;
