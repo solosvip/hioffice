@@ -398,6 +398,14 @@ class 停得干净(unittest.TestCase):
                 服务.进程.send_signal(signal.SIGTERM)
             self.停了(服务)
 
+    @unittest.skipUnless(Path('/proc/self/task').is_dir(), '要能点名把信号发给某一个线程（Linux）')
+    def test_停的信号落在别的线程上_照样退(self):
+        """系统可以把它交给任何一个线程。主线程要是睡着干等，就一直醒不过来，服务停不掉。"""
+        服务 = 起服务(self, '--样例', str(样例))
+        别的 = next(int(x.name) for x in Path(f'/proc/{服务.进程.pid}/task').iterdir() if int(x.name) != 服务.进程.pid)
+        os.kill(别的, signal.SIGTERM)
+        self.停了(服务)
+
     def test_跟着外壳_标准输入一断就退(self):
         服务 = 起服务(self, '--样例', str(样例), '--跟着外壳', 标准输入=subprocess.PIPE)
         time.sleep(0.5)

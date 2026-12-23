@@ -7,8 +7,10 @@ import { 班次 } from './班次.js';
 
 const 小人 = (样, x) => `<img class="face" src="${头像(样, { px: 40, 状态: x.态 === '好' ? 'done' : 'error' })}" width="40" height="40" alt="">`;
 
+// 样例那三句点了以后交给外面那一页：它放进话筒，不替你发（我的办公室/main.js 认）
+const 说一句 = (句) => { window.parent.postMessage({ 说一句: 句 }, '*'); };
 报高(document.getElementById('root'));
-const 图 = 班次(document.getElementById('root'));
+const 图 = 班次(document.getElementById('root'), { 说一句 });
 if (live) (await import('./真数据.js')).接上(图, (x, 快照) => 小人(认样子(快照)('', x.名), x));
 else {
   const { 们, 天, 现在 } = await import('./样例.js');

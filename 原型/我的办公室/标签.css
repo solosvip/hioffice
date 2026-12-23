@@ -26,6 +26,8 @@
 .tab:active .name::before { background: var(--fill-strong); }
 .tab[aria-selected="true"] .name::before { opacity: 0; }
 .name > span { position: relative; transition: transform var(--flip) var(--ease-move); }
+/* 写死成字那一列的宽：苹果内核刚装出来时会把这层量成 0，没件数的那几张字就偏右半个字 */
+[data-form="wide"] .name > span { width: 16px; }
 [data-form="wide"] .name > span:has(> .n[data-on]) { transform: translateY(8px); }
 [data-form="wide"] .name > span:has(> .n[data-on]:not(:empty)) { transform: translateY(14px); } /* 间距例外：件数 20 高、离名字 8，两样加起来的一半 */
 /* 不许折行：窗口拉窄成横排再拉宽，苹果内核会照横排时的宽窄把竖着的字折成两列 */

@@ -24,10 +24,13 @@ export function 分开(们) {
   const 定 = 们.filter((x) => x.类 === '定点' && x.下).sort((a, b) => a.下 - b.下);
   return { 定, 散: 们.filter((x) => !定.includes(x)).sort((a, b) => 坏了(b) - 坏了(a)) };
 }
+// 两边：任务是总控替你定的（自家），脚本是这台电脑上本来就有的
+export const 两边 = (们) => ({ 任务: 们.filter((x) => x.自家), 脚本: 们.filter((x) => !x.自家) });
+const 空着 = { 任务: '还没有交代过到点要做的事', 脚本: '这台电脑上没有你自己的定时脚本' };
 // { 话, 坏 }：「今天有 5 班，跑了 3 班；下一班今天 18:00「写日报」」「每周补刊 上回没成」
-export function 总结(们, 现在, 说 = '') {
+export function 总结(们, 现在, 说 = '', 边 = '脚本') {
   if (说) return { 话: 说, 坏: '' };
-  if (!们.length) return { 话: '这台电脑上没有你自己的定时任务', 坏: '' };
+  if (!们.length) return { 话: 空着[边], 坏: '' };
   const { 定 } = 分开(们), 点们 = 定.flatMap((x) => x.点), 跑了 = 点们.filter((p) => p.态 === '好' || p.态 === '坏').length;
   const 坏 = 们.filter(坏了), 改 = 们.filter((x) => !坏了(x) && 要管(x)).map((x) => `${x.名} 的活单要改`), 叫 = (们) => 们.map((x) => x.名).join('、');
   const 今 = 点们.length ? `今天有 ${点们.length} 班，跑了 ${跑了} 班` : '今天没有到点要跑的';

@@ -1,5 +1,17 @@
 /* D 今天的班次：白的是河，右头接一块深色发车牌 */
 @import './票.css';
+/* 顶上一行：名字在左，「任务｜脚本」在右 */
+.top { flex-wrap: nowrap; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.sum { margin-bottom: 16px; color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
+.sum .bit { display: inline-block; } /* 那句总结里的一截：不从中间断开（写法.js 的 断句） */
+/* 换边：旧的一层和新的叠在同一格里，一个淡出一个淡入，和白片滑过去同一下 */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); }
+.stage > .body { grid-area: 1 / 1; align-self: start; min-width: 0; }
+.body.coming { animation: 进来 var(--duration-surface-enter) var(--ease-move); }
+.ghost { pointer-events: none; animation: 出去 var(--duration-surface-enter) var(--ease-move) forwards; }
+.ghost .ticket { animation: none; }
+@keyframes 进来 { from { opacity: 0; } }
+@keyframes 出去 { to { opacity: 0; } }
 .river { --board: 296px; --pad: 20px; --low: 16px; position: relative; overflow: hidden; padding: 16px 0 var(--low) var(--pad); }
 .river::after { content: ''; position: absolute; inset: 0 0 0 auto; width: var(--board); background: var(--ink); } /* 牌子从头到底一整块 */
 .row { display: grid; grid-template-columns: 212px 160px minmax(0, 1fr) var(--board); align-items: center; }
@@ -112,6 +124,28 @@
 .bus .past i { width: 8px; height: 8px; border-radius: 2px; } /* 令牌例外：方块太小，圆角 2 */
 [data-bad] .kind { color: var(--color-error-strong); font-weight: 600; }
 .embed, .embed body { overflow: hidden; }
+/* 一件任务都没有时的样例行：和真的一个样，只是淡；指上去、键盘停上去，白的那半垫一块圆角灰、字亮起来。整行能点 */
+.river ol .row.eg { position: relative; z-index: 1; height: auto; min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+.eg::before { /* 离卡边、离牌子各 8，字在里头不贴边 */
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px calc(var(--board) + 8px) 4px calc(8px - var(--pad));
+  border-radius: var(--radius-sm);
+  transition: background var(--duration-state-change) var(--ease-move);
+}
+.eg .who h3, .eg .who .kind { color: var(--ink-3); transition: color var(--duration-state-change) var(--ease-move); }
+.eg .who .kind { overflow: visible; white-space: normal; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; } /* 两行匀着、不劈开词 */
+.river ol .eg .day::after { background: var(--color-idle); } /* 「现在」那条线也跟着淡 */
+.eg .flap i { background: color-mix(in srgb, var(--white) 8%, var(--ink)); color: color-mix(in srgb, var(--white) 56%, transparent); }
+.take { position: absolute; z-index: 2; inset: 0; width: 100%; padding: 0; }
+.take:focus-visible { outline: none; } /* 焦点圈画在那块圆角灰上 */
+.eg:has(.take:focus-visible)::before { outline: 2px solid var(--st-done); outline-offset: -2px; }
+.eg:is(:hover, :focus-within)::before { background: var(--fill); }
+.eg:is(:hover, :focus-within) .who h3 { color: var(--ink); }
+.eg:is(:hover, :focus-within) .who .kind { color: var(--ink-2); }
+.eg:is(:hover, :focus-within) .flap i { color: var(--white); }
+.hint { margin: 12px 20px 0; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
 .embed body { min-height: 0; }
 @media (max-width: 1000px) {
   .river { --board: 200px; --pad: 16px; }
@@ -140,5 +174,8 @@
   .next span, .next .flap, .next b { grid-area: auto; }
   .bus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bus li { padding: 12px; }
+  .river ol .row.eg { min-height: 96px; padding-top: 0; }
+  .eg .past, .eg .day { margin-top: 8px; } /* 那句话常是两行：河那一排往下让 8，往上冒头的「现在」那条线才戳不进字里 */
+  .hint { margin: 12px 16px 0; }
 }
 .still .run, .still .flap i { animation: none; }

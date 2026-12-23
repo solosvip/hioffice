@@ -5,7 +5,7 @@ import { 大概多久, esc } from '../../共用/写法.js';
 import { 头像 } from '../../共用/头像.js';
 
 const 图 = {
-  定时任务: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  定时脚本: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   你答了的事: '<path d="M5 6h14v10h-8l-4 3v-3H5z"/><path d="M9 11h6"/>',
   'AI 额度': '<path d="M6 18a8 8 0 1 1 12 0"/><path d="M12 13l3-4"/>',
   看板自己: '<path d="M9 4v5M15 4v5M7 9h10v2a5 5 0 0 1-10 0zM12 16v4"/>',
