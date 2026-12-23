@@ -1,8 +1,8 @@
 // 调试栏里的「光照」：实时 / 拖动看一天里任意时刻 / 固定白天；快进一天；选地点和窗户朝向。
-// 地点和朝向记在这台浏览器里（记不住也没关系，回到默认：跟着系统、朝南）
+// 地点和朝向记在这台浏览器里（记不住也没关系，回到默认：北京、朝南）
 import { sunTimes } from './sun.js';
 import { FACINGS } from './daylight.js';
-import { PLACES, systemPlace, localMinutes, hhmm } from './places.js';
+import { PLACES, HOME, localMinutes, hhmm } from './places.js';
 
 const KEY = 'hioffice.light';
 const load = () => { try { return { place: 'auto', facing: '南', ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { place: 'auto', facing: '南' }; } };
@@ -16,13 +16,12 @@ export function setupLightUI({ daylight }) {
   const prefs = load();
   let mode = 'live', scrub = 0, playing = false;
 
-  const sys = systemPlace();
-  selPlace.innerHTML = `<option value="auto">跟着系统（${sys.name}）</option>` + PLACES.map((p) => `<option>${p.name}</option>`).join('');
+  selPlace.innerHTML = '<option value="auto">跟着钟（北京时间）</option>' + PLACES.map((p) => `<option>${p.name}</option>`).join('');
   selPlace.value = PLACES.some((p) => p.name === prefs.place) ? prefs.place : 'auto';
   selFacing.innerHTML = Object.keys(FACINGS).map((k) => `<option>${k}</option>`).join('');
   selFacing.value = FACINGS[prefs.facing] !== undefined ? prefs.facing : '南';
 
-  const place = () => (selPlace.value === 'auto' ? sys : PLACES.find((p) => p.name === selPlace.value));
+  const place = () => (selPlace.value === 'auto' ? HOME : PLACES.find((p) => p.name === selPlace.value));
   function moment() {
     const now = new Date();
     if (mode !== 'scrub') return now;

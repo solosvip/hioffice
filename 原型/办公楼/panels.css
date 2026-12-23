@@ -29,10 +29,11 @@
   background: var(--glass-bg); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
 }
-.hud-top .title { justify-self: stretch; padding: 7px 14px 8px; border-radius: var(--r-l); }
+.hud-top .title { justify-self: stretch; padding: 8px 16px; border-radius: var(--r-l); }
 .hud-top .title h1 { margin: 1px 0 0; font-size: 17px; }
-.stats { justify-self: center; display: flex; gap: 2px; padding: 4px; border-radius: 99px; }
-.stat { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 99px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.stats { justify-self: center; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 4px; border-radius: 99px; }
+.stat { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 99px; font-size: 13px;
+  color: var(--ink-2); white-space: nowrap; }
 .stat b { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .stat[data-zero="true"] { opacity: 0.5; }
 .live { justify-self: end; display: flex; align-items: center; gap: 8px; }
@@ -60,18 +61,20 @@
 }
 .card-p[data-sec="need"], .card-p[data-sec="floors"], .card-p.fold { flex-shrink: 0; }
 .card-p[data-sec="need"] { max-height: 48vh; }
-.card-p > header { display: flex; align-items: center; gap: 8px; padding: 11px 14px 4px; }
-.card-p h2 { margin: 0; font-size: 12.5px; font-weight: 650; letter-spacing: 0.02em; color: var(--ink-2); }
+.card-p > header { display: flex; align-items: center; gap: 8px; padding: 12px 16px 4px; }
+.card-p h2 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 650; letter-spacing: 0.02em; color: var(--ink-2); }
 .count { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.body { min-height: 0; overflow: auto; padding: 0 6px 6px; scrollbar-width: thin; }
-.empty { margin: 2px 8px 8px; font-size: 12.5px; color: var(--ink-3); }
-.note { margin: 0 2px 6px; padding: 8px 10px; border-radius: var(--r-m); background: var(--fill); font-size: 12px; color: var(--ink-2); }
-.tag { font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 17px; padding: 0 6px; border-radius: 99px; background: var(--fill); color: var(--ink-2); white-space: nowrap; }
+.body { min-height: 0; overflow: auto; padding: 0 8px 8px; scrollbar-width: thin; }
+.empty { margin: 4px 8px 8px; font-size: 13px; color: var(--ink-3); }
+.note { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-m); background: var(--fill); font-size: 12px; color: var(--ink-2); }
+.tag { font-style: normal; font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 8px; border-radius: 99px; background: var(--fill);
+  color: var(--ink-2); white-space: nowrap; }
 .tag.lead { background: var(--ink); color: var(--white); }
 
 /* 收起来的卡片：只剩一行标题 + 数字，点开才看 */
 .card-p.fold > header { padding: 0; }
-.fold-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-l); background: transparent; cursor: pointer; text-align: left; }
+.fold-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-l);
+  background: transparent; cursor: pointer; text-align: left; }
 .fold-h:hover { background: var(--fill); }
 .chev { width: 16px; height: 16px; margin-left: auto; fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
 .card-p.fold .body { display: none; }
@@ -83,37 +86,45 @@
 /* 1. 在等你：有人时整块变暖，每行一个黑色「切过去」 */
 .card-p[data-sec="need"].hot { --st: var(--st-waiting); background: color-mix(in srgb, var(--st) 8%, var(--glass-bg-strong)); border-color: color-mix(in srgb, var(--st) 30%, transparent); }
 .card-p[data-sec="need"].hot > header h2 { color: color-mix(in srgb, var(--st) 50%, var(--ink)); }
-.card-p[data-sec="need"].hot .count { padding: 0 7px; line-height: 18px; border-radius: 99px; font-weight: 700; background: color-mix(in srgb, var(--st) 22%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
+.card-p[data-sec="need"].hot .count { padding: 0 8px; line-height: 20px; border-radius: 99px; font-weight: 700;
+  background: color-mix(in srgb, var(--st) 22%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
 /* 名字占满一整行；「切过去」放在下面两行的右边 */
 .need { position: relative; border-radius: var(--r-m); }
 .need[aria-current="true"], .need:hover { background: color-mix(in srgb, var(--st) 10%, transparent); }
-.hit { width: 100%; min-width: 0; display: grid; gap: 1px; padding: 6px 8px; border: 0; border-radius: var(--r-m); background: transparent; text-align: left; cursor: pointer; }
-.hit .who { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.hit b { font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hit .why { padding: 0 78px 0 15px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--st) 50%, var(--ink)); }
-.hit small { padding: 0 78px 0 15px; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.need .go { position: absolute; right: 6px; bottom: 8px; }
-.go { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--ink); color: var(--white); font-size: 12.5px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.hit { width: 100%; min-width: 0; display: grid; padding: 8px; border: 0; border-radius: var(--r-m); background: transparent; text-align: left;
+  cursor: pointer; }
+.hit .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hit b { font-size: 13px; font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hit .why { padding: 0 80px 0 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: color-mix(in srgb, var(--st) 50%, var(--ink)); }
+.hit small { padding: 0 80px 0 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.need .go { position: absolute; right: 8px; bottom: 8px; }
+.go { position: relative; flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--ink);
+  color: var(--white); font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
 .go:hover { background: color-mix(in srgb, var(--ink) 82%, var(--white)); }
+.go::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36 高，能点到的有 44 */
 .go:active { transform: scale(0.97); }
 .calm { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; font-size: 13px; color: var(--ink-2); }
-.calm svg { width: 18px; height: 18px; fill: none; stroke: var(--st-working); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.calm svg { width: 16px; height: 16px; fill: none; stroke: var(--st-working); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 /* 看不到谁在等你的时候（连不上、断开），前面不打勾 */
 .card-p.blind .calm svg { display: none; }
 
 /* 2. 楼层：一行一层，3/7 */
-.floor, .row, .log { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--r-m); background: transparent; text-align: left; cursor: pointer; }
+.floor, .row, .log { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px; border: 0;
+  border-radius: var(--r-m); background: transparent; text-align: left; cursor: pointer; }
 .floor:hover, .row:hover, .log:hover { background: var(--fill-hover); }
-.floor .lv { flex: none; display: grid; place-items: center; width: 36px; height: 30px; border-radius: var(--r-s); background: var(--fill); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.floor { padding-block: 4px; } /* 名字 20 + 圆点一行 12，正好 44 高：再高，小窗口里活动流水就只剩一条 */
+.floor .lv { flex: none; display: grid; place-items: center; width: 36px; height: 32px; border-radius: var(--r-s); background: var(--fill);
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .floor[aria-current="true"] { background: var(--fill); }
 .floor[aria-current="true"] .lv { background: var(--ink); color: var(--white); }
 .floor .main { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.floor b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.floor .dots { display: flex; flex-wrap: wrap; gap: 3px; }
-.floor .dots .dot { width: 6px; height: 6px; }
-.ratio { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.floor b { font-size: 13px; font-weight: 600; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.floor .dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.floor .dots .dot { width: 8px; height: 8px; }
+.ratio { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .ratio b { font-size: 13px; color: var(--ink); }
-.pip { font-style: normal; min-width: 18px; padding: 0 5px; line-height: 18px; border-radius: 99px; text-align: center; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--st) 20%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
+.pip { font-style: normal; min-width: 20px; padding: 0 4px; line-height: 20px; border-radius: 99px; text-align: center; font-size: 11px;
+  font-weight: 700; background: color-mix(in srgb, var(--st) 20%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
 
 /* 左栏挤的时候谁让谁：展开的那个列表先缩（它本来就要滚），缩到底了楼层才缩；两块都至少留两行多 */
 @media (min-width: 761px) {
@@ -122,44 +133,44 @@
 }
 
 /* 3. 这一层：顶上大字，下面每人一行 */
-.fl-head { display: grid !important; gap: 2px; padding: 14px 16px 10px !important; border-bottom: 1px solid var(--line); }
-.fl-name { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.fl-head { display: grid !important; gap: 4px; padding: 16px 16px 12px !important; border-bottom: 1px solid var(--line); }
+.fl-name { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
 .fl-big { font-size: 13px; color: var(--ink-2); }
-.fl-big b { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 2px; }
-.fl-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); }
-.fl-sub span { display: inline-flex; align-items: center; gap: 5px; }
+.fl-big b { font-size: 30px; font-weight: 700; line-height: 32px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.fl-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.fl-sub span { display: inline-flex; align-items: center; gap: 4px; }
 .floor-card .body { padding-top: 4px; }
 /* 一层没人：名单是空的，别留一条分隔线和一截空白 */
 .floor-card > .body:empty { display: none; }
 .floor-card:has(> .body:empty) > .fl-head { border-bottom: 0 !important; }
-.row > .dot { align-self: flex-start; margin-top: 6px; }
-.row .main { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.row b { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
+.row > .dot { align-self: flex-start; margin-top: calc((20px - 8px) / 2); }
+.row .main { flex: 1; min-width: 0; display: grid; }
+.row b { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 600; min-width: 0; }
 .row b .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row small { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row small { font-size: 12px; line-height: 16px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .st { color: color-mix(in srgb, var(--st) 50%, var(--ink)); font-weight: 600; }
 .row[aria-current="true"] { background: var(--fill); }
-.row .meta { align-self: flex-start; margin-top: 2px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.row .meta { align-self: flex-start; font-size: 11px; line-height: 20px; color: var(--ink-3); white-space: nowrap; }
 
 /* 活动流水：沉在左栏底部，字小 */
 .log-card { margin-top: auto; flex-shrink: 0; overflow: hidden; } /* 放几行由 panels.js 量着定 */
-.log { min-height: 30px; padding: 4px 8px; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.log { min-height: 28px; padding: 4px 8px; gap: 8px; font-size: 12px; color: var(--ink-2); }
 .log time { flex: none; width: 36px; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.log .dot { width: 6px; height: 6px; }
+.log .dot { width: 8px; height: 8px; }
 .log span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log b { font-weight: 600; color: var(--ink); }
 .log small { color: var(--ink-3); }
 
-.lock { display: grid; gap: 2px; margin: 0 2px; padding: 8px 8px; font-size: 12px; color: var(--ink-2); }
+.lock { display: grid; gap: 4px; padding: 8px; font-size: 12px; color: var(--ink-2); }
 .lock + .lock { border-top: 1px solid var(--line); }
-.lock b { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.lock b { font-size: 13px; font-weight: 600; color: var(--ink); }
 .lock > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lock .queue { --st: var(--st-waiting); color: color-mix(in srgb, var(--st) 50%, var(--ink)); font-weight: 600; }
 
 /* —— 小人气泡：跟着小人头顶走，带一个小尾巴指向它 —— */
 /* 卡片和指向小人的尖角是同一个轮廓（bubble-shape.js 算）：玻璃画在 ::before，按轮廓裁出来；
    阴影和白色亮边画成一张图放在 ::after，阴影只在轮廓外面，所以尖角和卡片之间没有接缝和色差 */
-.bubble { position: fixed; z-index: 4; left: 0; top: 0; width: 248px; display: grid; gap: 12px; padding: 14px; isolation: isolate; }
+.bubble { position: fixed; z-index: 4; left: 0; top: 0; width: 248px; display: grid; gap: 12px; padding: 16px; isolation: isolate; }
 .bubble::before, .bubble::after { content: ""; position: absolute; pointer-events: none; }
 .bubble::before {
   z-index: -1; left: 0; right: 0; top: var(--layer-top, 0); height: var(--layer-h, 100%); clip-path: var(--shape, inset(0 round var(--r-l)));
@@ -174,17 +185,18 @@
 @keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 /* 跟着小人的气泡：人走到两栏或顶栏后面时，气泡也从卡片底下过去 */
 .bubble.tail { z-index: 1; }
-/* 卡片里三组：是谁 / 现在怎样 / 按钮。组内行距 2～4，组与组之间 12（.bubble 的 gap），四边留白都是 14 */
+/* 卡片里三组：是谁 / 现在怎样 / 按钮。组内行距 0～4，组与组之间 12（.bubble 的 gap），四边留白都是 16 */
 .bubble header { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.bubble .who { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.bubble .name { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; line-height: 20px; }
+.bubble .who { flex: 1; min-width: 0; display: grid; gap: 0; }
+.bubble .name { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; line-height: 20px; }
 .bubble .name b { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bubble .sub { margin: 0; font-size: 11.5px; line-height: 16px; color: var(--ink-3); }
+.bubble .sub { margin: 0; font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .bubble .now { display: grid; gap: 4px; }
-.bubble .state { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 18px; font-weight: 650; color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
-.bubble .doing { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); text-spacing-trim: trim-start; } /* 开头的「」括号不留半格空，贴齐左边线 */
+.bubble .state { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; line-height: 20px; font-weight: 650;
+  color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
+.bubble .doing { margin: 0; font-size: 13px; line-height: 20px; color: var(--ink); text-spacing-trim: trim-start; } /* 开头的「」括号不留半格空，贴齐左边线 */
 html.live .bubble .doing { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.bubble .go { min-height: 40px; border-radius: var(--r-m); font-size: 13px; }
+.bubble .go { min-height: var(--tap); border-radius: var(--r-m); font-size: 13px; }
 /* 矮窗口：气泡收紧一些（问的话留三行），多数时候就能整个放在头顶上 */
 @media (max-height: 700px) {
   .bubble { gap: 8px; padding: 12px; }
@@ -192,49 +204,50 @@ html.live .bubble .doing { display: -webkit-box; -webkit-box-orient: vertical; -
 }
 .x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -8px -8px -8px auto; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
 .x:hover { background: var(--fill-hover); color: var(--ink); }
-.x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* 换状态的小圆点只给调试用：打开右上角「调试」时才显示 */
 body:not(.debug-on) .dbg { display: none; }
-.dbg { display: flex; justify-content: center; gap: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
-.dbg button { display: grid; place-items: center; width: 36px; height: 30px; border: 0; border-radius: var(--r-s); background: transparent; cursor: pointer; }
+.dbg { display: flex; justify-content: center; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.dbg button { display: grid; place-items: center; width: 36px; height: 32px; border: 0; border-radius: var(--r-s); background: transparent; cursor: pointer; }
 .dbg button:hover { background: var(--fill-hover); }
 .dbg button[aria-pressed="true"] { background: var(--fill); }
-.dbg .dot { width: 10px; height: 10px; }
+.dbg .dot { width: 12px; height: 12px; }
 
 /* —— 提醒条：顶栏下面正中，有人刚开始等你 / 刚出错时弹出来 —— */
 .notice {
   position: fixed; z-index: 5; top: var(--top-h); left: calc(50% + (var(--col-l) - var(--col-r)) / 2); transform: translateX(-50%);
-  display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 2 * var(--col-r) - 4 * var(--gap)));
-  padding: 6px 6px 6px 14px; border-radius: 99px;
+  display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 2 * var(--col-r) - 4 * var(--gap)));
+  padding: 8px 8px 8px 16px; border-radius: 99px;
   background: var(--glass-bg-strong); border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
 }
 .notice[data-kind="need"] { border-color: color-mix(in srgb, var(--st) 40%, transparent); }
-.notice[data-kind="hint"] { padding: 10px 16px; }
+.notice[data-kind="hint"] { padding: 12px 16px; }
 .notice.in { animation: drop-in 0.32s cubic-bezier(0.2, 1.3, 0.4, 1); }
 @keyframes drop-in { from { opacity: 0; transform: translate(-50%, -10px); } }
-.notice .dot { width: 10px; height: 10px; }
+.notice .dot { width: 8px; height: 8px; }
 .notice .txt { min-width: 0; display: grid; font-size: 13px; color: var(--ink); }
 .notice .txt b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notice .txt small { font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice .txt small { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notice .go { min-height: 36px; }
-.ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--fill); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--fill); font-size: 13px;
+  font-weight: 600; cursor: pointer; }
 .ghost-s:hover { background: var(--fill-hover); }
 .notice .x { margin: 0; }
 
 /* —— 调试控制条：从顶栏「调试」展开，竖着排 —— */
 #controls {
   top: var(--top-h); bottom: auto; left: calc(var(--gap) * 2 + var(--col-l)); right: auto; transform: none; z-index: 6; max-width: 460px;
-  flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; max-height: calc(100vh - var(--top-h) - var(--gap)); overflow: auto;
+  flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; max-height: calc(100vh - var(--top-h) - var(--gap)); overflow: auto;
 }
-#controls .group { flex-wrap: wrap; padding: 0 2px; }
-#controls .group + .group { border-left: 0; border-top: 1px solid var(--line); padding: 8px 2px 0; }
+#controls .group { flex-wrap: wrap; padding: 0 4px; }
+#controls .group + .group { border-left: 0; border-top: 1px solid var(--line); padding: 8px 4px 0; }
 #controls .group-name { width: 44px; }
 #controls .seg { flex-wrap: wrap; }
-#controls .hint { margin: 0 4px 2px; text-align: left; }
+#controls .hint { margin: 0 4px 4px; text-align: left; }
 
 @media (max-width: 1180px) {
-  .stat { padding: 0 9px; }
+  .stat { padding: 0 8px; }
 }
 
 /* —— 手机：顶栏两行，两栏合成底部抽屉 —— */
@@ -244,7 +257,7 @@ body:not(.debug-on) .dbg { display: none; }
   .hud-top .title { padding: 0 4px; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .hud-top .title .eyebrow { white-space: nowrap; }
   .hud-top .stats { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; justify-content: space-between; }
-  .stat { height: 30px; padding: 0 8px; gap: 5px; font-size: 12px; }
+  .stat { height: 32px; padding: 0 8px; gap: 4px; font-size: 12px; }
   .live-pill { padding: 0 12px; }
 
   .panels {
@@ -256,17 +269,19 @@ body:not(.debug-on) .dbg { display: none; }
     transition: height 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   .panels.open { height: 70vh; }
-  .sheet-bar { display: block; padding: 0 10px; }
+  .sheet-bar { display: block; padding: 0 12px; }
   .grip { display: grid; place-items: center; width: 100%; height: 24px; border: 0; background: transparent; cursor: pointer; }
-  .grip i { width: 40px; height: 5px; border-radius: 99px; background: var(--ink-3); opacity: 0.45; }
-  .tabs { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-m); background: var(--fill); overflow-x: auto; scrollbar-width: none; }
-  .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 9px; border: 0; border-radius: var(--r-s); background: transparent; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+  .grip i { width: 40px; height: 4px; border-radius: 99px; background: var(--ink-3); opacity: 0.45; }
+  .tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-m); background: var(--fill); overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 8px;
+    border: 0; border-radius: var(--r-s); background: transparent; font-size: 13px; color: var(--ink-2); cursor: pointer; }
   .tabs button[aria-selected="true"] { background: var(--white); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-1); }
-  .tabs .n:not(:empty) { --st: var(--st-waiting); min-width: 18px; padding: 0 5px; line-height: 18px; border-radius: 99px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--st) 22%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
+  .tabs .n:not(:empty) { --st: var(--st-waiting); min-width: 20px; padding: 0 4px; line-height: 20px; border-radius: 99px; font-size: 11px;
+    font-weight: 700; background: color-mix(in srgb, var(--st) 22%, var(--white)); color: color-mix(in srgb, var(--st) 45%, var(--ink)); }
   .col { display: contents; }
   .card-p, .log-card { display: none; flex: 1 1 auto; margin: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .card-p > header { display: none; }
-  .card-p.floor-card > .fl-head { display: grid !important; padding: 8px 14px 6px !important; }
+  .card-p.floor-card > .fl-head { display: grid !important; padding: 8px 16px 8px !important; }
   .card-p .body, .card-p.fold .body { display: block; padding: 8px 8px 12px; flex: 1; }
   .panels[data-tab="need"] [data-sec="need"], .panels[data-tab="floor"] [data-sec="floor"],
   .panels[data-tab="floors"] [data-sec="floors"], .panels[data-tab="finished"] [data-sec="finished"],

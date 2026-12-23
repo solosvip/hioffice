@@ -51,7 +51,7 @@ button { font: inherit; color: inherit; }
 .fig-badge { pointer-events: none; }
 .fig-badge .b-face {
   display: grid; place-items: center;
-  width: 30px; height: 30px; border-radius: 50%;
+  width: 32px; height: 32px; border-radius: 50%;
   border: 3px solid var(--white);
   box-shadow: 0 1px 2px rgba(24, 26, 32, 0.12), 0 6px 14px rgba(24, 26, 32, 0.12);
   color: var(--white);
@@ -63,16 +63,16 @@ button { font: inherit; color: inherit; }
 .fig-badge[data-status="done"] .b-face { background: var(--st-done); }
 .fig-badge[data-status="idle"] .b-face { background: var(--st-idle); }
 .fig-badge[data-status="error"] .b-face { background: var(--st-error); }
-.fig-badge svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fig-badge svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fig-badge[data-status="waiting"] svg circle { fill: currentColor; stroke-width: 2.2; }
-.b-dots { display: flex; gap: 2.5px; }
+.b-dots { display: flex; gap: 2.5px; } /* 间距例外：图标里的三个小点，不是版面 */
 .b-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: dot 1.1s ease-in-out infinite; }
 .b-dots i:nth-child(2) { animation-delay: 0.14s; }
 .b-dots i:nth-child(3) { animation-delay: 0.28s; }
 @keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.75; } 30% { transform: translateY(-3px); opacity: 1; } }
 .b-z { position: relative; width: 16px; height: 16px; font: 700 11px/1 var(--font); }
 .b-z i { position: absolute; font-style: normal; animation: zz 2.4s ease-in-out infinite; }
-.b-z i:first-child { left: 2px; top: 5px; }
+.b-z i:first-child { left: 2px; top: 5px; } /* 间距例外：图标里的两个 z，不是版面 */
 .b-z i:last-child { left: 8px; top: 0; font-size: 8px; animation-delay: 1.2s; }
 @keyframes zz { 0%, 100% { opacity: 0.35; transform: translateY(1px); } 50% { opacity: 1; transform: translateY(-1px); } }
 

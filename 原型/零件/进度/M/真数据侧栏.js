@@ -82,7 +82,8 @@ function overview(model) {
 function needs(g) {
   if (!g.waits.length) return '';
   return `<section class="pb-waits" data-key="waits">${g.waits.map((w) => `<div class="pb-row pb-need" data-key="${w.号}"${w.高危 ? ' data-risk' : ''}>
-    <span class="pb-mk">${HEED}</span><span class="pb-tx"><small>${w.高危 ? '<em>高危</em>' : ''}${esc(w.谁)} 在等你 · ${ago(w.从)}</small><b>${esc(w.问)}</b></span>
+    <span class="pb-mk">${HEED}</span>
+    <span class="pb-tx"><small>${w.高危 ? '<em>高危</em>' : ''}${esc(w.谁)} 在等你 · <time>${ago(w.从)}</time></small><b>${esc(w.问)}</b></span>
     <button class="pb-look" data-look="${w.号}">查看</button></div>`).join('')}</section>`;
 }
 

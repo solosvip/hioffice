@@ -7,7 +7,7 @@ import { shapeVars } from './bubble-shape.js';
 
 const STATUSES = ['working', 'waiting', 'done', 'idle', 'error'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const GAP = 14; // 气泡和那一行之间留多少
+const GAP = 16; // 气泡和那一行之间留多少
 const TAIL = 16; // 跟着小人时气泡底边离头顶状态牌多远：箭头尖伸出约 10，再留 6 的空
 
 export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, bounds }) {

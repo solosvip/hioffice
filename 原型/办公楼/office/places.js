@@ -1,4 +1,4 @@
-// 能选的城市：名字、纬度、经度、时区。「跟着系统」时按电脑的时区挑一个同时区的城市
+// 能选的城市：名字、纬度、经度、时区
 export const PLACES = [
   ['上海', 31.23, 121.47, 'Asia/Shanghai'], ['北京', 39.9, 116.4, 'Asia/Shanghai'], ['广州', 23.13, 113.26, 'Asia/Shanghai'],
   ['深圳', 22.54, 114.06, 'Asia/Shanghai'], ['杭州', 30.27, 120.15, 'Asia/Shanghai'], ['成都', 30.57, 104.07, 'Asia/Shanghai'],
@@ -11,24 +11,14 @@ export const PLACES = [
   ['悉尼', -33.87, 151.21, 'Australia/Sydney'], ['墨尔本', -37.81, 144.96, 'Australia/Melbourne'],
 ].map(([name, lat, lng, tz]) => ({ name, lat, lng, tz }));
 
-// 按电脑时区找城市；找不到同名时区的，按当前和 UTC 的时差找一个最近的
-export function systemPlace() {
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const hit = PLACES.find((p) => p.tz === tz);
-  if (hit) return hit;
-  const off = -new Date().getTimezoneOffset();
-  return PLACES.reduce((best, p) => (Math.abs(offsetOf(p.tz) - off) < Math.abs(offsetOf(best.tz) - off) ? p : best), PLACES[0]);
-}
+// 没另外选城市时用北京：页面上的钟一律是北京时间（用户 12-12 定），天色跟它对得上（用户 12-22 定）。
+// 不看电脑的时区：电脑设在别处时，会出现钟上写凌晨三点、窗外大太阳
+export const HOME = PLACES.find((p) => p.name === '北京');
 
 // 某个时区此刻是几点几分（一天里的第几分钟）
 export function localMinutes(date, tz) {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
   const get = (t) => Number(parts.find((x) => x.type === t).value);
   return get('hour') * 60 + get('minute');
-}
-function offsetOf(tz) {
-  const now = new Date();
-  const d = localMinutes(now, tz) - (now.getUTCHours() * 60 + now.getUTCMinutes());
-  return ((d + 720 + 1440) % 1440) - 720;
 }
 export const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.floor(min % 60)).padStart(2, '0')}`;

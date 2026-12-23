@@ -34,7 +34,7 @@ const RING_IN = SPOT_R - 0.14; // 脚下进度环的里沿（外沿是 SPOT_R；
 const RING_DIM = 0.2, RING_LIT = 0.75; // 进度环没做的那段、做完的那段多亮
 const STEP = 1.4; // 走路一步多远（和拍板一样：快）
 const TAG_GAP_PX = 4;     // 名字牌离圈的最低点多远（屏幕上的像素）
-const BADGE_GAP_PX = 6;   // 头顶的牌子离头顶的轮廓多远（屏幕上的像素）
+const BADGE_GAP_PX = 8;   // 头顶的牌子离头顶的轮廓多远（屏幕上的像素）
 const GENTLE = 8; // 这么多组以内，名字牌只在真盖到别组的人时才为小人挪（摆法.js 的圈也是这个数以内不变）
 const DENSE = 10, DENSE_W = 760, DENSE_H = 620; // 超过这么多组、会场比这窄或比这矮，名字牌缩一号
 const TALL = 20; // 多于 DENSE 组时取景更紧，最上排高个子的头和头顶牌子会顶到「在等你」那一叠，多空这么多
