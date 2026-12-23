@@ -311,7 +311,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     }
     const top = headroom && headroom + (seats.length > DENSE ? TALL : 0);
     // 台子永远对准会场正中：和「在等你」那一叠、话筒同一条中线，哪边多几个组员都不偏。又窄又高时两边多留一点
-    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, ...opts });
+    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, foot, clear: () => plates.clear(seats), ...opts });
   }
 
   // —— 会场变窄变宽：马蹄形跟着收、拉。人、脚下的圈、分区平着滑过去，不跳；正在走的那个，没走完的路一起挪 ——

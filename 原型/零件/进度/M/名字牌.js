@@ -3,6 +3,7 @@
 //               再缩一号、截短长名字、收起「2/4」（样子见 m.css、真数据.css）。底下正中浮着话筒的，绕开它
 //   头顶的牌子  底边在头顶轮廓上面一点
 // createTags(host, stage, { spread, sizeAt, tight, foot }) → {
+//   clear(seats)           名字牌挂在原处，碰不碰得到底下的话筒：取景时问（stage.js），碰得到就整屋人往上让
 //   place(seats, speaker)  每帧调；speaker 是台上那组，他的座位空着，别人的名字牌不用躲
 //   badge(s)               每帧调，只给头顶牌子露着的调
 //   renew()                座位换过了，下一帧重排一遍 }
@@ -16,6 +17,7 @@ const GENTLE = 8; // 这么多组以内，名字牌只在真盖到别组的人�
 export const DENSE = 10; // 名字牌缩一号、名字收短：GENTLE 组起平均每组分不到 EACH_W 宽，或多于 DENSE 组、会场又比 DENSE_H 矮
 const DENSE_H = 620, EACH_W = 70;
 const MIC_HALF = 144; // 话筒说得最长时 272 宽，两边各空 8，这是一半
+const TAG_HALF = 48, TAG_H = 30; // clear 用的牌子大小（半宽；高 28 加让位要的 2 像素空）：不去量，刚打开时样式没定，前后量得不一样，人会跳一下
 
 export function createTags(host, stage, { spread = false, sizeAt, tight, foot = () => 0 }) {
   const { THREE, camera } = stage, V = () => new THREE.Vector3();
@@ -26,6 +28,19 @@ export function createTags(host, stage, { spread = false, sizeAt, tight, foot = 
   const figureBlocks = createFigureBlocks(THREE, camera, (s) => (s.boss.root.scale.x / (s.boss.size || 1)) * sizeAt(s.pos));
   let input = ''; // 上一帧摆牌子用的输入：没变就不重排（挤的时候要试很多位置）
 
+  // 名字牌的上沿正中该在画面上哪一点（-1～1）：左右对准座位，在脚下那圈最低点下面一点
+  function under(s, h) {
+    _q.copy(s.pos).project(camera);
+    const cx = _q.x;
+    let low = 1;
+    for (const [dx, dz] of RIM) { _q.set(s.pos.x + dx * s.rim, 0, s.pos.z + dz * s.rim).project(camera); low = Math.min(low, _q.y); }
+    return _n.set(cx, low - (2 * TAG_GAP_PX) / h); // 镜头斜着看，在地上往前挪会被透视带歪，所以按屏幕算
+  }
+  function clear(seats) {
+    const W = host.clientWidth, h = host.clientHeight || 1, line = h - foot();
+    return seats.every((s) => { const { x, y } = under(s, h); return (Math.abs(x) * W) / 2 >= MIC_HALF + TAG_HALF || ((1 - y) / 2) * h + TAG_H <= line; });
+  }
+
   function place(seats, speaker) {
     const W = host.clientWidth, h = host.clientHeight || 1, spots = [], small = tight() > 0, apart = spread || small;
     // 会场又窄又高，或组多、会场又小：名字牌缩一号（样子见 m.css）
@@ -35,11 +50,7 @@ export function createTags(host, stage, { spread = false, sizeAt, tight, foot = 
     // 组多：长名字截短（收到多宽见 真数据.css），停上去看得到全名
     if (spread) host.toggleAttribute('data-crowded', n > GENTLE);
     for (const s of seats) {
-      _q.copy(s.pos).project(camera);
-      const cx = _q.x;
-      let low = 1;
-      for (const [dx, dz] of RIM) { _q.set(s.pos.x + dx * s.rim, 0, s.pos.z + dz * s.rim).project(camera); low = Math.min(low, _q.y); }
-      _n.set(cx, low - (2 * TAG_GAP_PX) / h); // 镜头斜着看，在地上往前挪会被透视带歪，所以按屏幕算
+      under(s, h);
       const x = ((_n.x + 1) / 2) * W, y = ((1 - _n.y) / 2) * h;
       if (apart) {
         const name = s.el.querySelector('b'), full = name && name.scrollWidth > name.clientWidth ? s.g.name : '';
@@ -81,5 +92,5 @@ export function createTags(host, stage, { spread = false, sizeAt, tight, foot = 
     f.badge.position.y = f.shape.top + ((want - a) / (b - a || 1)) / sc;
   }
 
-  return { place, badge, renew: () => { input = ''; } };
+  return { clear, place, badge, renew: () => { input = ''; } };
 }
