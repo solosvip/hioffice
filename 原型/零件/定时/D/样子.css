@@ -102,6 +102,7 @@
 [data-bad] .kind { color: var(--color-error-strong); font-weight: 600; }
 .embed, .embed body { overflow: hidden; }
 .embed body { min-height: 0; }
+.embed .river { flex: 1; } /* 没几班的时候撑开的是河那张卡（题头.css 的 --least） */
 @media (max-width: 1000px) {
   .river { --board: 200px; padding-left: 16px; }
   .row { grid-template-columns: 168px 132px minmax(0, 1fr) var(--board); }
