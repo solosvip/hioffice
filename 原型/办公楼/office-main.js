@@ -215,8 +215,8 @@ wireBigScreen({ camera, dom: renderer.domElement, blockers: () => people.crew.fi
 const showLifts = () => { lifts[0]?.show(people.crew.lifts.down); lifts[1]?.show(people.crew.lifts.up); };
 
 // 每秒最多画 30 帧：小人的动作慢，30 帧看着一样顺，电脑的活少一半。
-// 页面切到后台时浏览器自己会停掉这个循环；可装进应用后，只是被别的窗口盖住时系统仍当它看得见，不会停——
-// 所以不是当前窗口时降到 20 帧（摆在另一块屏幕上看着还顺，开一整天省三分之一）
+// 窗口收起来、被别的窗口整个盖住时，系统自己会停掉这个循环；只盖住一部分、摆在另一块屏幕上时照样叫它画——
+// 所以不是当前窗口时降到 20 帧（看着还顺，开一整天省三分之一）
 const FRAME = 1 / 30, FRAME_AWAY = 1 / 20;
 const clock = new THREE.Clock();
 let wait = 0, drawn = 0;

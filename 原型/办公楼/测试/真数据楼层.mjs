@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { 开浏览器 } from './开浏览器.mjs';
+import { 节拍 } from './节拍.mjs';
 
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
 const ROOT = `${S}/../../..`;
@@ -316,28 +317,19 @@ check(head.words.every((t) => !t) && head.card.includes('正在接上看板'), '
 await bare.close();
 
 // —— 9. 不是当前窗口时画得慢些：盖在别的窗口后面时系统仍当它看得见，不降速开一整天都在满速画 ——
-// 动画节拍换成这里一拍一拍推（屏幕的 60Hz），机器忙不忙数出来都一样
 const slow = await browser.newPage({ viewport: { width: 800, height: 600 } });
 slow.on('pageerror', (e) => errors.push(e.message));
-await slow.addInitScript(() => {
-  const raf = window.requestAnimationFrame.bind(window), now = performance.now.bind(performance), queue = [];
-  let at = null;
-  window.requestAnimationFrame = (cb) => (at === null ? raf(cb) : queue.push(cb));
-  performance.now = () => at ?? now();
-  // 接过节拍：之后要的帧都排到 queue 里。手头已经要出去的那一帧得等它真的走完（机器忙时可能好几秒），所以等两个真帧
-  window.__hand = () => new Promise((done) => { at = now(); raf(() => raf(done)); });
-  window.__beat = (n) => { for (let i = 0; i < n; i++) { at += 1000 / 60; for (const cb of queue.splice(0)) cb(at); } };
-});
+await slow.addInitScript(节拍);
 snap = structuredClone(BASE);
 push();
 await slow.goto(url('相册'));
 await slow.waitForFunction(() => window.__office?.board.current === '相册', null, { timeout: 30000 });
-await slow.evaluate(() => window.__hand());
-const drawnIn = (focused) => slow.evaluate((v) => {
+await slow.evaluate(() => window.__接拍());
+const drawnIn = (focused) => slow.evaluate(async (v) => {
   document.hasFocus = () => v;
-  window.__beat(30);
+  await window.__走拍(30);
   const at0 = window.__office.renderer.info.render.frame;
-  window.__beat(180);
+  await window.__走拍(180);
   return window.__office.renderer.info.render.frame - at0;
 }, focused);
 const fg = await drawnIn(true), bg = await drawnIn(false), fg2 = await drawnIn(true);

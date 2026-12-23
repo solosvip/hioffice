@@ -1,6 +1,6 @@
 // 走查「捎话」（原型/零件/共用/捎话.js）：一页里嵌着早会和「动态和日记」，焦点在里面时，外面那页照样收得到翻页的几个键和两指横滑。
 // 照问答台看原型的样子来：外面那页自己也关在隔离框里，里外互相读不到。
-// 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会每一下都画（以前当成没人看，慢三倍）。
+// 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会里有动静时每一下都画（以前当成没人看，慢三倍）。
 // 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收；
 // 台上有人时 Esc 归谁由外面说了算，外面递进来的 Esc 早会照办、不再捎回去。
 import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
@@ -60,14 +60,15 @@ try {
     框.remove();
   }));
 
-  // 这时焦点在「动态和日记」里
+  // 这时焦点在「动态和日记」里。放着不动本来就画得稀（会场画几帧.js），先让会场里有东西在动
   const [画, 该画] = await 会.evaluate(() => new Promise((好) => {
-    const 数 = window.__m.meeting.stage.renderer.info.render, 起 = 数.frame;
+    const { renderer, tween } = window.__m.meeting.stage, 数 = renderer.info.render, 起 = 数.frame;
+    tween(60000, () => {});
     let n = 0;
     const 每 = () => { if (++n < 60) requestAnimationFrame(每); else 好([数.frame - 起, n]); };
     requestAnimationFrame(每);
   }));
-  check(画 >= 该画 - 2, '隔离框里、焦点不在早会上：它照样每一下都画', `屏幕刷新 ${该画} 下画了 ${画} 下`);
+  check(画 >= 该画 - 2, '隔离框里、焦点不在早会上：会场里有动静，它照样每一下都画', `屏幕刷新 ${该画} 下画了 ${画} 下`);
   check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
   await 听('在早会里点开一组：外面那页收得到，好翻回来看它', '看组', () => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id)));
   const 外页 = await 找('/外'), 台上 = () => 会.evaluate(() => window.__m.meeting.speaker);
