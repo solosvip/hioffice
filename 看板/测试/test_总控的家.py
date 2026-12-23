@@ -8,9 +8,22 @@ from pathlib import Path
 
 这里 = Path(__file__).resolve().parent
 sys.path.insert(0, str(这里.parent))
-from 总控的家 import 写看板, 守则, 给它看  # noqa: E402
+from 总控的家 import 写看板, 备好, 规矩, 给它看  # noqa: E402
 
 样例 = json.loads((这里 / '样例快照.json').read_text(encoding='utf-8'))
+
+
+class 守则分两份(unittest.TestCase):
+    def test_用户那份里单独一行接着hioffice那份_指的文件真的在(self):
+        """这行没写对，总控就不知道怎么派人，也不会报错。Claude Code 认的写法：@ 前面是行首或空格，路径到空格为止，放在反引号里的不算。"""
+        with tempfile.TemporaryDirectory() as 夹:
+            备好(Path(夹))
+            文 = (Path(夹) / 'CLAUDE.md').read_text(encoding='utf-8')
+            指的 = re.findall(r'(?m)^@(\S+)$', 文)
+            self.assertEqual(len(指的), 1)
+            self.assertIn('./派人', (Path(夹) / 指的[0]).read_text(encoding='utf-8'))
+            self.assertNotIn('./派人', 文, '跟着程序走的不写进用户那份：写下就再也不更新了')
+            self.assertNotRegex(规矩, r'(^|\s)@\S', '那份里没有别的 @，免得又去读别的文件')
 
 
 class 给总控看的看板(unittest.TestCase):
@@ -18,9 +31,9 @@ class 给总控看的看板(unittest.TestCase):
         self.看 = 给它看(样例, 'http://127.0.0.1:46200')
         self.文 = json.dumps(self.看, ensure_ascii=False)
 
-    def test_守则里说有的几样都在(self):
+    def test_规矩里说有的几样都在(self):
         for 名 in ('在等用户', '各组', '额度', '定时任务', '出问题'):
-            self.assertIn(名, 守则)
+            self.assertIn(名, 规矩)
             self.assertTrue(self.看[名], 名)
         self.assertEqual([x['组'] for x in self.看['各组']], [g['名'] for g in 样例['组']])
         self.assertEqual(len(self.看['在等用户']), sum(len(g['在等你']) for g in 样例['组']))

@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path[:0] = [str(这里), str(这里.parent)]
 import test_总控服务  # noqa: E402
 import 假问答台工具  # noqa: E402
+import 总控的家  # noqa: E402
 import 派人  # noqa: E402
 from 假总控工具 import 人说, 格们  # noqa: E402
 
@@ -165,6 +166,17 @@ class 接着等(台):
         睡.wait()
         后.join(30)
         self.assertEqual(出, ['', ''])
+
+    def test_hioffice一打开就把那份规矩换成最新的_不等总控重开(self):
+        """总控一直开在 Rex 里，用户只升级了 hioffice：不在这时候换，它就一直照老规矩办。"""
+        self.交代好()
+        (self.家 / 'CLAUDE.md').write_text('用户改过的', encoding='utf-8')
+        (self.家 / 总控的家.规矩名).write_text('上一版的', encoding='utf-8')
+        self.服务.进程.send_signal(signal.SIGTERM)
+        self.服务.进程.wait(60)
+        self.服务 = self.起()
+        self.assertEqual([(self.家 / x).read_text(encoding='utf-8') for x in ('CLAUDE.md', 总控的家.规矩名)], ['用户改过的', 总控的家.规矩])
+        self.assertEqual(self.格数(), 1, '总控还是原来那一格，没有重开')
 
     def test_hioffice没开着_说清楚(self):
         self.交代好()

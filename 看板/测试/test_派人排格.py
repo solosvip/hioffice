@@ -80,8 +80,8 @@ class 怎么摆(排格台):
         开的 = [x for x in self.台.动过手() if x[0] in ('run', 'split')]
         self.assertEqual((len(开的), all('--focus=false' in x for x in 开的)), (3, True))
 
-    def test_守则里告诉总控人在哪_说的就是真开的那个会话(self):
-        self.assertIn(f'「{人手连线.会话名}」', 总控的家.守则)
+    def test_规矩里告诉总控人在哪_说的就是真开的那个会话(self):
+        self.assertIn(f'「{人手连线.会话名}」', 总控的家.规矩)
 
 
 class 后来加人(排格台):

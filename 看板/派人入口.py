@@ -11,6 +11,7 @@ import sys
 import traceback
 from pathlib import Path
 
+import 总控的家
 from 总控入口 import 最大, 新口令
 from 总控连线 import 不成
 from 日志 import 记
@@ -33,7 +34,7 @@ def 备好(服):
     家 = 服.总控.家
     料 = {'网址': f'http://127.0.0.1:{服.server_address[1]}', '口令': 服.派人口令}
     try:
-        家.mkdir(parents=True, exist_ok=True)
+        总控的家.备好(家)                                       # 总控一直开在 Rex 里、只升级了 hioffice 的，它下回压缩对话时就读到新的
         _写(家 / 钥匙, json.dumps(料, ensure_ascii=False), 0o600)
         命令 = ' '.join(shlex.quote(str(x)) for x in (sys.executable, '-B', Path(__file__).resolve().with_name('派人.py'), 家))
         _写(家 / '派人', f'#!/bin/sh\n# 总控派人只走这一条。hioffice 每次打开都会重写它，别改\nexec {命令} "$@"\n', 0o700)
