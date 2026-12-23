@@ -1,5 +1,5 @@
-# 每个 PR 在 GitHub 的机器上自动跑全部检查。每部分是什么，见 工具/跑检查.sh。
-# 求快：各台机器同时跑，每台里面各部分也同时跑，一轮的时间等于最慢的那一台。
+# 每个 PR 在 GitHub 的 Linux 机器上自动跑全部检查：一份一台、同时开跑，一轮的时间等于最慢的那一台。
+# 测试只在这儿跑，不在用户的电脑上跑，时间压到最短（用户 2026-12-23 定）。每份是什么，见 工具/跑检查.sh；只跑几份：python3 工具/云上跑.py 走查长河
 # 「全部检查」是合并必过项（main 的锁里写着这个名字），别改名；它只等前面几台、看是不是都过了。
 name: 检查
 
@@ -7,9 +7,13 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      parts:
+        description: 只跑哪几份，写成 ["走查长河","走查两版"]；不写就全跑
+        default: ''
 
 concurrency:
-  group: 检查-${{ github.ref }}
+  group: 检查-${{ github.ref }}-${{ inputs.parts }}
   cancel-in-progress: true
 
 permissions:
@@ -17,20 +21,59 @@ permissions:
 
 jobs:
   linux:
-    name: 规则和测试
+    name: ${{ startsWith(matrix.parts, '规则 ') && '规则和测试' || matrix.parts }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # 一行一台机器；一行里写几份，就在那一台上同时跑
+        parts: >-
+          ${{ fromJSON(inputs.parts || '[
+          "规则 间距 令牌 工具 电梯 排队 在等你 长河 用量 出问题 定时 整页 清单 楼层页 早会 包",
+          "护栏",
+          "看板",
+          "走查楼层",
+          "走查总计划",
+          "走查窄窗",
+          "走查牌子",
+          "走查电梯",
+          "走查电梯屏",
+          "走查圆角",
+          "走查早会",
+          "走查长河",
+          "走查用量",
+          "走查出问题",
+          "走查推送",
+          "走查定时",
+          "走查捎话",
+          "走查整页",
+          "走查两版",
+          "走查清单"
+          ]') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
+      # Chrome 头一回开，要从盘里读好几秒；趁后面取代码、取字体的工夫先在后台读一遍
+      - name: 先热一下 Chrome
+        if: startsWith(matrix.parts, '走查')
+        run: nohup google-chrome --headless=new --no-first-run --dump-dom about:blank >/dev/null 2>&1 &
       - uses: actions/checkout@v4
         with:
-          # 带上全部历史：护栏（scripts/check.py --base origin/main，在「规则」里跑）要从分叉起逐个提交和它的上一个比
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - uses: ./.github/actions/zsh
+          # 「规则」要带上全部历史：护栏（scripts/check.py --base origin/main）要从分叉起逐个提交和它的上一个比
+          # 0 要写成字：在 GitHub 这种写法里，数字 0 当「没有」，会落到后面的 1
+          fetch-depth: ${{ startsWith(matrix.parts, '规则') && '0' || '1' }}
+      - uses: ./.github/actions/browser
+        if: startsWith(matrix.parts, '走查')
       - name: 跑检查
-        run: zsh 工具/跑检查.sh
+        run: bash 工具/跑检查.sh ${{ matrix.parts }}
+      - name: 没过就把截图留下来看
+        if: failure() && startsWith(matrix.parts, '走查')
+        uses: actions/upload-artifact@v4
+        with:
+          name: 截图-${{ matrix.parts }}
+          path: |
+            原型/办公楼/测试/截图
+            项目测试文件
+          retention-days: 3
 
   check:
     name: 全部检查
