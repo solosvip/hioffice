@@ -3,6 +3,7 @@
 # 提交前由 .githooks/pre-commit 跑护栏套件那几秒的检查（行数、行宽、密钥，见 scripts/guard/git_hook.py），不经这里。
 # 哪台机器跑哪几份写在 .github/workflows/检查.yml（Linux，合并前必过）和 合并后走查.yml（Mac）。
 # 用法：工具/跑检查.sh 规则 间距    写了几份就同时跑几份；只写一份时边跑边印
+#       工具/跑检查.sh 走查早会:1/2   一份走查分给两台机器，这一台走第 1 份（段怎么分，见 原型/办公楼/测试/分段.mjs；只有下面写着 $share 的才分得开）
 # 只用 Linux 和 Mac 都自带的写法（Mac 自带的 bash 很旧），不用装别的
 # 各部分：
 #   规则    护栏套件 scripts/check.py --base origin/main：从分叉起逐个提交查行数、行宽、密钥，文档登记、规则文件、
@@ -32,6 +33,7 @@
 #           占电脑，只在 GitHub 的 Mac 机器上跑
 #   走查翻页、走查极简、走查入口  「我的办公室」右边翻来翻去别的都不动；极简版左边铺满的长河在各种窗口里怎么摆；原型首页、零件库上的每个链接都打得开、不报错
 #   走查内核  在 Mac 应用自己的网页内核里（不是 Chrome）把「我的办公室」点一遍（三种窗口大小），再把标准和极简拨来拨去（两版.js），工具/苹果内核/跑.sh；不用装浏览器控制工具
+#   全部检查  合并必过的那一台：和别的台同时开机，等每一台都过了它才过，工具/等大家.py
 #   没收进来的：原型/办公楼/测试/答题面板.mjs 要本机装着问答台（sxx-ask 技能），GitHub 上跑不了，改答题前后在本机单独跑
 # 以后每做一个功能，把它的测试加成新的一部分（写进下面的 command 表和这段说明）。
 # 任何一部分没过，退出码是 1，但会把列出的部分都跑完，最后汇总。
@@ -39,7 +41,10 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 
 一份() {
-  case $1 in
+  local share=
+  [ "$1" = "${1%%:*}" ] || share="--第=${1#*:}"
+  case ${1%%:*} in
+    全部检查) python3 -B 工具/等大家.py $((MACHINES - 1)) ;;
     规则) python3 -B scripts/check.py --base origin/main ;;
     间距) python3 -B 工具/查间距.py ;;
     令牌) python3 -B 工具/生成令牌.py --核对 && python3 -B 工具/查令牌.py ;;
@@ -97,14 +102,16 @@ fi
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 for part in "$@"; do
-  ( 一份 "$part" >"$logs/$part" 2>&1; echo $? >"$logs/$part.code" ) &
+  log=$logs/${part//\//-}
+  ( 一份 "$part" >"$log" 2>&1; echo $? >"$log.code" ) &
 done
 wait
 failed=
 for part in "$@"; do
   echo "━━ $part"
-  cat "$logs/$part"
-  [ "$(cat "$logs/$part.code")" = 0 ] || failed="$failed $part"
+  log=$logs/${part//\//-}
+  cat "$log"
+  [ "$(cat "$log.code")" = 0 ] || failed="$failed $part"
 done
 if [ -n "$failed" ]; then
   echo "━━ 没通过：$failed"
