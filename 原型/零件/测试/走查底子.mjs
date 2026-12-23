@@ -84,15 +84,26 @@ async function 起服务(头一份) {
   return { 网址: `http://127.0.0.1:${端口}/`, 写, 断开, 收: () => { 断开(); rmSync(夹, { recursive: true, force: true, maxRetries: 3 }); } };
 }
 
+// 没有显卡的机器上，会场每画一帧，玻璃底下那片模糊都要处理器重算一遍，几段一起走就全堵在这上面。走查只看位置和字，不看模糊，关掉
+const 不磨砂 = () => {
+  const 样 = new CSSStyleSheet();
+  样.replaceSync('*, ::before, ::after { backdrop-filter: none !important; }');
+  document.adoptedStyleSheets = [样];
+};
+
 async function 走一段(b, { 收, ...服务 }, { 大小: [w, h] = [1440, 900], 井号, 版, 间, 先, 许错 }, 做, t) {
+  const 起 = performance.now(), 秒 = () => ((performance.now() - 起) / 1000).toFixed(1), 查完 = [];
   const 房 = await b.newContext({ viewport: { width: w, height: h }, ...间 });
   try {
-    const p = await 房.newPage(), 错 = await 记错(p);
+    const p = await 房.newPage(), 错 = await 记错(p), check = (...x) => { 查完.push(秒()); return t.check(...x); };
+    if (process.platform === 'linux') await p.addInitScript(不磨砂);
     if (版) await p.addInitScript((版) => { try { localStorage['hioffice.版'] ??= 版; } catch { /* 空白页没有它 */ } }, 版);
     const 多给 = await 先?.(p);
     await p.goto(服务.网址 + (井号 ? `#${encodeURIComponent(井号)}` : ''));
-    await 做({ ...t, ...服务, ...两版(p), ...多给, p, w, h, 错 });
-    if (!许错) t.check(!错.length, '全程没有报错', 错.join('；'));
+    const 开好 = 秒();
+    await 做({ ...t, check, ...服务, ...两版(p), ...多给, p, w, h, 错 });
+    if (!许错) check(!错.length, '全程没有报错', 错.join('；'));
+    t.说(`（第 ${开好} 秒打开；各条查完在第 ${[...new Set(查完)].join('、')} 秒）`);
   } finally { await 房.close(); 收(); }
 }
 

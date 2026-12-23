@@ -61,6 +61,17 @@ await 走几段({
     check(!两样的.length, '两版的右边一模一样：玻璃、里面那一页、每张白卡片都在同一个地方', 两样的.map((号) => `${号} ${标准的.在[号]} → ${极简的.在[号]}`).join('；'));
   },
 
+  // —— 手机那么窄：五张标签都在时放不下开关，拨过去少了一张才放得下——得拨得回来 ——
+  手机那么窄: [{ 版: '极简', 大小: [390, 844] }, async ({ p, 拨, 到极简, 到标准, 标签们, check }) => {
+    await 到极简();
+    await 拨('标准');
+    await 到标准(); await 到头(p);
+    check(!(await p.locator('#mode').isVisible()) && await 标签们() === '早会,动态,用量,出问题,定时', '390 宽：标准时五张标签占满，不放开关', await 标签们());
+    await p.locator('#tab-动态').click();
+    await 到极简(); await 到头(p);
+    check(await p.locator('#mode').isVisible() && await 标签们() === '早会,用量,出问题,定时', '390 宽：点「动态」拨过去，开关站在空出来的地方，拨得回来', await 标签们());
+  }],
+
   // —— 点「动态」就是换到极简；键盘照剩下的四张数 ——
   点动态: async ({ p, 会, 在哪版, 标签们, 翻在, 左边, 到极简, check }) => {
     await 会.locator('#people canvas').waitFor({ timeout: 30000 });
@@ -85,6 +96,7 @@ await 走几段({
     check(await 标签们() === '早会,用量,出问题,定时', '「动态」就在左边铺着，标签剩四张', await 标签们());
     check(await p.evaluate(() => document.getElementById('tab-动态').inert), '收起来的那张，键盘和读屏也走不到');
     check(!(await 会.locator('.waits').isVisible()), '顶上那一叠不摆了：在等你的写在侧栏里');
+    await p.waitForTimeout(320); // 标签刚换过位置的 0.3 秒里，数字键故意不认（见「手快连按」）
     await p.keyboard.press('2');
     const 二 = await 翻在();
     await p.keyboard.press('Escape');
@@ -114,18 +126,6 @@ await 走几段({
 
   快拨停在标准: [{ 版: '极简' }, 快拨('标准', '画布 1，长河 0，层 1')],
   快拨停在极简: 快拨('极简', '画布 0，长河 1，层 1'),
-
-  // —— 手机那么窄：五张标签都在时放不下开关，拨过去少了一张才放得下——得拨得回来 ——
-  手机那么窄: [{ 版: '极简' }, async ({ p, 拨, 到极简, 到标准, 标签们, check }) => {
-    await 到极简();
-    await p.setViewportSize({ width: 390, height: 844 });
-    await 拨('标准');
-    await 到标准(); await 到头(p);
-    check(!(await p.locator('#mode').isVisible()) && await 标签们() === '早会,动态,用量,出问题,定时', '390 宽：标准时五张标签占满，不放开关', await 标签们());
-    await p.locator('#tab-动态').click();
-    await 到极简(); await 到头(p);
-    check(await p.locator('#mode').isVisible() && await 标签们() === '早会,用量,出问题,定时', '390 宽：点「动态」拨过去，开关站在空出来的地方，拨得回来', await 标签们());
-  }],
 
   // —— 记得住 ——
   关掉再开: async ({ p, 会, 河, 拨, 在哪版, 左边, check }) => {
