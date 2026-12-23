@@ -2,6 +2,7 @@
 // 侧栏平时是「全部」；点哪组（侧栏卡片、圈里的组长或他的座位牌），这组组长走上中间的台子，侧栏换成这组的项目看板。
 // 不会自己换人（用户 11-07：不轮流发言，点哪个看哪个）。看板上点「← 全部 7 组」或按 Esc：台上的人走回座位，侧栏回到全部。
 // 有人冒出要你定的事，他在座位上举手，不抢台。
+import { 怎么排 } from './版式.js';
 import { mountShell } from './shell.js';
 import { createModel } from './model.js';
 import { createMeeting } from './会议.js';
@@ -26,7 +27,7 @@ const redraw = () => { refresh(views, model.groups); log.sync(views); side.rende
 
 // —— 格子：宽的左右摆，方和竖上下摆；又小又矮时侧栏收起来，点「概况」才浮出来（D 的做法） ——
 function layout({ w, h }) {
-  board.dataset.layout = h <= 520 && w <= 820 ? 'float' : w / h >= 1.25 ? 'lr' : 'tb';
+  board.dataset.layout = 怎么排({ w, h });
   requestAnimationFrame(() => meeting.frame());
 }
 board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');
