@@ -209,4 +209,5 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-@media (prefers-reduced-motion: reduce) { .mic, .mic * { animation: none; transition: none; } }
+/* 压过上面「点开时」「冒出来时」那几条，不然设了「减少动态效果」照样滑 */
+@media (prefers-reduced-motion: reduce) { .mic, .mic *, .mic ::before, .mic ::after { animation: none !important; transition: none !important; } }

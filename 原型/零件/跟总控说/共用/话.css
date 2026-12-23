@@ -298,7 +298,7 @@ a.who:hover { text-decoration: underline; text-underline-offset: 4px; }
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-@media (prefers-reduced-motion: reduce) { .say *, .turn *, .role-menu, .steps ::before { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .say *, .turn, .turn *, .role-menu, .steps ::before { animation: none !important; transition: none !important; } }
 
 /* 还没说过话时，摆几句能点的 */
 .tips { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -169,18 +169,24 @@ const 收着时答完 = async ({ p, check, 等, 筒, 框 }) => {
   check(await 筒.getAttribute('data-unread') === null && await p.locator('.toast').isHidden(), '点那句就打开，点和那句都收掉');
 };
 
-// 只看停下来以后摆得对不对，所以开着系统的「减少动态效果」走，不用等动画
-const 每样都摆 = async ({ p, w, h, check, 开, 摆上 }) => {
-  const 出 = [];
+// 只看停下来以后摆得对不对，所以开着系统的「减少动态效果」走，不用等动画；真的一样都不动，也在这儿查
+const 开了就看谁在动 = (要) => {
+  window.__办公室.筒.开(要);
+  return document.getAnimations().filter((a) => a.effect.target.closest('.mic')).map((a) => a.animationName ?? a.transitionProperty);
+};
+const 每样都摆 = async ({ p, w, h, check, 摆上 }) => {
+  const 出 = [], 动 = new Set();
   for (const { 名 } of 样子) {
     await 摆上(名);
     for (const 开着 of [true, false]) {
-      await 开(开着);
+      for (const x of await p.evaluate(开了就看谁在动, 开着)) 动.add(x);
+      await 停稳(p);
       出.push(...(await p.evaluate(量)).map((x) => `${名}${开着 ? '' : '收着'} ${x}`));
       if (拍到 && (开着 || w === 1440)) await p.screenshot({ path: `${拍到}/${名}-${开着 ? '点开' : '收着'}-${w}.jpg`, quality: 82 });
     }
   }
   check(!出.length, `${w}×${h}：${样子.length} 种样子，点开、收着都摆得下`, 出.join('；'));
+  check(!动.size, `${w}×${h}：系统设了「减少动态效果」，点开、收着都直接到位`, [...动].join('、'));
 };
 
 const 打不了字 = async ({ p, check, 等, 重开, 框 }) => {
