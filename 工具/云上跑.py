@@ -82,8 +82,8 @@ def 打叉的(份):
 
 
 def 等(号们):
-    """等这几轮都跑完 → 没过的那几份"""
-    说过, 没过, 还在跑 = set(), [], list(号们)
+    """等这几轮都跑完 → (没过的那几份, 到哪个网页看)"""
+    说过, 没过, 网页们, 还在跑 = set(), [], [], list(号们)
     while True:
         轮们 = [json.loads(问('gh', 'run', 'view', 号, '--json', 'status,conclusion,url,jobs')) for 号 in 还在跑]
         for 份 in (x for 轮 in 轮们 for x in 轮['jobs']):
@@ -99,9 +99,9 @@ def 等(号们):
             if 轮['status'] == 'completed':
                 还在跑.remove(号)
                 if 轮['conclusion'] != 'success':
-                    没过.append(轮['url'])
+                    网页们.append(轮['url'])
         if not 还在跑:
-            return 没过
+            return 没过, 网页们
         time.sleep(隔几秒)
 
 
@@ -111,10 +111,10 @@ def main():
     从 = time.monotonic()
     号们 = [开跑(流程, 支, 台们) for 流程, 台们 in 分台(份们).items()]
     print(f"GitHub 上开跑了（{支}：{'、'.join(份们) or '全部'}），第 {'、'.join(号们)} 轮", flush=True)
-    没过 = 等(号们)
+    没过, 网页们 = 等(号们)
     用了 = f'从叫到完 {time.monotonic() - 从:.0f} 秒'
-    if 没过:
-        sys.exit(f"━━ 没通过（{用了}）：{'、'.join(没过)}")
+    if 网页们:
+        sys.exit(f"━━ 没通过：{'、'.join(没过) or '中途停了'}（{用了}）  {'  '.join(网页们)}")
     print(f'━━ 全部通过（{用了}）')
 
 

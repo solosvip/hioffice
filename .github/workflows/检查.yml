@@ -37,6 +37,7 @@ jobs:
           "走查牌子",
           "走查电梯",
           "走查电梯屏",
+          "走查圆角",
           "走查早会",
           "走查长河",
           "走查用量",
@@ -51,10 +52,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # Chrome 头一回开，要从盘里读好几秒；趁后面取代码、取字体的工夫先在后台读一遍
+      - name: 先热一下 Chrome
+        if: startsWith(matrix.parts, '走查')
+        run: nohup google-chrome --headless=new --no-first-run --dump-dom about:blank >/dev/null 2>&1 &
       - uses: actions/checkout@v4
         with:
           # 「规则」要带上全部历史：护栏（scripts/check.py --base origin/main）要从分叉起逐个提交和它的上一个比
-          fetch-depth: ${{ startsWith(matrix.parts, '规则') && 0 || 1 }}
+          # 0 要写成字：在 GitHub 这种写法里，数字 0 当「没有」，会落到后面的 1
+          fetch-depth: ${{ startsWith(matrix.parts, '规则') && '0' || '1' }}
       - uses: ./.github/actions/browser
         if: startsWith(matrix.parts, '走查')
       - name: 跑检查

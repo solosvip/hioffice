@@ -118,34 +118,6 @@ await shows(three(first.名, first.楼));
 const normal = (await last())[1];
 check(normal?.font.startsWith('600 120px') && normal.y === 300, '放得下的名字照原来的字号和位置', `${normal?.font} y=${normal?.y}`);
 
-// —— 四个角：画布圆角外面是空的，不挑掉的话会画成四个小黑块 ——
-const [corner, edge] = await page.evaluate(() => {
-  const { scene, renderer, camera } = window.__office;
-  renderer.setAnimationLoop(null);
-  let face;
-  scene.traverse((o) => { const i = o.material?.map?.image; if (i?.width === 1024 && i.height === 512) face = o; });
-  face.geometry.computeBoundingBox();
-  const box = face.geometry.boundingBox.clone().setFromObject(face); // 世界坐标里：x 朝外、y 上下、z 左右
-  const { min, max } = box;
-  const cam = camera.clone();
-  cam.clearViewOffset();
-  const at = box.getCenter(camera.position.clone());
-  cam.position.set(at.x + 2.4, at.y, at.z);
-  cam.lookAt(at);
-  cam.updateProjectionMatrix();
-  renderer.render(scene, cam);
-  const gl = renderer.getContext();
-  const read = (y, z) => {
-    const p = camera.position.clone().set(max.x, y, z).project(cam);
-    const px = new Uint8Array(4);
-    gl.readPixels(Math.round((p.x + 1) / 2 * gl.drawingBufferWidth), Math.round((p.y + 1) / 2 * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    return [...px].slice(0, 3);
-  };
-  return [read(max.y - 0.003, max.z - 0.003), read(max.y - 0.006, (min.z + max.z) / 2)]; // 角上那一点在圆角外面
-});
-// 圆角外面露出来的是后面的格栅或牌子的白底，都行；只要不是那块黑
-check(Math.max(...corner) > 40 && Math.max(...edge) > 100, '牌子四个角是圆的，没有黑块', `角 ${corner} 边 ${edge}`);
-
 // —— 没有项目 ——
 await serve({ ...BASE, 组: [] });
 await page.goto(url());

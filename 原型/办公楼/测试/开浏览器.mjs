@@ -1,27 +1,55 @@
-// 走查都从这里开浏览器：开浏览器(参数) → playwright 的 browser（参数照 chromium.launch 的写）
-// GitHub 的 Linux 机器没有显卡，靠处理器一个点一个点涂 3D，一秒画不到几帧，点什么都等不到停稳。走查看的是字、位置、点不点得到，
-// 所以在 Linux 上不真的涂：three.js 照样装场景、算位置、编着色器，只有最后「画上去」那一步是空的。真的画得对不对，Mac 上的「走查内核」看。
-// 换成 Mac 应用用的内核（WebKit）跑：环境里写 ENGINE=webkit PW_DIR=<装着配得上的 playwright-core 的目录>
+// 走查开浏览器都从这里：用机器上装着的 Chrome。换成 Mac 应用用的内核（WebKit）跑：环境里写 ENGINE=webkit PW_DIR=<装着配得上的 playwright-core 的目录>
+// GitHub 的 Linux 机器没有显卡，3D 全靠处理器硬画：一帧好几秒，编一遍着色器十来秒，走查里到处等超时。
+// 所以在那里给网页一支假画笔：three.js 照样搭场景、算位置、数形状、认出点中了谁，只是下笔的那些步都是空的。
+// 走查看的是字、位置和点击，不看 3D 的颜色；真画出来对不对，合并后在 Mac 上看（走查内核）。非读像素不可的，开的时候写 { 真画: true }（圆角.mjs）。
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const 夹 = process.env.PW_DIR ?? fileURLToPath(new URL('./pw', import.meta.url));
-const 不真画 = () => {
-  const 们 = ['clear', 'drawArrays', 'drawElements', 'drawRangeElements', 'drawArraysInstanced', 'drawElementsInstanced', 'blitFramebuffer', 'generateMipmap'];
-  for (const 笔 of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
-    for (const 名 of 们) if (笔?.prototype[名]) 笔.prototype[名] = () => {};
-  }
-};
 
-export async function 开浏览器(参数 = {}) {
+function 假画笔() {
+  const 样 = WebGL2RenderingContext.prototype, 号 = WebGL2RenderingContext, 真取 = HTMLCanvasElement.prototype.getContext;
+  const 都空着 = {};
+  for (const 名 of Object.getOwnPropertyNames(样)) {
+    if (名 === 'constructor' || typeof Object.getOwnPropertyDescriptor(样, 名).value !== 'function') continue;
+    都空着[名] = 名.startsWith('create') ? () => ({}) : () => null; // 建出来的东西给个空壳，别的什么都不做
+  }
+  const 造 = (画布, 属性) => {
+    const 框 = () => new Int32Array([0, 0, 画布.width, 画布.height]);
+    const 答 = { [号.VERSION]: () => 'WebGL 2.0', [号.SHADING_LANGUAGE_VERSION]: () => 'WebGL GLSL ES 3.00', [号.VIEWPORT]: 框, [号.SCISSOR_BOX]: 框,
+      [号.MAX_TEXTURE_SIZE]: () => 8192, [号.MAX_CUBE_MAP_TEXTURE_SIZE]: () => 8192, [号.MAX_VERTEX_UNIFORM_VECTORS]: () => 1024,
+      [号.MAX_FRAGMENT_UNIFORM_VECTORS]: () => 1024, [号.MAX_SAMPLES]: () => 4 };
+    const 笔 = Object.assign(Object.create(样), 都空着, {
+      getContextAttributes: () => ({ alpha: true, antialias: true, depth: true, stencil: false, ...属性 }),
+      getParameter: (哪个) => 答[哪个]?.() ?? 16,
+      getShaderPrecisionFormat: () => ({ rangeMin: 127, rangeMax: 127, precision: 23 }),
+      getShaderParameter: () => true,
+      getProgramParameter: (程序, 哪个) => (哪个 === 号.ACTIVE_UNIFORMS || 哪个 === 号.ACTIVE_ATTRIBUTES ? 0 : true), // 编好了，一个参数都没有
+      getShaderInfoLog: () => '', getProgramInfoLog: () => '', getSupportedExtensions: () => [],
+      getError: () => 0, isContextLost: () => false, checkFramebufferStatus: () => 号.FRAMEBUFFER_COMPLETE,
+    });
+    for (const [名, 取] of [['canvas', () => 画布], ['drawingBufferWidth', () => 画布.width], ['drawingBufferHeight', () => 画布.height]]) {
+      Object.defineProperty(笔, 名, { get: 取 });
+    }
+    return 笔;
+  };
+  const 给过 = new WeakMap();
+  HTMLCanvasElement.prototype.getContext = function (种类, 属性) {
+    if (!/^webgl2?$/.test(种类)) return 真取.call(this, 种类, 属性);
+    if (!给过.has(this)) 给过.set(this, 造(this, 属性));
+    return 给过.get(this);
+  };
+}
+
+export async function 开浏览器({ 真画 = false, ...参数 } = {}) {
   const { chromium, webkit } = createRequire(`${夹}/package.json`)('playwright-core');
   if (process.env.ENGINE === 'webkit') return webkit.launch();
   const b = await chromium.launch({ channel: 'chrome', ...参数 });
-  if (process.platform !== 'linux') return b;
+  if (真画 || process.platform !== 'linux') return b;
   const 开一间 = b.newContext.bind(b); // newPage 里头也是先开一间，换这一处两种开法都管到
   b.newContext = async (...话) => {
     const 间 = await 开一间(...话);
-    await 间.addInitScript(不真画);
+    await 间.addInitScript(假画笔);
     return 间;
   };
   return b;

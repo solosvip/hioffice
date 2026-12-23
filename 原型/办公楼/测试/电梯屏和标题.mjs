@@ -109,32 +109,6 @@ await page.reload();
 await page.waitForTimeout(2500);
 await shows('', '没有项目时不写数字');
 
-// —— 屏是圆角的：画布圆角外面是空的，不挑掉的话会画成黑角，看着是个方块 ——
-const [corner, inside] = await page.evaluate(() => {
-  const { scene, renderer, camera } = window.__office;
-  renderer.setAnimationLoop(null);
-  let face;
-  scene.traverse((o) => { const i = o.material?.map?.image; if (i?.width === 256 && i.height === 96) face = o; });
-  face.geometry.computeBoundingBox();
-  const box = face.geometry.boundingBox.clone().setFromObject(face); // 世界坐标里：x 朝外、y 上下、z 左右
-  const cam = camera.clone();
-  cam.clearViewOffset();
-  const at = box.getCenter(camera.position.clone());
-  cam.position.set(at.x + 1.2, at.y, at.z);
-  cam.lookAt(at);
-  cam.updateProjectionMatrix();
-  renderer.render(scene, cam);
-  const gl = renderer.getContext();
-  const read = (y, z) => {
-    const p = camera.position.clone().set(box.max.x, y, z).project(cam);
-    const px = new Uint8Array(4);
-    gl.readPixels(Math.round((p.x + 1) / 2 * gl.drawingBufferWidth), Math.round((p.y + 1) / 2 * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    return [...px].slice(0, 3);
-  };
-  return [read(box.max.y - 0.003, box.max.z - 0.003), read(box.max.y - 0.02, box.max.z - 0.06)];
-});
-check(Math.max(...corner) > 60 && Math.max(...inside) < 60, '楼层屏四个角是圆的：角上露出墙面，里面是深色屏', `角 ${corner} 里面 ${inside}`);
-
 // —— 脚本还没跑起来的那一下 ——
 const bare = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await bare.route('**/*.js', (route) => route.abort());
