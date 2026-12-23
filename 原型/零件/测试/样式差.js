@@ -13,10 +13,12 @@ export function 收样式({ 只看 }) {
     const 三 = [r, g, b].map((x) => Math.round(x * 255)).join(', ');
     return a === undefined || a === '1' ? `rgb(${三})` : `rgba(${三}, ${+(+a).toFixed(3)})`;
   });
+  const 脚本摆的 = (e) => e.style.transform || /px$/.test(e.style.left); // 头顶牌、气泡跟着小人走，小人在喘气：只看它多大，不看在哪
   const 收 = (e, 路, 谁, 假) => {
     const 样 = getComputedStyle(e, 假);
     if (假 && ['none', 'normal'].includes(样.content)) return;
-    const 值 = 名们.map((名) => 记(名 === 'transform' && !假 && e.style.transform ? '脚本摆的' : 顺色(样.getPropertyValue(名))));
+    const 不看 = !假 && 脚本摆的(e) ? /^(transform|top|right|bottom|left)$/ : /^$/;
+    const 值 = 名们.map((名) => 记(不看.test(名) ? '脚本摆的' : 顺色(样.getPropertyValue(名))));
     件们.push({ 路: 路 + (假 ?? ''), 谁: 谁 + (假 ?? ''), 字: e.textContent.trim().replace(/\s+/g, ' ').slice(0, 16), 值 });
   };
   const 半 = (x) => Math.round(x * 2) / 2;
@@ -31,8 +33,8 @@ export function 收样式({ 只看 }) {
     if (!只看 || e.matches(只看)) {
       const 谁 = e.tagName.toLowerCase() + 类;
       收(e, 路, 谁);
-      // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报。跟着小人走的牌子由脚本每帧摆，只看它多大；没画出来的没有位置
-      const 没位置 = e.style.transform || !(框.width || 框.height);
+      // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报。没画出来的没有位置
+      const 没位置 = 脚本摆的(e) || !(框.width || 框.height);
       件们.at(-1).摆 = [...(没位置 ? [] : [框.x - 外.x, 框.y - 外.y]), 框.width, 框.height].map(半).join(' ');
       件们.at(-1).字在 = [...e.childNodes].filter((x) => x.nodeType === 3 && x.data.trim()).map(字在哪(框)).join('，');
       收(e, 路, 谁, '::before'); 收(e, 路, 谁, '::after');

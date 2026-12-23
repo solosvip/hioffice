@@ -140,7 +140,7 @@ async function 量得出差别({ check }) {
   const 量 = async (名, 样 = '', 多 = '') => {
     await p.setContent(`<style>i { display: block; height: 10px; color: red; border: 1px solid; } i::after { content: "尾"; } ${样}
       @keyframes 闪 { to { opacity: 0; } } u { position: absolute; animation: 闪 1s infinite; }</style>
-      <u style="transform: translateX(${几回 += 1}px)">一直闪、脚本挪着走的</u><i class="${名}">甲</i><i>乙</i><i>丙</i>${多}`);
+      <u style="transform: translateX(${几回 += 1}px)">一直闪、脚本挪着走的</u><u style="left: ${几回}px">也是</u><i class="${名}">甲</i><i>乙</i><i>丙</i>${多}`);
     await p.waitForTimeout(37 * 几回); // 每回闪到的地方都不一样
     return [await p.evaluate(收样式, {})];
   };
