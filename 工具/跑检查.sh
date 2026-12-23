@@ -86,17 +86,28 @@ cd "$(dirname "$0")/.." || exit 1
   esac
 }
 
+# 没过的那几行写成 GitHub 的批注：PR 页面上直接看得到，云上跑.py 也从那儿取，不用下载整份日志
+批注() {
+  local text
+  text=$(sed $'s/\x1b\\[[0-9;]*m//g' "$2" | grep -E '✗|不对 |没通过|Error|^(FAIL|ERROR)' | head -15)
+  [ -n "$text" ] || text=$(tail -12 "$2")
+  text=${text//'%'/%25}
+  echo "::error title=$1::${text//$'\n'/%0A}"
+}
+
 if [ "${GITHUB_ACTIONS-}" != true ]; then
   echo "测试不在这台电脑上跑（用户 2026-12-23 定）。推上分支后叫 GitHub 跑：python3 工具/云上跑.py $*"
   exit 2
 fi
-if [ $# = 1 ]; then
-  一份 "$1"
-  exit $?
-fi
-# 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
+if [ $# = 1 ]; then
+  一份 "$1" 2>&1 | tee "$logs/log"
+  code=${PIPESTATUS[0]}
+  [ "$code" = 0 ] || 批注 "$1" "$logs/log"
+  exit "$code"
+fi
+# 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 for part in "$@"; do
   log=$logs/${part//\//-}
   ( 一份 "$part" >"$log" 2>&1; echo $? >"$log.code" ) &
@@ -107,7 +118,7 @@ for part in "$@"; do
   echo "━━ $part"
   log=$logs/${part//\//-}
   cat "$log"
-  [ "$(cat "$log.code")" = 0 ] || failed="$failed $part"
+  [ "$(cat "$log.code")" = 0 ] || { failed="$failed $part"; 批注 "$part" "$log"; }
 done
 if [ -n "$failed" ]; then
   echo "━━ 没通过：$failed"
