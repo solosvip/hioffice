@@ -34,8 +34,11 @@ def 叫什么(号, 我):
 
 
 def 问系统():
-    """launchctl list：{全名: (在不在跑, 退出码)}。"""
-    出 = subprocess.run(['launchctl', 'list'], capture_output=True, text=True, timeout=10, check=True).stdout
+    return 认名单(subprocess.run(['launchctl', 'list'], capture_output=True, text=True, timeout=10, check=True).stdout)
+
+
+def 认名单(出):
+    """launchctl list 打出来的字 → {全名: (在不在跑, 退出码)}。"""
     行们 = [行.split('\t') for 行 in 出.splitlines()[1:]]
     return {段[2]: (段[0] != '-', int(段[1])) for 段 in 行们 if len(段) == 3 and re.fullmatch(r'-?\d+', 段[1])}
 

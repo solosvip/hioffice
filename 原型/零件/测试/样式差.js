@@ -1,9 +1,10 @@
 // 比样式.mjs 用的两样：收样式 在网页里跑，把每个元素算出来的样式记下来；差在哪 拿三份来比（主线两遍、这条分支一遍）。
 
-// 参.只看：只收认得上的（按钮）。一份 = { 名们: 样式名, 值们: 出现过的值, 件们: [{ 路, 谁, 字, 值: 每样是 值们 里第几个 }] }，值重复得多，存号省地方。
+// 参.只看：只收认得上的（按钮）；参.禁用：先把按钮都设成点不了，设完当场就收，中间来不及重画。一份 = { 名们: 样式名, 值们: 出现过的值, 件们: [{ 路, 谁, 字, 值: 每样是 值们 里第几个 }] }，值重复得多，存号省地方。
 // 路：从 body 往下第几个孩子，一层层写；::before、::after 有内容的单算一件。画布和图标里头的不收，跟着外面那个走。
 // 循环的动画先拨回头一格、没放完的拨到底再收：收这一趟是一口气跑完的，中间不会又往前走。隔离的小网页（气泡里嵌的）外面等不着它放完，得在这儿拨
-export function 收样式({ 只看 }) {
+export function 收样式({ 只看, 禁用 }) {
+  if (禁用) for (const x of document.querySelectorAll('button')) x.disabled = true;
   for (const 动 of document.getAnimations()) {
     if (动.effect.getComputedTiming().endTime === Infinity) { 动.pause(); 动.currentTime = 0; } else if (动.playState === 'running') 动.finish();
   }

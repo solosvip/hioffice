@@ -17,7 +17,7 @@ import 问用户
 from 人手账 import 哪组, 问着的, 账, 还在的
 from 人手连线 import 连人手, 连同事
 from 总控送话 import 此刻
-from 总控连线 import 不成, 编号样
+from 总控连线 import 不成, 没这一格, 编号样
 
 正在开, 在忙, 停着, 交了, 等你答, 等点头, 问不到 = '正在开', '在忙', '停着', '交了', '等你答', '等点头', '问不到'
 
@@ -255,6 +255,23 @@ class 人手:
             行.append('跟用户说完就收工，不用守着：有人交了、停住了，hioffice 会叫醒你。')
         有 = 原有 + len(成)
         return {'话': '\n'.join([*行, f'现在一共开着 {有} 个，还能开 {max(0, self.平时最多 - 有)} 个。']), '成': not 错}
+
+    # ── 到点自己开工的 ──
+
+    def 开定时的(self, 名, 目录, 命令, 别的开着几个, 记上):
+        """到点.py 用：也开在这个会话里，单独一个标签，和派出去的人一起数。满了回 False。
+        数和记都在一把锁里做：两件活同一个钟点，不会都以为还有空位。"""
+        with self.账.拿着() as 表:
+            if len(self._看一遍(表)) + 别的开着几个() >= self.平时最多:
+                return False
+            记上(self.rex.开一格({'名': 名, '目录': str(目录)}, 名, 命令))
+            return True
+
+    def 关定时的(self, 格):
+        with self.账.拿着():
+            with contextlib.suppress(没这一格):
+                self.rex.关(格)
+            self._收()
 
     # ── 看着 ──
 

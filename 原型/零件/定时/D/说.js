@@ -3,6 +3,14 @@ import { 多久, 大概多久, 日, 时分, 零点, esc } from '../../共用/写
 import { beijing } from '../../../办公楼/office/feed.js';
 
 export const 坏了 = (x) => x.态 !== '好';
+export const 要管 = (x) => 坏了(x) || !!x.自家?.单错;
+// 名字下面那一句。总控定的活（自家）自己有账，成了没成都说得出是什么；别的只知道上回没成
+export function 副(x) {
+  if (x.自家?.单错) return '活单写得不对，下一回做不了';
+  if (x.自家 && x.在跑) return '正在做';
+  if (坏了(x)) return x.自家 && x.话 ? `没成：${x.话}` : '上回没成';
+  return (x.自家 && x.话) || x.干 || x.说法;
+}
 export const 几时 = (t) => 时分(t).replace(/^0/, ''); // 3:00，不写 03:00
 export function 哪天(t, 现在) {
   const 差 = Math.round((零点(t) - 零点(现在)) / 日), b = beijing(t);
@@ -20,10 +28,11 @@ export function 分开(们) {
 export function 总结(们, 现在, 说 = '') {
   if (说) return { 话: 说, 坏: '' };
   if (!们.length) return { 话: '这台电脑上没有你自己的定时任务', 坏: '' };
-  const { 定 } = 分开(们), 点们 = 定.flatMap((x) => x.点), 跑了 = 点们.filter((p) => p.态 === '好' || p.态 === '坏').length, 坏 = 们.filter(坏了);
+  const { 定 } = 分开(们), 点们 = 定.flatMap((x) => x.点), 跑了 = 点们.filter((p) => p.态 === '好' || p.态 === '坏').length;
+  const 坏 = 们.filter(坏了), 改 = 们.filter((x) => !坏了(x) && 要管(x)).map((x) => `${x.名} 的活单要改`), 叫 = (们) => 们.map((x) => x.名).join('、');
   const 今 = 点们.length ? `今天有 ${点们.length} 班，跑了 ${跑了} 班` : '今天没有到点要跑的';
   const 下 = 定.length ? `；下一班${哪天(定[0].下, 现在)} ${几时(定[0].下)}「${定[0].名}」` : '';
-  return { 话: 今 + 下, 坏: 坏.length > 2 ? `${坏.length} 样上回没成` : 坏.length ? `${坏.map((x) => x.名).join('、')} 上回没成` : '' };
+  return { 话: 今 + 下, 坏: [...(坏.length ? [`${坏.length > 2 ? `${坏.length} 样` : `${叫(坏)} `}上回没成`] : []), ...改].join('，') };
 }
 const 说态 = { 好: '跑成了', 坏: '没跑成', 歇: '这天不用跑', 没记: '没有记录', 等: '还没到点', 在跑: '正在跑' };
 // 「12 月 20 日 没跑成：缺 2 期」。日志那句是最后一回的，只写在最近没成的那一格上（最近 = 真）

@@ -49,7 +49,7 @@ def 递(家, 做, 料=None):
     try:
         钥 = json.loads((家 / '.派人.json').read_text(encoding='utf-8'))
     except (OSError, ValueError) as e:
-        raise 没开着('hioffice 没开着，派不了人。请用户打开 hioffice') from e
+        raise 没开着('hioffice 没开着，这条命令用不了。请用户打开 hioffice') from e
     身 = json.dumps({**(料 or {}), '格': os.environ.get('REX_BLOCK')}, ensure_ascii=False).encode()
     求 = urllib.request.Request(f'{钥["网址"]}/api/crew/{做}', 身, {'Content-Type': 'application/json', 'X-Hioffice-Crew': 钥['口令']})
     try:
@@ -64,7 +64,7 @@ def 递(家, 做, 料=None):
             话 = f'认不出 hioffice 回的话（{码}）'
         raise (没开着 if 码 == 401 else 没成)(话) from e          # 口令不对：那个端口上已经不是写这份口令的那个 hioffice 了
     except (OSError, ValueError) as e:
-        raise 没开着('hioffice 没开着，派不了人。请用户打开 hioffice') from e
+        raise 没开着('hioffice 没开着，这条命令用不了。请用户打开 hioffice') from e
 
 
 def _总控还在():
@@ -163,7 +163,7 @@ def 主(家, 参们):
     参 = 参数().parse_args(参们)
     if 参.做 == '守门':
         import 守门
-        return 守门.主(参.哪道, lambda: 盯(家))
+        return 守门.主(参.哪道, lambda: 盯(家), 家)
     try:
         话, 成 = 办(家, 参)
     except 没成 as e:
