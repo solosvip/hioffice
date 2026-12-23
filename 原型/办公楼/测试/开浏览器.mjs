@@ -9,17 +9,17 @@ const 夹 = process.env.PW_DIR ?? fileURLToPath(new URL('./pw', import.meta.url)
 
 function 假画笔() {
   const 样 = WebGL2RenderingContext.prototype, 号 = WebGL2RenderingContext, 真取 = HTMLCanvasElement.prototype.getContext;
-  const 都空着 = {};
-  for (const 名 of Object.getOwnPropertyNames(样)) {
-    if (名 === 'constructor' || typeof Object.getOwnPropertyDescriptor(样, 名).value !== 'function') continue;
-    都空着[名] = 名.startsWith('create') ? () => ({}) : () => null; // 建出来的东西给个空壳，别的什么都不做
+  const 都空着 = {}; // 会做事的一律什么都不做（建东西的给个空壳）；能读能写的（比如颜色空间）自己记着，写到系统那份上会被拒
+  for (const [名, 件] of Object.entries(Object.getOwnPropertyDescriptors(样))) {
+    if (件.get) 都空着[名] = { value: null, writable: true, configurable: true };
+    else if (typeof 件.value === 'function' && 名 !== 'constructor') 都空着[名] = { value: 名.startsWith('create') ? () => ({}) : () => null, writable: true };
   }
   const 造 = (画布, 属性) => {
     const 框 = () => new Int32Array([0, 0, 画布.width, 画布.height]);
     const 答 = { [号.VERSION]: () => 'WebGL 2.0', [号.SHADING_LANGUAGE_VERSION]: () => 'WebGL GLSL ES 3.00', [号.VIEWPORT]: 框, [号.SCISSOR_BOX]: 框,
       [号.MAX_TEXTURE_SIZE]: () => 8192, [号.MAX_CUBE_MAP_TEXTURE_SIZE]: () => 8192, [号.MAX_VERTEX_UNIFORM_VECTORS]: () => 1024,
       [号.MAX_FRAGMENT_UNIFORM_VECTORS]: () => 1024, [号.MAX_SAMPLES]: () => 4 };
-    const 笔 = Object.assign(Object.create(样), 都空着, {
+    const 笔 = Object.assign(Object.create(样, 都空着), {
       getContextAttributes: () => ({ alpha: true, antialias: true, depth: true, stencil: false, ...属性 }),
       getParameter: (哪个) => 答[哪个]?.() ?? 16,
       getShaderPrecisionFormat: () => ({ rangeMin: 127, rangeMax: 127, precision: 23 }),
