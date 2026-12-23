@@ -147,8 +147,8 @@ class 送话(台):
         self.等到(lambda: self.短() == [('第一句', '在做', '')])
         self.台.改克(态='busy')
         self.总.说('第二句')
-        self.等到(lambda: self.短() == [('第一句', '在做', ''), ('第二句', '排着', '')] and len(self.手()) == 4)
-        self.assertEqual(len(self.总.手上), 0, '已经在它那里排着了，不归我们管')
+        # 手上空了：读到它的记录里有这句，才算在它那里排着了、不归我们管。它打完字到记录读进来隔着一下，所以一起等
+        self.等到(lambda: self.短() == [('第一句', '在做', ''), ('第二句', '排着', '')] and len(self.手()) == 4 and not len(self.总.手上))
 
     def test_前一句没送完_后一句在我们这儿排着(self):
         self.台.规矩(吞字=True)
