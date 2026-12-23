@@ -96,11 +96,14 @@ await 走几段({
     check(await 标签们() === '早会,用量,出问题,定时', '「动态」就在左边铺着，标签剩四张', await 标签们());
     check(await p.evaluate(() => document.getElementById('tab-动态').inert), '收起来的那张，键盘和读屏也走不到');
     check(!(await 会.locator('.waits').isVisible()), '顶上那一叠不摆了：在等你的写在侧栏里');
-    await p.waitForTimeout(320); // 标签刚换过位置的 0.3 秒里，数字键故意不认（见「手快连按」）
+    // 连点的第二下可能点进左边那个框，键就按在框里、再捎到外面来（共用/捎话.js），要隔一小会儿：等它真的翻到
+    const 翻到了 = (号) => p.waitForFunction((号) => window.__办公室.现 === 号, 号, { timeout: 5000 }).then(() => true, () => false);
+    const 焦点 = await p.evaluate(() => document.activeElement.title || document.activeElement.id || document.activeElement.tagName);
     await p.keyboard.press('2');
-    const 二 = await 翻在();
+    const 二 = await 翻到了('用量');
     await p.keyboard.press('Escape');
-    check(二 === '用量' && await 翻在() === '早会', '按 2 是第二张标签「用量」，Esc 回「进行中」', 二);
+    const 退 = await 翻到了('早会');
+    check(二 && 退, '按 2 是第二张标签「用量」，Esc 回「进行中」', `${await 翻在()}，焦点在 ${焦点}`);
   },
 
   // —— 拨回标准：键盘也能拨 ——

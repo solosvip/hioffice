@@ -7,7 +7,7 @@ import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 import { 分段走 } from '../../办公楼/测试/分段.mjs';
 
 const [台, 览] = await Promise.all([起小服务(), 开浏览器()]), 根 = `${台.根}/`;
-const 办公室 = '我的办公室/index.html', 几份 = 4, 一段几页 = 4;
+const 办公室 = '我的办公室/index.html', 几份 = 5, 一段几页 = 4;
 const 名 = (u) => decodeURIComponent(new URL(u).pathname).slice(1);
 // 3D 的页面一直在画，十几页一起开，光画就把处理器占满了。只看它开不开得起来的，一秒画八下
 const 慢点画 = () => {
@@ -46,6 +46,7 @@ const 开链接 = (第) => async ({ check, 说 }) => {
   }));
 };
 
+// 分给两台时一台走单数段、一台走双数段：办公室那段要翻好几页，抵得上一份链接，和两份链接排在一台；另一台走三份
 await 分段走({
   // 早会铺满整窗、不显示「调一调」；五张标签都到得了；整页一屏放得下
   办公室: async ({ check }) => {
@@ -78,6 +79,6 @@ await 分段走({
     check(!坏.length, '我的办公室：不报错', 坏.join('；'));
     await p.close();
   },
-  入口页: async ({ check }) => { for (const { 页, 坏 } of await 入口们) check(!坏.length, `${页} 打得开`, 坏.join('；')); },
   ...Object.fromEntries(Array.from({ length: 几份 }, (_, i) => [`链接第 ${i + 1} 份`, 开链接(i)])),
+  入口页: async ({ check }) => { for (const { 页, 坏 } of await 入口们) check(!坏.length, `${页} 打得开`, 坏.join('；')); },
 }, { 同时: 几份 + 2 });
