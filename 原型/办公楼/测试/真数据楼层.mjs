@@ -7,6 +7,7 @@ import { 分段走 } from './分段.mjs';
 import { 节拍 } from './节拍.mjs';
 import { 在一间里 } from './一间页.mjs';
 import { 样例快照, 起看板 } from './样例看板.mjs';
+import { 忙闲段 } from './忙闲段.mjs';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const [browser, shared] = await Promise.all([开浏览器(), 起看板(样例快照())]);
@@ -40,7 +41,37 @@ function tools(page) {
   const shown = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)]
     .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').length, sel);
   const hashNow = async () => decodeURIComponent(await page.evaluate(() => location.hash));
-  return { page, wait, floorIs, crewNow, frames, step, text, shown, hashNow };
+  // 在 3D 里真点一下这个小人：镜头先飞到它跟前（免得被两栏挡住），再按它这一刻在屏幕上的位置点
+  const tap = async (name) => {
+    await page.keyboard.press('Escape'); // 开着的气泡可能正盖着要点的那个人
+    await page.evaluate((n) => { const o = window.__office; o.focusOn(o.crew.byName(n).f.root.position); }, name);
+    await wait(() => !window.__office.flying);
+    await frames();
+    const at = await page.evaluate((n) => {
+      const o = window.__office, f = o.crew.byName(n).f, v = new o.camera.position.constructor(0, f.shape.top / 2, 0);
+      f.hopper.localToWorld(v);
+      v.project(o.camera);
+      return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
+    }, name);
+    await page.mouse.click(at.x, at.y);
+  };
+  // 拦下「切过去」，记下叫的是谁；回什么由 reply(名) 定（可以先压着不回）
+  const jumps = async (reply = () => ({})) => {
+    const calls = [];
+    await page.route('**/api/people/show', async (r) => {
+      const name = r.request().postDataJSON().名;
+      calls.push(name);
+      await r.fulfill({ contentType: 'application/json', body: JSON.stringify(await reply(name)) });
+    });
+    return calls;
+  };
+  // 叫没叫、叫的谁：请求晚一步才到这边，等它凑够 n 个；要核对「没叫」也先等这一下
+  const settled = async (calls, n) => {
+    for (let i = 0; i < 40 && calls.length < n; i++) await page.waitForTimeout(50);
+    await page.waitForTimeout(200);
+    return calls;
+  };
+  return { page, wait, floorIs, crewNow, frames, step, text, shown, hashNow, tap, jumps, settled };
 }
 
 // 一段：开一间页，走完看它报没报错。snap 给了就自己起一台看板，能改快照（改 snap 再 push）、停服务；没给就用合用的那台，只看不改
@@ -297,7 +328,7 @@ segments.这一层没人 = on(async ({ check, open, wait, crewNow, step, text, p
 }, { snap: 样例快照() });
 
 // —— 打开某一层 ——
-segments.打开某一层 = on(async ({ page, check, open, crewNow, text, shown }) => {
+segments.打开某一层 = on(async ({ page, check, open, crewNow, text, shown, tap, jumps, settled }) => {
   await check(await open('相册'), '# 后面是哪个项目就打开哪层');
   const c = await crewNow();
   await check(same(c.map((m) => m.name), ['相册-a1', '相册-b2', '相册-c3', '相册-d4']) && c.find((m) => m.lead)?.name === '相册-a1', '3D 里是这一层真在岗的窗口，组长在组长桌');
@@ -318,6 +349,12 @@ segments.打开某一层 = on(async ({ page, check, open, crewNow, text, shown }
   await check(same(await page.$$eval('[data-sec="floors"] .lv', (l) => l.map((x) => x.textContent)), ['7F', '6F', '5F', '4F', '3F', '2F']), '楼层列表从高到低');
   // 列表只带最近 12 件，不能拿它的长度当件数
   await check(await text('[data-sec="finished"] .count') === '今天 1 件', '已完成：标题后面写今天几件', await text('[data-sec="finished"] .count'));
+  const rows = await page.$$eval('[data-sec="floor"] .row small', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  await check(rows.every((t) => t.split(' · ').length === 2) && await text('.fl-big') === '4 在岗', '看不出忙闲：每行只写状态和在做什么', rows.join('｜'));
+  const calls = await jumps();
+  await tap('相册-b2');
+  await check((await settled(calls, 0)).length === 0 && await text('#bubble .name b') === '相册-b2' && await shown('[data-go]') === 0,
+    '看不出忙闲的点了只冒气泡，没有「切过去」', `${calls}`);
 });
 
 // —— 特殊画面：一个项目都没有 ——
@@ -342,4 +379,5 @@ segments.数据没到 = on(async ({ page, check, board }) => {
   await check(head.words.every((t) => !t) && head.card.includes('正在接上看板'), '数据没到：不先说「没人在等你」「还没有项目」', JSON.stringify(head.words));
 }, { stub: false, before: (page) => page.route('**/api/events', () => {}) }); // 一直不回话
 
+Object.assign(segments, 忙闲段(on, same)); // 忙闲、点小人切过去那几段，写在旁边那个文件里
 await 分段走(segments);

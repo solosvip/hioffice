@@ -1,0 +1,147 @@
+// 真数据楼层.mjs 里「忙闲」那几段，跟那一份一起走：每种状态各写什么字、小人什么神态，点小人切过去，没切成的那句话。
+//   忙闲段(on, same) → { 段名: 段 }；on 是那一份里开一间页的办法
+import { 忙闲样例 } from './样例看板.mjs';
+
+export const 忙闲段 = (on, same) => ({
+  // —— 忙闲：这一层和各块的字照真状态写，没有的那种不露 ——
+  忙闲怎么写: on(async ({ page, check, open, crewNow, frames, text }) => {
+    await open('相册');
+    await check(await text('#stats') === '5 等你 4 在忙 1 闲着 1 停住', '顶上照真状态数；在忙数的是忙不是状态', await text('#stats'));
+    // 一行：项目名、几件等你（小圆牌，没有就不写）、几分之几或几个人
+    const floors = await page.$$eval('[data-sec="floors"] .floor', (l) => l.map((f) => {
+      const pip = f.querySelector('.pip')?.textContent ?? '-';
+      const ratio = [...f.querySelector('.ratio').childNodes].filter((n) => !n.classList?.contains('pip')).map((n) => n.textContent).join('').trim();
+      return `${f.querySelector('b').textContent} ${pip} ${ratio}`;
+    }));
+    await check(same(floors, ['小工具 - 1 人', '音乐盒 1 2/2', '记账本 - 1 人', '天气调研 - 1 人', '相册 3 2/4', '读书笔记 1 1 人']),
+      '楼层行：有人在忙写几分之几，没人写几个人', floors.join('｜'));
+    const big = await text('.fl-big'), sub = await text('.fl-sub');
+    await check(big === '2 在忙' && sub === '3 等你', '这一层的大字和小字，没有的那种不写', `${big} / ${sub}`);
+    const row = (n) => text(`[data-sec="floor"] .row[data-name="${n}"] small`);
+    const rows = [await row('相册-a1'), await row('相册-b2'), await row('相册-d4')];
+    await check(/^等你 · [^·]+ · /.test(rows[0]) && /^在忙 · [^·]+ · /.test(rows[1]) && /^等你点头 · [^·]+ · 想做一件事，等你准不准$/.test(rows[2]),
+      '每行写状态和多久了，等点头的写为什么', rows.join('｜'));
+    const need = await page.$$eval('[data-sec="need"] .need', (l) => l.map((n) => {
+      const look = n.querySelector('[data-look]') ? ' 可看' : '';
+      return `${n.querySelector('b').textContent} ${n.querySelector('.go').textContent}${look}`;
+    }));
+    await check(same(need, ['读书笔记-j0 查看 可看', '音乐盒-f6 查看 可看', '相册-a1 查看 可看', '相册-c3 查看 可看', '相册-d4 切过去']),
+      '在等你：终端里等点头的只能切过去', need.join('｜'));
+    const c = await crewNow(), moods = c.map((m) => `${m.name} ${m.status}${m.quiet ? ' 不挂牌' : ''}`);
+    await check(same(moods, ['相册-a1 waiting', '相册-b2 working', '相册-c3 waiting', '相册-d4 waiting']), '小人照真状态站，头顶挂牌子', moods.join('｜'));
+    // 应用最小的窗口：顶上四样数还居在正中，没把「实时」挤出去
+    await page.setViewportSize({ width: 960, height: 640 });
+    await frames();
+    const top = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const stats = box('.stats');
+      return { live: box('.live-pill').right, mid: (stats.left + stats.right) / 2, title: box('.lead-bar .title').right, stats: stats.left };
+    });
+    await check(top.live <= 944 && Math.abs(top.mid - 480) <= 1 && top.stats > top.title, '最小窗口：顶上一排放得下、数居中', JSON.stringify(top));
+  }, { snap: 忙闲样例() }),
+
+  忙闲各层: on(async ({ page, check, open, wait, crewNow, step, text, push, group }) => {
+    await open('记账本');
+    const look = async (floor) => {
+      await page.click(`[data-sec="floors"] [data-view="${floor}"]`);
+      await wait((id) => window.__office.board.current === id, floor);
+      const mood = (await crewNow()).map((m) => `${m.status}${m.quiet ? ' 不挂牌' : ''}`).join(',');
+      return { big: await text('.fl-big'), row: await text('[data-sec="floor"] .row small'), mood };
+    };
+    const stuck = { big: await text('.fl-big'), row: await text('[data-sec="floor"] .row small') };
+    await check(stuck.big === '1 停住' && /^停住了 · [^·]+ · 5 小时的额度用完了，16:40 清零$/.test(stuck.row) && (await crewNow())[0].status === 'error',
+      '停住的：写为什么，小人抖', JSON.stringify(stuck));
+    const idle = await look('小工具');
+    await check(idle.big === '1 闲着' && idle.row.startsWith('闲着 · ') && idle.mood === 'idle', '闲着的', JSON.stringify(idle));
+    const done = await look('天气调研');
+    await check(done.big === '1 刚忙完' && done.row.startsWith('刚忙完 · ') && done.mood === 'done', '刚忙完的', JSON.stringify(done));
+    const unknown = await look('读书笔记');
+    await check(unknown.big === '1 在岗' && unknown.row === '等你 · 请你试一下划线自动归类', '看不出忙闲的层和原来一样，不写多久', JSON.stringify(unknown));
+    await look('相册');
+    // 组员闲下来：起身去休息区；换层再回来直接就在那儿
+    Object.assign(group('相册').人.find((p) => p.名 === '相册-b2'), { 状态: '闲着', 忙: false });
+    push();
+    await wait(() => window.__office.crew.byName('相册-b2').status === 'idle');
+    await step(12);
+    const at = () => page.evaluate(() => { const p = window.__office.crew.byName('相册-b2').place; return p.spot ?? (p.moving ? '路上' : `工位 ${p.seat}`); });
+    await check(!(await at()).startsWith('工位'), '闲下来就起身', await at());
+    await look('记账本');
+    await look('相册');
+    await check(/^(sofa|arm|stool|bar|pantry)/.test(await at()), '换层回来，闲着的已经在休息区', await at());
+    const zero = await page.evaluate(() => ['#stats', '.fl-sub', '[data-sec="floors"]'].map((s) => document.querySelector(s).innerText).join(' '));
+    await check(!/(^|\D)0 ?(在忙|闲着|停住|刚忙完|人)/.test(zero), '没有的那种不写 0', zero.replace(/\s+/g, ' '));
+    // 又有人停在终端里等点头：顶上弹提醒，没有「查看」
+    group('记账本').在等你.push({ 号: '准:记账本-e5:1', 问: '想跑一条命令，等你准不准', 谁: '记账本-e5', 从: 1, 急: false, 高危: false, 版本: 1, 去: '记账本-e5' });
+    Object.assign(group('记账本').人[0], { 状态: '等准', 话: '想跑一条命令，等你准不准' });
+    push();
+    await wait(() => !document.querySelector('#notice').hidden);
+    const popped = [await text('#notice .txt'), ...await page.$$eval('#notice button:not(.x)', (l) => l.map((b) => b.textContent))];
+    await check(popped[0].includes('记账本-e5 等你点头') && popped[0].includes('想跑一条命令') && same(popped.slice(1), ['切过去']),
+      '等点头的提醒条：只有「切过去」', popped.join('｜'));
+  }, { snap: 忙闲样例() }),
+
+  // —— 点小人就切过去；问着你的和切不过去的不切 ——
+  点小人就切过去: on(async ({ page, check, open, wait, text, tap, jumps, settled }) => {
+    const calls = await jumps();
+    const bubbleOf = () => text('#bubble .name b');
+    await open('相册');
+    await tap('相册-d4');
+    await settled(calls, 1);
+    await check(await bubbleOf() === '相册-d4' && same(calls, ['相册-d4']), '点小人：冒气泡，同时切过去', `${await bubbleOf()} ${calls}`);
+    await tap('相册-a1');
+    await settled(calls, 1);
+    const asking = await page.$$eval('#bubble .acts button', (l) => l.map((b) => b.textContent));
+    await check(await bubbleOf() === '相册-a1' && calls.length === 1 && same(asking, ['查看它在问什么', '切过去']), '问着你的不自己切；「查看」在前', `${asking} ${calls}`);
+    await page.click('[data-sec="floor"] .row[data-name="相册-b2"]');
+    await settled(calls, 1);
+    await check(await bubbleOf() === '相册-b2' && calls.length === 1, '点名单里的一行只冒气泡', `${calls}`);
+    await page.click('[data-sec="floors"] [data-view="音乐盒"]');
+    await wait(() => window.__office.board.current === '音乐盒');
+    await tap('音乐盒-g7');
+    await settled(calls, 1);
+    const buttons = await page.$$eval('#bubble [data-go]', (l) => l.length);
+    await check(await bubbleOf() === '音乐盒-g7' && calls.length === 1 && buttons === 0, '切不过去的：不切，也不露「切过去」', `${await bubbleOf()} ${calls}`);
+  }, { snap: 忙闲样例() }),
+
+  没切成: on(async ({ page, check, open, wait, text, tap, jumps, settled, push }) => {
+    const calls = await jumps(() => ({ 错: '那个窗口刚关了，没切过去' }));
+    const miss = () => text('#bubble .miss');
+    await open('记账本');
+    await tap('记账本-e5');
+    await settled(calls, 1);
+    await wait(() => document.querySelector('#bubble .miss'));
+    await check(same(calls, ['记账本-e5']) && await miss() === '那个窗口刚关了，没切过去', '没切成的那句话写在气泡里', `${calls} ${await miss()}`);
+    push();
+    await page.waitForTimeout(400);
+    await check(await miss() === '那个窗口刚关了，没切过去', '来了新快照那句话还在', await miss());
+    await page.click('#bubble .x');
+    await page.click('[data-sec="floor"] .row[data-name="记账本-e5"]');
+    await check(await miss() === '', '关掉气泡再开，旧话不留着', await miss());
+  }, { snap: 忙闲样例() }),
+
+  切过去的样子: on(async ({ page, check, open, wait, text, jumps, settled }) => {
+    let done = null; // 第一次的回话先压着，看正在切的样子
+    const calls = await jumps((name) => (name === '相册-d4' ? new Promise((r) => { done = () => r({}); }) : {}));
+    const where = () => page.$$eval('[data-go]', (l) => l.map((b) => `${b.closest('#bubble') ? '气泡' : '在等你'} ${b.textContent}${b.ariaBusy ? ' 忙' : ''}`));
+    const state = async () => (await where()).sort();
+    const idle = () => wait(() => !document.querySelector('[data-go][aria-busy]'));
+    await open('相册');
+    await page.click('[data-sec="need"] [data-go]');
+    await settled(calls, 1);
+    await check(same(await state(), ['在等你 正在切 忙', '气泡 正在切 忙']), '正在切：两处按钮都看得出', (await state()).join('｜'));
+    await page.click('#bubble [data-go]', { force: true });
+    await page.click('[data-sec="need"] [data-go]', { force: true });
+    await settled(calls, 1);
+    await check(same(calls, ['相册-d4']), '正在切的时候连点不算', `${calls}`);
+    done?.();
+    await check(await idle() && same(await state(), ['在等你 切过去', '气泡 切过去']), '切完恢复', (await state()).join('｜'));
+    await page.click('#bubble .x');
+    // 只用键盘：停在名单一行上按回车，焦点跟进气泡的按钮，再按回车切过去
+    await page.focus('[data-sec="floor"] .row[data-name="相册-b2"]');
+    await page.keyboard.press('Enter');
+    await check(await page.evaluate(() => document.activeElement.matches('#bubble [data-go]')), '键盘打开的气泡，焦点落在按钮上');
+    await page.keyboard.press('Enter');
+    await settled(calls, 2);
+    await check(await idle() && same(calls, ['相册-d4', '相册-b2']) && await text('#bubble .miss') === '', '键盘按得动，切成了不多话', `${calls}`);
+  }, { snap: 忙闲样例() }),
+});

@@ -7,6 +7,7 @@
 //   newAsks(记过的, 数据, { first })  这次新冒出来的在等你（第一次打开不算）
 //   pickFloor / keepFloor / stateOf  该看哪一层；正看着的层没人了；画面上要不要盖一句话
 import { beijing, looksOf } from './feed.js';
+import { moodOf } from './moods.js';
 
 const STEP = { 做完: 'done', 在做: 'doing', 没做: 'todo' };
 const KIND = { 问: ['waiting', '问你：'], 答: ['duty', '你答了：'], 做完: ['done', '做完：'] };
@@ -20,16 +21,24 @@ const when = (t, now) => {
   return a.日序 === b.日序 ? a.时分 : `${a.月}-${a.日}`;
 };
 
-const toAsk = (x) => ({ 号: x.号, 版本: x.版本, raw: x.问, 高危: x.高危, 急: x.急, since: x.从 });
+// 带「去」的是停在终端里等点头的那一下：问答台上没有这件，只能切过去
+const toAsk = (x) => ({ 号: x.号, 版本: x.版本, raw: x.问, 高危: x.高危, 急: x.急, since: x.从, 去: x.去 });
 
-// 在等你的人：这个状态从那件事问起，「在做」写成问的那句话
+// 快照说「等你」、问着的事却已经撤下了（刚交上去快照还没跟上，或者看不到问答台）：退回它本来忙不忙
+const calmed = (p) => (p.忙 === true ? '在忙' : p.忙 === false ? '闲着' : '在岗');
+
+// 在等你的人：这个状态从那件事问起，「在做」写成问的那句话。问答台上问的排前面，终端里等点头的排后面（它另有「切过去」）。
+// status 是神态（小人、圆点照它），text 是那几个字（office/moods.js）；忙是 true / false / null（看不出来）
 function member(p, asks) {
-  const [ask = null, ...queue] = asks;
+  const [ask = null, ...queue] = [...asks.filter((a) => !a.去), ...asks.filter((a) => a.去)];
+  const asked = !!ask && !ask.去;
+  const state = p.状态 === '等准' ? '等准' : asked ? '等你' : p.状态 === '等你' ? calmed(p) : p.状态;
+  const { st, text } = moodOf({ 状态: state });
   return {
-    name: p.名, tool: p.工具, lead: p.组长,
-    status: ask ? 'waiting' : 'duty',
-    since: ask ? ask.since : p.从,
-    doing: ask ? ask.raw : p.在做,
+    name: p.名, tool: p.工具, lead: p.组长, live: true,
+    status: st, text, 忙: p.忙 ?? null, reason: p.话 ?? '', canGo: !!p.能去,
+    since: asked && state !== '等准' ? ask.since : p.从,
+    doing: asked ? ask.raw : p.在做,
     ask, queue,
   };
 }
@@ -44,7 +53,8 @@ function plan(g, now) {
 }
 
 function floor(g, { sent, blind, now }) {
-  const asks = blind ? [] : g.在等你.filter((x) => !sent.has(askKey(x)));
+  // 看不到问答台时，它那边的事不写；终端里等点头的和问答台无关，照样列。和看板断开了就什么都不算数
+  const asks = blind === 'lost' ? [] : g.在等你.filter((x) => (!blind || x.去) && !sent.has(askKey(x)));
   return {
     id: g.名, name: g.名, 楼: g.楼, label: `${g.楼}F`, note: '', plan: plan(g, now), looks: looksOf(g),
     planNote: blind === 'desk' ? '连不上问答台，总计划暂时看不到' : '这个项目还没有总计划',

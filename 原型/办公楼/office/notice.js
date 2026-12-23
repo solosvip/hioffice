@@ -1,5 +1,6 @@
 // 画面正上方的提醒条：有人刚开始等你或刚出错时弹出来，带「查看」「切过去」；9 秒后自己收起。
-// 也用来显示一句提示（比如原型里切分屏还不能用）
+// 也用来显示一句提示（比如没切过去、而气泡已经关了）
+import { goButton } from './jumps.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STAY = 9000;
@@ -35,11 +36,13 @@ export function setupNotice({ onLook, onGo }) {
       cur = { floor, name: m.name };
       el.dataset.kind = 'need';
       el.dataset.status = m.status;
-      const what = m.ask?.permit ? '要你确认' : m.status === 'error' ? '出错了' : '在等你';
+      const jump = !!m.ask?.去; // 终端里等点头：没有可「查看」的
+      const what = m.ask?.permit ? '要你确认' : m.status === 'error' ? '出错了' : jump ? '等你点头' : '在等你';
+      const said = jump ? m.ask.raw : m.doing;
       open(`<i class="dot" data-status="${m.status}"></i>
-        <span class="txt"><b title="${esc(m.name)}">${esc(m.name)}</b> ${what}<small title="${esc(m.doing)}">${
-          esc(floorLabel)} · ${esc(m.doing)}</small></span>
-        <button class="ghost-s" data-go>切过去</button><button class="go" data-look>查看</button>
+        <span class="txt"><b title="${esc(m.name)}">${esc(m.name)}</b> ${what}<small title="${esc(said)}">${
+          esc(floorLabel)} · ${esc(said)}</small></span>
+        ${!m.live || m.canGo ? goButton(jump ? 'go' : 'ghost-s', false) : ''}${jump ? '' : '<button class="go" data-look>查看</button>'}
         <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`, STAY);
     },
     hint(text) {
