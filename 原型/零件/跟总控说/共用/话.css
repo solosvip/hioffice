@@ -24,7 +24,7 @@
   line-height: 20px;
 }
 .say textarea::placeholder { color: var(--ink-3); }
-.say form:focus-within { box-shadow: var(--shadow-2), 0 0 0 2px var(--color-primary); }
+.say form:focus-within { box-shadow: var(--shadow-2), 0 0 0 2px var(--st-done); }
 .send {
   display: grid;
   place-items: center;
@@ -295,7 +295,7 @@ a.who:hover { text-decoration: underline; text-underline-offset: 4px; }
 .role-menu .set [aria-pressed="true"] { background: var(--ink); color: var(--white); font-weight: 600; }
 .role-menu p { margin: 12px 0 0; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 18px; }
 :is(.role, .shut, .turn, .tips, .scenes) :is(button, summary, a, pre, .tbl):focus-visible, .send:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--st-done);
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) { .say *, .turn, .turn *, .role-menu, .steps ::before { animation: none !important; transition: none !important; } }

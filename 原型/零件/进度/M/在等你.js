@@ -30,11 +30,12 @@ export function createWaits(host, { onOpen, onNext, items = fromGroups }) {
   const keyFor = (id) => order.find((k) => idOf(k) === id);
 
   function card(it) {
-    const risk = it.risk ? '<em class="w-risk">高危</em>' : '';
+    const risk = it.risk ? '<em class="tag risk">高危</em>' : '';
     const title = `<b>${risk}${esc(it.who)} 在等你<small> · ${ago(it.since)}</small></b>`;
+    // 「下一个」保持灰色（用户 11-07 定）：它是「这件先跳过、等会儿再说」，属于次要操作，和查看面板里的「切过去」「原话」一样；不改黑
     return `<span class="w-tx"><i class="dot" data-status="waiting" aria-hidden="true"></i>${title}<small>${esc(it.sub)}</small></span>
       <span class="w-n" hidden></span>
-      <button class="w-go" data-open>查看</button><button class="w-next" data-next hidden>下一个</button>`;
+      <button class="go" data-open>查看</button><button class="ghost-s" data-next hidden>下一个</button>`;
   }
 
   function paint() {

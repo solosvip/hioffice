@@ -196,6 +196,11 @@ def 小检查那台():
     return re.search(r'run: bash 工具/跑检查\.sh (规则 .*)', (根 / '.github/workflows/检查.yml').read_text(encoding='utf-8'))[1].split()
 
 
+只单叫的 = {   # 不进每轮的，写明为什么；别的份一份都不许漏排
+    '走查比样式': '拿这条分支和主线比样子，有意改了样子就一定列得出差别，只在收拾样式、说好画面不变时叫',
+}
+
+
 class 分到哪台(unittest.TestCase):
     排好的 = [份 for 流程 in ('检查.yml', '合并后走查.yml') for 台 in 工.排了哪几台(流程) for 份 in 台.split()] + 小检查那台()
 
@@ -204,7 +209,8 @@ class 分到哪台(unittest.TestCase):
         for 份 in self.排好的:
             名, _, 第 = 份.partition(':')
             第几份.setdefault(名, []).append(第)
-        self.assertEqual(sorted(第几份), sorted(工.有哪些份()))
+        self.assertEqual(sorted(第几份), sorted(set(工.有哪些份()) - set(只单叫的)))
+        self.assertLessEqual(set(只单叫的), set(工.有哪些份()), '名单里留着已经删掉的份')
         for 名, 们 in 第几份.items(): # 分给几台走的，每一份都要在
             self.assertEqual(sorted(们), [''] if len(们) == 1 else [f'{i}/{len(们)}' for i in range(1, len(们) + 1)], 名)
 

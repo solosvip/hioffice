@@ -78,12 +78,13 @@ const 量一量 = (框, [选, 牌, 离边]) => {
   return { 压, 横: 页.scrollWidth - 框.clientWidth, 切: 页.scrollHeight - 框.offsetHeight, 总: d.querySelector('.sum')?.textContent.replaceAll('\u00a0', ' ') };
 };
 
-// 起一台样例模式的看板服务 → { 网址, 写(改), 断开(), 收() }。样例文件一写，它 0.02 秒内就看见（平时 0.2 秒看一眼）
-async function 起服务(头一份) {
+// 起一台样例模式的看板服务 → { 网址, 写(改), 断开(), 收() }。样例文件一写，它 0.02 秒内就看见（平时 0.2 秒看一眼）。
+// 在哪：用哪个工作区的代码（比样式.mjs 拿主线的那份一起开）
+export async function 起服务(头一份, 在哪 = 仓库) {
   const 夹 = mkdtempSync(`${tmpdir()}/走查-`), 文件 = `${夹}/快照.json`, 写 = (改) => writeFileSync(文件, JSON.stringify({ ...样例, ...改 }));
   写(头一份);
   const 服务 = spawn('python3', ['看板/服务.py', '--样例', 文件, '--端口', '0', '--资料', 夹, '--跟着外壳', '--测试间隔', '0.02'],
-    { cwd: 仓库, stdio: ['pipe', 'pipe', 'inherit'] });
+    { cwd: 在哪, stdio: ['pipe', 'pipe', 'inherit'] });
   const { 端口 } = JSON.parse(await new Promise((好) => 服务.stdout.once('data', 好))), 断开 = () => 服务.stdin.end();
   return { 网址: `http://127.0.0.1:${端口}/`, 写, 断开, 收: () => { 断开(); rmSync(夹, { recursive: true, force: true, maxRetries: 3 }); } };
 }
