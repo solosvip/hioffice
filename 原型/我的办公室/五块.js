@@ -25,10 +25,11 @@ function 框子(号, 参) {
 // 早会铺满 host（host 要有定位）。inset 是四边各让出多少 [上, 右, 下, 左]，底色照样铺满；side 是要不要它自己的侧栏；
 // mic 是窗口底下正中有没有浮着随身话筒，有的话它的飘字冒在话筒上面。
 // lay 是左右排还是上下排（进度/M/版式.js 的写法），不写就由它自己量。look 是会场那块画什么（进度/M/画法.js）。
-// 之后要变就调 让({ inset, side, lay, look })，只写要变的那样；镜头自己重新取景
-export function 嵌早会(host, { inset = [0, 0, 0, 0], side = true, mic = false, lay = '', look = '会场' } = {}) {
+// esc 是按 Esc 归不归它：外面右边翻着别的页时写 false，这一下就捎给外面。
+// 之后要变就调 让({ inset, side, lay, look, esc })，只写要变的那样；镜头自己重新取景
+export function 嵌早会(host, { inset = [0, 0, 0, 0], side = true, mic = false, lay = '', look = '会场', esc = true } = {}) {
   const 框 = 框子('早会', `inset=${inset.join()}&side=${side ? 1 : 0}&mic=${mic ? 1 : 0}&lay=${lay}&look=${look}`);
-  let 现 = { inset, side, mic, lay, look };
+  let 现 = { inset, side, mic, lay, look, esc };
   const 发 = () => {
     try { if (框.contentWindow.__让) return void 框.contentWindow.__让(现); } catch { /* 隔离框里读不到，发消息 */ }
     框.contentWindow?.postMessage({ 早会: 现 }, '*');

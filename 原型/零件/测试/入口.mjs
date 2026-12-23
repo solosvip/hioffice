@@ -64,7 +64,7 @@ await Promise.all(Array.from({ length: 6 }, 挨个开)); // 六页一起开：�
   check(翻到.join() === '动态和日记,AI 用量,出问题了,定时任务', '我的办公室：按 2～5 翻到另外四页，都装得出来', 翻到.join('、'));
   await p.keyboard.press('1');
   const 回来 = await p.waitForFunction(() => !document.querySelector('#leaf.on'), null, { timeout: 5000 }).then(() => true, () => false);
-  check(回来, '我的办公室：按 1 翻回「在等你」');
+  check(回来, '我的办公室：按 1 翻回「进行中」');
   const 多出 = await p.evaluate(() => { const d = document.documentElement; return Math.max(d.scrollHeight - innerHeight, d.scrollWidth - innerWidth); });
   check(多出 <= 0, '我的办公室：一屏放得下，不用滚', `多出 ${多出}`);
   check(!bad.length, '我的办公室：不报错', bad.join('；'));

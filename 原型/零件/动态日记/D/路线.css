@@ -6,9 +6,28 @@
 .key { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-left: auto; }
 .key li { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--text-body-sm); line-height: 16px; }
 .key b { margin-left: -4px; color: var(--ink-3); font-weight: 400; }
-/* 三行对齐：方块、圆圈、段名；名字长了折两行，圆圈和线不动 */
-.route ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, auto); grid-template-rows: 1fr auto auto; margin-top: 12px; }
-.route ol > li { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; justify-items: center; min-width: 84px; padding: 0 8px; text-align: center; }
+/* 三行对齐：方块、圆圈、段名；名字长了折两行，圆圈和线不动。
+   宽度不认死数：每段先放得下名字，剩下的大家分，分到自己那摞平时的宽（8 层高）为止；不够分，大的那摞往高里堆，最高 14 层；再不够才横着滑，哪边还有就在哪边淡出去 */
+@property --fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.route ol {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min-content, auto);
+  grid-template-rows: 1fr auto auto;
+  overflow-x: auto;
+  margin: 8px -24px 0;
+  padding: 4px 20px 0;
+  mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent);
+  animation: fade-l linear both, fade-r linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 40px, calc(100% - 40px) 100%;
+  scrollbar-width: none;
+  position: relative; /* 段的位置从这里量起 */
+}
+@keyframes fade-l { to { --fade-l: 40px; } }
+@keyframes fade-r { from { --fade-r: 40px; } }
+.route ol > li { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; justify-items: center; min-width: 64px; padding: 0 4px; text-align: center; }
 .pile {
   display: flex;
   flex-wrap: wrap-reverse;
@@ -16,7 +35,9 @@
   align-content: flex-start;
   gap: 2px; /* 间距例外：小方块之间空 2 */
   grid-area: 1 / 1;
-  width: calc(var(--n) * 12px - 2px); /* 间距例外：最后一列右边没有那 2 的空，方块才正对圆圈 */
+  width: calc(round(down, 100% + 2px, 12px) - 2px); /* 间距例外：最后一列右边没有那 2 的空，方块才正对圆圈 */
+  min-width: calc(var(--m) * 12px - 2px); /* 间距例外：同上 */
+  max-width: calc(var(--n) * 12px - 2px); /* 间距例外：同上 */
   margin-bottom: 16px;
 }
 .stop {
@@ -44,7 +65,7 @@
   content: '';
   grid-area: 2 / 1;
   align-self: start;
-  width: calc(100% + 16px);
+  width: calc(100% + 8px);
   height: 4px;
   margin-top: 10px; /* 间距例外：压在 24 高的圆圈正中 */
   background: var(--fill-strong);
@@ -52,21 +73,17 @@
 .route ol > li[data-s="做完"]::before { background: var(--st-working); }
 .route ol > li[data-s="在做"]::before { background: var(--color-working-container-high); }
 .route ol > li[data-s="等你"]::before { background: color-mix(in srgb, var(--st-waiting) 45%, var(--white)); }
-.route ol > li:first-child::before { justify-self: end; width: calc(50% + 8px); margin-right: -8px; }
-.route ol > li:last-child::before { justify-self: start; width: calc(50% + 8px); margin-left: -8px; }
+.route ol > li:first-child::before { justify-self: end; width: calc(50% + 4px); margin-right: -4px; }
+.route ol > li:last-child::before { justify-self: start; width: calc(50% + 4px); margin-left: -4px; }
 .name { display: grid; align-content: start; justify-items: center; max-width: 104px; text-wrap: balance; }
 .name b { font-size: var(--text-title-sm-name); font-weight: 600; line-height: 20px; }
 .name small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 20px; }
 .route li[data-s="等你"] small { color: var(--ink-heed); }
 .route li[data-s="在做"] small { color: var(--color-on-working-container); }
 
-@media (max-width: 1000px) { .route ol { overflow-x: auto; margin-right: -24px; margin-left: -24px; padding: 0 16px 4px; } }
 @media (max-width: 760px) {
-  .route { padding: 16px;
-  } .route header { flex-wrap: wrap;
-  } .key { justify-content: flex-start;
-  margin: 0;
-  } .route ol { margin-right: -16px;
-  margin-left: -16px;
-  };
+  .route { padding: 16px; }
+  .route header { flex-wrap: wrap; }
+  .key { justify-content: flex-start; margin: 0; }
+  .route ol { margin-right: -16px; margin-left: -16px; padding-right: 12px; padding-left: 12px; }
 }

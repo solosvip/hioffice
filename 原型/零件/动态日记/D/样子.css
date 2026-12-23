@@ -91,22 +91,25 @@
   white-space: nowrap;
 }
 .away i, .away b { font-style: normal; font-weight: inherit; }
-.now { position: absolute; top: 12px; bottom: 16px; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; } /* 间距例外：2 宽的线，压在正中 */
+/* 「现在」：胶囊和「今天」「前面」站在一行上，线从它底下正中垂下来（两边留的空在 摆.js 的 线边） */
+.now { position: absolute; top: 8px; bottom: 16px; width: 40px; margin-left: -20px; pointer-events: none; }
+.now::before { content: ''; position: absolute; top: 12px; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--ink); } /* 间距例外：2 宽的线，压在正中 */
 .now span, .now button {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 0 8px;
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
   border-radius: var(--radius-full);
   background: var(--ink);
   color: var(--color-on-primary);
   font-size: var(--text-label-sm);
   font-weight: 600;
   line-height: 24px;
+  text-align: center;
   white-space: nowrap;
   pointer-events: auto;
 }
-.now button::after { content: ''; position: absolute; inset: -12px 0 -8px -8px; }
+.now button::after { content: ''; position: absolute; inset: -8px -4px -12px; }
 .calm { position: absolute; top: 50%; color: var(--ink-3); text-align: center; }
 
 /* 指着哪个，旁边冒的小牌 */

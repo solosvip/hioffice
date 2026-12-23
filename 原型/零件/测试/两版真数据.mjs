@@ -62,7 +62,7 @@ try {
   await p.keyboard.press('Escape'); await p.keyboard.press('2');
   const 二 = await p.evaluate(() => window.__办公室.现);
   await p.keyboard.press('Escape');
-  check(二 === '用量' && await p.evaluate(() => window.__办公室.现) === '早会', '按 2 是第二张标签「用量」，Esc 回「在等你」', 二);
+  check(二 === '用量' && await p.evaluate(() => window.__办公室.现) === '早会', '按 2 是第二张标签「用量」，Esc 回「进行中」', 二);
 
   // —— 点侧栏、点长河 ——
   await p.waitForTimeout(500);
@@ -93,7 +93,7 @@ try {
   check(await p.locator('#mode').getAttribute('data-on') === '极简' && await 会.locator('#people canvas').count() === 0, '关掉再开：还是极简，3D 那一套从头到尾没装', await 左边());
   await p.goto(`${网址}#${encodeURIComponent('动态')}`); await p.reload();
   await 河.locator('.lane').first().waitFor({ timeout: 30000 });
-  check(await p.evaluate(() => window.__办公室.现) === '早会', '极简时带着「#动态」打开：落在「在等你」，不翻到一页没有标签的', await p.evaluate(() => window.__办公室.现));
+  check(await p.evaluate(() => window.__办公室.现) === '早会', '极简时带着「#动态」打开：落在「进行中」，不翻到一页没有标签的', await p.evaluate(() => window.__办公室.现));
 
   // —— 各种窗口大小 ——
   for (const [w, h] of [[1951, 1308], [1440, 900], [960, 640], [900, 1250], [640, 900]]) {
@@ -114,6 +114,32 @@ try {
     });
     check(!位.碰 && !位.出, `${w}×${h}：开关整个在窗口里，不压标签和侧栏`, `离底 ${位.底}，离右 ${位.右}`);
     check(量.横 <= 0 && 量.切 <= 0 && 量.出 <= 0, `${w}×${h}：长河不横着多出来，滚到底看得全`, JSON.stringify(量));
+  }
+
+  // —— 段多件多的项目：路线图整个待在卡片里，再窄就横着滑、先露出走到的那一段；「现在」和「前面」一样高，竖线从它正中垂下来 ——
+  const 十段 = [36, 26, 41, 184, 26, 28, 46, 40, 62, 22].map((几件, i) => ({
+    名: `第${'一二三四五六七八九十'[i]}段事`, 态: i < 6 ? '做完' : i === 6 ? '在做' : '等你',
+    件: Array.from({ length: 几件 }, (_, k) => ({ 名: `第 ${k} 件`, 态: i < 6 || k % 7 ? '做完' : '等你', 完: null })),
+  }));
+  写({ ...样例, 日记: { ...样例.日记, 印: '十段', 进度: { ...样例.日记.进度, 相册: 十段 } } });
+  await 河.locator('.segs i').nth(9).waitFor({ timeout: 30000 });
+  await 河.locator('.lane[data-name="相册"] .who').click();
+  await 河.locator('.route li').nth(9).waitFor();
+  for (const [w, h] of [[1951, 1308], [1573, 1304], [1440, 900], [960, 640]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await p.waitForTimeout(700);
+    const 量 = await 会.locator(河框).evaluate((框) => {
+      const q = (选) => 框.contentDocument.querySelector(选), r = (选) => q(选).getBoundingClientRect();
+      const 横中 = (x) => x.left + x.width / 2, 竖中 = (x) => x.top + x.height / 2;
+      const 路 = q('.route ol'), 框内 = r('.route ol'), 在做 = r('.route li[data-s="在做"] .stop'), 囊 = r('.now span'), 前 = r('.next');
+      const 偏 = [...路.children].map((li) => 横中(li.querySelector('.pile').getBoundingClientRect()) - 横中(li.querySelector('.stop').getBoundingClientRect()));
+      return {
+        出卡: Math.round(框内.right - r('.route').right), 要滑: 路.scrollWidth - 路.clientWidth, 露着: 在做.left > 框内.left && 在做.right < 框内.right,
+        偏: Math.max(...偏.map(Math.abs)), 高低: 竖中(囊) - 竖中(前), 线偏: 横中(囊) - 横中(r('.now')), 离前面: 前.left - 囊.right,
+      };
+    });
+    check(量.出卡 <= 0 && 量.露着 && 量.偏 < 0.5 && (w < 1440 || !量.要滑), `${w}×${h}：十段的路线图不出卡片，走到的那段看得见，方块正对圆圈`, JSON.stringify(量));
+    check(!量.高低 && !量.线偏 && 量.离前面 === 8, `${w}×${h}：「现在」和「前面」在一行上，骑在竖线正中`);
   }
   await p.setViewportSize(大);
 
