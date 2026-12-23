@@ -38,22 +38,26 @@ await 走几段({
     await p.click('#tab-定时');
     check(await 停在() === '脚本', '换去别的标签再回来，还停在拨到的那边', await 停在());
 
-    await p.evaluate(() => { window.__捎来 = []; addEventListener('message', (e) => { if (e.data?.键) window.__捎来.push(e.data.键); }); });
-    await 边('脚本').focus();
-    await p.keyboard.press('ArrowLeft');
-    const 左 = await 停在();
-    await p.keyboard.press('ArrowRight');
-    const 右 = await 停在(), 焦点 = await 边('脚本').evaluate((b) => b === document.activeElement);
-    await p.keyboard.press('3'); // 这个键拨片不用，会捎给外面翻到用量：它到了，前头的方向键有没有捎来就看得出来了
-    await p.locator('#tab-用量[aria-selected="true"]').waitFor({ timeout: 10000 });
-    const 捎来 = await p.evaluate(() => window.__捎来.join());
-    check(左 === '任务' && 右 === '脚本' && 焦点 && 捎来 === '3', '键盘左右能拨，焦点跟着走；方向键拨片自己用掉，不捎给外面', `${左} ${右} ${焦点} 捎来 ${捎来}`);
-
-    await p.click('#tab-定时');
     await p.emulateMedia({ reducedMotion: 'reduce' });
     const 之前 = await 叠();
     await 边('任务').click();
     check(await 停在() === '任务' && await 叠() === 之前 && !(await f.locator('.ghost').count()), '关了动态效果：直接换，不叠那一层');
+  },
+
+  键盘: async ({ p, check }) => {
+    const { f, 边, 停在, 开好 } = 手(p);
+    await 开好();
+    await p.evaluate(() => { window.__捎来 = []; addEventListener('message', (e) => { if (e.data?.键) window.__捎来.push(e.data.键); }); });
+    await 边('任务').focus();
+    await p.keyboard.press('ArrowRight');
+    const 右 = await 停在(), 焦点 = await 边('脚本').evaluate((b) => b === document.activeElement);
+    await p.keyboard.press('ArrowLeft');
+    const 左 = await 停在();
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('3'); // 这个键拨片不用，会捎给外面翻到用量：它到了，前头的方向键有没有捎来就看得出来了
+    await p.locator('#tab-用量[aria-selected="true"]').waitFor({ timeout: 10000 });
+    const 捎来 = await p.evaluate(() => window.__捎来.join());
+    check(左 === '任务' && 右 === '脚本' && 焦点 && 捎来 === '3', '键盘左右能拨，焦点跟着走；方向键拨片自己用掉，不捎给外面', `${左} ${右} ${焦点} 捎来 ${捎来}`);
 
     const 标 = p.locator('#tab-定时 strong'); // 标签上那句比这一页出来得晚：放最后查，不干等
     await 标.filter({ hasText: '还没有定时任务' }).waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
