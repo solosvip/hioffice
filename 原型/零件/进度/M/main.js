@@ -20,7 +20,7 @@ board.innerHTML = `<div id="people"></div><aside id="content" class="side" aria-
 const sideEl = board.querySelector('#content');
 
 meeting = await 画板(board.querySelector('#people'), model, { // 标准画小人、极简铺长河，和真数据那页一样换
-  画法: shell.look, 给: { onPick: (id) => open(id), 会场: { headroom: 64 } }, // 顶上留 64 给「在等你」那一叠
+  画法: shell.look, 给: { onPick: (id) => open(id), 会场: { headroom: 64, roof: { bottom: 92, wide: 520 } } }, // 顶上让开「在等你」那一叠（在等你.css）
   换了(画法) { board.dataset.draw = 画法; },
 });
 const views = refresh([], model.groups);

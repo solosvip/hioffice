@@ -26,7 +26,7 @@ const BANNER = { wait: '正在接上看板…', down: '连不上问答台', lost
 meeting = await 画板(people, model, {
   画法: shell.look, 给: {
     onPick: (id, 名) => (名 ? pickPerson(id, 名) : open(id)), onLook: (no) => look(no),
-    会场: { headroom: 64, spread: true, foot: () => shell.foot, say: (id, 名) => 指着说(model.byId(id), 名, jumps.going) },
+    会场: { headroom: 64, roof: { bottom: 92, wide: 520 }, spread: true, foot: () => shell.foot, say: (id, 名) => 指着说(model.byId(id), 名, jumps.going) },
   },
   换了(画法) { board.dataset.draw = 画法; answer?.place(); }, // 顶上那一叠、侧栏、开着的答题面板跟着换
 });
