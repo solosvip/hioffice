@@ -74,7 +74,11 @@ const 场面 = {
     await 河.locator('.river').evaluate((河) => 河.removeAttribute('data-enter')); // 头一回画的淡入，下一回重画才摘掉：摘没摘看赶不赶巧
   }, '极简'),
   话筒点开: 办公室([1440, 900], async (p) => { await 会场(p); await 点(p, '.mic .open'); await 都露出来(p, '.mic .below'); }),
-  示例楼层页: 示例('办公楼/office.html', () => !!window.__office?.crew.lead, async (p) => {
+  示例楼层页: 示例('办公楼/office.html', () => {
+    const 组 = window.__office?.crew;
+    if (组) 组.demo = false; // 小人自己的演示跟着画面一帧帧走，不靠定时器；开场两秒才走第一步，这时候关来得及
+    return !!组?.lead;
+  }, async (p) => {
     await 点(p, '[data-sec="floor"] .row');
     await p.evaluate(() => document.body.classList.add('debug-on')); // 气泡底下那排小圆点
     await 点(p, '[data-sec="need"] .go');

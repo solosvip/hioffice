@@ -16,6 +16,8 @@
   border-radius: var(--r-l);
 }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* 按钮里的字在早会按字自己的高居中，楼层页跟着正文的行高：上下差不到一个像素，收成一份时先各留各的（工单 23） */
+.go, .ghost-s { line-height: normal; }
 
 /* 分给「进度」的格子 */
 #room { position: fixed; inset: 68px 12px 12px; display: grid; place-items: center; }

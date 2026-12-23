@@ -68,7 +68,7 @@
 .answer-off { gap: 8px; padding: 24px; text-align: center; }
 .answer-off b { font-size: var(--text-title-lg); font-weight: 650; line-height: 24px; }
 .answer-off span { max-width: 320px; font-size: var(--text-body-md); line-height: 20px; color: var(--ink-3); }
-.answer-off .go { min-height: var(--tap); margin-top: 12px; padding: 0 24px; }
+.answer-off .go { min-height: var(--tap); margin-top: 12px; padding: 0 24px; line-height: normal; }
 
 @media (max-width: 760px) {
   .answer { left: 0 !important; right: 0 !important; top: 0 !important; height: 100% !important; max-width: none; border-radius: 0; border: 0;

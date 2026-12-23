@@ -157,7 +157,7 @@ await 走几段({
     await 对一遍('刚打开', 场);
     写({ 总控: { 态: '没开', 等什么: '', 可看: false, 件们: [] } });
     await p.locator('.mic[data-s="没开"]').waitFor({ timeout: 30000 });
-    const 筒上 = await p.locator('.mic').evaluate((m) => [...m.querySelectorAll('.open b, .go, .turn')].map((x) => x.textContent).join('｜'));
+    const 筒上 = await p.locator('.mic').evaluate((m) => [...m.querySelectorAll('.open b, .act, .turn')].map((x) => x.textContent).join('｜'));
     check(筒上 === '总控没开着｜叫它来', '话筒接的是真总控，不是只会背台词的那个：没开着就照实说，给「叫它来」', 筒上);
     await 拨('标准'); await 到标准();
     check(要过.推送 === 1 && 要过.日记 === 1, '五块都看过、两版来回换过：整页一条推送，日记只取一次', JSON.stringify(要过));
