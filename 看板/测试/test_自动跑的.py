@@ -61,6 +61,14 @@ class 钩子脚本(台):
         self.钩子('python3 "$CLAUDE_PROJECT_DIR/丙/c.sh"', 'python3 丁/d.sh', 在='圈/.claude/settings.json')
         self.assertEqual(self.扣掉('圈'), ['圈/丁', '圈/丙', '圈/乙', '圈/甲'])
 
+    def test_外接工具也是一开工就跑的(self):
+        for x in ('圈/甲/a.py', '圈/乙/b.py', '圈/丙/c.js', '圈/丁/d.md'):
+            self.放(x)
+        self.放('.claude.json', {'projects': {'/x': {'mcpServers': {'甲': {'command': 'python3', 'args': ['-B', f'{self.家}/圈/甲/a.py']}}}}})
+        self.放('.codex/config.toml', f'[mcp_servers.乙]\ncommand = "python3"\nargs = ["{self.家}/圈/乙/b.py"]\n[projects."{self.家}/圈/丁"]\n')
+        self.放('圈/.mcp.json', {'mcpServers': {'丙': {'command': 'node', 'args': ['丙/c.js']}}})
+        self.assertEqual(self.扣掉('圈'), ['圈/丙', '圈/乙', '圈/甲'])
+
     def test_圈在项目里面_项目的钩子也认得(self):
         self.放('官网/.git/HEAD')
         self.放('官网/内容/钩/a.sh')

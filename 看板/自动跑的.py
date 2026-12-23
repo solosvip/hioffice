@@ -1,8 +1,8 @@
-"""哪些文件「自己会跑起来」：AI 一开工、一动手就跑的钩子，git 的钩子，系统定时要跑的脚本。没人看着的窗口关在沙箱里，可要是改得了这些，
+"""哪些文件「自己会跑起来」：AI 一开工、一动手就跑的钩子和外接工具，git 的钩子，系统定时要跑的脚本。没人看着的窗口关在沙箱里，可要是改得了这些，
 等于在沙箱外面跑代码。所以活单准它动的那一圈里，也要把这些扣掉（开工窗.py 写进沙箱和权限两处）。
 
 查(圈们) → { 扣掉: [圈里写不得的], 不行: [整个圈都不行的] }，都是完整路径。扣哪些：
-  钩子脚本所在的整个文件夹：它会用到旁边别的文件，只护它自己那一份不够。脚本直接搁在家里、「文稿」、桌面、下载这几处的，只算那一份
+  钩子、外接工具的脚本所在的整个文件夹：它会用到旁边别的文件，只护它自己那一份不够。脚本直接搁在家里、「文稿」、桌面、下载这几处的，只算那一份
   系统定时要跑的脚本：只算那一份，不然一个项目里有它，整个项目就都动不了
   圈在哪个项目里、圈里有哪个项目，那个项目自己放钩子和设置的几处（项目里的几处）
 只认得出命令里写明了路径的。项目别的脚本（以后有人去跑才跑）不算。
@@ -51,18 +51,27 @@ def _在哪些里面(圈, 家):
 
 def _钩子们(家, 项目们):
     for 文件, 项目 in [(家 / '.claude/settings.json', None), (家 / '.claude/settings.local.json', None), (家 / '.codex/hooks.json', None),
-                     *((p / x, p) for p in 项目们 for x in ('.claude/settings.json', '.claude/settings.local.json', '.codex/hooks.json'))]:
+                     (家 / '.claude.json', None),
+                     *((p / x, p) for p in 项目们 for x in ('.claude/settings.json', '.claude/settings.local.json', '.codex/hooks.json', '.mcp.json'))]:
         try:
             表 = json.loads(文件.read_text(encoding='utf-8'))
         except (OSError, ValueError):
             continue
         for 命令 in _命令们(表):
             yield from _脚本们(命令, 家, 项目)
+    try:                                                      # Codex 的外接工具写在这份里，不是 JSON：引号里的一段段拿来认，是真有的文件才算
+        段们 = re.findall(r'"([^"\n]+)"', (家 / '.codex/config.toml').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return
+    for 段 in 段们:
+        yield from _脚本们(shlex.quote(段), 家)
 
 
 def _命令们(物):
-    """设置里每一处「command」，不管在第几层：钩子的、底下状态栏的，都是自己会跑的。"""
+    """设置里每一处「command」，不管在第几层：钩子的、底下状态栏的、外接工具的（脚本多半在 args 里），都是自己会跑的。"""
     if isinstance(物, dict):
+        if isinstance(物.get('command'), str) and isinstance(物.get('args'), list):
+            yield from (shlex.quote(x) for x in 物['args'] if isinstance(x, str))
         for k, v in 物.items():
             if k == 'command' and isinstance(v, str):
                 yield v
