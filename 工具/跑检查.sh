@@ -1,8 +1,9 @@
 #!/bin/bash
 # 全部检查的统一入口。只在 GitHub 的机器上跑，这台电脑上一份都不跑（用户 2026-12-23 定）；要跑就叫 GitHub：python3 工具/云上跑.py 走查长河
 # 提交前由 .githooks/pre-commit 跑护栏套件那几秒的检查（行数、行宽、密钥，见 scripts/guard/git_hook.py），不经这里。
-# 哪台机器跑哪几份写在 .github/workflows/检查.yml（Linux，合并前必过）和 合并后走查.yml（Mac）。
+# 哪台机器跑哪几份写在 .github/workflows/检查.yml（Linux，合并前必过）和 合并后走查.yml（Mac）；只叫几份走 只跑几份.yml。
 # 用法：工具/跑检查.sh 规则 间距    写了几份就同时跑几份；只写一份时边跑边印
+#       工具/跑检查.sh 走查早会:1/2   一份走查分给两台机器，这一台走第 1 份（段怎么分，见 原型/办公楼/测试/分段.mjs；只有下面写着 $share 的才分得开）
 # 只用 Linux 和 Mac 都自带的写法（Mac 自带的 bash 很旧），不用装别的
 # 各部分：
 #   规则    护栏套件 scripts/check.py --base origin/main：从分叉起逐个提交查行数、行宽、密钥，文档登记、规则文件、
@@ -32,6 +33,7 @@
 #           占电脑，只在 GitHub 的 Mac 机器上跑
 #   走查画几帧  会场放着不动时画得稀，一有动静马上每一下都画（会场画几帧.js，屏幕的钟由测试推）
 #   走查内核  在 Mac 应用自己的网页内核里（不是 Chrome）把「我的办公室」点一遍（三种窗口大小），再把标准和极简拨来拨去（两版.js），工具/苹果内核/跑.sh；不用装浏览器控制工具
+#   全部检查  盯着同一轮里别的台，每一台都过了它才过（合并必过的就是它所在的那一台），工具/等大家.py；只在全跑时有
 #   没收进来的：原型/办公楼/测试/答题面板.mjs 要本机装着问答台（sxx-ask 技能），GitHub 上跑不了，改答题前后在本机单独跑
 # 以后每做一个功能，把它的测试加成新的一部分（写进下面的 command 表和这段说明）。
 # 任何一部分没过，退出码是 1，但会把列出的部分都跑完，最后汇总。
@@ -39,7 +41,10 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 
 一份() {
-  case $1 in
+  local share=
+  [ "$1" = "${1%%:*}" ] || share="--第=${1#*:}"
+  case ${1%%:*} in
+    全部检查) python3 -B 工具/等大家.py ;;
     规则) python3 -B scripts/check.py --base origin/main ;;
     间距) python3 -B 工具/查间距.py ;;
     令牌) python3 -B 工具/生成令牌.py --核对 && python3 -B 工具/查令牌.py ;;
@@ -59,14 +64,14 @@ cd "$(dirname "$0")/.." || exit 1
     看板) python3 -B 工具/同时跑.py 看板/测试 ;;
     包) python3 -B 外壳/Tests/test_查包.py && python3 -B 外壳/查包.py . ;;
     外壳) zsh 外壳/跑测试.sh ;;
-    走查楼层) node 原型/办公楼/测试/真数据楼层.mjs ;;
+    走查楼层) node 原型/办公楼/测试/真数据楼层.mjs $share ;;
     走查总计划) node 原型/办公楼/测试/总计划.mjs ;;
     走查窄窗) node 原型/办公楼/测试/窄窗样子.mjs ;;
     走查牌子) node 原型/办公楼/测试/墙上的牌子.mjs ;;
     走查电梯) node 原型/办公楼/测试/电梯换人.mjs ;;
     走查电梯屏) node 原型/办公楼/测试/电梯屏和标题.mjs ;;
     走查圆角) node 原型/办公楼/测试/圆角.mjs ;;
-    走查早会) node 原型/零件/测试/真数据早会.mjs ;;
+    走查早会) node 原型/零件/测试/真数据早会.mjs $share ;;
     走查画几帧) node 原型/零件/测试/真数据早会.mjs --画几帧 ;;
     走查长河) node 原型/零件/测试/长河真数据.mjs ;;
     走查用量) node 原型/零件/测试/用量真数据.mjs ;;
@@ -83,26 +88,39 @@ cd "$(dirname "$0")/.." || exit 1
   esac
 }
 
+# 没过的那几行写成 GitHub 的批注：PR 页面上直接看得到，云上跑.py 也从那儿取，不用下载整份日志
+批注() {
+  local text
+  text=$(sed $'s/\x1b\\[[0-9;]*m//g' "$2" | grep -E '✗|不对 |没通过|Error|^(FAIL|ERROR)' | head -15)
+  [ -n "$text" ] || text=$(tail -12 "$2")
+  text=${text//'%'/%25}
+  echo "::error title=$1::${text//$'\n'/%0A}"
+}
+
 if [ "${GITHUB_ACTIONS-}" != true ]; then
   echo "测试不在这台电脑上跑（用户 2026-12-23 定）。推上分支后叫 GitHub 跑：python3 工具/云上跑.py $*"
   exit 2
 fi
-if [ $# = 1 ]; then
-  一份 "$1"
-  exit $?
-fi
-# 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
+if [ $# = 1 ]; then
+  一份 "$1" 2>&1 | tee "$logs/log"
+  code=${PIPESTATUS[0]}
+  [ "$code" = 0 ] || 批注 "$1" "$logs/log"
+  exit "$code"
+fi
+# 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 for part in "$@"; do
-  ( 一份 "$part" >"$logs/$part" 2>&1; echo $? >"$logs/$part.code" ) &
+  log=$logs/${part//\//-}
+  ( 一份 "$part" >"$log" 2>&1; echo $? >"$log.code" ) &
 done
 wait
 failed=
 for part in "$@"; do
   echo "━━ $part"
-  cat "$logs/$part"
-  [ "$(cat "$logs/$part.code")" = 0 ] || failed="$failed $part"
+  log=$logs/${part//\//-}
+  cat "$log"
+  [ "$(cat "$log.code")" = 0 ] || { failed="$failed $part"; 批注 "$part" "$log"; }
 done
 if [ -n "$failed" ]; then
   echo "━━ 没通过：$failed"
