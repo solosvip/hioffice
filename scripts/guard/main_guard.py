@@ -1,4 +1,4 @@
-"""主线守卫的判定规则：一条 shell 命令会不会让 main 被直接改动，或改动 GitHub 上的设置。
+"""主线守卫的判定规则：一条 shell 命令会不会让 main 被直接改动，改动 GitHub 上的设置，或者关掉本仓库的 git 钩子。
 
 纯函数，不碰磁盘和网络：当前在哪个分支、某个目录是不是本仓库、远端有没有 main，都由调用方
 通过 env 传进来，所以不用起 git 就能把各种写法测全。用的地方有两个：
@@ -13,9 +13,11 @@ from __future__ import annotations
 import re
 from typing import Dict, List, NamedTuple, Optional
 
+from guard_git import HOOKS_DIR
 from shell_words import Call, list_calls
 
 PROTECTED = 'main'
+_HOOKS_KEY = 'core.hookspath'  # git 的配置名不分大小写，比的时候都换成小写
 
 # 在当前所在分支上新建提交的 git 子命令（merge --ff-only 和 --abort / --quit 不新建）
 _NEW_COMMIT_SUBCOMMANDS = {'commit', 'merge', 'cherry-pick', 'revert', 'am', 'rebase'}
@@ -43,6 +45,10 @@ _MESSAGES = {
         '  gh pr create',
         '合并按 AGENTS.md H 段「当前阶段工作方式」办。',
     ],
+    'hooks-off': [
+        '【主线守卫】这样写会让本仓库的 git 钩子不起作用：在 main 上提交、行数、密钥、提交前拷问就都没人管了。',
+        '去掉 core.hooksPath 那一段再执行。被钩子拦下的，照它说的改；觉得它拦错了，把它的原话告诉用户。',
+    ],
     'unknown-dir': [
         '【主线守卫】这条命令里 git 在哪个目录执行，钩子认不出来（路径里有变量或命令替换），不能确定它会不会改 main。',
         '请改成先 cd 到明确的路径，或用 git -C <明确的路径>，再执行。',
@@ -51,7 +57,7 @@ _MESSAGES = {
 
 
 class Verdict(NamedTuple):
-    kind: str      # main-commit / main-push / unknown-dir / github-write
+    kind: str      # main-commit / main-push / hooks-off / unknown-dir / github-write
     event: str     # 写进触发日志的事件名
     detail: str    # 写进触发日志的触发对象
     message: str   # 给 AI 看的说明
@@ -100,6 +106,8 @@ def judge_command(command: str, env) -> Optional[Verdict]:
 
 
 def _judge_git(call: Call, branch: Optional[str], env, committed: Dict[str, bool]) -> Optional[Verdict]:
+    if _moves_hooks(call):
+        return _unknown_dir(call) if call.dir is None else _verdict('hooks-off', '关掉git钩子', f'git {call.subcommand}')
     if call.subcommand == 'push':
         return _judge_push(call, branch, env)
     if call.subcommand not in _NEW_COMMIT_SUBCOMMANDS or branch != PROTECTED:
@@ -118,6 +126,19 @@ def _judge_git(call: Call, branch: Optional[str], env, committed: Dict[str, bool
         if not committed[key]:
             return None
     return _verdict('main-commit', '在main上提交', f'git {call.subcommand}')
+
+
+def _moves_hooks(call: Call) -> bool:
+    """git 改去别处找钩子，等于把所有关口都关了。只是读出来看、设回仓库自己的那个目录，不算"""
+    for option in call.options:
+        name, _, value = option.partition('=')
+        if name.lower() == _HOOKS_KEY and value != HOOKS_DIR:
+            return True
+    names = [arg.lower() for arg in call.args]
+    if call.subcommand != 'config' or _HOOKS_KEY not in names:
+        return False
+    value = call.args[names.index(_HOOKS_KEY) + 1:]
+    return bool(value and value[0] != HOOKS_DIR) or any(name.lstrip('-').startswith('unset') for name in names)
 
 
 def _judge_push(call: Call, branch: Optional[str], env) -> Optional[Verdict]:

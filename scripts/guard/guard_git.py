@@ -11,6 +11,9 @@ import subprocess
 from typing import List, Optional, Tuple
 
 
+HOOKS_DIR = '.githooks'  # 本仓库的 git 钩子放哪（git config core.hooksPath）
+
+
 class GitError(RuntimeError):
     pass
 
@@ -53,6 +56,20 @@ def common_dir(path) -> Optional[str]:
         if found and not os.path.isabs(found):
             found = os.path.join(str(path), found)
     return os.path.realpath(found) if found else None
+
+
+def main_root(path) -> str:
+    """主目录；另开的 worktree 也指回它。要留下来的东西（拷问的回答、触发日志）放这里，worktree 清掉了也还在"""
+    store = common_dir(path)
+    return os.path.dirname(store) if store and os.path.basename(store) == '.git' else str(path)
+
+
+def merged_tree(cwd, args: List[str]) -> Optional[str]:
+    """git 自己会合成什么样 → 一棵树的编号，撞了的文件里带着冲突记号。合不了（没有那个提交、git 早于 2.38）返回 None"""
+    result = subprocess.run(['git', 'merge-tree', '--write-tree', '--no-messages', *args], cwd=str(cwd),
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    found = re.match(r'[0-9a-f]{40,}', result.stdout.decode('utf-8', 'replace'))
+    return found[0] if found and result.returncode in (0, 1) else None
 
 
 def toplevel(path) -> Optional[str]:
