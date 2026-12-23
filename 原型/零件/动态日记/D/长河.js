@@ -20,9 +20,9 @@ const 架子 = `<p class="off" role="status" hidden></p>
 
 export function 长河(root, { 点了 } = {}) {
   root.innerHTML = 架子;
-  let 料 = null, 展开 = 0, 看着 = null, 条们 = [], 宽过 = 0;
+  let 料 = null, 段 = null, 展开 = 0, 看着 = null, 条们 = [], 宽过 = 0; // 段：河里正画着的那段时间，翻到哪天就是哪天，今天的是最近 24 小时
   const $ = (s) => root.querySelector(s), 河 = $('.river');
-  const 牌 = 小牌($('.tip'), (号) => 料.天们[展开].件.find((x) => x.号 === 号), () => 料);
+  const 牌 = 小牌($('.tip'), (号) => 段.件.find((x) => x.号 === 号), () => 料);
   const 铺满 = () => document.documentElement.classList.contains('fill'); // 铺在极简版的左边（极简/长河铺开），右边是侧栏
   const 日末 = () => Math.min(料.现在, 料.天们[展开].零点 + 日);
 
@@ -31,7 +31,7 @@ export function 长河(root, { 点了 } = {}) {
   const 那时 = (x) => (x.做完于 && x.做完于 <= 日末() ? 'done' : x.答于 && x.答于 <= 日末() ? 'doing' : 'wait'); // 翻到那天，只说那天走到哪
 
   function 一条(g, 区, 到像素) {
-    const p = 料.进度(g.项目), { 们, 高 } = 排行(料.天们[展开].件.filter((x) => x.项目 === g.项目), 到像素, 收尾), 前 = 前面的(g);
+    const p = 料.进度(g.项目), { 们, 高 } = 排行(段.件.filter((x) => x.项目 === g.项目), 到像素, 收尾), 前 = 前面的(g);
     const 行数 = (n, 宽) => Math.ceil(n / Math.floor(宽 / 格));
     const 摞高 = Math.max(区.前面 ? 行数(前.length, 区.前面.宽) : 0, ...Object.keys(区.天).map((i) => 行数(那天做完(g, +i).length, 区.天[i].宽))) * 格 - 2;
     const 总高 = Math.ceil((Math.max(44, 高, 摞高) + 16) / 4) * 4, 起 = Math.round((总高 - 高) / 2);
@@ -57,21 +57,23 @@ export function 长河(root, { 点了 } = {}) {
     $('.nums').innerHTML = 几件.filter(Boolean).map(([n, 话, 类 = '']) => `<li class="${类}"><b class="num">${n}</b>${话}</li>`).join('');
   }
 
-  function 时间轴(天, 河宽) { // 从那天第一次有动静的整点起，到最后一次（今天到现在）；前一天留下来的从左边沿接着画，不把轴拉回半夜
-    const 动静 = 天.件.flatMap((x) => [x.问于, x.答于, x.做完于]).filter((t) => 在那天(t, 天));
-    const 尾 = 展开 === 0 ? 料.现在 : Math.min(天.零点 + 日, Math.max(天.零点 + 时, ...动静, ...天.件.map(收尾)));
-    const 起点 = Math.max(天.零点, Math.floor(Math.min(尾 - 时, ...动静) / 时) * 时), 长 = Math.max(时, 尾 - 起点);
+  function 时间轴(河宽) { // 从那段时间里第一次有动静的整点起，到最后一次（今天到现在）；更早留下来的从左边沿接着画，不把轴往前拉
+    const 动静 = 段.件.flatMap((x) => [x.问于, x.答于, x.做完于]).filter((t) => 在那天(t, 段));
+    const 尾 = 展开 === 0 ? 料.现在 : Math.min(段.零点 + 日, Math.max(段.零点 + 时, ...动静, ...段.件.map(收尾)));
+    const 起点 = Math.max(段.零点, Math.floor(Math.min(尾 - 时, ...动静) / 时) * 时), 长 = Math.max(时, 尾 - 起点);
     const 到像素 = (t) => Math.min(1, Math.max(0, (t - 起点) / 长)) * 河宽, 隔 = [1, 2, 3, 6].find((n) => (河宽 / (长 / 时)) * n >= 28) ?? 12, 钟 = [];
-    for (let t = 起点; 天.件.length && t <= 起点 + 长; t += 时) {
-      const 几点 = beijing(t).时;
-      if (几点 % 隔 === 0 && 到像素(t) <= 河宽 - 12) 钟.push(`<span class="num" style="left:${到像素(t)}px">${几点}</span>`);
+    for (let t = Math.ceil(起点 / 时) * 时; 段.件.length && t <= 起点 + 长; t += 时) {
+      const 几点 = beijing(t).时, 左 = 到像素(t);
+      if (几点 % 隔 === 0 && 左 <= 河宽 - 12) 钟.push(`<span class="num" ${左 < 8 ? 'data-first' : ''} style="left:${左}px">${几点}</span>`);
     }
-    return { 到像素, 钟 };
+    const 零点 = 料.天们[0].零点; // 今天的河里还有昨天的，零点那儿画一道细线
+    return { 到像素, 钟, 过零: 展开 === 0 && 起点 < 零点 ? Math.round(到像素(零点)) : null };
   }
 
   function 画() {
     if (!料) return;
     const { 项目们, 天们 } = 料, 天 = 天们[展开], 指着 = 牌.在();
+    段 = 展开 ? 天 : 数.近一天(料);
     const 多 = (数) => Math.max(0, ...项目们.map(数)), 加 = (数) => 项目们.reduce((n, g) => n + 数(g), 0);
     const 旁边有 = 铺满(); // 铺满时右边侧栏一直在，头一块写着几件在等你、今天定了几件：算法不一样，不在同一屏上再写一个对不上的数
     画顶上(天, [!(旁边有 && 展开 === 0) && [天.件.filter((x) => 在那天(x.答于, 天)).length, '你定了'], [加((g) => 那天做完(g, 展开).length), '做完了'],
@@ -86,20 +88,24 @@ export function 长河(root, { 点了 } = {}) {
       宽: 宽窗 - 名宽 - 16, 窄, 展开, 共几天: 天们.length, 前面上限: 窄 ? 4 : 宽窗 < 1000 ? 10 : 16, 每天上限: 窄 ? 4 : 宽窗 < 1000 ? 5 : 8,
       每天最多: (i) => 多((g) => 那天做完(g, i).length), 前面最多: 多((g) => 前面的(g).length),
     });
-    const { 到像素, 钟 } = 时间轴(天, 区.河.宽);
+    const { 到像素, 钟, 过零 } = 时间轴(区.河.宽), 河左 = 名宽 + 区.河.左;
+    const 哪天们 = 过零 === null ? `<b>${叫哪天(天, 天们[0])}</b>` // 过零：昨天站在最左边（放得下才写），「今天」骑在零点那道线顶上
+      : `${过零 >= 48 ? `<b>${叫哪天(天们[1], 天们[0])}</b>` : ''}<b class="midnight" style="left:${Math.max(13, 过零)}px">今天</b>`;
     河.style.setProperty('--lab', `${名宽}px`);
     const 写日子 = Object.entries(区.天).filter(([i]) => +i !== 展开 && !(+i === 0 && 区.前面)); // 今天的写在「现在」那条线上
     河.innerHTML = `<div class="axis">${写日子.map(([i, z]) => `<button data-day="${i}" class="num" style="left:${z.左}px;width:${z.宽}px"
           aria-label="展开${叫哪天(天们[i], 天们[0])}">${天们[i].日}<small>${天们[i].周}</small></button>`).join('')}
-        <div class="hours" style="left:${区.河.左}px;width:${区.河.宽}px"><b>${叫哪天(天, 天们[0])}</b>${钟.join('')}</div>
+        <div class="hours" style="left:${区.河.左}px;width:${区.河.宽}px">${哪天们}${钟.join('')}
+          ${段.件.length ? '' : `<p class="calm">${展开 ? '这天' : '最近一天'}没有动静</p>`}</div>
         ${区.前面 ? `<b class="next" style="left:${区.前面.左}px">前面</b>` : ''}</div>
-      <div class="away" style="left:${名宽 + 区.河.左}px;width:${区.河.宽}px">${不在(天).map((w) => {
-      const 攒 = 天.件.filter((x) => x.问于 > w.从 && x.问于 < w.到 && x.答于 >= w.到).length, 左 = 到像素(w.从);
+      ${过零 === null ? '' : `<i class="midnight" style="left:${河左 + 过零}px"></i>`}
+      <div class="away" style="left:${河左}px;width:${区.河.宽}px">${不在(段).map((w) => {
+      const 攒 = 段.件.filter((x) => x.问于 > w.从 && x.问于 < w.到 && x.答于 >= w.到).length, 左 = 到像素(w.从);
       return `<div style="left:${左}px;width:${到像素(w.到) - 左}px"><span><i>你不在 ${多久(w.到 - w.从)}</i>${攒 ? `<b>攒了 ${攒} 件</b>` : ''}</span></div>`;
     }).join('')}</div>
       <div class="lanes">${项目们.map((g) => 一条(g, 区, 到像素)).join('')}</div>
-      ${区.前面 ? `<div class="now" style="left:${名宽 + 区.现在}px">${展开 === 0 ? '<span>现在</span>' : '<button data-day="0" aria-label="展开今天">今天</button>'}</div>` : ''}
-      ${天.件.length ? '' : `<p class="calm" style="left:${名宽 + 区.河.左}px;width:${区.河.宽}px">这天没有动静</p>`}`;
+      ${区.前面 ? `<div class="now" style="left:${名宽 + 区.现在}px">
+        ${展开 === 0 ? '<span>现在</span>' : '<button data-day="0" aria-label="展开今天">今天</button>'}</div>` : ''}`;
     for (const el of 河.querySelectorAll('.away span')) { // 放得下就两行都写，窄了只写攒了几件，再窄不写
       if (el.offsetWidth > el.parentNode.clientWidth - 8) el.querySelector('i').remove();
       if (!el.childElementCount || el.offsetWidth > el.parentNode.clientWidth - 8) el.remove();
@@ -175,8 +181,8 @@ export function 长河(root, { 点了 } = {}) {
     换(新) {
       料 = 新;
       展开 = Math.min(展开, 料.天们.length - 1);
-      const 件数 = (g) => 料.天们[0].件.filter((x) => x.项目 === g.项目).length, 能看 = 料.项目们.filter((g) => 料.进度(g.项目) || (铺满() && g.项目 === 看着));
-      看(能看.some((g) => g.项目 === 看着) ? 看着 : [...能看].sort((a, b) => 件数(b) - 件数(a))[0]?.项目 ?? null); // 先看今天最忙的那个
+      const 近 = 数.近一天(料).件, 件数 = (g) => 近.filter((x) => x.项目 === g.项目).length, 能看 = 料.项目们.filter((g) => 料.进度(g.项目) || (铺满() && g.项目 === 看着));
+      看(能看.some((g) => g.项目 === 看着) ? 看着 : [...能看].sort((a, b) => 件数(b) - 件数(a))[0]?.项目 ?? null); // 先看最近一天最忙的那个
       画();
     },
   };
