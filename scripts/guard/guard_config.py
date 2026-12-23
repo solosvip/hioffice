@@ -47,10 +47,14 @@ class GuardConfig:
         self.ui_paths = [str(entry) for entry in optional('ui_paths', [], list, '路径的列表')]
         self.ui_question = optional('ui_question', UI_QUESTION, str, '一句话')
         self.test_dirs = [str(entry) for entry in optional('test_dirs', ['tests'], list, '目录的列表')]
-        commands = optional('pre_commit_commands', [], list, '命令的列表')
-        if not all(isinstance(command, list) and command and all(isinstance(word, str) for word in command) for command in commands):
-            raise ValueError('guard.json 的「pre_commit_commands」每条命令要写成字符串列表，比如 ["npm", "run", "check:staged"]')
-        self.pre_commit_commands = [list(command) for command in commands]
+        def command_list(key):
+            commands = optional(key, [], list, '命令的列表')
+            if not all(isinstance(command, list) and command and all(isinstance(word, str) for word in command) for command in commands):
+                raise ValueError(f'guard.json 的「{key}」每条命令要写成字符串列表，比如 ["npm", "run", "check:staged"]')
+            return [list(command) for command in commands]
+
+        self.pre_commit_commands = command_list('pre_commit_commands')
+        self.pre_push_commands = command_list('pre_push_commands')
 
     # ── 分类：path 一律是相对项目根、用 / 分隔的路径（git 给的就是这种） ──
 
