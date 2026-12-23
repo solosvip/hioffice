@@ -23,7 +23,7 @@ class 开起来(台):
         记着 = json.loads((self.夹 / '总控.json').read_text(encoding='utf-8'))
         self.assertEqual(self.开的命令(), [['--session-id', 记着['编号'], '--model', 'opus', '--name', 'hioffice-总控']])
         self.assertEqual((self.台.克()['cwd'], self.台.看()['会话'][0]['名']), (str(self.夹 / '总控'), 'hioffice-总控'))
-        self.assertIn('总控', (self.夹 / '总控' / 'CLAUDE.md').read_text(encoding='utf-8'))
+        self.assertIn('总控', (self.夹 / '总控' / 'AGENTS.md').read_text(encoding='utf-8'))
 
     def test_开着时再叫_不多开(self):
         self.开好()
@@ -59,10 +59,10 @@ class 开起来(台):
     def test_守则用户改过_不冲掉_hioffice那份每回换成最新的(self):
         家 = self.夹 / '总控'
         家.mkdir(parents=True)
-        for 名, 字 in (('CLAUDE.md', '我改过的'), (总控的家.规矩名, '老的、改坏了的')):
+        for 名, 字 in (('AGENTS.md', '我改过的'), (总控的家.规矩名, '老的、改坏了的')):
             (家 / 名).write_text(字, encoding='utf-8')
         self.开好()
-        self.assertEqual([(家 / 名).read_text(encoding='utf-8') for 名 in ('CLAUDE.md', 总控的家.规矩名)], ['我改过的', 总控的家.规矩])
+        self.assertEqual([(家 / 名).read_text(encoding='utf-8') for 名 in ('AGENTS.md', 总控的家.规矩名)], ['我改过的', 总控的家.规矩])
 
     def test_刚开的几秒算正在开(self):
         self.台.规矩(开要几秒=600)

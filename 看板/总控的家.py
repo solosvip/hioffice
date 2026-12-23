@@ -1,19 +1,25 @@
-"""总控的家：资料夹里的 总控/。里面三样东西：CLAUDE.md 是用户的守则，没有才写，写了就不再碰；hioffice的规矩.md 是跟着程序走的，每次都换成最新的；
+"""总控的家：资料夹里的 总控/。里面三样东西：AGENTS.md 是用户的守则，没有才写，写了就不再碰；hioffice的规矩.md 是跟着程序走的，每次都换成最新的；
 看板.json 是给它看的看板，送话之前写成最新的。
 
-守则分两份：混在一份里的话，用户那份一旦写下，hioffice 以后再学会什么，总控都不知道。CLAUDE.md 里那行 @ 是 Claude Code 自己的写法，
+守则分两份：混在一份里的话，用户那份一旦写下，hioffice 以后再学会什么，总控都不知道。AGENTS.md 里那行 @ 是 Claude Code 自己的写法，
 开起来、压缩对话以后都会去读那份；那行要单独占一行，贴着别的字它不认。
+
+守则叫 AGENTS.md，别改回 CLAUDE.md：用户的全局规则在 ~/AGENTS.md，Claude Code 只要在待的文件夹或上层看到一份 CLAUDE.md，就一份 AGENTS.md 都不读，
+总控便读不到用户的全局规则，也不报错。
 
 看板单写一份文件，不让它自己来取：读自己家里的文件不用问用户准不准，也比整份快照短一半多，省额度。
 """
 import datetime
 import json
 import os
+from pathlib import Path
 
 import 守门
 from 存表 import 自记表
 from 北京时间 import 北京
+from 日志 import 记
 
+守则名 = 'AGENTS.md'
 规矩名 = 'hioffice的规矩.md'
 
 守则 = '''# 总控守则
@@ -36,7 +42,7 @@ from 北京时间 import 北京
 
 规矩 = '''# hioffice 的规矩
 
-> hioffice 每次打开都会重写这份，别改这里。要改就改 `CLAUDE.md`：两份不一样时，照 `CLAUDE.md`。
+> hioffice 每次打开都会重写这份，别改这里。要改就改旁边的 `AGENTS.md`：两份不一样时，照 `AGENTS.md`。
 
 ## 画面怎么显示你的话
 
@@ -69,6 +75,13 @@ from 北京时间 import 北京
 - 派完不用守着：有人做完了、停住了，hioffice 会叫醒你，写明是谁、该怎么办。你能解决的解决，要用户点头的才问他。看过结果，跟用户说做成了什么，再关窗口。
 - 删数据、花钱、改真实配置、对外发东西：先在问答台问用户本人，用户答了再动手，你不能代答。
 - 别的 AI 正在做的项目，不直接动手改它的文件。
+
+## 和电脑上的全局规则放在一起时
+
+用户电脑上的全局规则你也读得到，照着办。只有下面两处，用户给你另外定过，照这里的：
+
+- 用户交代你安排人手，就是同意了：直接派，不用先讲方案等他点头。最多开几个、什么要先问，照上面「用户交代事情」写的。别的事照全局规则。
+- 回答里不写「记忆系统已启动」，不逐字展示交接：这里是个小窗口，先答他问的。
 
 ## 你住的地方
 
@@ -110,10 +123,21 @@ def _换上(文件, 字):
 
 def 备好(家):
     """hioffice 每次打开、总控每次开起来都叫一回。"""
-    if not (家 / 'CLAUDE.md').exists():
-        _换上(家 / 'CLAUDE.md', 守则)
+    if not (家 / 守则名).exists():
+        _换上(家 / 守则名, 守则)
     _换上(家 / 规矩名, 规矩)
     守门.写规矩(家)
+    挡着 = 挡着全局规则的(家)
+    if 挡着:
+        记(f'总控读不到 AGENTS.md（用户的全局规则和它的守则都在里面），因为有这几份在：{"、".join(map(str, 挡着))}。挪走或改名就好，hioffice 不动它们')
+
+
+def 挡着全局规则的(家):
+    """从家里一路往上，有哪几份会让 Claude Code 不读 AGENTS.md。~/.claude/CLAUDE.md 是用户给它的总说明，两样一起读，不算。"""
+    不算 = Path.home() / '.claude' / 'CLAUDE.md'
+    家 = 家.absolute()
+    都 = [夹 / 名 for 夹 in (家, *家.parents) for 名 in ('CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md')]
+    return [x for x in 都 if x != 不算 and os.path.exists(x)]    # 上层没权限看的当没有，别为这个开不起来
 
 
 def 说时(毫秒):
