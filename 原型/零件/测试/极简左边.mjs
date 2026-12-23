@@ -1,13 +1,11 @@
 // 极简版的左边（工单 35、37）：长河铺满，哪种窗口都不横着多出来、滚到底看得全，开关和剩下的四张标签各站各的；段多件多的路线图待在卡片里；
 // 点侧栏、点长河，两边说的是同一组；连不上问答台时照实说。怎么换过来的在 两版真数据.mjs，长河自己写什么在 长河真数据.mjs。
 // node 原型/零件/测试/极简左边.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查极简」会跑它）
-import { 开场, 样例, 河框, 两版 } from './走查底子.mjs';
+import { 开场, 样例, 河框, 记错, 两版 } from './走查底子.mjs';
 
-const { b, 网址, 写, check, 断开, 收拾, 结账 } = await 开场(样例), 错 = [];
+const { b, 网址, 写, check, 断开, 收拾, 结账 } = await 开场(样例);
 try {
-  const p = await b.newPage({ viewport: { width: 1951, height: 1308 } });
-  p.on('pageerror', (e) => 错.push(e.message));
-  p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
+  const p = await b.newPage({ viewport: { width: 1951, height: 1308 } }), 错 = await 记错(p);
   const { 会, 河, 台上, 等到, 到极简 } = 两版(p);
   await p.goto(`${网址}#${encodeURIComponent('动态')}`);
   await 到极简();

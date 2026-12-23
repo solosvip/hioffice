@@ -108,7 +108,7 @@ const 动过 = await 页.evaluate(async () => {
 });
 check(动过[0] === 0 && 动过[1] === 6, '内容没变的快照再来一份，页面一处都不碰', 动过);
 
-// 变一份快照，下一帧、半路上、停稳了各看一次
+// 变一份快照，下一帧、半路上、停稳了各看一次。半路上：把正在走的动画按在一半的地方量，机器再慢也正好是一半
 const 变 = (改) => 页.evaluate(async (改) => {
   const { 收, 示例 } = window.__清单, s = 示例(6); new Function('s', 改)(s);
   const 量 = () => Object.fromEntries([...document.querySelectorAll('.pl-row')].map((r) => {
@@ -117,9 +117,13 @@ const 变 = (改) => 页.evaluate(async (改) => {
   }));
   const 等 = (毫秒) => new Promise((好) => setTimeout(好, 毫秒));
   const 前 = 量(); 收(s); await new Promise((好) => requestAnimationFrame(好));
-  const 头 = 量(); await 等(120); const 半 = 量(); await 等(900); return { 前, 头, 半, 稳: 量() };
+  const 头 = 量(), 走着 = document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime < Infinity);
+  for (const a of 走着) { a.pause(); a.currentTime = a.effect.getComputedTiming().endTime / 2; }
+  const 半 = 量();
+  for (const a of 走着) a.play();
+  await 等(900); return { 前, 头, 半, 稳: 量() };
 }, 改);
-const 滑 = (r, id) => Math.abs(r.头[id].上 - r.前[id].上) < 8 && r.半[id].上 !== r.前[id].上;
+const 滑 = (r, id) => Math.abs(r.头[id].上 - r.前[id].上) < 8 && (r.半[id].上 - r.前[id].上) * (r.稳[id].上 - r.半[id].上) > 0;
 const 答 = await 变("s.组.find((g) => g.名 === '相册').在等你 = [];");
 check(滑(答, '天气调研') && !答.稳.相册.浮 && 答.稳.相册.高 < 答.前.相册.高, '答掉一件：白纸收掉，下面几行滑上来，不是一跳', [答.前.天气调研, 答.头.天气调研, 答.半.天气调研]);
 check(答.头.相册.问 > 0.8 && 答.稳.相册.问 === null, '答掉的那句淡出去，淡完拿走', [答.头.相册.问, 答.稳.相册.问]);

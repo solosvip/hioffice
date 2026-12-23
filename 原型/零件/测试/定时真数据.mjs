@@ -24,7 +24,6 @@ const 班 = (们) => ({ 定时: { 天, 们, 跑过: {} } });
 
 await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   await 等('.river ol li:nth-child(3)');
-  await p.waitForTimeout(900);            // 牌翻完
   let 样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
   const 看 = () => f.locator('.river').evaluate((河, 今天) => {
@@ -58,7 +57,6 @@ await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check 
 
   写(班(很多));
   await 等('.river ol li:nth-child(13)');
-  await p.waitForTimeout(400);            // 框跟着内容长高要等下一帧
   样 = await 量(要量, '.card');
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：任务多、名字长、一天跑好几次，也不压不出格`, [...样.压, 样.横, 样.切].slice(0, 8).join('；'));
   const 头卡 = await f.locator('.bus li').first().evaluate((li) => `${li.dataset.bad !== undefined}${li.querySelector('.kind').textContent}`);
@@ -85,7 +83,8 @@ await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check 
 
   if (w !== 1440) return; // 排得开的那种样子只在零件库自己那一页：「现在」那条线从胶囊底下正中一路接到最后一行，中间不断
   写(班(平常));
-  await p.goto(new URL('/零件/定时/D/index.html?nopolish', p.url()).href);
+  await p.clock.setFixedTime(今天 + 11.4 * 时);
+  await p.goto(new URL('/原型/零件/定时/D/index.html?nopolish', p.url()).href);
   await p.locator('.river ol li:nth-child(3)').waitFor();
   const 线 = await p.evaluate(() => {
     const r = (e) => e.getBoundingClientRect(), 数 = (e, 样) => parseFloat(getComputedStyle(e, '::after')[样]);

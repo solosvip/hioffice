@@ -9,23 +9,22 @@ const browser = await 开浏览器();
 const res = [];
 const check = (ok, what, extra = '') => res.push([!!ok, what, extra]);
 const name = (u) => decodeURIComponent(new URL(u).pathname).replace(/^\//, '');
-// 打开一页：记下报错和没拿到的文件（含 iframe 里的）；HEAD 不算（对比页用它探方案在不在，Chrome 拿到就记成「中断」）
-async function visit(url, wait = 2500) {
+// 打开一页，等到东西都拿完了（半秒没有新的要拿）：记下报错和没拿到的文件，含 iframe 里的
+async function visit(url) {
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const bad = [];
   p.on('pageerror', (e) => bad.push(`报错：${e.message}`));
   p.on('response', (r) => { if (r.status() >= 400) bad.push(`缺 ${name(r.url())}（${r.status()}）`); });
-  p.on('requestfailed', (r) => {
-    if (r.method() !== 'HEAD' && !/favicon|打磨选择/.test(r.url())) bad.push(`没拿到 ${name(r.url())}`);
+  p.on('requestfailed', (r) => { // 「中断」是浏览器自己不要了：框换走了、对比页用 HEAD 探方案在不在。真没有这个文件是 404，上面记着
+    if (r.failure()?.errorText !== 'net::ERR_ABORTED') bad.push(`没拿到 ${name(r.url())}`);
   });
-  await p.goto(url, { timeout: 90000 }).catch((e) => bad.push(`打不开：${e.message}`));
-  await p.waitForTimeout(wait);
+  await p.goto(url, { waitUntil: 'networkidle', timeout: 60000 }).catch((e) => bad.push(`打不开：${e.message}`));
   return { p, bad };
 }
 // 1. 三个入口页上的链接，挨个打开
 const seen = new Set();
 for (const home of ['index.html', '零件/index.html', '我的办公室/index.html']) {
-  const { p, bad } = await visit(BASE + encodeURI(home), 800);
+  const { p, bad } = await visit(BASE + encodeURI(home));
   check(!bad.length, `${home} 打得开`, bad.join('；'));
   const links = await p.$$eval('a[href]', (as) => as.map((a) => a.href.split('#')[0]));
   await p.close();
@@ -39,10 +38,10 @@ const 挨个开 = async () => {
     check(!bad.length, `${name(u)} 打得开、不报错`, bad.slice(0, 3).join('；'));
   }
 };
-await Promise.all(Array.from({ length: 6 }, 挨个开)); // 六页一起开：五六十个链接一个一个开要好几分钟
+await Promise.all(Array.from({ length: 8 }, 挨个开)); // 八页一起开：五六十个链接一个一个开要好几分钟
 // 2. 我的办公室：早会铺满整窗、不显示「调一调」；五张标签都到得了；整页一屏放得下
 {
-  const { p, bad } = await visit(BASE + encodeURI('我的办公室/index.html'), 1500);
+  const { p, bad } = await visit(BASE + encodeURI('我的办公室/index.html'));
   await p.waitForSelector('#scene iframe', { timeout: 60000 }).catch(() => {}); // 电脑忙的时候，早会要过一会儿才装出来
   const f = p.frames().find((x) => x.url().includes(encodeURI('零件/进度/M/')));
   if (f) await f.waitForFunction(() => window.__m, null, { timeout: 60000 }).catch(() => {});

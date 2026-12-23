@@ -32,7 +32,10 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
       return { 中: 盒.right - parseFloat(s.right) - parseFloat(s.width) / 2, 上: 盒.top + parseFloat(s.top), 下: 盒.bottom - parseFloat(s.bottom) };
     });
     const 囊 = r(d.querySelector('.axis em')), 此刻 = 线们[0]?.中;
-    const 挨着线 = [...d.querySelectorAll('.who h3, .kind, .age, .ask, .what')].filter((e) => 露着(e) && r(e).left < 此刻 + 1 && r(e).right > 此刻 - 1);
+    const 挨着线 = [...d.querySelectorAll('.who h3, .kind, .age, .ask, .what')].filter((e) => {
+      const 白 = e.matches('.what') ? parseFloat(getComputedStyle(e).paddingRight) : 0; // 说明两头各空一截，没有底色，不算字
+      return 露着(e) && r(e).left < 此刻 + 1 && r(e).right - 白 > 此刻 - 1;
+    });
     return {
       题: d.querySelector('h2').textContent, 按钮: Math.min(...[...d.querySelectorAll('.ask')].map((e) => r(e).height)),
       线: { 不正: Math.max(...线们.map((x) => Math.abs(x.中 - 此刻)), Math.abs((囊.left + 囊.right) / 2 - 此刻)), 断开: 线们.some((x, i) => i && x.上 > 线们[i - 1].下 + 0.5),
@@ -47,7 +50,6 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
       }),
     };
   }) });
-  await p.waitForTimeout(900);          // 条拖完
   let 样 = await 看();
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格、不横滚，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
   check(样.总 === '3 样要管，另外 20 样好着：定时任务 10、你答了的事 5、AI 额度 3、看板自己 2', `${w}：顶上写明几样要管、别的都查过`, 样.总);
@@ -71,14 +73,14 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   写(有(很多));
   await 等('.more', '还有 2 样');
   样 = await 看();
-  check(样.行.length === 6 && !样.压.length && 样.横 <= 0, `${w}：多了先看六样；名字、报错再长也不压不出格`, 样.压.join('；'));
+  check(样.行.length === 6 && !样.压.length && 样.横 <= 0 && !样.线.压着.length, `${w}：多了先看六样；名字、报错再长也不压不出格，不从「现在」那根线底下钻过去`,
+    [...样.压, ...样.线.压着].join('；'));
   check(样.行[0].早 && 约(样.行[0].天, 14) && 样.行[0].叉.length === 2 && 样.行[0].多久 === '23 天', `${w}：比两周还早坏的，条顶到最左，多久照实写`);
   check(!样.行[1].叉出格 && 约(样.行[1].天, 样.行[1].最短), `${w}：刚刚才没成的，叉不越过「现在」，条从叉的正中开始`);
   check(样.行.slice(3).every((x) => !x.字断), `${w}：说明写得下就写全，不管条从哪开始`);
   await 拍('很多');
   await f.locator('.more').click();
   await 等('.rows > li:nth-child(8)');
-  await p.waitForTimeout(200);          // 框跟着内容长高要等下一帧
   样 = await 看();
   check(!样.压.length && 样.切 < 1 && await f.locator('.more').textContent() === '收起', `${w}：点开全看，框跟着长高`, [...样.压, 样.切].join('；'));
 

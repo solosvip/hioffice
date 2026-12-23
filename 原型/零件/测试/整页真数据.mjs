@@ -1,7 +1,7 @@
 // 「我的办公室」外层接真数据（工单 32）：五张标签上的件数和那两句，要和点进去看到的一样；断开了、没读到就照实说。两段：
 //   规则：推来一份快照，标签该写什么、什么时候不用重写——node 原型/零件/测试/整页真数据.mjs --只规则（只用 node，几秒）
 //   走查：起一个样例模式的看板服务，开浏览器真的翻一遍（要先装浏览器控制工具，见 README）
-import { 开场, 样例, 里面, 框在, 场框, 停稳, 两版 } from './走查底子.mjs';
+import { 开场, 样例, 里面, 框在, 场框, 停稳, 记错, 两版 } from './走查底子.mjs';
 
 const 现在 = 样例.时间, 分 = 6e4, 时 = 60 * 分;
 let 没过 = 0, 共 = 0;
@@ -100,11 +100,10 @@ const 答题替身 = `export function setupAnswer({ onSent }) {
 }`;
 const { b, 网址, 写, check, 断开, 收拾, 结账 } = await 开场({});
 try {
-  const p = await b.newPage({ viewport: { width: 1440, height: 900 } }), 错 = [], 要过 = { 推送: 0, 日记: 0 };
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } }), 错 = await 记错(p), 要过 = { 推送: 0, 日记: 0 };
   await p.clock.setFixedTime(现在 + 分); // 样例是那一刻的，钟也停在那一刻
   await p.route((u) => decodeURIComponent(u.pathname).endsWith('/office/answer.js'), (r) => r.fulfill({ contentType: 'text/javascript', body: 答题替身 }));
   p.on('request', (r) => { const 路 = new URL(r.url()).pathname; if (路 === '/api/events') 要过.推送++; if (路 === '/api/diary') 要过.日记++; });
-  p.on('pageerror', (e) => 错.push(e.message));
   await p.goto(网址);
 
   const 会 = p.frameLocator(场框), 等你的数 = 会.locator('.k[data-k="need"] b');
@@ -150,7 +149,7 @@ try {
     await 翻(号, '.card'); await 停稳(p);
     const 离 = await 框在(p, 号).evaluate((框) => {
       const 外 = 框.getBoundingClientRect(), 叶 = document.getElementById('leaf').getBoundingClientRect(), 比 = 外.width / 框.offsetWidth;
-      const 卡们 = [...框.contentDocument.querySelectorAll('.card')].map((e) => e.getBoundingClientRect());
+      const 卡们 = [...框.contentDocument.querySelectorAll('.card')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()); // 藏着的不算
       const 左 = 外.left + Math.min(...卡们.map((r) => r.left)) * 比, 右 = 外.left + Math.max(...卡们.map((r) => r.right)) * 比;
       return [左 - 叶.left, 叶.right - 右].map((x) => Math.round(x * 10) / 10);
     });

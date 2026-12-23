@@ -3,9 +3,10 @@
 //   一遍({ w, h, p, f, 写, 等, 指, 量, 拍, check }) 每种窗口叫一次；开页(浏览器, 大小) → 网页，要拨钟、要权限的自己开，平常不用给
 //   等(选, 话)        等那一块里出现它
 //   指(选, 牌)        把鼠标放到它上面，等「牌」冒出来；还在滑时会指空，没冒出来就照它现在的位置再指
-//   量(选, 牌, 离边)  { 压：叠在一起的和跑出卡片的, 横：横着多出几像素, 切：框比内容矮几像素, 总：顶上那句 }；
+//   量(选, 牌, 离边)  等动画走完、框跟上里面的高了再量 → { 压：叠在一起的和跑出卡片的, 横：横着多出几像素, 切：框比内容矮几像素, 总：顶上那句 }；
 //                     牌是要管「里面的别跑出去」的那些卡片，离卡片边不到 离边（平常 8）就算跑出去；给了 离边，不在「选」里的也管
 // 停稳(p) 等翻完、里面几块也不动了再量；写死歇几百毫秒，慢的电脑上不够
+// await 记错(p) → 一串话，打开网页前先叫：脚本报错、没拿到的文件、空着或坏了的图，一层层框里的都往里记
 // 跑完打「全部 N 条通过」并退出，有一条没过退出码是 1。命令行带 --拍 <夹> 就把图存进去。
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -34,6 +35,17 @@ export const 停稳 = (p) => p.waitForFunction(() => new Promise((好) => {
   };
   看(0);
 }), null, { timeout: 30000 });
+
+export async function 记错(p) {
+  const 错 = [];
+  p.on('pageerror', (e) => 错.push(e.message));
+  p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
+  p.on('console', (m) => { if (m.text().startsWith('没读到 ')) 错.push(m.text()); });
+  await p.addInitScript(() => addEventListener('error', (e) => {
+    if (e.target instanceof Element) console.log(`没读到 ${e.target.outerHTML.slice(0, 90)}`);
+  }, true));
+  return 错;
+}
 
 const 量一量 = (框, [选, 牌, 离边]) => {
   const d = 框.contentDocument, r = (e) => e.getBoundingClientRect(), 压 = [];
@@ -65,11 +77,9 @@ export async function 开场(头一份, 记 = []) {
 export async function 走查(号, 头一份, 一遍, 开页 = (b, viewport) => b.newPage({ viewport })) {
   const 记 = [];
   const 果 = await Promise.allSettled(窗口们.map(async ([w, h]) => {
-    const { b, 网址, 写, check, 收拾 } = await 开场(头一份, 记), 错 = [];
+    const { b, 网址, 写, check, 收拾 } = await 开场(头一份, 记);
     try {
-      const p = await 开页(b, { width: w, height: h });
-      p.on('pageerror', (e) => 错.push(e.message));
-      p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
+      const p = await 开页(b, { width: w, height: h }), 错 = await 记错(p);
       await p.goto(`${网址}#${encodeURIComponent(号)}`); // 带着 # 打开，直接就是那一页
       const f = 里面(p, 号);
       await 一遍({ w, h, p, f, 写, check,
@@ -81,7 +91,12 @@ export async function 走查(号, 头一份, 一遍, 开页 = (b, viewport) => b
             await p.mouse.move(0, 0); // 先挪开：鼠标不动，网页不会重新认它指着谁
           }
         },
-        量: (选, 牌, 离边) => 框在(p, 号).evaluate(量一量, [选, 牌, 离边]),
+        量: async (选, 牌, 离边) => {
+          const 框 = 框在(p, 号), 到 = Date.now() + 5000; // 里面刚长高，框隔一两帧才跟上。到时候还没跟上，就照没跟上量
+          await 停稳(p);
+          while (Date.now() < 到 && !(await 框.evaluate((x) => x.contentDocument.documentElement.scrollHeight - x.offsetHeight < 1))) await p.waitForTimeout(50);
+          return 框.evaluate(量一量, [选, 牌, 离边]);
+        },
         拍: async (名) => { if (拍到) await p.screenshot({ path: `${拍到}/${号}-${名}-${w}.png` }); } });
       check(!错.length, `${w}：全程没有报错`, 错.join('；'));
     } catch (e) {

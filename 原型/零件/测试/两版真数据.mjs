@@ -1,13 +1,11 @@
 // 「标准 / 极简」两版（工单 35、37）：拨右下角的开关、点「动态」、按 2 都是换到极简——小人全收走，左边铺满长河，那张标签也收起来；
 // 拨回来，小人落回座位。两版的右边一模一样，都站在早会侧栏那块玻璃上，翻来翻去左边一点不动。拨在哪边记得住。左边铺满以后怎么摆，在 极简左边.mjs。
 // node 原型/零件/测试/两版真数据.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查两版」会跑它）
-import { 开场, 样例, 里面, 框在, 停稳, 两版 } from './走查底子.mjs';
+import { 开场, 样例, 里面, 框在, 停稳, 记错, 两版 } from './走查底子.mjs';
 
-const { b, 网址, check, 断开, 收拾, 结账 } = await 开场(样例), 错 = [], 三页 = ['用量', '出问题', '定时'];
+const { b, 网址, check, 断开, 收拾, 结账 } = await 开场(样例), 三页 = ['用量', '出问题', '定时'];
 try {
-  const p = await b.newPage({ viewport: { width: 1951, height: 1308 } });
-  p.on('pageerror', (e) => 错.push(e.message));
-  p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
+  const p = await b.newPage({ viewport: { width: 1951, height: 1308 } }), 错 = await 记错(p);
   const { 会, 河, 台上, 拨, 标签们, 在哪版, 翻在, 左边, 等到, 到极简, 到标准 } = 两版(p);
   const 方 = (哪) => 哪.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
   // 三页挨个翻一遍，记下右边每样东西在哪、有没有不对的；取左：左边现在什么样，翻完一页就再看一眼
@@ -42,6 +40,8 @@ try {
     const r = e.getBoundingClientRect();
     return [r.x + 1, r.y + 1, r.width - 2, r.height - 2].map(Math.round).join();
   });
+  // 刚打开时镜头还在慢慢停下来：隔一会儿看两回都一样了，才拿它当「没动」的底
+  for (let 上 = '', 回 = 0, 这 = await 镜头(); 上 !== 这 && 回 < 40; 回++) { await p.waitForTimeout(300); 上 = 这; 这 = await 镜头(); }
   const 标准的 = await 翻三页(镜头);
   check(!标准的.不对.length, '标准：翻到用量、出问题、定时，会场不变窄、镜头不动，也没有小人头像、不横着多出来', 标准的.不对.join('；'));
   check(三页.every((号) => 标准的.在[号].startsWith(侧)), '那三页正好站在侧栏那块玻璃里，一像素不差', `${侧} · ${标准的.在.用量}`);
@@ -95,24 +95,21 @@ try {
   await 河.locator('.lane').first().waitFor({ timeout: 30000 });
 
   // —— 拨回标准：键盘也能拨 ——
-  await 会.locator('body').evaluate(() => { // 一帧一帧记：顶上那一叠有多实、左边是不是还只有旧的
-    window.__帧 = [];
-    const 完 = performance.now() + 5000;
-    const 记 = () => {
-      const 叠 = getComputedStyle(document.querySelector('.waits'));
-      window.__帧.push([叠.visibility === 'visible' ? Number(叠.opacity) : 0, !document.querySelector('#people canvas')]);
-      if (performance.now() < 完) requestAnimationFrame(记);
-    };
-    requestAnimationFrame(记);
+  await 会.locator('body').evaluate(() => { // 顶上那一叠开始淡的那一下记一笔：小人搭好了没有。一帧一帧看的话，电脑慢时一帧都赶不上
+    const 叠 = document.querySelector('.waits');
+    window.__淡 = [];
+    叠.addEventListener('transitionrun', (e) => {
+      if (e.target === 叠 && e.propertyName === 'opacity') window.__淡.push(!!document.querySelector('#people canvas'));
+    });
   });
   await p.locator('#tab-定时').click(); // 翻着别的页时拨，也要回「进行中」
   await p.locator('#mode button[aria-checked="true"]').focus();
   await p.keyboard.press('ArrowUp');
-  await 到标准();
+  await 到标准(); await 停稳(p);
   check(await 左边() === '画布 1，长河 0，层 1' && await 标签们() === '早会,动态,用量,出问题,定时', '拨回标准（按上箭头）：小人回来，长河收走，五张标签', `${await 左边()}；${await 标签们()}`);
   check(await 会.locator('.waits').isVisible() && await 翻在() === '早会', '顶上那一叠也回来了，右边停在「进行中」', await 翻在());
-  const 帧 = await 会.locator('body').evaluate(() => window.__帧), 早 = 帧.filter(([实, 还是旧的]) => 实 && 还是旧的).length;
-  check(!早 && 帧.some(([实]) => 实 > 0 && 实 < 1), '小人搭好了那一叠才淡进来，不先压在左边第一行上', `早了 ${早} 帧，一共 ${帧.length} 帧`);
+  const 淡 = await 会.locator('body').evaluate(() => window.__淡);
+  check(淡.join() === 'true', '小人搭好了那一叠才淡进来，不先压在左边第一行上', `淡了 ${淡.length} 回：${淡.join()}`);
   check(await p.evaluate(() => localStorage.getItem('hioffice.版')) === '标准', '拨回标准也记住');
   // 连着快拨：还在淡的、还在装的都算上，停在哪边就是哪边，旧的一样不留
   for (const [几下, 停在, 该是] of [[5, '极简', '画布 0，长河 1，层 1'], [5, '标准', '画布 1，长河 0，层 1']]) {
@@ -139,10 +136,10 @@ try {
   // —— 手机那么窄：五张标签都在时放不下开关，拨过去少了一张才放得下——得拨得回来 ——
   await p.setViewportSize({ width: 390, height: 844 });
   await 拨('标准');
-  await 到标准();
+  await 到标准(); await 停稳(p);
   check(!(await p.locator('#mode').isVisible()) && await 标签们() === '早会,动态,用量,出问题,定时', '390 宽：标准时五张标签占满，不放开关', await 标签们());
   await 动态签.click();
-  await 到极简();
+  await 到极简(); await 停稳(p);
   check(await p.locator('#mode').isVisible() && await 标签们() === '早会,用量,出问题,定时', '390 宽：点「动态」拨过去，开关站在空出来的地方，拨得回来', await 标签们());
   断开();
   check(!错.length, '全程没有报错', 错.join('；'));

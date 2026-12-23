@@ -81,8 +81,8 @@
   transform: rotate(45deg);
 }
 .miss::after { transform: rotate(-45deg); }
-/* 字从条的开头写起；写不下时前面那段空着的先缩，字就往左让 */
-.say { display: flex; position: absolute; inset: auto 0 8px; }
+/* 字从条的开头写起；写不下时前面那段空着的先缩，字就往左让。最多写到「现在」那根线，不从它底下钻过去 */
+.say { display: flex; position: absolute; inset: auto var(--after) 8px 0; }
 .say::before { content: ''; flex: 0 1 var(--at); }
 .say .what { flex: none; overflow: hidden; max-width: 100%; padding: 0 8px; text-overflow: ellipsis; white-space: nowrap; }
 .what b { margin-right: 8px; color: var(--ink-heed); font-weight: 600; }

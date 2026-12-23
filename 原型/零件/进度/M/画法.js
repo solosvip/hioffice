@@ -1,7 +1,8 @@
 // 左边画什么：标准是一屋子小人（会议.js）；极简不放小人，铺上长河（零件/极简/长河铺开）。两种对外一个样，写在 会议.js 开头。
 // 这里管装哪种、当场换：新的先在底下搭好、画出来了，才一出一进，左边一刻也不空着。用到才装：极简时 3D 那一套不转，省电。
-// await 画板(host, model, { 画法, 给 }) → 那几样照原样转给现在这种，另外：
-//   换(画法)    当场换；还没换过去又换了一次，只认最后那次。真换过去的那一刻回 true（正在淡），外面要跟着换的等到这时
+// await 画板(host, model, { 画法, 给, 换了 }) → 那几样照原样转给现在这种，另外：
+//   换(画法)    当场换；还没换过去又换了一次，只认最后那次。搭小人要小半秒，真换过去的那一刻才叫 换了(画法)：外面要跟着换的等到这时，
+//               早换了会压在旧的上面。头一回摆出来也叫
 //   画法、现    最后要的是哪种、正摆着的那一种自己（现 只给测试用）
 const 几种 = {
   会场: () => import('./会议.js').then((m) => m.createMeeting),
@@ -14,7 +15,7 @@ const 歇 = (毫秒) => new Promise((好) => setTimeout(好, 毫秒));
 const 画一帧 = () => Promise.race([new Promise((好) => requestAnimationFrame(() => setTimeout(好))), 歇(100)]); // 窗口藏着时不画，别死等
 
 // 给：{ onPick(组 id), onLook(事号) } 几种都给；{ 会场: { … } } 只给那一种
-export async function 画板(host, model, { 画法, 给 }) {
+export async function 画板(host, model, { 画法, 给, 换了 }) {
   let 现 = null, 要的 = null, 搭着 = null; // 现：正摆着的 { 名, 层, 件 }；搭着：在底下搭、还没露出来的那个件
   async function 搭(名) {
     const 造 = await 几种[名]();
@@ -35,17 +36,17 @@ export async function 画板(host, model, { 画法, 给 }) {
   const 跟上 = (件) => { const 谁 = 现.件.speaker; if (谁 && 件.speaker !== 谁) 件.setSpeaker(谁); }; // 正看着哪组，换过来还看哪组
   const 收 = ({ 件, 层 }) => { 件.dispose(); 层.remove(); };
   async function 换(要) {
-    if (要 === 要的 || !几种[要]) return false;
+    if (要 === 要的 || !几种[要]) return;
     要的 = 要;
-    if (现?.名 === 要) return true; // 还没换过去就又拨回来了：左边本来就是它
+    if (现?.名 === 要) return; // 还没换过去就又拨回来了：左边本来就是它
     const 新 = await 搭(要), 旧 = 现;
-    if (!新) return false;
+    if (!新) return;
     if (搭着 === 新.件) 搭着 = null;
-    if (要 !== 要的 || 旧?.名 === 要) { 收(新); return false; }
+    if (要 !== 要的 || 旧?.名 === 要) { 收(新); return; }
     if (旧) 跟上(新.件);
     现 = 新;
+    换了(要);
     if (旧) 一出一进(旧, 新);
-    return true;
   }
   async function 一出一进(旧, 新) {
     旧.层.inert = true; 新.层.inert = false;
