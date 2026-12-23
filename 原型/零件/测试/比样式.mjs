@@ -1,7 +1,7 @@
 // 收拾样式时证明画面没变：拿这条分支和主线，同样的数据、同一个时刻各开一遍，每个元素算出来的样式逐项比，按钮再比悬停、按下、焦点、禁用四种样子。
 // 只在 GitHub 上单叫：python3 工具/云上跑.py 走查比样式（只比几个场面，在机器上加 --段=<场面,场面>）
 // 元素按它在网页里的位置对上，不按类名：收拾样式时类名就是要换的。主线自己先开两遍，两遍都不一样的（小人走动、循环的动画）当底噪，不算。
-// 有意改了的写进「说好要变的」，连为什么一起写；别的差别一处都不放过。合进主线以后那几条就用不上了，下次用之前清掉。
+// 有意改了的写进 说好要变的.js，连为什么一起写；别的差别一处都不放过。
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -10,9 +10,7 @@ import { 分段走 } from '../../办公楼/测试/分段.mjs';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 import { 两版, 到头, 样例, 起服务 } from './走查底子.mjs';
 import { 差在哪, 收样式 } from './样式差.js';
-
-// { 谁: 元素（现在的「标签.类名」）, 哪样: 样式名, 态: 哪种样子（不写就都算）, 为什么 }，前三样都是正则
-const 说好要变的 = [];
+import { 说好要变的 } from './说好要变的.js';
 
 const 仓库 = fileURLToPath(new URL('../../../', import.meta.url)), 主线 = `${tmpdir()}/比样式-主线-${process.pid}/`;
 const git = (...话) => execFileSync('git', 话, { cwd: 仓库, stdio: ['ignore', 'inherit', 'inherit'] });
@@ -23,10 +21,11 @@ process.on('exit', () => git('worktree', 'remove', '--force', 主线));
 // —— 场面：网页开好以后，把要比的样子摆出来 ——
 const 点 = (页, 选) => 页.waitForFunction((选) => { const e = document.querySelector(选); e?.click(); return !!e; }, 选, { timeout: 30000 });
 const 都露出来 = (页, 选) => 页.evaluate((选) => { for (const e of document.querySelectorAll(选)) e.hidden = false; }, 选);
-const 停掉演示 = (页) => 页.evaluate(() => { // 示例页自己会往下演。拨过钟的网页里号从一万亿往上排，只往回停一万个
-  const 新 = setTimeout(() => {}, 0);
-  for (let 号 = 新; 号 > 0 && 号 > 新 - 1e4; 号 -= 1) for (const 停 of [clearTimeout, clearInterval]) try { 停(号); } catch { /* 这个号是画面循环的 */ }
-});
+const 不往下演 = () => { // 示例页开着几秒就自己有人干完活、有人来问：几秒以后的事一概不来，三份停在同一步
+  const 原 = window.setTimeout;
+  window.setTimeout = (做, 多久 = 0, ...参) => (多久 < 5000 ? 原(做, 多久, ...参) : 0);
+  window.setInterval = () => 0;
+};
 const 会场 = async (p) => { const 框 = await p.waitForSelector('#scene iframe'), 会 = await 框.contentFrame(); await 会.waitForSelector('.side .card'); return 会; };
 const 右边装齐 = (p) => p.waitForFunction(() => [...document.querySelectorAll('.page')].every((页) => { // 右边几页在后台一页接一页装，框的高再跟上里面的
   const 框 = 页.querySelector('iframe');
@@ -39,7 +38,6 @@ const 楼层 = (大小, 摆) => ({ 大小, 路: `原型/办公楼/office.html#${
 const 办公室 = (大小, 摆, 版 = '标准') => ({ 大小, 路: '', 版, 摆: async (p) => { await 摆(p); await 右边装齐(p); } });
 const 示例 = (路, 好了, 摆) => ({ 大小: [1440, 900], 示例: true, 路, 摆: async (p) => {
   await p.waitForFunction(好了, null, { timeout: 60000 });
-  await 停掉演示(p);
   await 摆(p);
 } });
 
@@ -103,6 +101,7 @@ async function 开一遍(b, 在哪, { 大小: [w, h], 路, 版, 示例, 摆 }) {
     const p = await 间.newPage();
     await p.clock.setFixedTime(样例.时间); // 「几分钟前」长短不一样，会把旁边的挤动
     if (版) await p.addInitScript((版) => { try { localStorage['hioffice.版'] ??= 版; } catch { /* 空白页没有它 */ } }, 版);
+    if (示例) await p.addInitScript(不往下演);
     await p.goto(头 + 路);
     await 摆(p, 台);
     await p.evaluate(() => document.fonts.ready.then(() => {}));
@@ -142,24 +141,39 @@ async function 量得出差别({ check }) {
     return [await p.evaluate(收样式, {})];
   };
   const 原 = await 量('旧名'), 底 = await 量('旧名', 'i:last-of-type { opacity: 0.4; }'); // 主线自己两遍就不一样的那处
-  const 改 = await 量('新名', 'i::after { padding-left: 4px; } i:first-of-type { color: blue; } i:last-of-type { opacity: 0.7; }', '<b></b>');
+  const 改 = await 量('新名', `i::after { padding-left: 4px; } i:first-of-type { color: blue; } i:last-of-type { opacity: 0.7; }
+    i:nth-of-type(2) { text-align: right; }`, '<b></b>');
   const 报 = ({ 差 }) => 差.map((x) => `${x.谁} ${x.哪样} ${x.几处}`).sort().join('｜'), 同 = 差在哪(原, await 量('旧名'), await 量('旧名'));
   check(!同.差.length && !同.底噪, '没改过的开三遍，一处都不报，连底噪都没有：循环动画和脚本挪的不算', `${报(同)} 底噪 ${同.底噪}`);
   const 头一个 = 'i.新名（原来 i.旧名）', 它的尾 = 'i.新名::after（原来 i.旧名::after）';
-  const 应该 = ['b 有没有 1', `${头一个} color 1`, `${它的尾} color 1`, `${它的尾} padding-left 1`, 'i::after padding-left 2'].sort().join('｜');
-  check(报(差在哪(原, 底, 改)) === 应该, '改了颜色、假元素，多了一个：都报；边线跟着字变色、主线自己就在变的：不报', 报(差在哪(原, 底, 改)));
+  const 应该 = ['b 有没有 1', `${头一个} color 1`, `${它的尾} color 1`, `${它的尾} padding-left 1`, 'i::after padding-left 2',
+    'i text-align 1', 'i::after text-align 1', 'i 字在哪 1'].sort().join('｜');
+  check(报(差在哪(原, 底, 改)) === 应该, '改了颜色、假元素，字挪了，多了一个：都报；边线跟着字变色、主线自己就在变的：不报', 报(差在哪(原, 底, 改)));
   await 间.close();
 }
-await 分段走({ 量得出差别, ...Object.fromEntries(Object.entries(场面).map(([名, 场]) => [名, async ({ check, 说 }) => {
+const 用上了 = new Set();
+const 比一场 = (名, 场) => async ({ check, 说 }) => {
   const [甲, 乙, 新] = await Promise.all([主线, 主线, 仓库].map((在哪) => 开一遍(b, 在哪, 场)));
   for (const 态 of Object.keys(新)) {
     const { 差, 比了, 底噪 } = 差在哪(甲[态], 乙[态], 新[态]), 有意 = new Map(), 没说过 = [];
     for (const x of 差) {
-      const 条 = 说好要变的.find((y) => y.谁.test(x.谁) && y.哪样.test(x.哪样) && (!y.态 || y.态.test(态)));
-      if (条) 有意.set(条.为什么, (有意.get(条.为什么) ?? 0) + x.几处); else 没说过.push(x);
+      const 这处 = { 谁: x.谁, 哪样: x.哪样, 变: `${x.原} → ${x.新}`, 态, 场: 名 };
+      const 条 = 说好要变的.find((y) => Object.entries(这处).every(([项, 是]) => !y[项] || y[项].test(是)));
+      if (条) { 用上了.add(条); 有意.set(条, (有意.get(条) ?? 0) + x.几处); } else 没说过.push(x);
     }
     check(比了 > 0 && !没说过.length, `${态}：没说过的差别一处都没有`, `比了 ${比了} 个元素，底噪 ${底噪} 项`);
     for (const x of 没说过) 说(`    ${x.谁}  ${x.哪样}：${x.原} → ${x.新}${x.几处 > 1 ? `（${x.几处} 处）` : ''}  「${x.字}」`);
-    for (const [为什么, 几处] of 有意) 说(`    有意的 ${几处} 处：${为什么}`);
+    for (const [条, 几处] of 有意) 说(`    有意的 ${几处} 处：${条.为什么}`);
   }
-}])) }, { 同时: 3 });
+};
+const 比完 = Object.fromEntries(Object.keys(场面).map((名) => [名, Promise.withResolvers()]));
+await 分段走({
+  量得出差别,
+  ...Object.fromEntries(Object.entries(场面).map(([名, 场]) => [名, (t) => 比一场(名, 场)(t).finally(比完[名].resolve)])),
+  // 合进主线以后，名单里的一处都对不上了。留着不删，下回真有毛病会被它放过去
+  名单里没有用不上的: async ({ check }) => {
+    await Promise.all(Object.values(比完).map((x) => x.promise));
+    const 剩 = 说好要变的.filter((条) => !用上了.has(条)).map((条) => 条.为什么);
+    check(!剩.length, '说好要变的.js 里每一条都用上了，用不上的删掉', 剩.join('；'));
+  },
+}, { 同时: 3 });

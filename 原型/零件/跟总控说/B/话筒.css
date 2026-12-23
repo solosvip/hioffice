@@ -165,6 +165,7 @@
   left: 50%;
   align-items: center;
   gap: 8px;
+  width: auto; /* 对话里的都撑满一行，它只有字那么宽 */
   box-shadow: var(--shadow-2);
   line-height: 20px;
   translate: -50%;

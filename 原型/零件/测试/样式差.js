@@ -20,6 +20,12 @@ export function 收样式({ 只看 }) {
     件们.push({ 路: 路 + (假 ?? ''), 谁: 谁 + (假 ?? ''), 字: e.textContent.trim().replace(/\s+/g, ' ').slice(0, 16), 值 });
   };
   const 半 = (x) => Math.round(x * 2) / 2;
+  const 字在哪 = (框) => (字) => { // 字在自己那一框里的哪儿：行高、对齐换了写法，框没变，字也可能挪了
+    const 圈 = document.createRange();
+    圈.selectNode(字);
+    const r = 圈.getBoundingClientRect();
+    return r.width ? [r.x - 框.x, r.y - 框.y, r.width, r.height].map(半).join(' ') : '';
+  };
   const 走 = (e, 路, 外) => {
     const 框 = e.getBoundingClientRect(), 类 = typeof e.className === 'string' && e.className ? `.${e.className.trim().replace(/\s+/g, '.')}` : '';
     if (!只看 || e.matches(只看)) {
@@ -28,6 +34,7 @@ export function 收样式({ 只看 }) {
       // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报。跟着小人走的牌子由脚本每帧摆，只看它多大；没画出来的没有位置
       const 没位置 = e.style.transform || !(框.width || 框.height);
       件们.at(-1).摆 = [...(没位置 ? [] : [框.x - 外.x, 框.y - 外.y]), 框.width, 框.height].map(半).join(' ');
+      件们.at(-1).字在 = [...e.childNodes].filter((x) => x.nodeType === 3 && x.data.trim()).map(字在哪(框)).join('，');
       收(e, 路, 谁, '::before'); 收(e, 路, 谁, '::after');
     }
     if (/^(svg|canvas|iframe)$/i.test(e.tagName)) return;
@@ -52,7 +59,9 @@ export function 差在哪(甲们, 乙们, 新们) {
       const 原 = 甲.按路.get(件.路), 又 = 乙.按路.get(件.路);
       if (!原 || !又) { if (原 || 又) 底噪 += 1; else 报(件.谁, '有没有', '没有', '有', 件.字); continue; }
       比了 += 1;
-      if (原.摆 !== 又.摆) 底噪 += 1; else if (原.摆 !== 件.摆) 报(件.谁, '摆在哪', 原.摆, 件.摆, 件.字);
+      for (const [样, 叫] of [['摆', '摆在哪'], ['字在', '字在哪']]) {
+        if (原[样] !== 又[样]) 底噪 += 1; else if (原[样] !== 件[样]) 报(件.谁, 叫, 原[样], 件[样], 件.字);
+      }
       新.名们.forEach((名, i) => {
         const [旧, 旧2, 现] = [值(甲.份, 原, i), 值(乙.份, 又, i), 值(新, 件, i)];
         if (旧 !== 旧2) { 底噪 += 1; return; }
