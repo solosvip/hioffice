@@ -23,8 +23,9 @@ process.on('exit', () => git('worktree', 'remove', '--force', 主线));
 // —— 场面：网页开好以后，把要比的样子摆出来 ——
 const 点 = (页, 选) => 页.waitForFunction((选) => { const e = document.querySelector(选); e?.click(); return !!e; }, 选, { timeout: 30000 });
 const 都露出来 = (页, 选) => 页.evaluate((选) => { for (const e of document.querySelectorAll(选)) e.hidden = false; }, 选);
-const 停掉演示 = (页) => 页.evaluate(() => { // 示例页自己会往下演
-  for (let 号 = setTimeout(() => {}, 0); 号; 号 -= 1) for (const 停 of [clearTimeout, clearInterval]) try { 停(号); } catch { /* 这个号是画面循环的 */ }
+const 停掉演示 = (页) => 页.evaluate(() => { // 示例页自己会往下演。拨过钟的网页里号从一万亿往上排，只往回停一万个
+  const 新 = setTimeout(() => {}, 0);
+  for (let 号 = 新; 号 > 0 && 号 > 新 - 1e4; 号 -= 1) for (const 停 of [clearTimeout, clearInterval]) try { 停(号); } catch { /* 这个号是画面循环的 */ }
 });
 const 会场 = async (p) => { const 框 = await p.waitForSelector('#scene iframe'), 会 = await 框.contentFrame(); await 会.waitForSelector('.side .card'); return 会; };
 const 右边装齐 = (p) => p.waitForFunction(() => [...document.querySelectorAll('.page')].every((页) => { // 右边几页在后台一页接一页装，框的高再跟上里面的
@@ -69,7 +70,11 @@ const 场面 = {
   办公室窄窗: 办公室([390, 844], (p) => 露出话筒那颗(p, '没开', '叫它来')),
   办公室看一组: 办公室([1951, 1308], async (p) => { const 会 = await 会场(p); await 点(会, '.side .card[data-id="相册"] .c-open'); await 会.waitForSelector('.pb-need'); }),
   办公室查看: 办公室([1440, 900], async (p) => { const 会 = await 会场(p); await 点(会, '.w-card[data-front] [data-open]'); await 开回答框(会); }),
-  办公室极简: 办公室([1440, 900], (p) => 两版(p).到极简(), '极简'),
+  办公室极简: 办公室([1440, 900], async (p) => {
+    const { 到极简, 河 } = 两版(p);
+    await 到极简();
+    await 河.locator('.river').evaluate((河) => 河.removeAttribute('data-enter')); // 头一回画的淡入，下一回重画才摘掉：摘没摘看赶不赶巧
+  }, '极简'),
   话筒点开: 办公室([1440, 900], async (p) => { await 会场(p); await 点(p, '.mic .open'); await 都露出来(p, '.mic .below'); }),
   示例楼层页: 示例('办公楼/office.html', () => !!window.__office?.crew.lead, async (p) => {
     await 点(p, '[data-sec="floor"] .row');

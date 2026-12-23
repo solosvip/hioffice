@@ -25,8 +25,9 @@ export function 收样式({ 只看 }) {
     if (!只看 || e.matches(只看)) {
       const 谁 = e.tagName.toLowerCase() + 类;
       收(e, 路, 谁);
-      // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报。跟着小人走的牌子由脚本每帧摆，只看它多大
-      件们.at(-1).摆 = [...(e.style.transform ? [] : [框.x - 外.x, 框.y - 外.y]), 框.width, 框.height].map(半).join(' ');
+      // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报。跟着小人走的牌子由脚本每帧摆，只看它多大；没画出来的没有位置
+      const 没位置 = e.style.transform || !(框.width || 框.height);
+      件们.at(-1).摆 = [...(没位置 ? [] : [框.x - 外.x, 框.y - 外.y]), 框.width, 框.height].map(半).join(' ');
       收(e, 路, 谁, '::before'); 收(e, 路, 谁, '::after');
     }
     if (/^(svg|canvas|iframe)$/i.test(e.tagName)) return;
