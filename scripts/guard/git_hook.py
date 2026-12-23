@@ -13,6 +13,7 @@ git 的钩子不挑工具、不挑窗口——手动提交、任何 AI、会话�
                       这两样不放在 pre-commit：--no-verify 绕得开 pre-commit，绕不开这里。
   pre-push            这次推送里有要更新远端 main 的（含删除）就拒绝。
                       例外：远端还没有 main（git 告诉我们远端那一栏是全 0），第一次推送放行。
+                      主线这关过了，再按顺序跑本项目自己的推送前检查（guard.json 的 pre_push_commands），一条没过整批不推。
 主线守卫的分支名和说明文字与会话钩子共用 main_guard.py，两边看到的话一样。
 """
 from __future__ import annotations
@@ -62,16 +63,18 @@ def pre_commit(cwd: str) -> int:
     return project_checks(cwd, config.pre_commit_commands)
 
 
-def project_checks(cwd: str, commands) -> int:
-    """套件那几项过了，再按顺序跑本项目自己的提交前检查（guard.json 的 pre_commit_commands），一条没过就拦下"""
+def project_checks(cwd: str, commands, when: str = '提交', extra=(), stdin=None) -> int:
+    """套件那几项过了，再按顺序跑本项目自己的检查（guard.json 的 pre_commit_commands、pre_push_commands），一条没过就拦下。
+    extra、stdin 是 git 交给钩子的参数和标准输入，原样转给每条命令；报错里只写命令本身（远端网址里可能带着口令）"""
     for command in commands:
+        name = ' '.join(command)
         try:
-            code = subprocess.run(command, cwd=cwd).returncode
+            code = subprocess.run([*command, *extra], cwd=cwd, input=stdin).returncode
         except OSError as error:
-            sys.stderr.write(f'【提交前检查】本项目的检查「{" ".join(command)}」没法运行：{error}\n')
+            sys.stderr.write(f'【{when}前检查】本项目的检查「{name}」没法运行：{error}\n')
             return 1
         if code != 0:
-            sys.stderr.write(f'【提交前检查】本项目的检查「{" ".join(command)}」没通过（退出码 {code}），照上面的输出改完再提交。\n')
+            sys.stderr.write(f'【{when}前检查】本项目的检查「{name}」没通过（退出码 {code}），照上面的输出改完再{when}。\n')
             return 1
     return 0
 
@@ -83,16 +86,16 @@ def prepare_commit_msg(cwd: str, message_path: str) -> int:
     return 0
 
 
-def pre_push(stdin_text: str) -> int:
+def pre_push(cwd: str, remote, stdin: bytes) -> int:
     # 标准输入每行四段：本地引用 本地提交 远端引用 远端提交；远端还没有这个分支时，远端提交是全 0
-    for line in stdin_text.splitlines():
+    for line in stdin.decode('utf-8', 'replace').splitlines():
         fields = line.split()
         if len(fields) < 4 or fields[2] != f'refs/heads/{PROTECTED}':
             continue
         if set(fields[3]) == {'0'}:
             continue  # 远端还没有 main：新仓库的第一次推送
         block_with(MAIN_GUARD, '推送main', f'{fields[0]} → {fields[2]}', message_of('main-push'), exit_code=1)
-    return 0
+    return project_checks(cwd, guard_config.load().pre_push_commands, '推送', remote, stdin)
 
 
 def main(argv) -> int:
@@ -104,7 +107,7 @@ def main(argv) -> int:
     if hook == 'prepare-commit-msg':
         return prepare_commit_msg(cwd, argv[1])
     if hook == 'pre-push':
-        return pre_push(sys.stdin.buffer.read().decode('utf-8', 'replace'))
+        return pre_push(cwd, argv[1:3], sys.stdin.buffer.read())
     sys.stderr.write(f'护栏的 git 钩子入口：不认识的钩子「{hook}」\n')
     return 1
 
