@@ -14,7 +14,9 @@ try {
   p.on('pageerror', (e) => 错.push(e.message));
   await p.goto(网址);
   const 等 = (号, 选, 话) => 里面(p, 号).locator(选, 话 ? { hasText: 话 } : {}).first().waitFor({ timeout: 30000 });
-  await Promise.all([等('动态', '.lane'), 等('用量', '.four > li'), 等('出问题', '.rows h3', '头一回'), 等('定时', '.river li')]);
+  await Promise.all([等('用量', '.four > li'), 等('出问题', '.rows h3', '头一回'), 等('定时', '.river li')]);
+  await p.click('#tab-动态'); // 动态在左边铺着：换到极简才装它
+  await 等('动态', '.lane');
   check(推送 === 1, '五块都出来了，整页只开一条推送', `${推送} 条`);
 
   写(坏的('换了一样'));
@@ -32,7 +34,7 @@ try {
   const 收到 = await p.evaluate(() => window.__后头的.join());
   check(收到 === '换了一样,坏了也照常' && 错.length > 0 && 错.every((x) => x.includes('有一块坏了')), '一块出了错：报出来，排在它后面的照常收到', 收到);
 
-  await p.locator(框在('用量')).evaluate((x) => x.remove());
+  await 框在(p, '用量').evaluate((x) => x.remove());
   写(坏的('又换一样'));
   await 等('出问题', '.rows h3', '又换一样');
   check(错.every((x) => x.includes('有一块坏了')) && 推送 === 1, '拿掉一块，别的照常收到，也不另外开一条', 错.join('；'));

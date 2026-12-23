@@ -204,7 +204,7 @@ async function walk() {
     throw new Error('名字牌一直在动，没停下来');
   };
   const text = (f) => f.evaluate(() => document.body.innerText);
-  const SIZES = [[1440, 900], [1728, 1080], [1100, 760], [900, 900], [960, 640]]; // 900 那个是右半边挪到下面的版式；960×640 是应用最小窗口
+  const SIZES = [[1440, 900], [1951, 1308], [1728, 1080], [1100, 760], [900, 900], [960, 640]]; // 1951 是用户平时开的；900 是右半边挪到下面的版式；960×640 是应用最小窗口
   // 改窗口大小：等页面里真的收到、画过两帧、名字牌也停了
   const resize = async (page, [width, height]) => {
     await page.setViewportSize({ width, height });

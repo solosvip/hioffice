@@ -24,7 +24,6 @@ const BANNER = { wait: '正在接上看板…', down: '连不上问答台', lost
 board.dataset.draw = shell.look;
 meeting = await 画板(people, model, { 画法: shell.look, 给: { onPick: (id) => open(id), onLook: (no) => look(no), 会场: { headroom: 64, spread: true } } });
 const side = createLiveSide(sideEl, model, { onSelect: pick, onLook: (no) => look(no), onHover: (id) => meeting.eager(id) });
-side.短(meeting.画法 === '清单');
 const waits = createWaits(board, {
   onOpen: (no) => look(no), onNext: (no) => look(no),
   items: () => model.waits.map((w) => ({
@@ -44,7 +43,6 @@ function 换画(look) {
   meeting.换(look).then((换好) => {
     if (!换好) return; // 还没装好又拨走了
     board.dataset.draw = look;
-    side.短(look === '清单'); // 清单里写着各个项目，侧栏就不重样
     answer?.place();
   });
 }

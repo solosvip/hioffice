@@ -1,5 +1,5 @@
 // 原型的入口都打得开：原型首页、零件库、我的办公室上的每个链接，打开后不缺文件、不报错；办公室左边是早会、不显示「调一调」，
-// 右边五页按 1～5 都翻得到、都装得出来，整页不用往下滚。
+// 按 1～5 都到得了、都装得出来（2 是换到极简，左边铺上长河），整页不用往下滚。
 // 起因（11-07）：方案从 临时/ 和 我的办公室/ 搬进 零件库，路径全换了；拍板 A、B、C 早先就因为删了共用文件打不开，没人发现。
 // 先开预览（README），在仓库根目录运行：node 原型/零件/测试/入口.mjs；预览开在别的端口就前面写上 BASE=http://127.0.0.1:<端口>/
 import { createRequire } from 'node:module';
@@ -41,7 +41,7 @@ const 挨个开 = async () => {
   }
 };
 await Promise.all(Array.from({ length: 6 }, 挨个开)); // 六页一起开：五六十个链接一个一个开要好几分钟
-// 2. 我的办公室：早会铺满整窗、不显示「调一调」；右边五页都翻得到；整页一屏放得下
+// 2. 我的办公室：早会铺满整窗、不显示「调一调」；五张标签都到得了；整页一屏放得下
 {
   const { p, bad } = await visit(BASE + encodeURI('我的办公室/index.html'), 1500);
   await p.waitForSelector('#scene iframe', { timeout: 60000 }).catch(() => {}); // 电脑忙的时候，早会要过一会儿才装出来
@@ -55,16 +55,19 @@ await Promise.all(Array.from({ length: 6 }, 挨个开)); // 六页一起开：�
   check(box.w === box.iw && box.h === box.ih, '我的办公室：早会和窗口一样大', `${box.w}×${box.h}，窗口 ${box.iw}×${box.ih}`);
   check(f && await f.evaluate(() => !document.querySelector('.polish')), '我的办公室：早会里不显示「调一调」');
   const 翻到 = [];
-  for (const k of ['2', '3', '4', '5']) {
+  for (const k of ['3', '4', '5']) {
     await p.keyboard.press(k);
-    const 框 = await p.waitForSelector('#leaf.on .page.on.ready iframe', { timeout: 60000 }).catch(() => null);
+    const 框 = await p.waitForSelector('.page.on.ready iframe', { timeout: 60000 }).catch(() => null);
     翻到.push(框 ? await 框.getAttribute('title') : '没装出来');
     await p.waitForTimeout(500); // 翻页那一下走完
   }
-  check(翻到.join() === '动态和日记,AI 用量,出问题了,定时任务', '我的办公室：按 2～5 翻到另外四页，都装得出来', 翻到.join('、'));
+  check(翻到.join() === 'AI 用量,出问题了,定时任务', '我的办公室：按 3～5 翻到右边另外三页，都装得出来', 翻到.join('、'));
   await p.keyboard.press('1');
-  const 回来 = await p.waitForFunction(() => !document.querySelector('#leaf.on'), null, { timeout: 5000 }).then(() => true, () => false);
+  const 回来 = await p.waitForFunction(() => !document.querySelector('.page.on'), null, { timeout: 5000 }).then(() => true, () => false);
   check(回来, '我的办公室：按 1 翻回「进行中」');
+  await p.keyboard.press('2');
+  const 河 = p.frameLocator('#scene iframe').frameLocator('iframe[title="每个项目走到哪了"]').locator('.lane').first();
+  check(await 河.waitFor({ timeout: 60000 }).then(() => true, () => false), '我的办公室：按 2 换到极简，左边铺上长河');
   const 多出 = await p.evaluate(() => { const d = document.documentElement; return Math.max(d.scrollHeight - innerHeight, d.scrollWidth - innerWidth); });
   check(多出 <= 0, '我的办公室：一屏放得下，不用滚', `多出 ${多出}`);
   check(!bad.length, '我的办公室：不报错', bad.join('；'));

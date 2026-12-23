@@ -1,5 +1,5 @@
-// 「出问题了」接真数据（工单 27）：在「我的办公室」里翻到这一块看一遍：条从坏的那天拖到现在、叉在没成的那几天、复制给 AI 真的复制到了、
-// 多了收起来、少见情形照实说、四种窗口大小互不压不出格（要先装浏览器控制工具，见 README）。
+// 「出问题了」接真数据（工单 27、37）：在「我的办公室」里翻到这一块看一遍：条从坏的那天拖到现在、叉在没成的那几天、「现在」骑在线的正中、
+// 复制给 AI 真的复制到了、多了收起来、少见情形照实说、四种窗口大小互不压不出格（要先装浏览器控制工具，见 README）。
 // 怎么说在 出问题规则.mjs，哪几样算在 看板/测试/test_出问题.py，都不用开浏览器。用法：node 原型/零件/测试/出问题真数据.mjs [--拍 <放图的文件夹>]
 import { 走查 } from './走查底子.mjs';
 
@@ -24,15 +24,24 @@ const 有 = (毛病, 改 = {}) => ({ 出问题: { 看着, 毛病, 起时: {}, ..
 await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   await 等('.rows > li:nth-child(3)');
   const 看 = async () => ({ ...await 量(要量, '.card', 19), ...await f.locator('html').evaluate((d) => {
-    const r = (e) => e.getBoundingClientRect();
+    const r = (e) => e.getBoundingClientRect(), 露着 = (e) => !!e && r(e).width > 0;
+    const 线们 = [...d.querySelectorAll('.row')].map((x) => { // 「现在」那根线，每一行画自己那一截
+      const s = getComputedStyle(x, '::after'), 盒 = r(x);
+      return { 中: 盒.right - parseFloat(s.right) - parseFloat(s.width) / 2, 上: 盒.top + parseFloat(s.top), 下: 盒.bottom - parseFloat(s.bottom) };
+    });
+    const 囊 = r(d.querySelector('.axis em')), 此刻 = 线们[0]?.中;
+    const 挨着线 = [...d.querySelectorAll('.who h3, .kind, .age, .ask, .what')].filter((e) => 露着(e) && r(e).left < 此刻 + 1 && r(e).right > 此刻 - 1);
     return {
       题: d.querySelector('h2').textContent, 按钮: Math.min(...[...d.querySelectorAll('.ask')].map((e) => r(e).height)),
+      线: { 不正: Math.max(...线们.map((x) => Math.abs(x.中 - 此刻)), Math.abs((囊.left + 囊.right) / 2 - 此刻)), 断开: 线们.some((x, i) => i && x.上 > 线们[i - 1].下 + 0.5),
+        离囊: 线们[0]?.上 - 囊.bottom, 压着: 挨着线.map((e) => e.className || e.textContent) },
+      勾: 露着(d.querySelector('.calm svg')), 小人: [...d.querySelectorAll('.face')].some(露着),
       行: [...d.querySelectorAll('.rows > li')].map((li) => {
-        const 道 = r(li.querySelector('.track')), 宽 = 道.width - 2, 杠 = li.querySelector('.bar'), 条 = r(杠), 话 = li.querySelector('.what');
-        const 叉们 = [...li.querySelectorAll('.miss')].map(r), 到天 = (px) => (px / 宽) * 14;
-        return { 天: 到天(条.width), 最短: 到天(14), 贴右: Math.abs(条.right - (道.right - 2)), 早: 杠.hasAttribute('data-early'), 态: li.dataset.s,
-          字断: 话.scrollWidth > 话.clientWidth, 叉: 叉们.map((e) => 14 - 到天(e.left - 道.left)), 叉出格: 叉们.some((e) => e.right > 道.right - 1),
-          图: li.querySelector('.who img')?.naturalWidth > 0, 多久: li.querySelector('.age').textContent };
+        const 道 = r(li.querySelector('.track .span')), 杠 = li.querySelector('.bar'), 条 = r(杠), 话 = li.querySelector('.what'), 标 = li.querySelector('.who img');
+        const 叉们 = [...li.querySelectorAll('.miss')].map(r), 到天 = (px) => (px / 道.width) * 14;
+        return { 天: 到天(条.width), 最短: 到天(14), 贴右: Math.abs(条.right - 此刻), 早: 杠.hasAttribute('data-early'), 态: li.dataset.s,
+          字断: 话.scrollWidth > 话.clientWidth, 叉: 叉们.map((e) => 14 - 到天(e.left - 道.left)), 叉出格: 叉们.some((e) => e.right > 此刻 - 1),
+          图: 露着(标) ? (标.naturalWidth ? '图' : '裂') : '', 多久: li.querySelector('.age').textContent };
       }),
     };
   }) });
@@ -42,8 +51,9 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   check(样.总 === '3 样要管，另外 20 样好着：定时任务 10、你答了的事 5、AI 额度 3、看板自己 2', `${w}：顶上写明几样要管、别的都查过`, 样.总);
   check([9, 4, 0.2].every((n, i) => 约(样.行[i].天, Math.max(n, 样.行[i].最短)) && 样.行[i].贴右 < 1), `${w}：条从坏的那天拖到「现在」，长短就是几天`, 样.行.map((x) => x.天.toFixed(2)).join());
   check(样.行[0].叉.length === 2 && 约(样.行[0].叉[0], 9) && 约(样.行[0].叉[1], 2), `${w}：叉落在没成的那两回`, 样.行[0].叉.map((x) => x.toFixed(2)).join());
-  check(样.行.map((x) => `${x.态} ${x.多久}`).join() === 'bad 9 天,warn 4 天,warn 4 小时' && 样.行.every((x) => x.图),
-    `${w}：急的红、别的橙，写明多久，小人和图标都在`);
+  check(样.行.map((x) => `${x.态} ${x.多久}`).join() === 'bad 9 天,warn 4 天,warn 4 小时', `${w}：急的红、别的橙，写明多久`);
+  check(样.行.map((x) => x.图).join() === ',,图' && !样.小人, `${w}：额度那行用自己的图标，不画小人头像`, 样.行.map((x) => x.图).join());
+  check(样.线.不正 <= 0.6 && !样.线.断开 && 样.线.离囊 <= 0 && !样.线.压着.length, `${w}：「现在」骑在线的正中，线从它底下一直垂到最后一行，不断、不压字和按钮`, JSON.stringify(样.线));
   check(样.按钮 >= 36, `${w}：按钮够大`, 样.按钮);
   await 拍('平常');
   await f.locator('.rows > li').nth(1).evaluate((li) => { li.记号 = true; });
@@ -74,6 +84,7 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   await 等('.calm', '没有要你管的');
   样 = await 看();
   check(样.题 === '都好着' && 样.总.startsWith('一分钟看一遍：定时任务 11') && !(await f.locator('.time').isVisible()) && !样.压.length, `${w}：没事时说都好着，写明一直看着哪些`, 样.总);
+  check(样.勾 && !样.小人, `${w}：没事时一个安静的勾，也不画小人`);
   await 拍('没事');
   写(有([], { 看着: { 看板自己: 2 } }));
   await 等('.off:not([hidden])', '定时任务好没好不知道');

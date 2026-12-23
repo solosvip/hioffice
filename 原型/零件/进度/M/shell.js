@@ -2,7 +2,7 @@
 // 放进 iframe、或网址带 ?embed / ?bare 时不显示演示按钮，整页就是这一格（给对比页用）。
 // 对外：mountShell({ title, model, onSize }) → { board, toast }
 //   onSize({ w, h, side, lay, look, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏，lay 是外面定好的排法（没定是空的），
-//     look 是会场那块画什么（画法.js）；网址带 ?look=清单 能单独看
+//     look 是会场那块画什么（画法.js）；网址带 ?look=长河 能单独看
 //   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
 import { 捎出去 } from '../../共用/捎话.js';
 
@@ -50,11 +50,13 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   new ResizeObserver(size).observe(room);
 
   // 嵌在「我的办公室」里时，四边各让出多少给浮着的面板、要不要自己的侧栏，由外面那一页说了算：
-  // 网址带 ?inset=上,右,下,左&side=0&mic=1；之后要变，外面那一页 postMessage({ 早会: { inset: [上, 右, 下, 左], side: true, mic: true, show: 1 } })
-  // mic：窗口底下正中浮着随身话筒，飘字冒在它上面，会场那块要是能滚，底下多空一截（--foot）；show：侧栏有多实（0～1），外面那一页拿别的内容换它时，叠着淡进淡出
-  // lay：左右排还是上下排（版式.js），外面照整个窗口定；look：会场那块画什么（画法.js）；esc：按 Esc 归不归这一页，外面右边翻着别的页时先归它
-  let edges = [0, 0, 0, 0], mic = false, ownEsc = true;
-  function give({ inset, side: want, mic: has, show, lay: how, look: draw, esc }) {
+  // 网址带 ?inset=上,右,下,左&side=0&mic=1；之后要变，外面那一页 postMessage({ 早会: { inset: [上, 右, 下, 左], side: true, mic: true, show: true } })
+  // mic：窗口底下正中浮着随身话筒，飘字冒在它上面，会场那块要是能滚，底下多空一截（--foot）
+  // show：侧栏里的字露不露（网址写 &show=0 是一上来就不露）。外面那一页翻到别的，就站在侧栏这块玻璃上：玻璃不动，字淡掉（侧栏.css）；
+  //   这时按 Esc 先归外面，还没归到这一页（ownEsc）
+  // lay：左右排还是上下排（版式.js），外面照整个窗口定；look：会场那块画什么（画法.js）
+  let edges = [0, 0, 0, 0], mic = false, shown = true;
+  function give({ inset, side: want, mic: has, show, lay: how, look: draw }) {
     if (Array.isArray(inset) && inset.length === 4 && inset.every(Number.isFinite)) {
       edges = inset.map((n) => Math.max(0, n));
       room.style.inset = edges.map((n) => `${n}px`).join(' ');
@@ -64,14 +66,16 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     if (typeof has === 'boolean') mic = has;
     if (typeof how === 'string') lay = how;
     if (typeof draw === 'string') look = draw;
-    if (typeof esc === 'boolean') ownEsc = esc;
-    if (Number.isFinite(show)) board.style.setProperty('--side-show', show);
+    if (typeof show === 'boolean') { shown = show; board.toggleAttribute('data-turned', !show); }
     const 筒占 = Math.max(0, mic ? 76 - edges[2] : 0); // 话筒离底 16、高 52，再空 8
     board.style.setProperty('--toast-bottom', `${Math.max(16, 筒占)}px`);
     board.style.setProperty('--foot', `${筒占}px`);
   }
   if (window.self !== window.top) {
-    give({ inset: qs.get('inset')?.split(',').map(Number), side: qs.get('side') !== '0', mic: qs.get('mic') === '1', lay: qs.get('lay') });
+    give({
+      inset: qs.get('inset')?.split(',').map(Number), side: qs.get('side') !== '0', mic: qs.get('mic') === '1',
+      show: qs.get('show') !== '0', lay: qs.get('lay'),
+    });
     addEventListener('message', (e) => {
       if (e.source !== window.parent || !e.data?.早会) return;
       give(e.data.早会);
@@ -89,7 +93,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     const el = document.createElement('div'); el.className = 'toast'; el.textContent = text;
     board.append(el); setTimeout(() => el.remove(), 2600);
   }
-  return { board, toast, size, get look() { return look; }, get ownEsc() { return ownEsc; } };
+  return { board, toast, size, get look() { return look; }, get ownEsc() { return shown; } };
 }
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -82,4 +82,17 @@ await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check 
   写({ 定时: null });
   await 等('.sum', '问不到系统');
   check(!(await f.locator('.card').count()), `${w}：一个都没有、问不到系统，各照实说`);
+
+  if (w !== 1440) return; // 排得开的那种样子只在零件库自己那一页：「现在」那条线从胶囊底下正中一路接到最后一行，中间不断
+  写(班(平常));
+  await p.goto(new URL('/零件/定时/D/index.html?nopolish', p.url()).href);
+  await p.locator('.river ol li:nth-child(3)').waitFor();
+  const 线 = await p.evaluate(() => {
+    const r = (e) => e.getBoundingClientRect(), 数 = (e, 样) => parseFloat(getComputedStyle(e, '::after')[样]);
+    const 胶囊 = r(document.querySelector('.head .day em')), 天们 = [...document.querySelectorAll('.river ol .day')];
+    const 段们 = [[胶囊.top, 胶囊.bottom + 数(document.querySelector('.head .day em'), 'height')],
+      ...天们.map((e) => [r(e).top + 数(e, 'top'), r(e).bottom - 数(e, 'bottom')])];
+    return { 断: Math.max(...段们.slice(1).map(([上], i) => 上 - 段们[i][1])), 偏: 胶囊.left + 胶囊.width / 2 - r(天们[0]).left - 数(天们[0], 'left') };
+  });
+  check(线.断 < 0.5 && Math.abs(线.偏) < 0.6, '排得开时：「现在」那条线从胶囊底下正中接下来，中间不断', `最大一处断开 ${线.断.toFixed(1)}，偏 ${线.偏.toFixed(1)}`);
 });

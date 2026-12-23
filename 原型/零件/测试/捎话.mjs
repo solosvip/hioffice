@@ -1,8 +1,8 @@
 // 走查「捎话」（原型/零件/共用/捎话.js）：一页里嵌着早会和「动态和日记」，焦点在里面时，外面那页照样收得到翻页的几个键和两指横滑。
 // 照问答台看原型的样子来：外面那页自己也关在隔离框里，里外互相读不到。
 // 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会每一下都画（以前当成没人看，慢三倍）。
-// 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收；
-// 台上有人时 Esc 归谁由外面说了算，外面递进来的 Esc 早会照办、不再捎回去。
+// 再查外层和早会来回说的话：点开一组外面收得到；叫它让出右边一大块，它照做，会场收窄了人也跟着收；
+// 外面翻着别的页（show: false）时，侧栏里的字让开、按 Esc 先归外面；翻回来又归早会；外面递进来的 Esc 早会照办、不再捎回去。
 import { createRequire } from 'node:module';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 
@@ -67,13 +67,18 @@ try {
   check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
   await 听('在早会里点开一组：外面那页收得到，好翻回来看它', '看组', () => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id)));
   const 外页 = await 找('/外'), 台上 = () => 会.evaluate(() => window.__m.meeting.speaker);
-  await 外页.evaluate(() => window.早.让({ esc: false }));
+  const 侧栏 = () => 会.evaluate(() => getComputedStyle(document.querySelector('#content > *')).visibility);
+  await 外页.evaluate(() => window.早.让({ show: false }));
+  await 会.waitForFunction(() => getComputedStyle(document.querySelector('#content > *')).visibility === 'hidden', null, { timeout: 5000 }).catch(() => {});
+  check(await 侧栏() === 'hidden', '外面翻到别的页：侧栏里的字让开，玻璃还在', await 侧栏());
   await 听('外面右边翻着别的页：台上有人时按 Esc，先归外面', 'Escape', async () => {
     await 会.locator('#room').click({ position: { x: 3, y: 3 } });
     await p.keyboard.press('Escape');
   });
   check(await 台上(), '这一下台上的人不动', await 台上());
-  await 外页.evaluate(() => window.早.让({ esc: true }));
+  await 外页.evaluate(() => window.早.让({ show: true }));
+  await 会.waitForFunction(() => !document.getElementById('board').hasAttribute('data-turned'), null, { timeout: 5000 }).catch(() => {});
+  check(await 侧栏() === 'visible', '外面翻回来了：侧栏里的字也回来', await 侧栏());
   await 听('外面翻回来了：Esc 归早会，不往外捎', '', () => p.keyboard.press('Escape'));
   check(await 台上() === null, '台上的人回座位了');
   await 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id));
@@ -82,10 +87,16 @@ try {
   await 听('没什么可关的时候递进去，也不来回传', '', () => 外页.evaluate(() => { 递('Escape'); }));
   const 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
   const 平时 = await 场();
-  await 外页.evaluate(() => { document.getElementById('a').style.height = '900px'; window.早.让({ side: false, show: 0.5, inset: [0, innerWidth - 480, 0, 0] }); });
+  const 栏 = await 会.evaluate(() => {
+    const 右 = (号) => document.getElementById(号).getBoundingClientRect().right;
+    return 右('room') - 右('people');
+  });
+  await 外页.evaluate((栏宽) => { // 侧栏还占它那么宽，剩给会场 480
+    document.getElementById('a').style.height = '900px';
+    window.早.让({ lay: 'lr', inset: [0, innerWidth - 480 - 栏宽, 0, 0] });
+  }, 栏);
   await 会.waitForFunction(() => window.__m.meeting.layout.deep > 1.296, null, { timeout: 20000 }).catch(() => {});
   check(平时 === '0.80,1.00' && await 场() === '0.54,1.30', '外面让早会挤到又窄又高：马蹄形左右收、前后拉开', `${平时} → ${await 场()}`);
-  check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--side-show')) === '0.5', '外面叫侧栏淡一半，它照做');
   check((await fetch(`${台.根}/..%2fREADME.md`)).status === 404, '走查用的小服务只给 原型/ 里的文件，外面的不给');
   check(!错.length, '全程没有报错', 错.join('；'));
 } finally { await b.close(); 台.关(); }

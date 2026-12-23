@@ -50,5 +50,5 @@
 }
 [data-form="tall"] #mode > i { width: 40px; height: 40px; }
 [data-form="tall"] #mode[data-on="极简"] > i { transform: translateX(40px); }
-@media (max-width: 599px) { #mode { display: none; } } /* 手机那么窄：标签都快站不下了，开关不放 */
+@media (max-width: 599px) { #mode[data-on="标准"] { display: none; } } /* 手机那么窄：五张标签都在时站不下，见 摆.js 的 开关 */
 @media (prefers-reduced-motion: reduce) { #mode, #mode * { transition: none; } }

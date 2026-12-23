@@ -55,29 +55,6 @@
 .side .c-n { background: color-mix(in srgb, var(--gs-you) 24%, var(--white)); color: var(--ink-heed); }
 .side .c-risk { background: color-mix(in srgb, var(--st-error) 76%, var(--ink)); color: var(--white); }
 
-/* —— 左边是清单时（真数据侧栏.js 的 短）：最上面那块下面，整块都给「刚刚」 ——
-   窗口多高露多少条（--n），都是整行：一条高 40，条与条至少隔 12，多出来的匀到中间，卡片正好铺到底。剩下的在卡片里滚，停下来也是整行。
-   100cqh 是 .rest 的高：减 48 是卡片最高多少（灰底上 12、标题 20、标题下 8、灰底下 8），再减卡片自己上下的边 24 是 72。
-   上下排时侧栏本来就矮，不套第二层滚动：有几条写几条，和标准版一样整块一起滚 */
-#board[data-layout="lr"] #content.side[data-short], #board[data-layout="float"].side-open #content.side[data-short] {
-  display: flex; flex-direction: column; justify-content: flex-start; }
-.side .rest { margin-top: 20px; }
-.side .rest .recent { margin-top: 0; }
-.side .rest h3 { line-height: 20px; }
-.side .rest .news { grid-auto-rows: 40px; }
-.side .rest .news li:first-child { animation: none; } /* 新来的那条由 真数据侧栏.js 淡进来 */
-#board:not([data-layout="tb"]) .rest { flex: 1 1 0; min-height: 216px; /* 再矮也露得下 3 条 */ container-type: size; }
-#board:not([data-layout="tb"]) .rest .news { --n: round(down, (100cqh - 60px) / 52px, 1); max-height: calc(100cqh - 48px);
-  row-gap: calc((100cqh - 72px - 40px * var(--n)) / (var(--n) - 1));
-  overflow-y: auto; scroll-snap-type: y mandatory; scroll-padding-top: 12px; scrollbar-width: none; }
-.side .rest .news::-webkit-scrollbar { display: none; }
-.side .rest .news li { scroll-snap-align: start; }
-.side .rest .news:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* 拨开关时旧的那一份，叠在原处淡掉。玻璃和最上面那块，底下新的已经有了，不画第二遍 */
-.side.was { grid-area: auto; position: absolute; z-index: 5; background: none; border-color: transparent; box-shadow: none; pointer-events: none;
-  backdrop-filter: none; -webkit-backdrop-filter: none; }
-.side.was .brief, .side.was .pb-link { visibility: hidden; }
-
 /* —— 项目看板 —— */
 .side .pb-waits { display: grid; gap: var(--pb-sp-2); margin-top: var(--pb-sp-4); }
 .side .pb-waits .pb-need { margin-top: 0; }

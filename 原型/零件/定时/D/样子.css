@@ -93,6 +93,16 @@
   white-space: nowrap;
   transform: translateX(-50%);
 }
+.head .day em::after { /* 从胶囊正中接到第一行 */
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 4px;
+  margin-left: -1px; /* 间距例外：线 2 宽，往左让一半 */
+  background: var(--ink);
+}
 .head .next { display: block; color: var(--dim); font-size: var(--text-label-sm); line-height: 16px; }
 .bus { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .bus li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
@@ -102,7 +112,6 @@
 [data-bad] .kind { color: var(--color-error-strong); font-weight: 600; }
 .embed, .embed body { overflow: hidden; }
 .embed body { min-height: 0; }
-.embed .river { flex: 1; } /* 没几班的时候撑开的是河那张卡（题头.css 的 --least） */
 @media (max-width: 1000px) {
   .river { --board: 200px; padding-left: 16px; }
   .row { grid-template-columns: 168px 132px minmax(0, 1fr) var(--board); }

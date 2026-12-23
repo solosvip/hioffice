@@ -1,18 +1,19 @@
-// 右下角「标准 / 极简」那个开关（工单 35）：拨到极简，小人全收走、左边铺满长河；拨回来，小人落回座位；拨在哪边记得住。
+// 「标准 / 极简」两版（工单 35、37）：拨右下角的开关、点「动态」、按 2 都是换到极简——小人全收走，左边铺满长河，那张标签也收起来；
+// 拨回来，小人落回座位。两版的右边一模一样，都站在早会侧栏那块玻璃上，翻来翻去左边一点不动。拨在哪边记得住。
 // node 原型/零件/测试/两版真数据.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查两版」会跑它）
-import { 开场, 样例, 里面, 框在 } from './走查底子.mjs';
+import { 开场, 样例, 里面, 框在, 场框 as 场, 河框, 停稳 } from './走查底子.mjs';
 
 const { b, 网址, 写, check, 断开, 收拾, 结账 } = await 开场(样例), 错 = [];
-const 大 = { width: 1951, height: 1308 };
-const 场 = '#scene iframe', 河框 = 'iframe[title="每个项目走到哪了"]';
+const 大 = { width: 1951, height: 1308 }, 三页 = ['用量', '出问题', '定时'];
 try {
   const p = await b.newPage({ viewport: 大 });
   p.on('pageerror', (e) => 错.push(e.message));
   p.on('response', (r) => { if (r.status() >= 400) 错.push(`${r.status()} ${decodeURI(r.url())}`); });
-  const 会 = p.frameLocator(场), 河 = 会.frameLocator(河框);
+  const 会 = p.frameLocator(场), 河 = 里面(p, '动态');
   const 拨 = (版) => p.locator(`#mode button[data-mode="${版}"]`).click();
-  const 标签们 = () => p.locator('#tabs [role="tab"]:not([hidden])').evaluateAll((们) => 们.map((x) => x.id.slice(4)).join());
-  const 方 = (选) => p.locator(选).evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
+  const 标签们 = () => p.locator('#tabs .tab').evaluateAll((们) => 们.filter((x) => getComputedStyle(x).visibility === 'visible').map((x) => x.id.slice(4)).join());
+  const 方 = (哪) => 哪.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
+  const 在哪版 = () => p.locator('#mode').getAttribute('data-on'), 翻在 = () => p.evaluate(() => window.__办公室.现);
   const 台上 = (取) => p.locator(场).evaluate((框, 取) => new Function('m', `return ${取}`)(框.contentWindow.__m), 取);
   const 等到 = async (选, 几, 多久 = 15000) => { // 等到正好有几个；到时候还不是，就照实说现在几个
     const 到 = Date.now() + 多久;
@@ -21,16 +22,65 @@ try {
   };
   const 左边 = async () => `画布 ${await 会.locator('#people canvas').count()}，长河 ${await 会.locator(河框).count()}，层 ${await 会.locator('.look-layer').count()}`;
 
-  // —— 头一回打开是标准；拨到极简 ——
+  const 到极简 = async () => { await 河.locator('.lane').first().waitFor({ timeout: 30000 }); await 等到(会.locator('.look-layer'), 1); };
+  const 到标准 = async () => { await 会.locator('#people canvas').waitFor({ timeout: 30000 }); await 等到(会.locator('.look-layer'), 1); };
+  // 三页挨个翻一遍，记下右边每样东西在哪、有没有不对的；取左：左边现在什么样，翻完一页就再看一眼
+  async function 翻三页(取左) {
+    const 原来 = await 取左(), 在 = {}, 不对 = [];
+    for (const 号 of 三页) {
+      await p.locator(`#tab-${号}`).click();
+      await 里面(p, 号).locator('.card').first().waitFor({ timeout: 30000 });
+      await 停稳(p);
+      const 里 = await 框在(p, 号).evaluate((框) => {
+        const d = 框.contentDocument, 看得见 = (e) => e.getClientRects().length, 圆 = (r) => [r.x, r.y, r.width, r.height].map(Math.round).join();
+        return { 框: 圆(框.getBoundingClientRect()), 卡: [...d.querySelectorAll('.card')].map((e) => 圆(e.getBoundingClientRect())).join(' '),
+          横: d.documentElement.scrollWidth - 框.clientWidth, 脸: [...d.querySelectorAll('.face')].some(看得见) };
+      });
+      在[号] = [await 方(p.locator('#leaf')), 里.框, 里.卡].join(' | ');
+      if (里.横 > 0) 不对.push(`${号} 横着多出 ${里.横}`);
+      if (里.脸) 不对.push(`${号} 有小人头像`);
+      if (await 取左() !== 原来) 不对.push(`${号} 左边动了 ${原来} → ${await 取左()}`);
+    }
+    await p.keyboard.press('Escape');
+    return { 在, 不对 };
+  }
+
+  // —— 头一回打开是标准：右边翻来翻去，会场一点不动 ——
   await p.goto(网址);
   await 会.locator('#people canvas').waitFor({ timeout: 30000 });
-  check(await p.locator('#mode').getAttribute('data-on') === '标准' && await 标签们() === '早会,动态,用量,出问题,定时', '头一回打开是标准：五张标签', await 标签们());
+  check(await 在哪版() === '标准' && await 标签们() === '早会,动态,用量,出问题,定时', '头一回打开是标准：五张标签', await 标签们());
   await 会.locator('#content .card').first().waitFor();
-  await 拨('极简');
-  await 河.locator('.lane').first().waitFor({ timeout: 30000 });
-  await 等到(会.locator('.look-layer'), 1);
-  check(await 左边() === '画布 0，长河 1，层 1', '拨到极简：3D 那一套整个收走，换成长河', await 左边());
+  await 停稳(p);
+  const 镜头 = () => 台上('[m.meeting.stage.renderer.domElement.clientWidth, ...m.meeting.stage.camera.position.toArray().map((x) => x.toFixed(3))].join()');
+  const 侧 = await 会.locator('#content').evaluate((e) => { // 侧栏那块玻璃，去掉边上那圈亮线
+    const r = e.getBoundingClientRect();
+    return [r.x + 1, r.y + 1, r.width - 2, r.height - 2].map(Math.round).join();
+  });
+  const 标准的 = await 翻三页(镜头);
+  check(!标准的.不对.length, '标准：翻到用量、出问题、定时，会场不变窄、镜头不动，也没有小人头像、不横着多出来', 标准的.不对.join('；'));
+  check(三页.every((号) => 标准的.在[号].startsWith(侧)), '那三页正好站在侧栏那块玻璃里，一像素不差', `${侧} · ${标准的.在.用量}`);
+
+  // —— 点「动态」就是换到极简 ——
+  const 动态签 = p.locator('#tab-动态');
+  await p.locator('#tab-定时').click();
+  await 会.locator('body').evaluate(() => { // 一帧一帧记：左边最实的那一层有多实
+    window.__实 = [];
+    const 记 = () => {
+      const 们 = [...document.querySelectorAll('.look-layer')].map((e) => Number(getComputedStyle(e).opacity));
+      window.__实.push(Math.max(0, ...们));
+      if (!window.__够了) requestAnimationFrame(记);
+    };
+    requestAnimationFrame(记);
+  });
+  await 动态签.dblclick(); // 连点两下：第二下不能落到顶上来的「用量」上
+  check(await 在哪版() === '极简' && await 翻在() === '早会', '点「动态」：开关滑到「极简」，右边回「进行中」；手快连点两下也不会误开「用量」', `${await 在哪版()} ${await 翻在()}`);
+  await 到极简();
+  const 实 = await 会.locator('body').evaluate(() => { window.__够了 = true; return window.__实; });
+  check(Math.min(...实) >= 0.4, '换过去的时候左边一刻也不空：旧的还在，新的才盖上来', `${实.length} 帧里最淡的一帧 ${Math.min(...实).toFixed(2)}`);
+  check(await 左边() === '画布 0，长河 1，层 1', '小人那一套 3D 整个收走，换成长河', await 左边());
+  await 停稳(p);
   check(await 标签们() === '早会,用量,出问题,定时', '「动态」就在左边铺着，标签剩四张', await 标签们());
+  check(await p.evaluate(() => document.getElementById('tab-动态').inert), '收起来的那张，键盘和读屏也走不到');
   check(!(await 会.locator('.waits').isVisible()), '顶上那一叠不摆了：在等你的写在侧栏里');
 
   const 顶上数 = () => 河.locator('.nums li').evaluateAll((们) => 们.map((x) => x.lastChild.textContent).join());
@@ -39,30 +89,18 @@ try {
   check(await 顶上数() === '你定了,做完了', '翻到前一天：那天你定了几件、做完几件都写', await 顶上数());
   await 河.locator('#next').click();
 
-  // —— 右边翻来翻去，左边一点不动 ——
-  const 侧 = await 会.locator('#content').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
-  const 量左 = () => 会.locator(河框).evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
-  const 原来 = await 量左(), 动过 = [], 宽了 = [], 有脸 = [];
-  for (const 号 of ['用量', '出问题', '定时']) {
-    await p.locator(`#tab-${号}`).click();
-    await 里面(p, 号).locator('.card').first().waitFor({ timeout: 30000 });
-    await p.waitForTimeout(700);
-    if (await 量左() !== 原来) 动过.push(`${号} ${await 量左()}`);
-    if (await 方('#leaf') !== 侧) 宽了.push(`${号} ${await 方('#leaf')}`);
-    const 横 = await p.locator(框在(号)).evaluate((框) => 框.contentDocument.documentElement.scrollWidth - 框.clientWidth);
-    if (横 > 0) 宽了.push(`${号} 横着多出 ${横}`);
-    if (await 里面(p, 号).locator('.face').evaluateAll((们) => 们.some((e) => e.getClientRects().length))) 有脸.push(号);
-  }
-  if (await 河.locator('.face').evaluateAll((们) => 们.some((e) => e.getClientRects().length))) 有脸.push('长河');
-  check(!动过.length, '翻到用量、出问题、定时：左边的长河一点不动', 动过.join('；') || 原来);
-  check(!宽了.length, '那三页和侧栏一样宽、一样高，里面不横着多出来', 宽了.join('；') || 侧);
-  check(!有脸.length, '哪一页都没有小人头像', 有脸.join('、'));
+  // —— 右边翻来翻去，长河一点不动；和标准那版一像素不差 ——
+  const 极简的 = await 翻三页(() => 方(框在(p, '动态')));
+  if (await 河.locator('.face').evaluateAll((们) => 们.some((e) => e.getClientRects().length))) 极简的.不对.push('长河有小人头像');
+  check(!极简的.不对.length, '极简：翻到用量、出问题、定时，长河一点不动，哪一页都没有小人头像', 极简的.不对.join('；'));
+  const 两样的 = 三页.filter((号) => 极简的.在[号] !== 标准的.在[号]);
+  check(!两样的.length, '两版的右边一模一样：玻璃、里面那一页、每张白卡片都在同一个地方', 两样的.map((号) => `${号} ${标准的.在[号]} → ${极简的.在[号]}`).join('；'));
 
   // —— 键盘照剩下的四张数；Esc 回来 ——
-  await p.keyboard.press('Escape'); await p.keyboard.press('2');
-  const 二 = await p.evaluate(() => window.__办公室.现);
+  await p.keyboard.press('2');
+  const 二 = await 翻在();
   await p.keyboard.press('Escape');
-  check(二 === '用量' && await p.evaluate(() => window.__办公室.现) === '早会', '按 2 是第二张标签「用量」，Esc 回「进行中」', 二);
+  check(二 === '用量' && await 翻在() === '早会', '按 2 是第二张标签「用量」，Esc 回「进行中」', 二);
 
   // —— 点侧栏、点长河 ——
   await p.waitForTimeout(500);
@@ -90,20 +128,31 @@ try {
   // —— 记得住 ——
   await p.reload();
   await 河.locator('.lane').first().waitFor({ timeout: 30000 });
-  check(await p.locator('#mode').getAttribute('data-on') === '极简' && await 会.locator('#people canvas').count() === 0, '关掉再开：还是极简，3D 那一套从头到尾没装', await 左边());
+  check(await 在哪版() === '极简' && await 会.locator('#people canvas').count() === 0, '关掉再开：还是极简，3D 那一套从头到尾没装', await 左边());
+  await p.evaluate(() => localStorage.setItem('hioffice.版', '标准'));
   await p.goto(`${网址}#${encodeURIComponent('动态')}`); await p.reload();
   await 河.locator('.lane').first().waitFor({ timeout: 30000 });
-  check(await p.evaluate(() => window.__办公室.现) === '早会', '极简时带着「#动态」打开：落在「进行中」，不翻到一页没有标签的', await p.evaluate(() => window.__办公室.现));
+  const 带着井号 = [await 在哪版(), await 翻在(), await 会.locator('#people canvas').count(), await p.evaluate(() => localStorage.getItem('hioffice.版'))].join();
+  check(带着井号 === '极简,早会,0,极简', '网址带着「#动态」打开：直接是极简，右边是「进行中」，也记住', 带着井号);
+  await p.goto(网址);
+  await 河.locator('.lane').first().waitFor({ timeout: 30000 });
 
   // —— 各种窗口大小 ——
-  for (const [w, h] of [[1951, 1308], [1440, 900], [960, 640], [900, 1250], [640, 900]]) {
+  for (const [w, h] of [[1951, 1308], [1573, 1304], [1440, 900], [960, 640], [900, 1250], [640, 900], [390, 844]]) {
     await p.setViewportSize({ width: w, height: h });
     await p.waitForTimeout(700);
     const 位 = await p.evaluate(() => {
-      const 们 = Object.fromEntries(['mode', 'tabs'].map((x) => [x, document.getElementById(x).getBoundingClientRect()])), { mode: m, tabs: t } = 们;
-      const 内 = document.querySelector('#scene iframe').contentDocument, 侧 = 内.getElementById('content').getBoundingClientRect();
-      const 碰 = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
-      return { 碰: 碰(m, t) || 碰(m, 侧), 出: m.right > innerWidth || m.bottom > innerHeight || m.width < 40, 底: innerHeight - m.bottom, 右: innerWidth - m.right };
+      const 方 = (e) => e.getBoundingClientRect(), 碰 = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
+      const 开关 = 方(document.getElementById('mode')), 侧 = 方(document.querySelector('#scene iframe').contentDocument.getElementById('content'));
+      const 签们 = [...document.querySelectorAll('.tab:not([data-away])')], 签 = 签们.map(方), 竖 = 签[1].top > 签[0].top + 9;
+      const 隔 = new Set(签.slice(1).map((r, i) => Math.round(竖 ? r.top - 签[i].bottom : r.left - 签[i].right))); // 收走一张，剩下的合拢了没有
+      const 歪 = 签们.filter((张, i) => { // 名字和件数都在自己那张标签里，横排时踩着同一条中线
+        const 字 = [...张.querySelectorAll('.name b, .n[data-on]')].map(方), 框 = 签[i];
+        return 字.some((r) => r.top < 框.top + 4 || r.bottom > 框.bottom - 4 || r.left < 框.left || r.right > 框.right)
+          || (!竖 && 字.some((r) => Math.abs((r.top + r.bottom) / 2 - 框.top - 20) > 1));
+      });
+      return { 碰: 签.some((r) => 碰(开关, r)) || 碰(开关, 侧), 出: 开关.right > innerWidth || 开关.bottom > innerHeight || 开关.width < 40,
+        底: innerHeight - 开关.bottom, 右: innerWidth - 开关.right, 隔: [...隔].join('、'), 歪: 歪.map((张) => 张.dataset.id).join('、') };
     });
     const 量 = await 会.locator(河框).evaluate((框) => {
       const d = 框.contentDocument.documentElement, 卷 = 框.parentNode, 末 = 框.contentDocument.querySelector('.route').getBoundingClientRect();
@@ -113,6 +162,7 @@ try {
       return { 横: d.scrollWidth - 框.clientWidth, 切: d.scrollHeight - 框.offsetHeight, 出: Math.round(出) };
     });
     check(!位.碰 && !位.出, `${w}×${h}：开关整个在窗口里，不压标签和侧栏`, `离底 ${位.底}，离右 ${位.右}`);
+    check(位.隔 === '4' && !位.歪, `${w}×${h}：收走一张以后，剩下四张还是挨着，各隔 4；名字和件数都站在自己那张正中`, `隔 ${位.隔} ${位.歪}`);
     check(量.横 <= 0 && 量.切 <= 0 && 量.出 <= 0, `${w}×${h}：长河不横着多出来，滚到底看得全`, JSON.stringify(量));
   }
 
@@ -161,12 +211,12 @@ try {
     };
     requestAnimationFrame(记);
   });
+  await p.locator('#tab-定时').click(); // 翻着别的页时拨，也要回「进行中」
   await p.locator('#mode button[aria-checked="true"]').focus();
   await p.keyboard.press('ArrowUp');
-  await 会.locator('#people canvas').waitFor({ timeout: 30000 });
-  await 等到(会.locator('.look-layer'), 1);
+  await 到标准();
   check(await 左边() === '画布 1，长河 0，层 1' && await 标签们() === '早会,动态,用量,出问题,定时', '拨回标准（按上箭头）：小人回来，长河收走，五张标签', `${await 左边()}；${await 标签们()}`);
-  check(await 会.locator('.waits').isVisible(), '顶上那一叠也回来了');
+  check(await 会.locator('.waits').isVisible() && await 翻在() === '早会', '顶上那一叠也回来了，右边停在「进行中」', await 翻在());
   const 帧 = await 会.locator('body').evaluate(() => window.__帧), 早 = 帧.filter(([实, 还是旧的]) => 实 && 还是旧的).length;
   check(!早 && 帧.some(([实]) => 实 > 0 && 实 < 1), '小人搭好了那一叠才淡进来，不先压在左边第一行上', `早了 ${早} 帧，一共 ${帧.length} 帧`);
   check(await p.evaluate(() => localStorage.getItem('hioffice.版')) === '标准', '拨回标准也记住');
@@ -177,9 +227,29 @@ try {
     await 等到(会.locator('.look-layer'), 1);
     check(await 左边() === 该是 && await p.locator('#mode').getAttribute('data-on') === 停在, `连着快拨 ${几下} 下停在${停在}：左边就是${停在}，旧的不留`, await 左边());
   }
-  await p.locator('#tab-动态').click();
-  await 里面(p, '动态').locator('.lane .face').first().waitFor({ timeout: 30000 });
-  check(true, '标准版「动态」那页的小人头像还在');
+
+  // —— 标签刚换过位置的那一下：鼠标底下、数字键上都已经是别的了，先不认 ——
+  await p.waitForTimeout(400);
+  const 手快 = await p.evaluate(() => { // 两下写在一起，谁的电脑慢都一样快
+    const 按2 = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+    按2(); 按2();
+    document.getElementById('tab-用量').click();
+    return [document.getElementById('mode').dataset.on, window.__办公室.现].join();
+  });
+  check(手快 === '极简,早会', '按 2 也是换到极简；紧跟着再按 2、再点标签，那一下不算', 手快);
+  await p.waitForTimeout(400);
+  await p.keyboard.press('2');
+  check(await 翻在() === '用量', '过一会儿就照常认了', await 翻在());
+  await 到极简();
+
+  // —— 手机那么窄：五张标签都在时放不下开关，拨过去少了一张才放得下——得拨得回来 ——
+  await p.setViewportSize({ width: 390, height: 844 });
+  await 拨('标准');
+  await 到标准();
+  check(!(await p.locator('#mode').isVisible()) && await 标签们() === '早会,动态,用量,出问题,定时', '390 宽：标准时五张标签占满，不放开关', await 标签们());
+  await 动态签.click();
+  await 到极简();
+  check(await p.locator('#mode').isVisible() && await 标签们() === '早会,用量,出问题,定时', '390 宽：点「动态」拨过去，开关站在空出来的地方，拨得回来', await 标签们());
   断开();
   check(!错.length, '全程没有报错', 错.join('；'));
 } finally { await 收拾(); }

@@ -1,8 +1,7 @@
 // 真数据下的右半边（版式沿用 侧栏.css，多出来的在 真数据.css）：没选组时是「全部」——今天四个数、在等你和在岗两栏、刚刚发生了什么；
 // 选了一组是这组的项目看板：在等你的事（可能好几件）、总计划一项一行、谁在做、定过的事、最近做好的、去那一层楼。
 // 快照几秒一变，用 原地换.js 只改变了的地方；时间一律北京时间。
-// 对外：createLiveSide(el, model, { onSelect(组 id|null), onLook(事号), onHover(组 id|null) }) → { show(组 id|null), render(), 短(是不是), current }
-//   短：左边是清单时（极简）用。每个项目、在等你的那句话清单里都写着，「全部」就不写第二遍：只留最上面那块，下面整块给「刚刚」
+// 对外：createLiveSide(el, model, { onSelect(组 id|null), onLook(事号), onHover(组 id|null) }) → { show(组 id|null), render(), current }
 import { beijing } from '../../../办公楼/office/feed.js';
 import { morph } from './原地换.js';
 import { ring } from './卡片.js';
@@ -59,29 +58,23 @@ function column(model, id, name, gs, none) {
   return `${open}><h3><b>${name}</b><span class="n">${gs.length} 组</span></h3><div class="cards">${gs.map(card).join('')}</div></section>`;
 }
 
-// long：窗口多高就露多少条，剩下的在里面滚（样子在 真数据.css）。还在等你的，左边清单里正写着那句话，不再说一遍
-const NEWS_N = { short: 3, long: 20 }; // 平常固定 3 条（用户 11-06：不要那么多条）
-function news(model, long) {
-  const list = long ? model.news.filter((f) => f.kind !== 'need').slice(0, NEWS_N.long) : model.news.slice(0, NEWS_N.short);
-  const items = list.map((f) => `<li data-key="${esc(`${f.at}${f.name}${f.text}`)}" data-kind="${f.kind}"
+function news(model) {
+  const items = model.news.map((f) => `<li data-key="${esc(`${f.at}${f.name}${f.text}`)}" data-kind="${f.kind}"
     title="${esc(`${f.floor} ${f.name}：${f.text}`)}"><i class="dot" aria-hidden="true"></i>
     <b>${esc(f.name)}<small>${f.floor}</small></b><time>${ago(f.at)}</time><span class="tx">${esc(f.text)}</span></li>`);
   const quiet = model.link === 'wait' ? unjoined : { text: '还没有动静' };
   if (!items.length) return `<section class="col recent" data-key="news" data-empty><h3><b>刚刚</b>${noneHtml(quiet)}</h3></section>`;
-  const scroll = long ? ' tabindex="0" aria-label="刚刚"' : ''; // 能滚的要能用键盘选到
-  return `<section class="col recent" data-key="news"><h3><b>刚刚</b></h3><ul class="news"${scroll}>${items.join('')}</ul></section>`;
+  return `<section class="col recent" data-key="news"><h3><b>刚刚</b></h3><ul class="news">${items.join('')}</ul></section>`;
 }
 
 const banner = (link) => (link === 'ok' ? '' : `<p class="pb-link" data-key="link" data-link="${link}">${HEED}<span>${LINK_TEXT[link]}</span></p>`);
 
-function overview(model, short) {
-  const top = `${banner(model.link)}${brief(model.today)}`;
-  if (short) return `${top}<div class="rest" data-key="rest">${news(model, true)}</div>`;
+function overview(model) {
   const order = new Map(model.waits.map((w, k) => [w.group, k]).reverse()); // 一组取它排得最前的那件
   const you = model.groups.filter((g) => g.state === 'need').sort((a, b) => order.get(a.id) - order.get(b.id));
   const on = model.groups.filter((g) => g.state !== 'need').reverse();
   const onColumn = column(model, 'on', '在岗', on, model.link === 'wait' ? unjoined : { text: '现在没有人' });
-  return `${top}
+  return `${banner(model.link)}${brief(model.today)}
     <div class="cols" data-key="cols">${column(model, 'you', '在等你', you, youNone(model.link))}${onColumn}</div>
     ${news(model)}`;
 }
@@ -132,53 +125,29 @@ function detail(model, g, expanded) {
     <a class="pb-go" data-key="go" href="../../../办公楼/office.html#${encodeURIComponent(g.name)}" target="_top">去 ${g.floor} 看看 →</a>`;
 }
 
-const FADE = { duration: 280, easing: 'ease-out', fill: 'both' }; // 和左边换画法时一样（画法.js）
-const MOVES = '.card, .rest .news li'; // 换了位置会滑过去的
-
 export function createLiveSide(el, model, { onSelect, onLook, onHover }) {
-  let id = null, hoverId = null, short = false;
+  let id = null, hoverId = null;
   const expanded = new Set(); // 哪几个人的「在做」展开着
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   function render() {
-    const g = id && model.byId(id), list = el.querySelector('.rest .news'), top = list && !list.scrollTop;
-    const before = new Map([...el.querySelectorAll(MOVES)].map((c) => [c.dataset.key, c.getBoundingClientRect()]));
-    morph(el, g ? detail(model, g, expanded) : overview(model, short));
+    const g = id && model.byId(id);
+    const before = new Map([...el.querySelectorAll('.card')].map((c) => [c.dataset.id, c.getBoundingClientRect()]));
+    morph(el, g ? detail(model, g, expanded) : overview(model));
     el.dataset.mode = g ? 'group' : 'all';
-    el.toggleAttribute('data-short', short && !g);
-    if (top && list.isConnected) list.scrollTop = 0; // 停在最上面时来了新的，要看得见；正往下看的，浏览器自己守着眼前那几条
     // 「在做」放得下就不要「展开」
     for (const li of el.querySelectorAll('.pb-pp')) {
       const tx = li.querySelector('.pp-do');
       li.classList.toggle('over', !tx.hasAttribute('data-open') && tx.scrollHeight > tx.clientHeight + 1);
     }
-    // 卡片换栏、「刚刚」多了一条时，从旧位置滑过去；新来的那条等位置让出来了再淡进来
-    if (!calm.matches) for (const c of el.querySelectorAll(MOVES)) {
-      const a = before.get(c.dataset.key), b = c.getBoundingClientRect();
-      if (!a && list?.contains(c)) c.animate([{ opacity: 0 }, { opacity: 1 }], { ...FADE, delay: 160 });
+    // 卡片换栏时从旧位置滑过去
+    for (const c of el.querySelectorAll('.card')) {
+      const a = before.get(c.dataset.id), b = c.getBoundingClientRect();
       if (a && Math.abs(a.left - b.left) + Math.abs(a.top - b.top) > 2) {
         const from = { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` };
         c.animate([from, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' });
       }
     }
     if (hoverId && !el.querySelector(`.card[data-id="${CSS.escape(hoverId)}"]`)) hover(null);
-  }
-  // 最上面那块两种都有，一动不动；下面旧的叠在原处淡掉，新的同时淡进来。没露着、正看着一组时没有东西要淡
-  function swap(yes) {
-    if (yes === short) return;
-    short = yes;
-    if (!el.childElementCount) return;
-    const old = !id && el.offsetWidth && !calm.matches ? el.cloneNode(true) : null, at = el.scrollTop;
-    render();
-    if (!old) return;
-    for (const a of ['id', 'aria-live']) old.removeAttribute(a);
-    old.classList.add('was');
-    old.inert = true;
-    for (const [k, n] of [['left', el.offsetLeft], ['top', el.offsetTop], ['width', el.offsetWidth], ['height', el.offsetHeight]]) old.style[k] = `${n}px`;
-    el.after(old);
-    old.scrollTop = at;
-    old.animate([{ opacity: 1 }, { opacity: 0 }], FADE).finished.catch(() => {}).then(() => old.remove());
-    for (const x of el.querySelectorAll('.cols, .recent')) x.animate([{ opacity: 0 }, { opacity: 1 }], FADE);
   }
   // 鼠标指着（或键盘选到）哪张卡，左边那组的组长会蹦起来
   const hover = (next) => { if (next !== hoverId) { hoverId = next; onHover(next); } };
@@ -199,7 +168,6 @@ export function createLiveSide(el, model, { onSelect, onLook, onHover }) {
   return {
     show(next) { const changed = next !== id; id = next; render(); if (changed) el.scrollTop = 0; },
     render,
-    短: swap,
     get current() { return id; },
   };
 }
