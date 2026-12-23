@@ -10,6 +10,7 @@ import * as 侧栏 from '../进度/M/侧栏数据.js';
 import { arrange } from '../进度/M/在等你排队.js';
 import { spreadTags } from '../进度/M/名字牌让位.js';
 import { many, walkTags } from './名字牌压人.js';
+import { walkFrames } from './会场画几帧.js';
 
 const res = [];
 const check = (ok, name, extra = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${name}${extra ? `  ${extra}` : ''}`); };
@@ -168,15 +169,16 @@ async function walk() {
   const browser = await chromium.launch({ channel: 'chrome' });
   const errs = [];
   const now = sample().时间 + 60e3; // 时钟钉在快照后一分钟：「今天」「几分钟前」每次一样
-  async function openPage(url = home) {
+  async function openPage(url = home, beats = null) { // beats：画面的钟由测试推（办公楼/测试/节拍.mjs），这时不能再钉时钟，两边会打架
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     ctx.setDefaultTimeout(60000); // 本机常有别的窗口在跑重活，给足
     await ctx.addInitScript(fakeFeed);
+    if (beats) await ctx.addInitScript(beats);
     const part = (end) => (u) => decodeURIComponent(u.pathname).endsWith(end);
     await ctx.route(part('/办公楼/office/answer.js'), (r) => r.fulfill({ contentType: 'text/javascript', body: ANSWER_STUB }));
     await ctx.route(part('/办公楼/answer.css'), (r) => r.fulfill({ contentType: 'text/css', body: '' }));
     const page = await ctx.newPage();
-    await page.clock.setFixedTime(now);
+    if (!beats) await page.clock.setFixedTime(now);
     page.on('pageerror', (e) => errs.push(e.message));
     await page.goto(url);
     const f = await (await page.waitForSelector('iframe')).contentFrame();
@@ -449,36 +451,7 @@ async function walk() {
   const seen = [await shapes(4), await shapes(8), await shapes(4), await shapes(8)];
   eq(seen[3], seen[1], '同样这 8 组走掉再回来，画面里的形状数和原来一样');
 
-  step('不是当前窗口时画得稀（和楼层页一样 20 帧）');
-  const oneSecond = (back = false) => f.evaluate((back) => new Promise((done) => { // 数一秒：浏览器给了几次机会、画了几帧、动画走了多少时间
-    const { renderer, onFrame } = window.__m.meeting.stage, from = renderer.info.render.frame, dts = [], hook = (dt) => dts.push(dt);
-    const hooks = onFrame(hook);
-    if (back) delete window.top.document.hasFocus; // 记上了再切回当前窗口，第一下也数得到
-    let ticks = 0;
-    requestAnimationFrame(function tick() { ticks++; if (hooks.has(hook)) requestAnimationFrame(tick); });
-    setTimeout(() => {
-      hooks.delete(hook);
-      done({ n: renderer.info.render.frame - from, ticks, time: +dts.reduce((a, b) => a + b, 0).toFixed(2), most: Math.max(...dts) });
-    }, 1000);
-  }), back);
-  const inFront = async (where, set, at = page) => { // 算当前窗口的情况：每次机会都画
-    await at.evaluate(set);
-    const got = await oneSecond();
-    check(got.n >= got.ticks - 2, `${where}：算当前窗口，照满帧画`, JSON.stringify(got));
-    return got;
-  };
-  const near = await inFront('焦点在外层页面', () => document.activeElement.blur());
-  await inFront('焦点在早会里的框里（像答题框）', () => {
-    const x = Object.assign(document.body.appendChild(document.createElement('iframe')), { id: 'probe' });
-    x.contentWindow.focus();
-  }, f);
-  await f.evaluate(() => { document.querySelector('#probe').remove(); window.focus(); }); // 答题框收走时自己把焦点还回来，见 答题面板.mjs
-  await page.evaluate(() => { document.hasFocus = () => false; });
-  const away = await oneSecond();
-  check(away.n >= 5 && away.n <= 21, '不是当前窗口：还在动，一秒最多 20 帧', JSON.stringify(away));
-  check(away.time >= near.time * 0.85, '画得稀了，走路、转身、镜头不变慢', `一秒走过 ${away.time}，当前窗口时 ${near.time}`);
-  const back = await oneSecond(true);
-  check(back.n >= back.ticks - 2 && back.most <= 0.051, '切回来：马上照满帧画，第一下不猛跳', JSON.stringify(back));
+  await walkFrames({ openPage, push, settled, step, check, eq, sample });
 
   eq(errs, [], '页面没有报错');
   await ctx.close();

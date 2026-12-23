@@ -2,7 +2,9 @@
 // 全按「坐定在座位上」的样子算，不看他此刻在哪、也不读画面上那块正在晃的牌子：呼吸、走动、蹦的时候框都不动，
 // 名字牌停稳了就一动不动，换了座位也不会还躲着老地方。
 // 脸按身子中间那一块算，不跟着眼珠转（不然他一瞟，旁边的牌子就跟着挪）。
-// 对外：createFigureBlocks(THREE, camera, sizeOf) → (seats, W, H, { exact, gap }) → [{ l, r, t, b, of: 组 id, give, pts }]
+// 对外：
+// createCrown(THREE, camera) → (小人) → 他这一刻头顶的轮廓在画面里多高（-1 底边 ～ 1 顶边），头顶的牌子照它挂
+// createFigureBlocks(THREE, camera, sizeOf) → (seats, W, H, { exact, gap }) → [{ l, r, t, b, of: 组 id, give, pts }]
 //   gap    头顶的牌子挂在头顶轮廓上面几像素。有牌子的另给一个框（排在最前面；不带 of、give：谁的名字牌都不能压它）
 //   exact：脸那个框另带 pts——他能转到的几个朝向下身上几百个点，判断牌子是不是真盖到了他（用到才算）
 //   sizeOf(seat) 他坐定时放大几倍；give 是实在没地方时肯让压的先后（名字牌让位.js）。台上那组不要传进来，他的座位空着。
@@ -12,6 +14,31 @@ const SWAY = 3; // 头顶牌子的框往下多留几像素：它跟着头顶的�
 const BREATH = 1.02; // 呼吸时身子最多胀出来这么多
 const SAMPLES = 600; // 一个小人身上取多少个点
 const TURN = 0.6; // 小人跟着眼神最多转这么多弧度（figure.js）：两头和正中各算一次，方身子转起来宽出来的也算上
+
+// 每画一帧、每个挂着牌子的组长都要算一遍，所以要算得省：原来把他身上三万多个点一个个投到屏幕上，会场放着不动有一半的活在干这个（工单 36）。
+// 最高处一定在身子朝上的那半边，只看那些点；几个变换先乘成一个，每个点只算它的高低。结果和逐点算的一样
+export function createCrown(THREE, camera) {
+  const upper = new WeakMap(), all = new THREE.Matrix4(); // upper：身子的形状 → 朝上那半边的点
+  function points(geometry) {
+    if (!upper.has(geometry)) {
+      const { position: p, normal: n } = geometry.attributes, out = [];
+      for (let i = 0; i < p.count; i++) if (n.getY(i) > 0) out.push(p.getX(i), p.getY(i), p.getZ(i));
+      upper.set(geometry, new Float32Array(out));
+    }
+    return upper.get(geometry);
+  }
+  return ({ body }) => {
+    body.updateWorldMatrix(true, false); // 刚搬过来、还没画过的人，站哪还没算
+    const p = points(body.geometry);
+    const m = all.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(body.matrixWorld).elements;
+    let top = -1;
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i], y = p[i + 1], z = p[i + 2];
+      top = Math.max(top, (m[1] * x + m[5] * y + m[9] * z + m[13]) / (m[3] * x + m[7] * y + m[11] * z + m[15]));
+    }
+    return top;
+  };
+}
 
 export function createFigureBlocks(THREE, camera, sizeOf) {
   const v = new THREE.Vector3(), head = new THREE.Vector3(), extremes = new WeakMap();
