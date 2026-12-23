@@ -1,5 +1,6 @@
-// 早会名字牌的走查（真数据早会.mjs 里调）：组多组少、几种窗口大小下不叠、不出框、认得出是哪组的、不压别组的人。
+// 早会名字牌的走查，真数据早会.mjs 的几段：组多组少、几种窗口大小下不叠、不出框、认得出是哪组的、不压别组的人。
 // covered、underBar、crowded、watchTags、namesCut 整个函数交给页面去跑（f.evaluate），里面不能引用外面的东西。
+import { 样例, 大小们 } from './早会底子.mjs';
 
 // 哪块名字牌压住了别组的组长：按小人真实的轮廓量（网格顶点投到屏幕上），和摆牌子的代码各算各的。
 // 回 ['相册牌压住记账本的脸', …]；部位：脸（眼睛）、头身、头顶牌子。自己组的不算。
@@ -8,15 +9,22 @@ export function covered() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
   const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
-  const v = meeting.seats[0].pos.clone();
-  const inside = (mesh, box, edge) => { // 这个网格有没有顶点落进框里（离框边 edge 像素以内不算）
-    const a = mesh.geometry.attributes.position;
+  const v = meeting.seats[0].pos.clone(), 落在 = new Map(); // 网格 → 每个顶点在屏幕上哪儿：一个网格要和十几块牌子比，只算一回
+  const spots = (mesh) => {
+    if (落在.has(mesh)) return 落在.get(mesh);
+    const a = mesh.geometry.attributes.position, at = new Float64Array(a.count * 2);
     mesh.updateWorldMatrix(true, false);
     for (let i = 0; i < a.count; i++) {
       v.fromBufferAttribute(a, i).applyMatrix4(mesh.matrixWorld).project(camera);
-      const x = view.left + ((v.x + 1) / 2) * view.width, y = view.top + ((1 - v.y) / 2) * view.height;
-      if (x > box.left + edge && x < box.right - edge && y > box.top + edge && y < box.bottom - edge) return true;
+      at[2 * i] = view.left + ((v.x + 1) / 2) * view.width;
+      at[2 * i + 1] = view.top + ((1 - v.y) / 2) * view.height;
     }
+    落在.set(mesh, at);
+    return at;
+  };
+  const inside = (mesh, box, edge) => { // 这个网格有没有顶点落进框里（离框边 edge 像素以内不算）
+    const at = spots(mesh), l = box.left + edge, r = box.right - edge, t = box.top + edge, b = box.bottom - edge;
+    for (let i = 0; i < at.length; i += 2) if (at[i] > l && at[i] < r && at[i + 1] > t && at[i + 1] < b) return true;
     return false;
   };
   const eyes = (f) => {
@@ -87,24 +95,21 @@ export function many(snap, n) {
   return { ...snap, 组: [...base, ...more].slice(0, n) };
 }
 
-// 停稳以后逐帧看 ms 毫秒：哪几块牌子挪过地方
-export function watchTags(ms) {
-  return new Promise((done) => {
-    const tags = [...document.querySelectorAll('.seat')], moves = tags.map(() => [0, 0]);
-    const where = () => tags.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; });
-    let was = where();
-    const until = performance.now() + ms;
-    requestAnimationFrame(function tick() {
-      const now = where();
-      now.forEach(([x, y], i) => {
-        const d = Math.max(Math.abs(x - was[i][0]), Math.abs(y - was[i][1]));
-        if (d > 0.5) moves[i] = [moves[i][0] + 1, Math.max(moves[i][1], Math.round(d))];
-      });
-      was = now;
-      if (performance.now() < until) requestAnimationFrame(tick);
-      else done(tags.flatMap((e, i) => (moves[i][0] ? [`${e.dataset.id} 挪了 ${moves[i][0]} 次，最多 ${moves[i][1]}px`] : [])));
+// 停稳以后一拍一拍看这么多秒（钟由测试推）：哪几块牌子挪过地方
+export async function watchTags(几秒) {
+  const tags = [...document.querySelectorAll('.seat')], moves = tags.map(() => [0, 0]);
+  const where = () => tags.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; });
+  let was = where();
+  for (let 拍 = 0; 拍 < 几秒 * 60; 拍++) {
+    await window.__走拍(1);
+    const now = where();
+    now.forEach(([x, y], i) => {
+      const d = Math.max(Math.abs(x - was[i][0]), Math.abs(y - was[i][1]));
+      if (d > 0.5) moves[i] = [moves[i][0] + 1, Math.max(moves[i][1], Math.round(d))];
     });
-  });
+    was = now;
+  }
+  return tags.flatMap((e, i) => (moves[i][0] ? [`${e.dataset.id} 挪了 ${moves[i][0]} 次，最多 ${moves[i][1]}px`] : []));
 }
 
 // 名字被截短的牌子，鼠标停上去要看得到全名；没截的不用提示。回不合这条的
@@ -115,34 +120,32 @@ export function namesCut() {
   }).map((e) => e.dataset.id);
 }
 
-const long = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g.名}和老客户端后台` })) });
+const 长名 = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g.名}和老客户端后台` })) });
 
-export async function walkTags({ openPage, page, f, push, settled, step, eq, sample, SIZES, shots }) {
-  // 蹦起来、落地压扁那一下碰到牌子不算：等落了地、身子也弹回来（呼吸只动百分之一二，差 3% 以内就是坐稳了）
-  const seated = () => f.waitForFunction(() => window.__m.meeting.seats.every((s) => !s.boss.jump && Math.abs(s.boss.squash.scale.y - 1) < 0.03));
-  const look = async (snap, [w, h]) => {
-    await page.setViewportSize({ width: w, height: h });
-    await push(f, snap);
-    await settled(f);
-    await seated();
-  };
-
-  step('0/1/4/5/8/10/12/14 组，几种窗口大小');
-  for (const n of [1, 4, 5, 8, 10, 12, 14]) {
-    for (const [w, h] of SIZES) {
-      await look(many(sample(), n), [w, h]);
+// 换一份快照、换一种窗口大小，都停稳了再量。窗口先变，快照后到
+const 摆上 = async ({ page, f, 推 }, 快照, [width, height]) => {
+  await page.setViewportSize({ width, height });
+  await f.evaluate(async (宽) => { while (Math.abs(innerWidth - 宽) > 40) await window.__真帧(); }, width);
+  await 推(快照);
+};
+const 几组 = (组数们) => async (场) => {
+  const { f, eq, 拍 } = 场;
+  for (const n of 组数们) {
+    for (const [w, h] of 大小们) {
+      await 摆上(场, many(样例(), n), [w, h]);
       const bad = await f.evaluate(crowded);
       eq([bad.count, bad.out], [n, []], `${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
       if (n > 10) eq(await f.evaluate(underBar), [], `${n} 组 ${w}×${h}：最上排小人的头和头顶牌子没被「在等你」那一叠压着`);
-      await page.screenshot({ path: `${shots}/7-${String(n).padStart(2, '0')}组-${w}.png` });
+      await 拍(`7-${String(n).padStart(2, '0')}组-${w}`);
     }
   }
-
-  step('项目名很长的时候');
-  for (const n of [8, 10, 12, 14]) {
-    for (const [w, h] of SIZES) {
-      await look(long(many(sample(), n)), [w, h]);
+};
+const 长名几组 = (组数们) => async (场) => {
+  const { f, eq, 拍 } = 场;
+  for (const n of 组数们) {
+    for (const [w, h] of 大小们) {
+      await 摆上(场, 长名(many(样例(), n)), [w, h]);
       const bad = await f.evaluate(crowded);
       eq([bad.count, bad.out], [n, []], `长名字 ${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `长名字 ${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
@@ -154,20 +157,35 @@ export async function walkTags({ openPage, page, f, push, settled, step, eq, sam
         });
         eq([...new Set(await f.evaluate(wide))], [16], `长名字 8 组 ${w}×${h}：名字牌还是原来那么宽`);
       }
-      await page.screenshot({ path: `${shots}/8-长名字${String(n).padStart(2, '0')}组-${w}.png` });
+      await 拍(`8-长名字${String(n).padStart(2, '0')}组-${w}`);
     }
   }
-
-  step('停稳以后名字牌一动不动');
-  for (const [what, snap, [w, h]] of [['8 组长名字', long(many(sample(), 8)), SIZES[0]], ['14 组', many(sample(), 14), SIZES[3]]]) {
-    // 单开一页：牌子记着上回摆在哪，接着前面的场景看，会恰好停在不跳的那一种摆法上
-    const own = await openPage();
-    await own.page.setViewportSize({ width: w, height: h });
-    await push(own.f, sample(), 1500);
-    await push(own.f, snap);
-    await settled(own.f);
-    await own.page.waitForTimeout(1000);
-    eq(await own.f.evaluate(watchTags, 6000), [], `${what} ${w}×${h}：看 6 秒，位置一次都没变`);
-    await own.ctx.close();
-  }
+};
+// 单开一页：牌子记着上回摆在哪，接着前面的场景看，会恰好停在不跳的那一种摆法上
+const 一动不动 = (什么, 快照, [w, h]) => async (场) => {
+  const { f, eq, 推, 走 } = 场;
+  await 摆上(场, 样例(), [w, h]);
+  await 推(快照);
+  await 走(1);
+  eq(await f.evaluate(watchTags, 6), [], `${什么} ${w}×${h}：看 6 秒，位置一次都没变`);
+};
+async function 走了又回来({ f, eq, 推 }) {
+  const 形状数 = async (n) => { await 推(many(样例(), n)); return f.evaluate(() => window.__m.meeting.stage.renderer.info.memory.geometries); };
+  const 见过 = [await 形状数(4), await 形状数(8), await 形状数(4), await 形状数(8)];
+  eq(见过[3], 见过[1], '同样这 8 组走掉再回来，画面里的形状数和原来一样');
 }
+
+const 只要会场 = true; // 这几段只看会场
+export const 名字牌的段 = {
+  '名字牌：14 组': [{ 只要会场 }, 几组([14])],
+  '名字牌：12 组': [{ 只要会场 }, 几组([12])],
+  '名字牌：10 组': [{ 只要会场 }, 几组([10])],
+  '名字牌：8 组': [{ 只要会场 }, 几组([8])],
+  '名字牌：1、4、5 组': [{ 只要会场 }, 几组([1, 4, 5])],
+  '长名字：14 组': [{ 只要会场 }, 长名几组([14])],
+  '长名字：12 组': [{ 只要会场 }, 长名几组([12])],
+  '长名字：8、10 组': [{ 只要会场 }, 长名几组([8, 10])],
+  '停稳以后一动不动：8 组长名字': [{ 只要会场 }, 一动不动('8 组长名字', 长名(many(样例(), 8)), 大小们[0])],
+  '停稳以后一动不动：14 组': [{ 只要会场 }, 一动不动('14 组', many(样例(), 14), 大小们[3])],
+  组走了又回来: [{ 只要会场 }, 走了又回来],
+};
