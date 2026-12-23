@@ -19,22 +19,32 @@ import json, os, subprocess, sys
 话 = sys.argv[1:]
 with open(os.environ['记'], 'a', encoding='utf-8') as f:
     f.write(json.dumps(话) + '\\n')
+if os.environ.get('嫌谁', '没有') in ' '.join(话):              # GitHub 说问得太多了：头几回不让问
+    次 = len(open('嫌过').read()) if os.path.exists('嫌过') else 0
+    if 次 < int(os.environ['嫌几回']):
+        open('嫌过', 'a').write('x')
+        sys.exit(os.environ.get('怎么说', 'gh: API rate limit already exceeded for user ID 1.'))
 if 话[:2] == ['workflow', 'run']:
     print('https://github.com/a/b/actions/runs/42')
 elif 话[:2] == ['api', 'graphql']:
-    if '等着又提交' in os.environ and not os.path.exists('又提交了'):   # 头一回来问，还没跑完；这时本机又提交了一笔
+    答 = json.loads(os.environ['一轮'])                         # 和真的一样：问一轮不带批注，要批注得拿那一台的号单问
+    份们 = {份['id']: 份.pop('annotations') for 轮 in 答['data']['repository']['object']['checkSuites']['nodes'] for 份 in 轮['checkRuns']['nodes']}
+    问谁 = [x[3:] for x in 话 if x.startswith('id=')]
+    if 问谁:
+        print(json.dumps({'data': {'node': {'annotations': 份们[问谁[0]]}}}))
+    elif '等着又提交' in os.environ and not os.path.exists('又提交了'):   # 头一回来问，还没跑完；这时本机又提交了一笔
         open('又提交了', 'w').close()
         subprocess.run(['git', '-c', 'user.name=a', '-c', 'user.email=a@example.com', 'commit', '-q', '--allow-empty', '-m', '二'], check=True)
-        print(os.environ['一轮'].replace('"COMPLETED"', '"IN_PROGRESS"'))
+        print(json.dumps(答).replace('"COMPLETED"', '"IN_PROGRESS"'))
     else:
-        print(os.environ['一轮'])
+        print(json.dumps(答))
 else:
     sys.exit(f'没想到会这么问：{话}')
 '''
 
 
 def 一份(名, 果, 批注=()):
-    return {'name': 名, 'status': 'COMPLETED', 'conclusion': 果, 'startedAt': '2026-12-23T00:00:00Z', 'completedAt': '2026-12-23T00:01:34Z',
+    return {'id': f'号-{名}', 'name': 名, 'status': 'COMPLETED', 'conclusion': 果, 'startedAt': '2026-12-23T00:00:00Z', 'completedAt': '2026-12-23T00:01:34Z',
             'annotations': {'nodes': [{'message': x, 'annotationLevel': 级} for 级, x in 批注]}}
 
 
@@ -66,9 +76,13 @@ class 云上跑(unittest.TestCase):
 
     def 跑(self, *份, 轮们=(), **另外):
         答 = {'data': {'repository': {'object': {'checkSuites': {'nodes': list(轮们)}}}}}
-        境 = {**本机, 'PATH': f"{self.夹 / 'bin'}:{os.environ['PATH']}", '记': str(self.记), '一轮': json.dumps(答), '云上跑_隔几秒': '0', 'PYTHONIOENCODING': 'utf-8', **另外}
+        境 = {**本机, 'PATH': f"{self.夹 / 'bin'}:{os.environ['PATH']}", '记': str(self.记), '一轮': json.dumps(答),
+             '云上跑_隔几秒': '0', '云上跑_歇几秒': '0', 'PYTHONIOENCODING': 'utf-8', **另外}
         果 = subprocess.run([sys.executable, '-B', '工具/云上跑.py', *份], cwd=self.仓, env=境, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return 果.returncode, 果.stdout.decode('utf-8')
+
+    def 问过的(self):
+        return [' '.join(json.loads(行)) for 行 in self.记.read_text(encoding='utf-8').splitlines()]
 
     def test_没推上去_没提交_写错名字_都不开跑(self):
         self.assertIn('先推：git push -u origin fix/a', self.跑('走查长河')[1])
@@ -96,6 +110,53 @@ class 云上跑(unittest.TestCase):
         self.assertIn('    ✗ 窗口窄了顶出去\n    ✗ 还有一条\n', 话)
         self.assertNotIn('别的提醒', 话)
         self.assertIn('没通过：走查长河', 话)
+
+    def test_平时问不带批注_只单问没过的那一台(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        self.跑('走查长河', '走查极简', 轮们=[一轮(42, 一份('走查长河', 'SUCCESS'), 一份('走查极简', 'FAILURE', [('FAILURE', '✗ 歪了')]))])
+        带批注的 = [x for x in self.问过的() if 'annotations' in x]
+        self.assertEqual(len(带批注的), 1, '带着批注问一轮，一次要 5 点，十几个窗口一起问就问光了')
+        self.assertIn('id=号-走查极简', 带批注的[0])
+
+    def test_GitHub说问得太多_歇一会儿接着等_只说一回(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        for 嫌谁 in ('workflow run', 'graphql'):
+            码, 话 = self.跑('走查长河', 轮们=[一轮(42, 一份('走查长河', 'SUCCESS'))], 嫌谁=嫌谁, 嫌几回='3')
+            self.assertEqual((码, 话.count('歇一会儿接着等')), (0, 1), 话)
+            self.assertIn('全部通过', 话)
+            (self.仓 / '嫌过').unlink()
+
+    def test_一直问不到_说不知道过没过和到哪看_退出码是二(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        一直嫌 = {'嫌几回': '99', '云上跑_最多歇': '0'}
+        码, 话 = self.跑('走查长河', 嫌谁='graphql', **一直嫌)
+        self.assertEqual(码, 2, 话)
+        self.assertIn('不知道过没过', 话)
+        self.assertIn('https://github.com/a/b/actions/runs/42', 话)
+        self.assertNotIn('没通过', 话)
+        码, 话 = self.跑('走查长河', 嫌谁='workflow run', **一直嫌)
+        self.assertEqual(码, 2, 话)
+        self.assertIn('没叫成', 话)
+
+    def test_知道没过_只是问不到打叉的那几行_还是算没过(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        码, 话 = self.跑('走查长河', 轮们=[一轮(42, 一份('走查长河', 'FAILURE'))], 嫌谁='id=', 嫌几回='99', 云上跑_最多歇='0')
+        self.assertEqual(码, 1, 话)
+        self.assertIn('没通过：走查长河', 话)
+
+    def test_别的错_马上停_不接着问(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        码, 话 = self.跑('走查长河', 嫌谁='graphql', 嫌几回='99', 怎么说='gh: Bad credentials (HTTP 401)')
+        self.assertEqual(码, 1, 话)
+        self.assertIn('Bad credentials', 话)
+        self.assertEqual(len([x for x in self.问过的() if 'graphql' in x]), 1)
+
+    def test_只等着的时候问不到_说得出这个提交的检查在哪一页(self):
+        原来 = 工.问
+        self.addCleanup(setattr, 工, '问', 原来)
+        for 远 in ('https://github.com/a/b.git', 'git@github.com:a/b.git', 'https://github.com/a/b'):
+            工.问 = lambda *话: 远
+            self.assertEqual(工.网页('abc'), 'https://github.com/a/b/commit/abc/checks')
 
     def test_只看不叫_等PR自己跑的那一轮(self):
         self.git('push', '-q', 'origin', 'fix/a')
@@ -158,6 +219,13 @@ class 分到哪台(unittest.TestCase):
         工.排了哪几台 = lambda 文件: ['走查早会:1/2', '走查早会:2/2', '走查长河'] if 文件 == '检查.yml' else ['外壳']
         self.assertEqual(工.分台(['走查早会', '走查长河']), {'只跑几份.yml': ['走查早会:1/2', '走查早会:2/2', '走查长河']})
         self.assertEqual(工.分台(['走查早会:2/2']), {'只跑几份.yml': ['走查早会:2/2']})
+
+    def test_平时分几段走的_单叫名字_每一段都叫到(self):
+        段们 = [份 for 台 in 工.排了哪几台('检查.yml') for 份 in 台.split() if ':' in 份]
+        self.assertTrue(段们)
+        for 名 in {段.partition(':')[0] for 段 in 段们}:   # 有的段排在一台的后半截，漏了它也会报全部通过
+            叫到 = [份 for 台 in 工.分台([名])['只跑几份.yml'] for 份 in 台.split()]
+            self.assertEqual(sorted(叫到), sorted(段 for 段 in 段们 if 段.startswith(f'{名}:')))
 
     def test_几秒的并一台_走查各一台_Mac的另叫(self):
         self.assertEqual(工.分台(['间距', '走查长河', '令牌', '护栏', '外壳']), {'只跑几份.yml': ['间距 令牌', '走查长河', '护栏'], '合并后走查.yml': ['外壳']})
