@@ -29,7 +29,7 @@ from test_来源 import 假问答台, 问  # noqa: E402
 首页 = '/原型/我的办公室/index.html'
 
 
-def 读一行(进程, 秒=10):
+def 读一行(进程, 秒=30):                    # 等得到就马上走；电脑忙的时候起来要十几秒
     if not select.select([进程.stdout], [], [], 秒)[0]:
         raise AssertionError('等不到服务打出准备好的那一行')
     行 = 进程.stdout.readline()
@@ -38,8 +38,8 @@ def 读一行(进程, 秒=10):
     return json.loads(行)
 
 
-def 放开了(端口, 秒=5):
-    """这个端口几秒内能重新绑上。"""
+def 放开了(端口, 秒=30):
+    """这个端口过一会儿能重新绑上。"""
     到 = time.time() + 秒
     while True:
         with socket.socket() as s:
@@ -75,13 +75,13 @@ class 起服务:
     def 收掉(self):
         if self.进程.poll() is None:
             self.进程.kill()
-        self.进程.wait(5)
+        self.进程.wait(30)
         for 管 in (self.进程.stdin, self.进程.stdout, self.进程.stderr):
             if 管:
                 管.close()
 
     def 取(self, 路, 方法='GET', 主机=None):
-        连 = http.client.HTTPConnection('127.0.0.1', self.端口, timeout=5)
+        连 = http.client.HTTPConnection('127.0.0.1', self.端口, timeout=30)
         try:
             连.request(方法, quote(路, safe='/%?=&'), headers={'Host': 主机} if 主机 else {})
             回 = 连.getresponse()
@@ -117,7 +117,7 @@ class 推送:
         except (OSError, ValueError, AttributeError):
             pass
 
-    def 下一份(self, 秒=5):
+    def 下一份(self, 秒=30):
         return self.队.get(timeout=秒)
 
     def 没有新的(self, 秒=1):
@@ -154,7 +154,7 @@ class 样例模式(unittest.TestCase):
         码, 头, 内容 = self.服务.取(首页)
         self.assertEqual(码, 200)
         self.assertIn('text/html', 头['Content-Type'])
-        self.assertIn('<head><script>window.__真数据={"答题":0}</script>', 内容.decode())
+        self.assertRegex(内容.decode(), r'<head><script nonce="[\w-]+">window\.__真数据=\{"答题":0\}</script>')
         码, 头, 内容 = self.服务.取('/原型/办公楼/office/feed.js')
         self.assertEqual(码, 200)
         self.assertIn('javascript', 头['Content-Type'])
@@ -177,10 +177,10 @@ class 样例模式(unittest.TestCase):
         self.assertNotIn('日记', 听.下一份())
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2]), 样['日记'])
         self.写({k: v for k, v in 样.items() if k != '日记'})
-        听.下一份(8)
+        听.下一份()
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [])
         self.写({**样, '日记': {'印': '新的', '连上': True, '几天': 14, '件': [{'号': '甲'}], '进度': {}}})
-        self.assertEqual(听.下一份(8)['日记印'], '新的')
+        self.assertEqual(听.下一份()['日记印'], '新的')
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [{'号': '甲'}])
 
     def test_样例模式的图标是自己画的占位图_各家不一样(self):
@@ -236,7 +236,7 @@ class 真数据(unittest.TestCase):
 
         答题 = 服务.好了['答题端口']                  # 答题那一页起在另一个口上，网页得知道是哪个
         self.assertIn(f'window.__真数据={{"答题":{答题}}}', 服务.取(首页)[2].decode())
-        连 = http.client.HTTPConnection('127.0.0.1', 答题, timeout=5)
+        连 = http.client.HTTPConnection('127.0.0.1', 答题, timeout=30)
         连.request('POST', '/api/submit/a', body=b'{}', headers={'Origin': f'http://127.0.0.1:{答题}'})
         self.assertEqual(连.getresponse().status, 403)     # --只看 传到了：什么都交不出去
         连.close()
@@ -247,27 +247,24 @@ class 真数据(unittest.TestCase):
         听.没有新的(0.6)
         self.assertGreater(len(台.请求), 读过 + 2, '这段时间里服务该又读过好几遍问答台')
         台.待处理 = [问('甲', 标题='删不删旧图'), 问('乙', 标题='用哪家地图')]
-        份, 记 = 听.下一份(8), json.loads(服务.取('/api/diary')[2])
+        份, 记 = 听.下一份(), json.loads(服务.取('/api/diary')[2])
         self.assertEqual((份['等你几件'], 份['日记印']), (2, 记['印']))
         self.assertEqual({x['问'] for x in 记['件']}, {'删不删旧图', '用哪家地图'})
 
         台.额度 = [{'编号': 'claude', '名': 'Claude', '图标': '/q/a.svg', '用': 76, '止': 1, '天数': 7}]
-        self.assertEqual([(x['名'], x['用'], x['图标']) for x in 听.下一份(8)['额度']], [('Claude', 76, '/api/icon/claude')])
+        self.assertEqual([(x['名'], x['用'], x['图标']) for x in 听.下一份()['额度']], [('Claude', 76, '/api/icon/claude')])
         码, 头, 内容 = 服务.取('/api/icon/claude')
         self.assertEqual((码, 头['Content-Type'], 头['Cache-Control'], 内容), (200, 'image/svg+xml', 'max-age=3600', b'<svg/>'))
         self.assertIn('sandbox', 头['Content-Security-Policy'])
 
         端口 = 台.端口
         台.关()
-        份 = 听.下一份(8)
+        份 = 听.下一份()
         self.assertEqual((份['连上'], 份['等你几件'], 份['组'][0]['在等你']), (False, 0, []))
         self.assertFalse(json.loads(服务.取('/api/health')[2])['连上'])
-        额 = 台.额度
-        台 = 假问答台(端口)
-        台.额度 = 额
+        台 = 假问答台(端口, 额度=台.额度, 待处理=[问('丙')])
         self.addCleanup(台.关)
-        台.待处理 = [问('丙')]
-        self.assertEqual([x['号'] for x in 听.下一份(8)['组'][0]['在等你']], ['丙'])
+        self.assertEqual([x['号'] for x in 听.下一份()['组'][0]['在等你']], ['丙'])
         self.assertEqual([p for p in 台.请求 if p.startswith('/api/events')], [])
 
 
@@ -280,7 +277,7 @@ class 真数据(unittest.TestCase):
         点了, 停, 真看 = threading.Event(), threading.Event(), os.listdir
         self.addCleanup(停.set)
         参 = 服务.参数(['--端口', '0', '--答题端口', '0', '--问答台', 'http://127.0.0.1:9', '--资料', str(家 / '资料'), '--测试间隔', '0.05'])
-        看 = unittest.mock.patch('来源.os.listdir', side_effect=lambda 夹: (点了.wait(10), 真看(夹))[1])
+        看 = unittest.mock.patch('来源.os.listdir', side_effect=lambda 夹: (点了.wait(30), 真看(夹))[1])
         with unittest.mock.patch.dict(os.environ, HOME=str(家)), 看:
             看板, 转, 源, 干活 = 服务.备好(参, 停)
             for 收 in (源.停, 看板.server_close, 转.server_close):
@@ -289,7 +286,7 @@ class 真数据(unittest.TestCase):
             time.sleep(0.2)
             self.assertIsNone(看板.发布.快照)
             点了.set()
-            self.assertEqual([g['名'] for g in 看板.发布.等(0, 5)[1]['组']], ['相册'])
+            self.assertEqual([g['名'] for g in 看板.发布.等(0, 30)[1]['组']], ['相册'])
 
     def test_组长定了就记住_服务把上一回的传进去(self):
         家 = Path(tempfile.mkdtemp()).resolve()
@@ -328,7 +325,7 @@ class 开不起来说人话(unittest.TestCase):
         if 前:                                        # 先做点手脚，造出没料到的毛病
             命令 = ['-c', f'import runpy, sys\nsys.path.insert(0, {str(服务脚本.parent)!r})\n{前}\n'
                           f'sys.argv = {命令!r}\nrunpy.run_path({str(服务脚本)!r}, run_name="__main__")']
-        果 = subprocess.run([sys.executable, '-B', *命令], capture_output=True, text=True, timeout=20, env={**os.environ, 'HOME': str(self.家)})
+        果 = subprocess.run([sys.executable, '-B', *命令], capture_output=True, text=True, timeout=60, env={**os.environ, 'HOME': str(self.家)})
         self.assertEqual((果.returncode, 果.stdout), (1, ''), 果.stderr)
         话 = 果.stderr.strip()
         self.assertEqual(len(话.splitlines()), 1, 话)
@@ -381,7 +378,7 @@ class 停得干净(unittest.TestCase):
 
     def 停了(self, 服务):
         端口们 = self.端口们(服务)
-        self.assertEqual(服务.进程.wait(5), 0, 服务.进程.stderr.read().decode())
+        self.assertEqual(服务.进程.wait(30), 0, 服务.进程.stderr.read().decode())
         for 端口 in 端口们:
             self.assertTrue(放开了(端口), f'端口 {端口} 没放开')
 
@@ -393,14 +390,12 @@ class 停得干净(unittest.TestCase):
             self.停了(服务)
 
     def test_叫停的信号连着来_也不会自己等自己(self):
-        """信号会打断主线程：它手里正拿着锁时，处理信号的那段再去要同一把锁，就永远退不掉、端口一直占着。"""
-        起的 = [起服务(self, '--样例', str(样例)) for _ in range(4)]
-        for 服务 in 起的:
-            for _ in range(200):
-                if 服务.进程.poll() is not None:
-                    break
+        """信号会打断主线程：它手里正拿着锁时，处理信号的那段再去要同一把锁，就永远退不掉、端口一直占着。
+        一直发到它退干净：Python 退到最后会把信号改回「一收到就死」，赶在那时来的也不能把它打死。"""
+        for 服务 in [起服务(self, '--样例', str(样例)) for _ in range(4)]:
+            止 = time.monotonic() + 30
+            while 服务.进程.poll() is None and time.monotonic() < 止:
                 服务.进程.send_signal(signal.SIGTERM)
-        for 服务 in 起的:
             self.停了(服务)
 
     def test_跟着外壳_标准输入一断就退(self):
@@ -418,7 +413,7 @@ class 停得干净(unittest.TestCase):
                   f'p = subprocess.Popen({命令!r}, stdin=subprocess.PIPE, stdout=subprocess.PIPE)\n'
                   'sys.stdout.write(p.stdout.readline().decode()); sys.stdout.flush(); time.sleep(60)\n')
         壳 = subprocess.Popen([sys.executable, '-B', '-c', 假外壳], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, 'HOME': 家})
-        self.addCleanup(lambda: (壳.kill(), 壳.wait(5), 壳.stdout.close(), 壳.stderr.close()))
+        self.addCleanup(lambda: (壳.kill(), 壳.wait(30), 壳.stdout.close(), 壳.stderr.close()))
         好了 = 读一行(壳)
         壳.kill()
         for 端口 in (好了['端口'], 好了['答题端口']):

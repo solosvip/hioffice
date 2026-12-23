@@ -44,7 +44,7 @@ await 走几段({
   头一份: 坏的('头一回'), 许错: true,
   先(p) {
     const 数 = { 推送: 0 };
-    p.on('request', (r) => { if (r.url().endsWith('/api/events')) 数.推送++; });
+    p.on('request', (r) => { if (new URL(r.url()).pathname === '/api/events') 数.推送++; });
     return { 数 };
   },
 });

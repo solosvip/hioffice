@@ -41,8 +41,8 @@ const tok = (name) => css.getPropertyValue(name).trim();
 
 // headroom：顶上空出多少像素给叠在上面的东西（人不会被「在等你」那一叠压着；地面照样铺满）
 // spread：名字牌挤在一起时往下错开、出画面的往回收（真数据里项目多、名字长）。会场又窄又高时不写也开，名字牌还缩一号
-// drop：一开场人从天上落进座位（从极简换回来时）；不写就直接坐好
-export function createMeeting(host, model, { onPick, headroom = 0, spread = false, drop = false }) {
+// drop：一开场人从天上落进座位（从极简换回来时）；不写就直接坐好。foot()：底下正中的话筒占多高（名字牌.js）
+export function createMeeting(host, model, { onPick, headroom = 0, spread = false, drop = false, foot }) {
   const stage = setupStage(host, { fov: FOV, eye: [0, Math.sin(ELEV0) * 14, Math.cos(ELEV0) * 14], look: [0, 0.3, 0] });
   const { THREE, scene } = stage;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -146,7 +146,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     const seat = SEAT * (L.size ?? 1); // 组太多时坐着的人缩一点（摆法.js），上了台还是原来那么大
     return seat + (HERO - seat) * k * k * (3 - 2 * k);
   };
-  const plates = createTags(host, stage, { spread, sizeAt, tight: wantTight }); // 名字牌、头顶的牌子挂在哪（名字牌.js）
+  const plates = createTags(host, stage, { spread, sizeAt, tight: wantTight, foot }); // 名字牌、头顶的牌子挂在哪（名字牌.js）
   const _q = V(0, 0, 0);
   const px = (v) => { _q.copy(v).project(stage.camera); return [((_q.x + 1) / 2) * host.clientWidth, ((1 - _q.y) / 2) * host.clientHeight]; }; // 地上一点在这块画面里的像素位置
   stage.onFrame((dt, t) => {
@@ -311,7 +311,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     }
     const top = headroom && headroom + (seats.length > DENSE ? TALL : 0);
     // 台子永远对准会场正中：和「在等你」那一叠、话筒同一条中线，哪边多几个组员都不偏。又窄又高时两边多留一点
-    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, ...opts });
+    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, foot, clear: () => plates.clear(seats), ...opts });
   }
 
   // —— 会场变窄变宽：马蹄形跟着收、拉。人、脚下的圈、分区平着滑过去，不跳；正在走的那个，没走完的路一起挪 ——

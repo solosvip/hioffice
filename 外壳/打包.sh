@@ -42,14 +42,25 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSDocumentsFolderUsageDescription</key><string>看一眼每个 AI 干活的文件夹属于哪个项目，好把它放到对的楼层。只看，不改里面的任何东西。</string>
+  <key>NSAppleEventsUsageDescription</key><string>点「去看」时，把 Rex 拿到前面，翻到总控那一格。</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>
+PLIST
+
+# 「去看」要叫 Rex 翻到总控那一格（看板/总控连线.py 的 翻到）。头一回点，系统会问用户许不许，靠两样：上面那句用途，和签名里的这条许可
+cat > "$here/build/许可.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>com.apple.security.automation.apple-events</key><true/>
 </dict></plist>
 PLIST
 
 # 同一个证书签，系统才认得还是它，通知的许可不用每次重给；没有证书就临时签
 identity=$(security find-identity -v -p codesigning | grep -E 'Developer ID Application|Apple Development' | sort -t'"' -k2r | head -1 | awk '{print $2}')
-codesign --force --timestamp=none --options runtime --sign "${identity:--}" "$app" 2> /dev/null
+codesign --force --timestamp=none --options runtime --entitlements "$here/build/许可.plist" --sign "${identity:--}" "$app" 2> /dev/null
 codesign --verify --strict "$app"
+zsh "$here/查许可.sh" "$app"
 print -r -- "做好了：$app（$version，$(du -sh "$app" | cut -f1 | tr -d ' ')）"
 
 if [[ ${1-} == 装 ]]; then

@@ -22,7 +22,7 @@ const banner = board.querySelector('.link-banner'), empty = board.querySelector(
 const BANNER = { wait: '正在接上看板…', down: '连不上问答台', lost: '和看板断开了，正在重连' };
 
 meeting = await 画板(people, model, {
-  画法: shell.look, 给: { onPick: (id) => open(id), onLook: (no) => look(no), 会场: { headroom: 64, spread: true } },
+  画法: shell.look, 给: { onPick: (id) => open(id), onLook: (no) => look(no), 会场: { headroom: 64, spread: true, foot: () => shell.foot } },
   换了(画法) { board.dataset.draw = 画法; answer?.place(); }, // 顶上那一叠、侧栏、开着的答题面板跟着换
 });
 const side = createLiveSide(sideEl, model, { onSelect: pick, onLook: (no) => look(no), onHover: (id) => meeting.eager(id) });

@@ -5,12 +5,13 @@ import { live } from '../办公楼/office/feed.js';
 import { 五块, 嵌早会, 装块 } from './五块.js';
 import { 递进去 } from '../零件/共用/捎话.js';
 import { 假总控 } from '../零件/跟总控说/共用/假总控.js';
+import { 真总控 } from '../零件/跟总控说/共用/真总控.js';
 import { 话筒 } from '../零件/跟总控说/B/话筒.js';
 import { 摆标签 } from './标签.js';
 import { 跟着料 } from './料.js';
 import { 算要紧 } from './算要紧.js';
 import { 两版 } from './两版.js';
-import { 玻璃, 里面, 标签, 版式, 是竖的 } from './摆.js';
+import { 玻璃, 里面, 标签, 版式, 是竖的, 并排, 筒宽 } from './摆.js';
 
 const 号们 = 五块.map((x) => x.号), 首 = 号们[0], 左边的 = '动态'; // 左边的：不在右边翻，看它就是拨到极简
 const 叶 = document.getElementById('leaf'), 场 = document.getElementById('scene'), 根 = document.documentElement;
@@ -20,10 +21,9 @@ const 想看 = decodeURIComponent(location.hash.slice(1));
 const 版 = 两版(document.getElementById('mode'), 换版, 想看 === 左边的 ? '极简' : undefined);
 const 画什么 = () => (版.极简 ? '长河' : '会场'), 有的 = () => 号们.filter((x) => x !== 左边的 || !版.极简);
 let 现 = 号们.includes(想看) && 想看 !== 左边的 ? 想看 : 首;
-const 有筒 = !live;
-const 会 = 嵌早会(场, { inset: 玻璃(宽(), 高(), 有筒).让, show: 现 === 首, mic: 有筒, lay: 版式(宽(), 高()), look: 画什么() });
-// 总控还没接进来（工单 29）：假的那个只会背台词，真数据的页面上不放它。接上以后换成 话筒(live ? 真总控() : 假总控())，有筒 一直是真
-const 筒 = 有筒 ? 话筒(假总控()) : null;
+const 筒在会场 = () => !是竖的(宽(), 高()); // 上下排时话筒站在玻璃下面，会场不用给它留地方
+const 会 = 嵌早会(场, { inset: 玻璃(宽(), 高()).让, show: 现 === 首, mic: 筒在会场(), lay: 版式(宽(), 高()), look: 画什么() });
+const 筒 = 话筒(live ? 真总控() : 假总控()); // 假的只会背台词：只给没有看板服务、单独打开的原型用
 const 签们 = 摆标签(document.getElementById('tabs'), 点);
 跟着料((料们) => 签们.写(算要紧(料们)));
 
@@ -64,16 +64,22 @@ addEventListener('message', (e) => { if (e.source === 会.框.contentWindow && e
 
 // —— 摆：窗口多大、哪一版，各样东西就在哪 ——
 function 摆全() {
-  const W = 宽(), H = 高(), { 让, 面, 会场 } = 玻璃(W, H, 有筒), 签位 = 标签(W, H, 有筒, 有的().length), 位 = 里面(W, H, 有筒);
+  const W = 宽(), H = 高(), { 让, 面, 会场 } = 玻璃(W, H), 一条 = 并排(W, H), 签位 = 标签(W, H, 有的().length), 位 = 里面(W, H);
   根.dataset.form = 是竖的(W, H) ? 'tall' : 'wide';
-  // 话筒站在会场底下正中（样子.css）；开关在上下排时跟着标签走（两版.css）
-  const 量 = { 'mic-x': 会场 / 2, 'stage-w': 会场, 'mode-right': 签位.左, 'mode-bottom': H - 签位.上 - 签位.高 };
+  根.toggleAttribute('data-row', 一条);
+  根.style.setProperty('--mic-w', 一条 ? `${筒宽}px` : '');
+  // 话筒站在会场底下正中；和标签排在一条里时站在最右头，右边和玻璃对齐。开关在上下排时跟着标签走（两版.css），
+  // 一条时夹在标签和话筒中间，和话筒对着同一条中线：话筒离底 16、高 52，它高 44
+  const 量 = {
+    'mic-x': 一条 ? 面.左 + 面.宽 - 筒宽 / 2 : 会场 / 2, 'stage-w': 会场,
+    'mode-right': 签位.左 + (一条 ? 筒宽 + 8 : 0), 'mode-bottom': 一条 ? 20 : H - 签位.上 - 签位.高,
+  };
   for (const [k, n] of Object.entries(量)) 根.style.setProperty(`--${k}`, `${n}px`);
   Object.assign(叶.style, { left: `${面.左 + 1}px`, top: `${面.上 + 1}px`, width: `${面.宽 - 2}px`, height: `${面.高 - 2}px` }); // 1 是玻璃边上那圈亮线
   for (const { 台 } of 页们.values()) {
     Object.assign(台.style, { left: `${位.左}px`, top: `${位.上}px`, width: `${位.宽}px`, height: `${位.高}px`, transform: `scale(${位.比})` });
   }
-  会.让({ inset: 让, lay: 版式(W, H), look: 画什么() });
+  会.让({ inset: 让, mic: 筒在会场(), lay: 版式(W, H), look: 画什么() });
   签们.摆(签位);
 }
 // 开场、窗口变大变小：直接到位，不做动作
@@ -105,7 +111,7 @@ function 按键(键) {
 }
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.target.closest?.('input, textarea')) return;
-  if (e.key === 'Escape' && 筒?.开着()) return;
+  if (e.key === 'Escape' && 筒.开着()) return;
   if (!e.repeat) 按键(e.key); // 按住不放只算一下
 }, true);
 

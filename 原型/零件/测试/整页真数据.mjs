@@ -152,10 +152,13 @@ const 多一件 = { 组: 样例.组.map((g) => (g === 头一组 ? { ...g, 在等
 
 await 走几段({
   刚打开: async (场) => {
-    const { p, 要过, 拨, 到标准, check } = 场;
+    const { p, 要过, 拨, 到标准, 写, check } = 场;
     await 都到了(p);
     await 对一遍('刚打开', 场);
-    check(await p.locator('.mic').count() === 0, '总控还没接上：真数据的页面上不放只会背台词的话筒');
+    写({ 总控: { 态: '没开', 等什么: '', 可看: false, 件们: [] } });
+    await p.locator('.mic[data-s="没开"]').waitFor({ timeout: 30000 });
+    const 筒上 = await p.locator('.mic').evaluate((m) => [...m.querySelectorAll('.open b, .go, .turn')].map((x) => x.textContent).join('｜'));
+    check(筒上 === '总控没开着｜叫它来', '话筒接的是真总控，不是只会背台词的那个：没开着就照实说，给「叫它来」', 筒上);
     await 拨('标准'); await 到标准();
     check(要过.推送 === 1 && 要过.日记 === 1, '五块都看过、两版来回换过：整页一条推送，日记只取一次', JSON.stringify(要过));
   },

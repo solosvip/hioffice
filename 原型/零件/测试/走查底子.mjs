@@ -16,7 +16,6 @@
 // 停稳(p) 等翻完、里面几块也不动了再量；写死歇几百毫秒，慢的电脑上不够。到头(p) 也是等停稳，只是走着的动画一下拨到底：看停下来的样子用它
 // await 记错(p) → 一串话，打开网页前先叫：脚本报错、没拿到的文件、空着或坏了的图，一层层框里的都往里记
 // 添一件做好的(项目, 做完于)：样例的日记里替这个项目多一件做好的事，拿去给 写({ 日记 })
-// 开场(头一份) 是一条线走到底的老走法，还有 跟总控说.mjs 在用
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -139,18 +138,6 @@ export async function 走查(号, 头一份, 一遍, 参) {
     }];
   }
   await 走几段(段们, { 头一份, 井号: 号, 许错: true, ...参 });
-}
-
-// 老走法：起服务、开浏览器 → { b, 网址, 写(改), check, 断开(), 收拾(), 结账() }。收拾() 关浏览器、停服务、删临时夹，放 finally 里；结账() 打总数并退出
-export async function 开场(头一份, 记 = []) {
-  const check = (ok, what, got = '') => { 记.push(!!ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
-  const [b, { 收, ...服务 }] = await Promise.all([开浏览器(), 起服务(头一份)]);
-  const 结账 = () => {
-    const 坏 = 记.filter((x) => !x).length;
-    console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${记.length} 条通过`);
-    process.exit(坏 ? 1 : 0);
-  };
-  return { b, ...服务, check, 收拾: async () => { await b.close(); 收(); }, 结账 };
 }
 
 // 「我的办公室」里标准和极简换来换去用的几样：会、河 是早会和长河那两层；台上(式子) 在早会里算一句，m 是它那边给测试看的东西；

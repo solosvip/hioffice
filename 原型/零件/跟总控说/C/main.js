@@ -23,6 +23,7 @@ const 答 = {
   排着: (x, 前) => `<p class="wait">${前 ? `前面还有 ${前} 件` : '马上就做'}</p>`,
   在做: (x) => `<ol class="steps">${步们(x) || '<li data-now>在想</li>'}</ol>`,
   做完: (x) => `${窗们(x.窗)}<p class="ans">${认(x.答)}</p><ol class="steps">${步们(x)}</ol>`,
+  没送到: (x) => `<p class="wait">没送到：${esc(x.答)}</p>`,
 };
 const 一行 = (x, 前) => `<li data-s="${x.态}" data-id="${x.号}"${开着的.has(x.号) ? ' data-open' : ''}>
   <time>${时分(x.几时)}</time><i class="dot"></i>

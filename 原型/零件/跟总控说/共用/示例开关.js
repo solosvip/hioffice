@@ -1,4 +1,4 @@
-// 左上角一排「换个场面看」：平常、正在做、排着、等你点、没开着、第一次。只给挑样子用，接真的以后没有
+// 左上角一排「换个场面看」，假总控 里有几种场面就几颗。只给看样子用，真的那一页没有
 export function 示例开关(总) {
   if (new URLSearchParams(location.search).has('embed')) return;
   const el = document.createElement('div');

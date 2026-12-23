@@ -34,7 +34,8 @@
 .host { position: absolute; overflow: auto; transform-origin: 0 0; scrollbar-width: none; }
 .host::-webkit-scrollbar { display: none; }
 
-/* 话筒站在会场底下正中；点开后不宽过会场 */
-.mic[data-open] { width: min(640px, calc(var(--stage-w, 100vw) - 32px)); }
+/* 话筒和标签排在一条里时（上下排），点开、冒一句都贴着右边，不伸到窗口外面 */
+[data-row] .mic[data-open] { left: calc(100vw - 16px - var(--wide) / 2); }
+[data-row] .mic .toast { right: 0; left: auto; translate: none; }
 
 @media (prefers-reduced-motion: reduce) { .page { transition: none; } }
