@@ -96,9 +96,28 @@ class 本机拦下(unittest.TestCase):
 
 
 class 分到哪台(unittest.TestCase):
+    排好的 = [份 for 流程 in ('检查.yml', '合并后走查.yml') for 台 in 工.流程里的(流程) for 份 in 台.split()]
+
     def test_每一份都有机器跑_没有漏的也没有重的(self):
-        排好的 = [份 for 流程 in ('检查.yml', '合并后走查.yml') for 台 in 工.流程里的(流程) for 份 in 台.split()]
-        self.assertEqual(sorted(排好的), sorted(工.有哪些份()))
+        第几份 = {}
+        for 份 in self.排好的:
+            名, _, 第 = 份.partition(':')
+            第几份.setdefault(名, []).append(第)
+        self.assertEqual(sorted(第几份), sorted(工.有哪些份()))
+        for 名, 们 in 第几份.items(): # 分给几台走的，每一份都要在
+            self.assertEqual(sorted(们), [''] if len(们) == 1 else [f'{i}/{len(们)}' for i in range(1, len(们) + 1)], 名)
+
+    def test_分给几台走的_那份走查认得自己走哪一段(self):
+        写法 = (根 / '工具/跑检查.sh').read_text(encoding='utf-8')
+        for 名 in {份.partition(':')[0] for 份 in self.排好的 if ':' in 份}:
+            self.assertRegex(写法, rf'(?m)^    {名}\) .*\$share', '不接 $share 的话，每一台都把整份走一遍')
+
+    def test_平时分给几台走的_单叫它也照样分(self):
+        原来 = 工.流程里的
+        self.addCleanup(setattr, 工, '流程里的', 原来)
+        工.流程里的 = lambda 文件: ['走查早会:1/2', '走查早会:2/2', '走查长河'] if 文件 == '检查.yml' else ['外壳']
+        self.assertEqual(工.分台(['走查早会', '走查长河']), {'检查.yml': ['走查早会:1/2', '走查早会:2/2', '走查长河']})
+        self.assertEqual(工.分台(['走查早会:2/2']), {'检查.yml': ['走查早会:2/2']})
 
     def test_几秒的并一台_走查各一台_Mac的另叫(self):
         self.assertEqual(工.分台(['间距', '走查长河', '令牌', '护栏', '外壳']), {'检查.yml': ['间距 令牌', '走查长河', '护栏'], '合并后走查.yml': ['外壳']})
