@@ -1,9 +1,9 @@
-#!/bin/zsh
-# 把看板服务和网页装进应用：只装跑起来要用的，测试、截图、没选中的方案不装。用法：zsh 外壳/装网页.sh <应用的 Resources 文件夹>
+#!/bin/bash
+# 把看板服务和网页装进应用：只装跑起来要用的，测试、截图、没选中的方案不装。用法：bash 外壳/装网页.sh <应用的 Resources 文件夹>
 # 我的办公室用了零件库的哪几块，照它自己写的装（查包.py --哪几块），这里不另记一份：以前手写着只装「各组进度」，后来加的「动态和日记」就漏了。
 set -euo pipefail
-here=${0:A:h}
-root=${here:h}
+here=$(cd "$(dirname "$0")" && pwd -P)
+root=$(dirname "$here")
 res=$1
 
 mkdir -p "$res/原型/零件"
@@ -13,12 +13,13 @@ cp "$root/原型/零件/调一调.js" "$root/原型/零件/调一调.css" "$res/
 
 装() {   # 零件库里的一个文件夹，没有就算了（不是每个零件都有公用的）
   [[ -d "$root/原型/零件/$1" ]] || return 0
-  mkdir -p "$res/原型/零件/${1:h}"
-  rsync -a --exclude '测试/' --exclude '.*' "$root/原型/零件/$1" "$res/原型/零件/${1:h}/"
+  local up; up=$(dirname "$1")
+  mkdir -p "$res/原型/零件/$up"
+  rsync -a --exclude '测试/' --exclude '.*' "$root/原型/零件/$1" "$res/原型/零件/$up/"
 }
 装 共用
-python3 -B "$here/查包.py" --哪几块 "$root" | while read -r 块; do   # 比如「动态日记/D」
-  装 "$块"
-  装 "${块:h}/共用"
+python3 -B "$here/查包.py" --哪几块 "$root" | while read -r block; do   # 比如「动态日记/D」
+  装 "$block"
+  装 "$(dirname "$block")/共用"
 done
 python3 -B "$here/查包.py" "$res"
