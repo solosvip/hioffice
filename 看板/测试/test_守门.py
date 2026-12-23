@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -50,6 +51,54 @@ class 动手前(unittest.TestCase):
                   'git commit -m "it\'s ok"', 'C=claude; echo $C', 'X=ls; $X ~/.claude', "C='$C'; $C", '$C -p x', 'C=claude ls'):
             self.assertEqual(守门.犯规(令), '', 令)
 
+    def 建家(self):
+        资料 = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, 资料)
+        (资料 / '总控').mkdir()
+        return 资料 / '总控'
+
+    def test_往系统里装定时的都拦_只看的_光是提到的不拦(self):
+        for 令 in ('crontab 新的.txt', 'crontab -e', 'crontab -r', '(crontab -l; echo "0 8 * * * x") | crontab -',
+                  'at 20:00 < 活.sh', 'echo x | at now + 1 hour', 'batch', 'atrm 3',
+                  'launchctl load ~/Library/LaunchAgents/a.plist', 'launchctl bootstrap gui/501 a.plist',
+                  '/bin/launchctl bootout gui/501/a', 'sudo launchctl enable gui/501/a',
+                  "sh -c 'launchctl unload a.plist'", 'launchctl kickstart -k gui/501/local.hioffice.timer.0a1b2c3d'):
+            self.assertEqual(守门.犯规(令), 守门.走定时, 令)
+        for 令 in ('crontab -l', 'crontab -l | grep 日报', 'at -l', 'atq', 'launchctl', 'launchctl list | grep hioffice', 'launchctl print gui/501/a',
+                  'man at', '看一眼 at 的说明',
+                  'grep crontab -r docs', 'grep -rn launchctl 看板', 'echo "at 20:00 crontab -e"', 'git log --author=at', 'cat at',
+                  'launchctl kickstart gui/501/com.me.补刊',
+                  './定时 加 --依据 "每天 at 20:00 用 crontab 那样跑" --名 写日报 --每 "每天 20:00" --活单 写日报.md'):
+            self.assertEqual(守门.犯规(令), '', 令)
+
+    def test_它自己带的定时_重复的拦_只响一次的提醒放行(self):
+        """真的 Claude Code 试出来的：用户说「每天八点」，它顺手就用了自带的，窗口一关就没了。"""
+        for 料 in ({'cron': '0 20 * * *', 'prompt': '写日报'}, {'cron': '0 20 * * *', 'prompt': '写日报', 'recurring': True}):
+            出 = 守门.动手前({'tool_name': 'CronCreate', 'tool_input': 料})
+            self.assertEqual(出['hookSpecificOutput']['permissionDecisionReason'], 守门.走定时)
+        self.assertIsNone(守门.动手前({'tool_name': 'CronCreate', 'tool_input': {'cron': '0 20 24 12 *', 'prompt': '提醒他开会', 'recurring': False}}))
+
+    def test_装好的活单和结果不直接改_自己家里别的随便写(self):
+        家 = self.建家()
+        (家 / '绕').symlink_to(家)
+        def 为什么(样, 路, 在=家):
+            出 = 守门.动手前({'tool_name': 样, 'tool_input': {'file_path': str(路)}, 'cwd': str(在)}, 家)
+            return 出 and 出['hookSpecificOutput']['permissionDecisionReason']
+        for 路 in (家 / '到点的活/写日报/活单.md', '到点的活/写日报/结果/1.md', 家 / '绕/到点的活/新的/活单.md', 家 / '项目/../到点的活/写日报/活单.md'):
+            for 样 in ('Write', 'Edit'):
+                self.assertEqual(为什么(样, 路), 守门.不直接改, 路)
+        self.assertEqual(为什么('Edit', '写日报/活单.md', 家 / '到点的活'), 守门.不直接改)
+        for 路 in (家 / '写日报.md', '写日报.md', 家 / '到点的活.md', '/别处/到点的活/x.md'):
+            self.assertIsNone(为什么('Write', 路), 路)
+        self.assertIsNone(为什么('Read', 家 / '到点的活/写日报/活单.md'), '看是随便看的')
+
+    def test_从钩子跑的那条命令走一遍_认得出是谁的家(self):
+        家 = self.建家()
+        料, 出 = {'tool_name': 'Write', 'tool_input': {'file_path': str(家 / '到点的活/写日报/活单.md')}}, io.StringIO()
+        with unittest.mock.patch('sys.stdin', io.StringIO(json.dumps(料))), contextlib.redirect_stdout(出):
+            self.assertEqual(派人.主(家, ['守门', '动手前']), 0)
+        self.assertEqual(json.loads(出.getvalue())['hookSpecificOutput']['permissionDecisionReason'], 守门.不直接改)
+
     def test_回的话是Claude_Code认的样子(self):
         出 = 守门.动手前({'tool_name': 'Bash', 'tool_input': {'command': 'claude -p x'}})['hookSpecificOutput']
         self.assertEqual((出['hookEventName'], 出['permissionDecision'], 出['permissionDecisionReason']), ('PreToolUse', 'deny', 守门.走这条))
@@ -79,7 +128,7 @@ class 写进家里(unittest.TestCase):
         头一遍 = self.表()
         守门.写规矩(self.家)
         self.assertEqual(self.表(), 头一遍)
-        self.assertEqual(头一遍['hooks']['PreToolUse'][0]['matcher'], 'Bash|Agent|Task|Workflow')
+        self.assertEqual(头一遍['hooks']['PreToolUse'][0]['matcher'], 'Bash|Agent|Task|Workflow|Write|Edit|CronCreate')
         钩们 = [头一遍['hooks'][x][0]['hooks'][0] for x in ('PreToolUse', 'Stop', 'SessionStart')]
         self.assertEqual([x['command'] for x in 钩们], [f"'{self.家}/派人' 守门 {x}" for x in ('动手前', '盯着', '盯着')])
         for x in 钩们[1:]:

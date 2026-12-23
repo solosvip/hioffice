@@ -183,7 +183,7 @@ class 接着等(台):
         self.服务.进程.send_signal(signal.SIGTERM)
         self.服务.进程.wait(60)
         码, 话 = self.开两个()
-        self.assertEqual((码, 话), (1, 'hioffice 没开着，派不了人。请用户打开 hioffice'))
+        self.assertEqual((码, 话), (1, 'hioffice 没开着，这条命令用不了。请用户打开 hioffice'))
 
 
 class 冒充的不收(台):
@@ -224,7 +224,7 @@ class 冒充的不收(台):
         self.开两个()
         他 = self.台.克格('首页-小满')
         for 参 in (('看',), ('关', '小禾', '--为什么', 'x')):
-            self.assertEqual(self.命令(*参, 格=他), (1, '只有总控能派人。你要人手，跟派你活的说'))
+            self.assertEqual(self.命令(*参, 格=他), (1, '这条命令只有总控能用。你要人手，跟派你活的说'))
         for 格 in ('', 'block:没有', 5, ['x']):
             self.assertEqual(self.来(格=格)[0], 403, 格)
         self.assertEqual(self.格数(), 3)

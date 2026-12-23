@@ -80,7 +80,8 @@ class 开起来(台):
         self.assertEqual(self.态(), '正在开')
         self.总.开要 = 0
         self.assertEqual(self.态(), '等准')
-        self.assertIn('信不信任', self.现()['等什么'])
+        # 头一项是「No, exit」，得说清选哪个；窄窗口里折成两行，这一项不从中间断开
+        self.assertRegex(self.现()['等什么'], '信不信任.*选「Yes,\u00a0I\u00a0trust\u00a0this\u00a0folder」')
         with self.assertRaises(不成):
             self.总.说('在吗')
         self.assertEqual([参[0] for 参 in self.台.动过手()], ['new'])

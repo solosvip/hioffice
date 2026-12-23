@@ -1,4 +1,7 @@
-"""资料夹里要留到下次的几张表。用户可以手改的：楼层表、定时任务的名字；只有看板自己写的：毛病从什么时候起、定时任务每天成没成。"""
+"""资料夹里要留到下次的几张表。用户可以手改的：楼层表、定时任务的名字；只有看板自己写的：毛病从什么时候起、定时任务每天成没成；
+好几个进程都会来改的账：派人.json（人手账.py）、定时.json（定时账.py）。"""
+import contextlib
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -12,6 +15,50 @@ def 写好再换(路径, 表):
     路径.parent.mkdir(parents=True, exist_ok=True)
     临时.write_text(json.dumps(表, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     os.replace(临时, 路径)
+
+
+class 坏了的账(ValueError):
+    """读不出来，或者不是账的样子。不能当成空的：那样会以为一件都没有。"""
+
+
+class 共改账:
+    """好几个进程都会来改的一本账：{哪一列: [一行一个字典]}。改之前先拿文件锁、读最新的；写好再换，读的人读到的总是整张。子类写：有哪几列。"""
+    列 = ()
+
+    def __init__(self, 路径):
+        self.路径 = Path(路径)
+        self.锁路 = self.路径.with_name(f'.{self.路径.stem}.锁')
+
+    def 读(self):
+        空 = {k: [] for k in self.列}
+        try:
+            表 = json.loads(self.路径.read_text(encoding='utf-8'))
+            if not isinstance(表, dict) or not all(isinstance(表.get(k, []), list) for k in 空):
+                raise ValueError('不是账的样子')
+        except FileNotFoundError:
+            return 空
+        except (OSError, ValueError) as e:
+            raise 坏了的账(str(self.路径)) from e
+        return {**空, **表}
+
+    @contextlib.contextmanager
+    def 拿着(self, 等=True):
+        """拿着锁办一件事，办完才放：两条命令同时来，就一个一个来。办到一半出了岔子也把已经变了的存下。
+        不等的话，别人正拿着就抛 BlockingIOError。"""
+        self.路径.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.锁路, 'w', encoding='utf-8') as 锁:
+            fcntl.flock(锁, fcntl.LOCK_EX | (0 if 等 else fcntl.LOCK_NB))
+            表 = self.读()
+            self.存着的 = json.dumps(表)
+            try:
+                yield 表
+            finally:
+                if json.dumps(表) != self.存着的:                 # 和盘上那份比，不和一开始比：中途存过、又改回原样的，也要写下
+                    self.存(表)
+
+    def 存(self, 表):
+        写好再换(self.路径, 表)
+        self.存着的 = json.dumps(表)
 
 
 class 手改表:
