@@ -137,6 +137,7 @@ const 混进来的 = async ({ p, check, 写, 等, 开 }) => {
   写({ ...脏快照(), 总控: { ...样子[2].摆, 件们: [件('脏', '看看', 1, '做完', { 答: 脏 })] } });
   await 开(true); await 等('.turn', '<img src=x');
   const 早会 = p.frameLocator(场框);
+  await 里面(p, '定时').locator('.sw [data-v="脚本"]').evaluate((钮) => 钮.click()); // 夹着脚本的那个名字在「脚本」那边
   for (const [块, 词] of [[早会, 夹着[0]], [早会, 夹着[1]], [里面(p, '定时'), 夹着[2]]]) {
     await 块.getByText(`${词}<img src=x`).first().waitFor({ state: 'attached', timeout: 30000 });
   }

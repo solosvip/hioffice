@@ -372,7 +372,8 @@ def 开(argv=None):
     if 参.跟着外壳:
         threading.Thread(target=看外壳, args=(叫停,), daemon=True).start()
 
-    叫停.get()
+    while 叫停.empty():       # 系统可能把停的信号交给别的线程：主线程要是睡着干等就永远醒不过来。自己隔一会儿醒一次，处理信号的那段才跑得到
+        time.sleep(0.5)
     for 信号 in (signal.SIGTERM, signal.SIGINT):              # 已经在收尾，再来叫停的不用理：Python 正关灯时撞上一个，会被系统当场掐掉
         signal.signal(信号, signal.SIG_IGN)
     停.set()

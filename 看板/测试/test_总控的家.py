@@ -57,9 +57,10 @@ class 给总控看的看板(unittest.TestCase):
         self.文 = json.dumps(self.看, ensure_ascii=False)
 
     def test_规矩里说有的几样都在(self):
-        for 名 in ('在等用户', '各组', '额度', '定时任务', '出问题'):
+        for 名 in ('在等用户', '各组', '额度', '定时脚本', '出问题'):
             self.assertIn(名, 规矩)
             self.assertTrue(self.看[名], 名)
+        self.assertIn('定时任务', 规矩)
         self.assertEqual([x['组'] for x in self.看['各组']], [g['名'] for g in 样例['组']])
         self.assertEqual(len(self.看['在等用户']), sum(len(g['在等你']) for g in 样例['组']))
         self.assertIn('http://127.0.0.1:46200/api/board', self.看['怎么取最新的'])
@@ -69,17 +70,17 @@ class 给总控看的看板(unittest.TestCase):
         self.assertEqual(re.findall(r'\d{12,}', self.文), [])
 
     def test_今天跑了没有_按钟点跑的说得出几点成没成(self):
-        们 = {x['名']: x for x in self.看['定时任务']}
+        们 = {x['名']: x for x in self.看['定时脚本']}
         self.assertEqual(们['备份照片']['今天该跑的'], ['03:00 好'])
         self.assertEqual((们['收推文']['今天'], '今天该跑的' in 们['收推文']), ('好', False))
         self.assertEqual(们['每周补刊']['前几天'], ['歇', '歇', '歇', '歇', '坏', '歇'])
 
-    def test_总控定的认得出是自己定的_活单写坏了也知道_别的不写(self):
+    def test_总控定的算定时任务_别的算定时脚本_活单写坏了也知道(self):
         日报 = {'名': '写日报', '干': '写日报', '态': '好', '话': '写了 3 个项目的日报', '自家': {'说过': '每天写', '说于': 1, '夹': '/x', '单错': '找不到日报那个文件夹', '回们': []}}
-        自, 别 = 给它看({**样例, '定时': {'们': [日报, {'名': '补刊', '态': '好'}]}}, '')['定时任务']
-        self.assertEqual(自, {'名': '写日报', '干': '写日报', '态': '好', '话': '写了 3 个项目的日报', '你定的': True, '活单写坏了': '找不到日报那个文件夹'})
-        self.assertNotIn('你定的', 别)
-        for 字 in ('「你定的」', '「活单写坏了」', './定时 说明'):
+        看 = 给它看({**样例, '定时': {'们': [日报, {'名': '补刊', '态': '好'}]}}, '')
+        self.assertEqual(看['定时任务'], [{'名': '写日报', '干': '写日报', '态': '好', '话': '写了 3 个项目的日报', '活单写坏了': '找不到日报那个文件夹'}])
+        self.assertEqual([x['名'] for x in 看['定时脚本']], ['补刊'])
+        for 字 in ('- 定时任务：', '- 定时脚本：', '「活单写坏了」', './定时 说明'):
             self.assertIn(字, 规矩)
 
     def test_坏了什么_说得出是谁_哪个窗口_几点清零(self):
