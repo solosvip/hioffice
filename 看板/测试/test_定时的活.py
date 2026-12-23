@@ -230,11 +230,13 @@ class 错过了和断了(台):
         self.管.等一等 = 3600_000
         self.assertFalse(self.补了())
 
-    def test_系统里关着的不去叫它(self):
+    def test_系统里关着的不去叫它_以后又打开_关着时的点也不补(self):
         样 = 假.看(self.系统文件)
-        样['装着'].clear()
+        原来, 样['装着'] = 样['装着'], {}
         假.摆(self.系统文件, 样)
         self.管.对表()
+        假.摆(self.系统文件, {**假.看(self.系统文件), '装着': 原来})
+        self.assertFalse(self.补了(), '是用户自己关的，不是错过')
         self.assertEqual([x for x in 假.看(self.系统文件)['流水'] if x.startswith('kickstart')], [])
 
     def test_做到一半断了电_记成没成_说得出为什么_不自己重来(self):
