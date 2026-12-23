@@ -40,6 +40,7 @@ const 样子 = [
   样('排着三句', { 态: '忙', 件们: [...平常, 件('丙', '谁在等我？', 1, '在做'), ...[1, 2, 3].map((n) => 件(`排${n}`, `排着的第 ${n} 句`, 0, '排着', { 步: [] }))] }),
   样('等你点', { 态: '等准', 等什么: '它想做一件要你点头的事，准不准去 Rex 里点', 件们: [...平常, 件('丙', '删掉旧截图', 1, '在做')] }),
   样('没送到', { 件们: [...平常, 件('丙', '删掉旧截图', 1, '没送到', { 步: [], 答: '它的记录里一直没有这一句。去 Rex 里看看它的输入框。' })] }),
+  样('一起答', { 件们: [...平常, 件('丙', '今天做成了什么？', 2, '做完', { 答: '和下面那句一起答了。', 并: true }), 件('丁', '额度还够用吗？', 1)] }),
   样('缺程序', { 态: '没开', 可看: false, 等什么: '这台电脑上没找到 Claude Code，它该在 /Users/you/.local/bin/claude' }),
   样('第一次', { 件们: [] }),
   样('五十件', { 件们: Array.from({ length: 50 }, (_, i) => 件(`第${i}`, `第 ${i + 1} 句`, (50 - i) * 40)) }),
@@ -230,6 +231,10 @@ const 打不了字 = async ({ p, check, 等, 重开, 框 }) => {
 };
 
 const 话很长 = async ({ p, 写, check, 等, 重开 }) => {
+  await 重开('一起答');
+  const 底下 = (们) => 们.slice(-2).map((x) => `${x.querySelectorAll('.ans').length} ${x.firstElementChild.textContent}`);
+  const 两句 = await p.locator('.turn .it').evaluateAll(底下);
+  check(两句[0] === '0 和下面那句一起答了。' && /^1 .*今天做成 2 件/.test(两句[1]), '连着问的两句一起答：答案只在后一句下面，前一句留一句话', 两句.join('｜'));
   await 重开('话很长');
   const 露 = await p.evaluate(() => {
     const o = document.querySelector('.turns'); return o.lastElementChild.getBoundingClientRect().top - o.getBoundingClientRect().top;

@@ -354,6 +354,16 @@ class 没做完的(台):
         self.assertEqual(self.现()['件们'][0]['提'], ['相册首页', '相册'])
         self.assertEqual(self.现()['件们'][0]['窗'], [])
 
+    def test_几句一起答的_前面那句不认组名(self):
+        self.开好()
+        self.快照 = {**self.快照, '组': [{**self.快照['组'][0], '名': '下面'}]}       # 那句「和下面那句一起答了」里正好有它
+        self.总.说('谁卡住了')
+        self.等到(lambda: self.短() and self.短()[-1][1] == '在做')
+        self.台.它答({'type': 'attachment', 'attachment': {'type': 'queued_command', 'prompt': '额度够吗', 'origin': {'kind': 'human'}}})
+        self.台.答完('下面没人动，额度够。')
+        self.等到(lambda: self.短()[-1][1] == '做完')
+        self.assertEqual([(x['说'], x['并'], x['提']) for x in self.现()['件们']], [('谁卡住了', True, []), ('额度够吗', False, ['下面'])])
+
 
 if __name__ == '__main__':
     unittest.main()

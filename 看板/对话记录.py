@@ -1,7 +1,8 @@
 """总控（Claude Code）自己的对话记录 → 你说过的每件事：说了什么、做了哪几步、答了什么。只读，不碰它的文件。
 
 记录是一行一条的 JSON，它边做边往后加（各种行的样子见工单 29 的实测）。记录本().读(路径) → 件们，早的在前：
-  { 号, 说, 几时, 态: 排着|在做|做完, 步: [字], 答, 用秒 }；说是空的，是它自己开口（派出去的人做完了来回话）。
+  { 号, 说, 几时, 态: 排着|在做|做完, 步: [字], 答, 并, 用秒 }；说是空的，是它自己开口（派出去的人做完了来回话）。
+它忙着时来的几句会插进同一轮，一口气一起答：答案只写在最后那句下面，前面几句的 并 是真、只留短短一句，不然同一大段话印好几遍。
 什么时候算答完：它说了话、并且停下来不再动手。不等记录里「这一轮用了多久」那行：收工前的钩子要跑几秒才写它，
 额度用完、断了网时干脆没有这一行，等它的话那句就永远停在「在做」。
 """
@@ -13,6 +14,8 @@ from 北京时间 import 毫秒
 
 留 = 50                                    # 画面上最多留最近这么多件
 叫停 = '[Request interrupted'
+停了的 = '做到一半，你叫停了。'
+一起答的 = '和下面那句一起答了。'
 一口 = 4 << 20                             # 一次读这么多：记录能长到几百 MB，不整份装进内存
 粘的 = re.compile(r'\n?</?pasted_content[^>]*>\n?')      # 用户在 Rex 里粘一大段时，它在外面包的一层
 活名 = {'Read': '读', 'Write': '写', 'Edit': '改', 'NotebookEdit': '改'}
@@ -68,6 +71,7 @@ class 记录本:
         self.路径, self.到, self.剩 = 路径, 0, b''
         self.件们, self.手头, self.话, self.数 = [], [], [], 0
         self.说完 = 0                      # 手头这几件说完了，是什么时候；还在做是 0
+        self.没成 = ''                     # 没答成是为什么：被叫停、出了错。一起问的每一句都照实写
 
     def 读(self, 路径):
         路径 = Path(路径)
@@ -112,7 +116,7 @@ class 记录本:
         elif 类 == 'user':
             话 = 人的话((条.get('message') or {}).get('content'))
             if 话.startswith(叫停):
-                self.话 = self.话 or ['做到一半，你叫停了。']
+                self.话, self.没成 = self.话 or [停了的], 停了的
                 self._收(时)
             elif 话 and 人写的(条.get('origin')):
                 self._收(时)
@@ -123,6 +127,7 @@ class 记录本:
                 self._它做了(块, 时)
             if 条.get('isApiErrorMessage') and self.话:
                 self.话[-1] = 说毛病(self.话[-1])
+            self.没成 = self.话[-1] if 条.get('isApiErrorMessage') and self.话 else ''
             停了 = 条.get('isApiErrorMessage') or 信.get('stop_reason') not in (None, 'tool_use')
             self.说完 = 时 if 停了 and self.话 else 0
         elif 类 == 'system' and 条.get('subtype') == 'turn_duration':
@@ -130,7 +135,7 @@ class 记录本:
 
     def _新件(self, 说, 几时, 态):
         self.数 += 1
-        件 = {'号': self.数, '说': 说, '几时': 几时, '态': 态, '步': [], '答': '', '用秒': 0}
+        件 = {'号': self.数, '说': 说, '几时': 几时, '态': 态, '步': [], '答': '', '并': False, '用秒': 0}
         self.件们.append(件)
         return 件
 
@@ -163,9 +168,11 @@ class 记录本:
             self.话 = []
 
     def _结果(self, 件, 时, 用了=None):
-        return {'态': '做完', '答': '\n\n'.join(self.话), '用秒': round((用了 or max(0, 时 - 件['几时'])) / 1000)}
+        并 = 件['号'] != self.手头[-1]['号']
+        答 = self.没成 or 一起答的 if 并 else '\n\n'.join(self.话)
+        return {'态': '做完', '答': 答, '并': 并, '用秒': round((用了 or max(0, 时 - 件['几时'])) / 1000)}
 
     def _收(self, 时, 用了=None):
         for 件 in self.手头:
             件.update(self._结果(件, self.说完 or 时, 用了))
-        self.手头, self.话, self.说完 = [], [], 0
+        self.手头, self.话, self.说完, self.没成 = [], [], 0, ''
