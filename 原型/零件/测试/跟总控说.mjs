@@ -94,6 +94,19 @@ const 段 = (窗, 做, { 整页 = false, ...参 } = {}) => [{
   },
 }, async (场) => { const 们 = 手(场); await 们.态('闲'); await 做({ ...场, ...们 }); }];
 
+// 样例的查看页是现排的一段网页塞进框里，跟着外面这页的规矩走：样式拿到了没有、点了选项发不发得出话
+const 开查看页 = async (哪) => {
+  const { pageFor } = await import(`/原型/零件/${哪}/查看页.js`), 框 = document.createElement('iframe');
+  框.srcdoc = pageFor({ who: '相册-a1', q: '删不删旧图', why: '占地方', project: '相册', options: [{ label: '删', note: '' }, { label: '留', note: '' }], pick: 1 }).srcdoc;
+  await new Promise((好) => { 框.onload = 好; document.body.append(框); });
+  const 里 = 框.contentDocument, 圆 = parseFloat(getComputedStyle(里.querySelector('.opt')).borderRadius);
+  const 话 = await new Promise((收) => {
+    addEventListener('message', (e) => 收(e.data.text), { once: true }); setTimeout(收, 3000, '没发出来'); 里.querySelector('[data-reply]').click();
+  });
+  框.remove();
+  return `${哪} ${圆 > 0 ? '有样式' : '没样式'} ${话}`;
+};
+
 const 嵌着的几块 = async ({ p, check, 推送, 拦下, 框 }) => {
   await 里面(p, '定时').locator('.river li').first().waitFor({ state: 'attached', timeout: 30000 });
   check(推送.join() === 'events?boss=1', '整页一条收数据的连接，从头就带着总控', 推送.join('、'));
@@ -103,6 +116,8 @@ const 嵌着的几块 = async ({ p, check, 推送, 拦下, 框 }) => {
     '焦点在嵌着的那几块里，按斜杠也点得开，光标回到框里');
   await p.keyboard.type('2'); // 打的字归框，不会翻页
   check(await 框.inputValue() === '2' && await p.locator('#tab-定时[aria-selected="true"]').count() === 1, '在框里打数字：是在打字，册子不翻');
+  const 查看 = [await p.evaluate(开查看页, '拍板/D'), await p.evaluate(开查看页, '进度/M-备份')];
+  check(查看.every((x) => x.endsWith(' 有样式 删')), '从看板服务打开样例的查看页：有样式，点了选项发得出话', 查看.join('；'));
   check(!拦下.length, '防混进来的那一道没拦着我们自己的：整页和嵌着的几块，脚本一句都没被拦下', 拦下.join(' | '));
 };
 

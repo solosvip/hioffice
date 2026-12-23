@@ -6,7 +6,7 @@ import { esc } from './panel.js';
 
 export function pageFor(it) {
   if (it.page) return { src: new URL(it.page, import.meta.url).href };
-  const asks = new URL('../../../办公楼/asks/', import.meta.url).href;
+  const at = (f) => new URL(`../../../办公楼/asks/${f}`, import.meta.url).href; // 地址写全，不用 <base>：看板服务为了挡混进来的脚本，不许网页改地址从哪算起
   const rec = it.options[it.pick];
   const opts = it.options.map((o, i) => `
       <div class="opt${i === it.pick ? ' pick' : ''}">
@@ -16,8 +16,8 @@ export function pageFor(it) {
         <div class="act"><button data-reply="${esc(o.reply ?? o.label)}">${esc(o.label)}</button></div>
       </div>`).join('');
   return {
-    srcdoc: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><base href="${asks}">
-<link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="page.css"></head><body><main>
+    srcdoc: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<link rel="stylesheet" href="${at('../base.css')}"><link rel="stylesheet" href="${at('page.css')}"></head><body><main>
   <header class="hero">
     <span class="kind">等你决定</span>
     <h1>${esc(it.q)}</h1>
@@ -30,7 +30,7 @@ export function pageFor(it) {
     </div>
   </header>
   <section class="block"><h2 class="label">选一个</h2><div class="options">${opts}</div></section>
-</main><script src="page.js"></script></body></html>`,
+</main><script src="${at('page.js')}"></script></body></html>`,
   };
 }
 
