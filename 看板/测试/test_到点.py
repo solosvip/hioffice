@@ -1,4 +1,5 @@
 """到点自己开工：开窗、看着做完、关窗、记下成没成。Rex、claude 全是假的（假总控工具.py），家目录是临时的；真的 Claude Code 照不照这几样准，见工单 31 的实测。"""
+import datetime
 import json
 import os
 import subprocess
@@ -15,6 +16,7 @@ import 定时账  # noqa: E402
 import 总控连线  # noqa: E402
 from 假总控工具 import 人说, 台面, 格们  # noqa: E402
 from 人手连线 import 连人手  # noqa: E402
+from 北京时间 import 北京  # noqa: E402
 from 总控送话 import 此刻  # noqa: E402
 from 派人测试台 import 派人台  # noqa: E402
 
@@ -68,7 +70,10 @@ class 会做到点的:
 
     def 开出来了(self):
         """等窗口开出来、账上也记着了。它一开就在忙。"""
-        self.等(lambda: all((self.活()['在做'] or {}).get(x) for x in ('格', '文件')))
+        def 开了():
+            做 = self.活()['在做'] or {}                           # 只读一次：分两次读，会把上一回的格和这一回的文件凑成一对，以为开好了
+            return 做.get('格') and 做.get('文件')
+        self.等(开了)
 
     def 写结果(self, 话='写了 3 个项目的日报。', 停=True):
         Path(self.活()['在做']['文件']).write_text(f'正文\n\n## 结果\n\n{话}\n', encoding='utf-8')
@@ -169,6 +174,12 @@ class 带着什么开(台):
         self.assertEqual([设['sandbox'][x] for x in ('enabled', 'failIfUnavailable', 'allowUnsandboxedCommands')], [True, True, False])
         self.assertNotIn('network', 设['sandbox'], '没人看着的一律不能上网')
         self.assertIn(str(self.夹 / '总控/到点的活/写日报/活单.md'), 命[-1])
+
+    def test_电脑不在北京时区_窗口里的今天和命令也照北京时间(self):
+        命, _, 设, _ = self.命令()
+        self.assertEqual(设['env'], {'TZ': 'Asia/Shanghai'})
+        刻 = datetime.datetime.fromtimestamp(self.活()['回们'][-1]['始'] / 1000, 北京)
+        self.assertIn(f'现在是北京时间 {刻.year} 年 {刻.month} 月 {刻.day} 日周{"一二三四五六日"[刻.weekday()]} {刻:%H:%M}，', 命[-1])
 
     def test_圈里会自己跑的脚本_命令和改文件两条路都写不进(self):
         脚本 = self.台.家 / '日报/bin/钩子.py'

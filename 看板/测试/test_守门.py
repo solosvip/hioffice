@@ -51,6 +51,12 @@ class 动手前(unittest.TestCase):
                   'git commit -m "it\'s ok"', 'C=claude; echo $C', 'X=ls; $X ~/.claude', "C='$C'; $C", '$C -p x', 'C=claude ls'):
             self.assertEqual(守门.犯规(令), '', 令)
 
+    def 建家(self):
+        资料 = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, 资料)
+        (资料 / '总控').mkdir()
+        return 资料 / '总控'
+
     def test_往系统里装定时的都拦_只看的_光是提到的不拦(self):
         for 令 in ('crontab 新的.txt', 'crontab -e', 'crontab -r', '(crontab -l; echo "0 8 * * * x") | crontab -',
                   'at 20:00 < 活.sh', 'echo x | at now + 1 hour', 'batch', 'atrm 3',
@@ -66,8 +72,7 @@ class 动手前(unittest.TestCase):
             self.assertEqual(守门.犯规(令), '', 令)
 
     def test_装好的活单和结果不直接改_自己家里别的随便写(self):
-        家 = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, 家)
+        家 = self.建家()
         (家 / '绕').symlink_to(家)
         def 为什么(样, 路, 在=家):
             出 = 守门.动手前({'tool_name': 样, 'tool_input': {'file_path': str(路)}, 'cwd': str(在)}, 家)
@@ -81,8 +86,7 @@ class 动手前(unittest.TestCase):
         self.assertIsNone(为什么('Read', 家 / '到点的活/写日报/活单.md'), '看是随便看的')
 
     def test_从钩子跑的那条命令走一遍_认得出是谁的家(self):
-        家 = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, 家)
+        家 = self.建家()
         料, 出 = {'tool_name': 'Write', 'tool_input': {'file_path': str(家 / '到点的活/写日报/活单.md')}}, io.StringIO()
         with unittest.mock.patch('sys.stdin', io.StringIO(json.dumps(料))), contextlib.redirect_stdout(出):
             self.assertEqual(派人.主(家, ['守门', '动手前']), 0)
