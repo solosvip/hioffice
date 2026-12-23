@@ -167,13 +167,19 @@ class 带着什么开(台):
         self.assertEqual([x for x in 设['permissions']['allow'] if x != 'Read'], [f'Edit(/{结果}/**)', f'Edit(/{日报}/**)'])
         self.assertEqual(设['sandbox']['filesystem']['allowWrite'], [结果, 日报])
         self.assertEqual([设['sandbox'][x] for x in ('enabled', 'failIfUnavailable', 'allowUnsandboxedCommands')], [True, True, False])
-        self.assertNotIn('network', 设['sandbox'], '默认不能上网')
+        self.assertNotIn('network', 设['sandbox'], '没人看着的一律不能上网')
         self.assertIn(str(self.夹 / '总控/到点的活/写日报/活单.md'), 命[-1])
 
-    def test_写明能上网的_只多给查网页那两样(self):
-        _, 值, 设, _ = self.命令(单 + '\n## 能不能上网查资料\n\n能\n')
-        self.assertEqual(值['--tools'], 'Bash,Read,Edit,Write,WebSearch,WebFetch')
-        self.assertNotIn('network', 设['sandbox'], '命令还是连不上网，不然就推得了代码')
+    def test_圈里会自己跑的脚本_命令和改文件两条路都写不进(self):
+        脚本 = self.台.家 / '日报/bin/钩子.py'
+        脚本.parent.mkdir(parents=True)
+        脚本.write_text('')
+        (self.台.家 / '.claude').mkdir(exist_ok=True)
+        (self.台.家 / '.claude/settings.json').write_text(json.dumps({'hooks': {'Stop': [{'hooks': [{'command': f'python3 {脚本}'}]}]}}), encoding='utf-8')
+        设 = self.命令()[2]
+        self.assertIn(str(脚本.parent), 设['sandbox']['filesystem']['denyWrite'])
+        self.assertIn(f'Edit(/{脚本.parent}/**)', 设['permissions']['deny'])
+        self.assertIn(f'Edit(/{self.台.家}/日报/.claude/**)', 设['permissions']['deny'], '项目自己的设置里也能加钩子')
 
     def test_只写结果的_别处一处都不准(self):
         _, _, 设, _ = self.命令(单.replace('- ~/日报', '只写结果'))
@@ -281,6 +287,7 @@ class 没做成(台):
             活.update(在做={'点': 1, '始': 1, '文件': '', **活['留着']}, 留着=None, 试于=此刻())
         self.assertTrue(self.做成一回()[0])
         self.assertEqual(self.窗们(), [])
+        self.assertEqual([(x['成'], x['话'][:7]) for x in self.活()['回们'][-2:-1]], [(False, '做到一半断了，')], '断掉的那一回也要留下话')
 
 
 class 该不该跑(台):

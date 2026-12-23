@@ -16,6 +16,7 @@ import 定时的活  # noqa: E402
 import 定时账  # noqa: E402
 import 活单  # noqa: E402
 import 装定时  # noqa: E402
+from 北京时间 import 北京, 日  # noqa: E402
 from 总控连线 import 不成  # noqa: E402
 from 总控送话 import 此刻  # noqa: E402
 
@@ -74,6 +75,16 @@ class 加一件(台):
         self.assertTrue(os.access(self.资料 / '总控/到点', os.X_OK), '系统到点要跑的小脚本没写')
         self.assertRegex(话, r'每天 20:00（北京时间），头一回是 \d+ 月 \d+ 日（周.）20:00')
         self.assertIn(str(self.根 / 'Documents/日报'), 话)
+
+    def test_圈里有会自己跑的脚本_照装_跟用户说哪几处除外(self):
+        脚本 = self.根 / 'Documents/日报/bin/钩子.py'
+        脚本.parent.mkdir()
+        脚本.write_text('')
+        (self.根 / '.claude').mkdir()
+        (self.根 / '.claude/settings.json').write_text(json.dumps({'hooks': {'Stop': [{'hooks': [{'command': f'python3 {脚本}'}]}]}}), encoding='utf-8')
+        话 = self.加()
+        self.assertIn(f'除外，那是 AI 开工或者系统定时会自动跑的脚本：{脚本.parent}\n', 话.replace('。活单在', '\n活单在'))
+        self.assertNotIn('.githooks', 话, '每个项目都有的那几处不念给用户听')
 
     def test_用户没说过的_不装(self):
         for 写的 in ('每天帮我把所有项目都重构一遍', '', '问答台:abc'):
@@ -180,6 +191,69 @@ class 加了以后(台):
         with self.管.账.拿着() as 表:
             表['活们'][0]['回们'] = [{'点': 1, '始': 此刻(), '止': 此刻(), '成': False, '话': '额度用完了', '文件': ''}]
         self.assertRegex(self.管.看()['话'], r'(?s)「写日报」每天 20:00，下一回 .*20:00.*没成：额度用完了')
+
+
+class 错过了和断了(台):
+    """加的时候写「刚过去的那个钟点」，再把「改于」拨回昨天，就是电脑关着错过了一回的样子。"""
+    def setUp(self):
+        super().setUp()
+        self.点 = 此刻() - 20 * 60_000
+        刻 = datetime.datetime.fromtimestamp(self.点 / 1000, 北京)
+        self.点 = int(刻.replace(second=0, microsecond=0).timestamp() * 1000)
+        self.加(每=f'每天 {刻.hour}:{刻.minute:02d}')
+        self.账上(改于=此刻() - 日)
+
+    def 账上(self, **改):
+        with self.管.账.拿着() as 表:
+            表['活们'][0].update(改)
+
+    def 补了(self):
+        self.管.对表()
+        return next(iter(self.装着().values()))['在跑']
+
+    def test_关着机错过的_开了就补一回(self):
+        self.assertTrue(self.补了())
+
+    def test_做过了的_没做成的_都不补(self):
+        for 成 in (True, False):
+            self.账上(回们=[{'点': self.点, '始': self.点, '止': self.点 + 1, '成': 成, '话': '', '文件': ''}])
+            self.assertFalse(self.补了(), '没做成的要用户看过再说，不自己一遍遍重来')
+
+    def test_刚加的_刚改了钟点的_以前的点不算错过(self):
+        self.账上(改于=此刻())
+        self.assertFalse(self.补了())
+        self.账上(改于=此刻() - 日, 按='每天 3:00')                              # 用户自己在账上改了钟点，没走命令
+        self.assertFalse(self.补了())
+        self.assertEqual(self.活们()[0]['按'], self.活们()[0]['每'])
+
+    def test_刚到点_系统自己正要叫它_先不插手(self):
+        self.管.等一等 = 3600_000
+        self.assertFalse(self.补了())
+
+    def test_系统里关着的不去叫它(self):
+        样 = 假.看(self.系统文件)
+        样['装着'].clear()
+        假.摆(self.系统文件, 样)
+        self.管.对表()
+        self.assertEqual([x for x in 假.看(self.系统文件)['流水'] if x.startswith('kickstart')], [])
+
+    def test_做到一半断了电_记成没成_说得出为什么_不自己重来(self):
+        self.账上(在做={'点': self.点, '始': self.点, '编号': 'x', '格': 'block:9', '文件': ''})
+        self.在跑()
+        self.管.对表()
+        self.assertIn('正在做', self.管.看()['话'])
+        self.assertEqual(self.活们()[0]['回们'], [], '真在做的不能记成断了')
+        self.在跑(False)
+        self.assertNotIn('正在做', self.管.看()['话'], '听系统的，不听账的')
+        self.assertFalse(self.补了())
+        活, = self.活们()
+        self.assertEqual(([(x['点'], x['成']) for x in 活['回们']], 活['在做'], 活['留着']), ([(self.点, False)], None, {'编号': 'x', '格': 'block:9'}))
+        self.assertIn('没成：做到一半断了，多半是电脑关机', self.管.看()['话'])
+
+    def test_停了以后才发现断了的_也记上(self):
+        self.账上(在做={'点': self.点, '始': self.点, '编号': '', '格': '', '文件': ''}, 停于=此刻())
+        self.管.对表()
+        self.assertEqual(self.活们()[0]['在做'], None)
 
 
 class 对表(台):

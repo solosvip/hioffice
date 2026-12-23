@@ -75,7 +75,7 @@ class 平常(台):
         样 = self.画面()
         self.assertEqual((样['名'], 样['干'], 样['自家']['说过']), ('写日报', 活单.认(活单.样子, self.资料)['干'], 说过))
         self.assertTrue(样['干'])
-        self.assertEqual(样['自家']['活单'], str(self.资料 / '总控/到点的活/写日报/活单.md'))
+        self.assertEqual(样['自家']['夹'], str(self.资料 / '总控/到点的活/写日报'))
         self.assertEqual((样['自家']['回们'], 样['话']), ([], ''))
 
     def test_不用用户去填名字(self):
