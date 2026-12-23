@@ -1,6 +1,6 @@
 """看板服务：把看板快照和 原型/ 里的网页发给浏览器和 Mac 外壳。对外约定见 .scratch/看板第一版/真数据接口.md。
 
-只听 127.0.0.1。能写的只有跟总控说话的四条，怎么防别的网页冒充见 总控入口.py。快照两种来法：
+只听 127.0.0.1。能写的只有两处：网页跟总控说话的四条（怎么防别的网页冒充见 总控入口.py），总控派人的五条（派人入口.py）。快照两种来法：
 --样例 读一个文件（做页面、跑测试用，不碰问答台，总控也是假的）；不带就是真数据（来源.py 读问答台、在岗登记、占用白板，快照.py 合成）。
 """
 import argparse
@@ -31,6 +31,7 @@ try:
     import 日志
     import 日记
     import 来源
+    import 派人入口
     from 总控 import 总控
     from 日志 import 记
     from 本机服务 import 本机服务
@@ -130,7 +131,7 @@ class 处理(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
-        self._办(lambda 路: self._json(*总控入口.收(self, 路)))
+        self._办(lambda 路: self._json(*(派人入口 if 路.startswith('/api/crew/') else 总控入口).收(self, 路)))
 
     def _读(self, 路):
         if 路 == '/':
@@ -315,7 +316,8 @@ def 备好(参, 停):
     服务.发布, 服务.答题端口 = 出口, 转.server_address[1] if 转 else 0
     服务.口令, 服务.只看 = 总控入口.新口令(), 参.只看
     服务.总控 = (样例总控(出口.放总控, 参.测试间隔) if 参.样例 else
-             总控(参.资料, 出口.放总控, lambda: 出口.快照, f'http://127.0.0.1:{服务.server_address[1]}', 参.只看))
+             总控(参.资料, 出口.放总控, lambda: 出口.快照, f'http://127.0.0.1:{服务.server_address[1]}', 参.只看, 问答台))
+    派人入口.备好(服务)
 
     源 = None
     if 参.样例:

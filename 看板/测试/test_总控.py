@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 import 总控连线  # noqa: E402
 from 假总控工具 import 格们, 状态  # noqa: E402
+import 总控的家  # noqa: E402
 from 总控测试台 import 台  # noqa: E402
 from 总控连线 import 不成  # noqa: E402
 
@@ -22,7 +23,7 @@ class 开起来(台):
         记着 = json.loads((self.夹 / '总控.json').read_text(encoding='utf-8'))
         self.assertEqual(self.开的命令(), [['--session-id', 记着['编号'], '--model', 'opus', '--name', 'hioffice-总控']])
         self.assertEqual((self.台.克()['cwd'], self.台.看()['会话'][0]['名']), (str(self.夹 / '总控'), 'hioffice-总控'))
-        self.assertIn('总控', (self.夹 / '总控' / 'CLAUDE.md').read_text(encoding='utf-8'))
+        self.assertIn('总控', (self.夹 / '总控' / 'AGENTS.md').read_text(encoding='utf-8'))
 
     def test_开着时再叫_不多开(self):
         self.开好()
@@ -55,11 +56,13 @@ class 开起来(台):
         self.assertEqual(self.开的命令()[-1][0], '--session-id')
         self.assertNotEqual(self.台.克()['编号'], 旧)
 
-    def test_守则用户改过_不冲掉(self):
-        (self.夹 / '总控').mkdir(parents=True)
-        (self.夹 / '总控' / 'CLAUDE.md').write_text('我改过的', encoding='utf-8')
+    def test_守则用户改过_不冲掉_hioffice那份每回换成最新的(self):
+        家 = self.夹 / '总控'
+        家.mkdir(parents=True)
+        for 名, 字 in (('AGENTS.md', '我改过的'), (总控的家.规矩名, '老的、改坏了的')):
+            (家 / 名).write_text(字, encoding='utf-8')
         self.开好()
-        self.assertEqual((self.夹 / '总控' / 'CLAUDE.md').read_text(encoding='utf-8'), '我改过的')
+        self.assertEqual([(家 / 名).read_text(encoding='utf-8') for 名 in ('AGENTS.md', 总控的家.规矩名)], ['我改过的', 总控的家.规矩])
 
     def test_刚开的几秒算正在开(self):
         self.台.规矩(开要几秒=600)

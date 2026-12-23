@@ -1,5 +1,6 @@
 """总控：一直开在 Rex 里的一个 Claude Code，用户在网页上跟它说话。这里管它开没开、在做什么、把话打进它的输入框；它答的从它自己的记录里读。
-为什么这么定见 ADR-0007 和工单 29。两个命令行怎么叫见 总控连线.py，它的家和守则见 总控的家.py，记录怎么认见 对话记录.py，送话的账见 总控送话.py。
+为什么这么定见 ADR-0007 和工单 29。两个命令行怎么叫见 总控连线.py，它的家和守则见 总控的家.py，记录怎么认见 对话记录.py，送话的账见 总控送话.py，
+它派出去的人见 人手.py。
 
 态：闲、忙 能送话；正在开、等准、没开 一律不送。等准是它停在要用户点的地方，程序绝不替用户点，只带过去看。
 锁有三把，先拿前面的，不反过来：手，往 Rex 里动手（开、打字）；眼，去问它在做什么，一问常要一两秒；锁，记一笔、算一份样子，拿着它的时候不去问谁。
@@ -14,6 +15,7 @@ import uuid
 from pathlib import Path
 
 import 总控的家
+from 人手 import 人手
 from 对话记录 import 留, 记录本
 from 总控送话 import 去原话, 此刻, 洗, 账, 验号
 from 总控连线 import Rex没开, 不成, 会话名, 模型们, 编号样, 连Claude, 连Rex, 没这一格
@@ -50,7 +52,7 @@ class 总控:
     送到要 = 10                 # 这么久记录里还没有，就是没送到
     静了 = 10                  # 一直看到它闲着、记录也没动，这么久了那句还没答完：不会再有下文
 
-    def __init__(self, 资料, 推, 取快照, 网址, 只看=False):
+    def __init__(self, 资料, 推, 取快照, 网址, 只看=False, 问答台=''):
         self.家, self.推, self.取快照, self.网址, self.只看 = (Path(资料) / '总控').resolve(), 推, 取快照, 网址, 只看
         self.rex, self.claude, self.表 = 连Rex(), 连Claude(), 总控的家.总控表(Path(资料) / '总控.json')
         self.手, self.眼, self.锁, self.停了 = threading.Lock(), threading.Lock(), threading.RLock(), threading.Event()
@@ -60,6 +62,7 @@ class 总控:
         self.看于, self.动于, self.变于, self.上印 = float('-inf'), 0, 0, None
         self.进程号, self.起, self.见过, self.退了 = None, self.表.表.get('开的时候') or 0, False, False
         self.本, self.文件, self.手上, self.没完 = 记录本(), None, 账(), False        # 没完：有话还没答完
+        self.人手 = 人手(资料, self._记录, 取快照, 问答台)
         self.看的, self.自己开过, self.推过的, self.错过 = 0, False, None, set()        # 推过的：上回推的时候记录多长；没推过、没人看是 None
         self.线 = [threading.Thread(target=x, daemon=True) for x in (self._盯着, self._跟着, self._送着)]
 
@@ -71,6 +74,7 @@ class 总控:
         """hioffice 退了，总控照样开着。正打到一半的那句等它打完。"""
         self.停了.set()
         self.来了.set()
+        self.人手.停()
         if self.锁.acquire(timeout=1):
             self.有话.notify_all()
             self.锁.release()
@@ -130,6 +134,8 @@ class 总控:
                 self._看一眼(self._该隔())
                 self._自己开()
                 self._报()
+                if not self.只看:
+                    self.人手.收摊()
             self.停了.wait(self.每回)
 
     def _跟着(self):
@@ -233,6 +239,12 @@ class 总控:
                     return 格, 里
         return '', None
 
+    def 是它那一格(self, 格):
+        """派人的命令是不是它那一格发的。和记着的对不上，再看一眼：Rex 重启以后格的号可能换了。"""
+        if 格 != self.表.表.get('格'):
+            self._看一眼()
+        return bool(格) and 格 == self.表.表.get('格')
+
     def _记下(self, **改):
         with self.锁:
             新 = {**self.表.表, **改}
@@ -275,6 +287,7 @@ class 总控:
         认 = self._认组名()
         for 件 in 出:
             件.update(提=list(dict.fromkeys(认.findall(件['答']))) if 认 and 件['态'] == '做完' and not 件.get('并') else [], 窗=[])
+        self.人手.摆上(出)
         return 出
 
     def _没下文的(self, 件):

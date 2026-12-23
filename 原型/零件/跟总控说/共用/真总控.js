@@ -3,7 +3,8 @@
 //   后面四个都回一个 Promise：{ 错 } 没成，给你看的一句；{ 话 } 成了，另有一句要告诉你。替：这句是「再说一遍」，顶掉那条没送到的
 //   没说完的：{ 字, 按过 } 上回留在框里、还没说出去的；按过：已经按了回车，碰上 hioffice 重开没送成。记着(字)：框里现在的字，存在这台电脑上，应用关了再开还在
 // 你说的那句先摆上，不等服务回。每句的号由这一页编，服务照着用：推过来的那份里有这个号了，先摆的那条就撤掉，不会出现两条。
-import { subscribeBoss } from '../../../办公楼/office/feed.js';
+import { subscribe, subscribeBoss } from '../../../办公楼/office/feed.js';
+import { 认样子 } from '../../共用/认样子.js';
 
 const 存着 = '总控-没说完的';
 function 取回() { try { return JSON.parse(localStorage.getItem(存着)) ?? {}; } catch { return {}; } }
@@ -13,9 +14,11 @@ const 编号 = () => `页-${Date.now().toString(36)}-${Math.random().toString(36
 
 export function 真总控() {
   const 听 = new Set(), 上回 = 取回();
-  let 来的 = { 态: '连着', 等什么: '', 可看: false, 由谁: null, 能选: [], 件们: [] }, 先摆的 = [];
+  let 来的 = { 态: '连着', 等什么: '', 可看: false, 由谁: null, 能选: [], 件们: [] }, 先摆的 = [], 认 = 认样子({ 组: [] });
+  // 派出去的人照早会上的样子画
+  const 配 = (件) => (件.窗?.length ? { ...件, 窗: 件.窗.map((w) => ({ ...w, 样: 认(w.项目, w.全名) })) } : 件);
   const 现在 = () => {
-    const 件们 = [...来的.件们, ...先摆的], 头 = 件们.findIndex((x) => x.态 !== '做完' && x.态 !== '没送到');
+    const 件们 = [...来的.件们, ...先摆的].map(配), 头 = 件们.findIndex((x) => x.态 !== '做完' && x.态 !== '没送到');
     // 它闲着、前头又没有别的，这一句就不是在排队，是正在交给它
     if (['闲', '连着'].includes(来的.态) && 件们[头]?.态 === '排着') 件们[头] = { ...件们[头], 态: '送着' };
     return { ...来的, 态: 来的.断了 ? '断了' : 来的.态, 件们 };
@@ -25,6 +28,7 @@ export function 真总控() {
     const 有 = new Set(x.件们.map((y) => y.号));
     来的 = x; 先摆的 = 先摆的.filter((y) => !有.has(y.号)); 报();
   });
+  subscribe((快照) => { 认 = 认样子(快照); if (来的.件们.some((x) => x.窗?.length)) 报(); });
 
   async function 发(路, 身, 字 = '') {
     let 回;

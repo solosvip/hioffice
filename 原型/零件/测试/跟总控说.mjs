@@ -44,6 +44,8 @@ const 样子 = [
   样('缺程序', { 态: '没开', 可看: false, 等什么: '这台电脑上没找到 Claude Code，它该在 /Users/you/.local/bin/claude' }),
   样('第一次', { 件们: [] }),
   样('五十件', { 件们: Array.from({ length: 50 }, (_, i) => 件(`第${i}`, `第 ${i + 1} 句`, (50 - i) * 40)) }),
+  样('派了人', { 件们: [...平常, 件('派', '把首页换成新样子，安排两个人，小禾当组长', 3, '做完', { 窗: [ // 头一位在岗，早会上有他；后一位离岗了
+    { 名: '小禾', 全名: '音乐盒-g7', 项目: '音乐盒' }, { 名: '小满', 全名: '首页-小满', 项目: '音乐盒' }] })] }),
   样('话很长', { 件们: [...平常, 件('长', '很长的一句，一口气写四千字。'.repeat(290), 3),
     件('长答', '细说一下', 1, '做完', { 答: 长答, 步: Array.from({ length: 24 }, (_, i) => `第 ${i + 1} 步`) })] }),
 ];
@@ -268,6 +270,51 @@ const 话很长 = async ({ p, 写, check, 等, 重开 }) => {
   check(await p.evaluate(() => document.querySelector('.turns').scrollTop) < 400, '往上翻着看的时候来了新的，不把你拽到底下');
 };
 
+// 派出去的人交了活，总控自己开口。上一段答得长，停在开头给你读着：不跟过去，也得让你知道下面有新的
+const 下面有新的 = async ({ p, 写, check, 重开, 框 }) => {
+  const 颗 = p.locator('.below'), 滚到 = () => p.evaluate(() => document.querySelector('.turns').scrollTop);
+  const 长 = await 重开('话很长'), 原来 = await 滚到();
+  check(await 颗.isHidden(), '答得比框长、没有别的新话：不冒「下面有新的」');
+  const 新话 = [...长.件们, 件('醒了', '', 0)];
+  写({ 总控: { ...长, 件们: 新话 } });
+  await 颗.waitFor(); await 停稳(p);
+  const 位置 = await p.evaluate(() => {
+    const [r, 纸] = ['.below', '.sheet'].map((x) => document.querySelector(x).getBoundingClientRect());
+    const 边上 = document.elementFromPoint(r.x + r.width / 2, r.y - 3)?.className;
+    return [Math.round((r.left + r.right - 纸.left - 纸.right) / 2), Math.round(纸.bottom - r.bottom), 边上].join();
+  });
+  check(await 滚到() === 原来 && 位置 === '0,12,below', '总控自己又说了：你读着的不挪，底下正中冒一颗「下面有新的」，边上多 4 也点得到', 位置);
+  await 颗.click();
+  const 露全了 = await p.waitForFunction(() => {
+    const [r, 段] = ['.turn:last-child', '.turns'].map((x) => document.querySelector(x).getBoundingClientRect()); return r.top >= 段.top && r.bottom <= 段.bottom;
+  }, null, { timeout: 10000 }).then(() => true, () => false);
+  check(露全了 && await 颗.isHidden() && await 框.evaluate((x) => x === document.activeElement), '点一下就滚过去，那颗收走，接着就能打字');
+  await p.keyboard.press('Escape');
+  写({ 总控: { ...长, 件们: [...新话, 件('又醒了', '', 0)] } });
+  await p.locator('.turn').nth(新话.length).waitFor({ state: 'attached' });
+  await p.keyboard.press('/'); await 停稳(p);
+  check(await 颗.isHidden(), '收着的时候来的，一点开就在眼前，不用再冒');
+  await p.evaluate(() => { const 段 = document.querySelector('.turns'); 段.style.cssText = `flex: none; height: ${段.lastElementChild.offsetHeight + 10}px`; });
+  await p.keyboard.press('Escape'); await p.keyboard.press('/'); await 停稳(p);
+  const 头 = await p.evaluate(() => ['.turn:last-child', '.turns'].map((x) => document.querySelector(x).getBoundingClientRect().top).reduce((甲, 乙) => 甲 - 乙));
+  check(Math.abs(头 - 16) < 2, '框只比那句高十个像素：从头一行露起，不切掉它', `离顶 ${头}`);
+};
+
+// 后台只给名字，长什么样由画面认：漏了这一步，一派人，整段对话都画不出来
+const 派了人 = async ({ p, check, 重开 }) => {
+  const { 窗 } = (await 重开('派了人')).件们.at(-1);
+  const 画的 = await p.locator('.turn:last-child .crew i').evaluateAll((们) => 们.map((i) => `${i.textContent} ${i.querySelector('img').naturalWidth > 0}`));
+  check(画的.join() === '小禾 true,小满 true', '派了两个人：那句话下面画得出两个小人和名字', 画的.join());
+  // GitHub 的机器没有显卡，拍出来的小人都是白片，比图片比不出是谁：比认成了哪个样子
+  const [认的, 早会上] = await p.evaluate(async ({ 项目, 全名 }) => {
+    const 拿 = (x) => import(new URL(`../${x}`, location.href).href);
+    const [{ subscribe, looksOf }, { 真总控 }] = await Promise.all(['办公楼/office/feed.js', '零件/跟总控说/共用/真总控.js'].map(拿));
+    const 快照 = await new Promise((好) => { subscribe(好); });
+    return [真总控().看().件们.at(-1).窗.map((w) => w.样.join()), looksOf(快照.组.find((g) => g.名 === 项目)).get(全名).join()];
+  }, 窗[0]);
+  check(认的[0] === 早会上 && 认的[1] !== 早会上, '在岗的那位，和早会上是同一个小人', `${认的.join('；')}，早会上 ${早会上}`);
+};
+
 const 由谁当 = async ({ p, 写, check, 等, 重开 }) => {
   const 头回 = await 重开('第一次');
   await p.locator('.role .now').click(); await 停稳(p);
@@ -316,6 +363,8 @@ await 走几段({ // 久的写在前面
   话很长: 段(3, 话很长),
   打不了字: 段(3, 打不了字),
   由谁当: 段(3, 由谁当),
+  派了人: 段(1, 派了人),
+  下面有新的: 段(3, 下面有新的),
   打了一半: 段(1, 打了一半),
   收着时答完: 段(1, 收着时答完),
   打开收起: 段(1, 打开收起),
