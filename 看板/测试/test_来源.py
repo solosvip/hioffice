@@ -23,12 +23,14 @@ import 快照  # noqa: E402
 
 
 class 假问答台:
-    """只有看板会读的几个地址。内容随时改；慢、坏 里写上路径就照着慢、照着出错。"""
+    """只有看板会读的几个地址。内容随时改；慢、坏 里写上路径就照着慢、照着出错。
+    先放好：断了又连上时，一开口就有人来问，要答的得在开口之前放上，不然头一问答的是空的。"""
 
-    def __init__(self, 端口=0):
+    def __init__(self, 端口=0, **先放好):
         self.待处理, self.已提交, self.进度, self.隐藏, self.提醒 = [], [], {}, [], '全部'
         self.额度, self.图标 = [], b'<svg/>'
         self.慢, self.坏, self.请求 = {}, set(), []
+        vars(self).update(先放好)
         台 = self
 
         class 处理(BaseHTTPRequestHandler):

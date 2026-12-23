@@ -177,10 +177,10 @@ class 样例模式(unittest.TestCase):
         self.assertNotIn('日记', 听.下一份())
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2]), 样['日记'])
         self.写({k: v for k, v in 样.items() if k != '日记'})
-        听.下一份(8)
+        听.下一份()
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [])
         self.写({**样, '日记': {'印': '新的', '连上': True, '几天': 14, '件': [{'号': '甲'}], '进度': {}}})
-        self.assertEqual(听.下一份(8)['日记印'], '新的')
+        self.assertEqual(听.下一份()['日记印'], '新的')
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [{'号': '甲'}])
 
     def test_样例模式的图标是自己画的占位图_各家不一样(self):
@@ -247,27 +247,24 @@ class 真数据(unittest.TestCase):
         听.没有新的(0.6)
         self.assertGreater(len(台.请求), 读过 + 2, '这段时间里服务该又读过好几遍问答台')
         台.待处理 = [问('甲', 标题='删不删旧图'), 问('乙', 标题='用哪家地图')]
-        份, 记 = 听.下一份(8), json.loads(服务.取('/api/diary')[2])
+        份, 记 = 听.下一份(), json.loads(服务.取('/api/diary')[2])
         self.assertEqual((份['等你几件'], 份['日记印']), (2, 记['印']))
         self.assertEqual({x['问'] for x in 记['件']}, {'删不删旧图', '用哪家地图'})
 
         台.额度 = [{'编号': 'claude', '名': 'Claude', '图标': '/q/a.svg', '用': 76, '止': 1, '天数': 7}]
-        self.assertEqual([(x['名'], x['用'], x['图标']) for x in 听.下一份(8)['额度']], [('Claude', 76, '/api/icon/claude')])
+        self.assertEqual([(x['名'], x['用'], x['图标']) for x in 听.下一份()['额度']], [('Claude', 76, '/api/icon/claude')])
         码, 头, 内容 = 服务.取('/api/icon/claude')
         self.assertEqual((码, 头['Content-Type'], 头['Cache-Control'], 内容), (200, 'image/svg+xml', 'max-age=3600', b'<svg/>'))
         self.assertIn('sandbox', 头['Content-Security-Policy'])
 
         端口 = 台.端口
         台.关()
-        份 = 听.下一份(8)
+        份 = 听.下一份()
         self.assertEqual((份['连上'], 份['等你几件'], 份['组'][0]['在等你']), (False, 0, []))
         self.assertFalse(json.loads(服务.取('/api/health')[2])['连上'])
-        额 = 台.额度
-        台 = 假问答台(端口)
-        台.额度 = 额
+        台 = 假问答台(端口, 额度=台.额度, 待处理=[问('丙')])
         self.addCleanup(台.关)
-        台.待处理 = [问('丙')]
-        self.assertEqual([x['号'] for x in 听.下一份(8)['组'][0]['在等你']], ['丙'])
+        self.assertEqual([x['号'] for x in 听.下一份()['组'][0]['在等你']], ['丙'])
         self.assertEqual([p for p in 台.请求 if p.startswith('/api/events')], [])
 
 
