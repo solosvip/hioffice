@@ -2,6 +2,8 @@
 //   规则：看板的日记和快照怎么变成画图的料——node 原型/零件/测试/长河真数据.mjs --只规则（工具/跑检查.sh 的「长河」也跑它）
 //   走查：开浏览器把「我的办公室」换到极简，左边铺着的就是它，真的点一遍（要先装浏览器控制工具，见 README）；带 --拍 <夹> 存图
 import { 真料 } from '../动态日记/D/真料.js';
+import { 近一天 } from '../动态日记/D/数.js';
+import { 零点 } from '../共用/写法.js';
 import { 走查, 样例 } from './走查底子.mjs';
 
 const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
@@ -28,16 +30,20 @@ check(料.天们[0].件.every((x) => x.样子.length === 2), '离岗了的窗口
 const 今天写 = new Date(现在 + 8 * 36e5).toISOString().slice(0, 10), 昨天写 = new Date(现在 + 8 * 36e5 - 日).toISOString().slice(0, 10);
 料 = 做([], {}, { 进度: { 相册: [{ 名: '一', 态: '在做', 件: [今天写, 昨天写, null].map((完) => ({ 名: '单', 态: '做完', 完 })) }], 空的: [] } });
 check(料.进度('相册').件.map((x) => x.完).join('|') === '0|1|' && 料.进度('空的') === null, '工单哪天做完，按北京时间数是几天前；没写日子的不归到哪天', 料.进度('相册').件.map((x) => x.完).join('|'));
+// 一过零点，今天的河不能清空：画的是最近 24 小时
+const 刚过 = 零点(现在) + 5 * 分, 夜里 = [件('昨晚', 刚过 - 60 * 分, 刚过 - 50 * 分, 刚过 - 40 * 分), 件('跨零点', 刚过 - 9 * 分, 刚过 - 分, null),
+  件('前天', 刚过 - 2 * 日, 刚过 - 2 * 日 + 分, 刚过 - 2 * 日 + 9 * 分), 件('老没答', 刚过 - 3 * 日, null, null)];
+const 河里 = 近一天(真料({ ...日记, 件: 夜里, 进度: {} }, 快照, 刚过)).件.map((x) => x.号).sort().join();
+check(河里 === ['昨晚', '跨零点', '老没答'].sort().join(), '刚过零点：昨晚的还在今天的河里，跨零点的、还没答的只画一次，一天以前的不画', 河里);
 const 坏 = res.filter((x) => !x).length;
 console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${res.length} 条通过`);
 if (坏 || process.argv.includes('--只规则')) process.exit(坏 ? 1 : 0);
 
 // —— 走查 ——
-const 差 = Date.now() - 现在;
-const 挪 = (x) => JSON.parse(JSON.stringify(x), (k, v) => (typeof v === 'number' && v > 1e12 ? v + 差 : v)); // 样例的时刻挪到此刻
+const 挪 = (x, 到 = Date.now()) => JSON.parse(JSON.stringify(x), (k, v) => (typeof v === 'number' && v > 1e12 ? v + 到 - 现在 : v)); // 样例的时刻挪到此刻
 const 今 = (改 = {}, 改日记 = {}) => ({ ...挪(快照), ...改, 日记: { ...挪(日记), 印: String(Math.random()), ...改日记 } });
 
-await 走查('动态', 今(), async ({ w, f, 写, 等, 指, 量, 拍, check }) => {
+await 走查('动态', 今(), async ({ w, p, f, 写, 等, 指, 量, 拍, check }) => {
   await 等('.lane');
   check(await f.locator('.fish').count() > 0 && await f.locator('.tile').count() > 0, `${w}：画出来了`, `${await f.locator('.lane').count()} 条河`);
   const 框 = await 量('.lane', '.没有');
@@ -71,4 +77,19 @@ await 走查('动态', 今(), async ({ w, f, 写, 等, 指, 量, 拍, check }) =
   写(今({ 组: [], 楼层表: {} }, { 件: [], 进度: {} }));
   await 等('.off:not([hidden])', '最近两周还没有动静');
   check(!(await f.locator('.river').isVisible()), `${w}：什么都没有时只说一句`);
+
+  const 夜 = 零点(Date.now()) + 日 + 5 * 分, 昨晚 = { ...挪(日记).件[0], 号: '昨晚', 问于: 夜 - 60 * 分, 答于: 夜 - 50 * 分, 做完于: 夜 - 30 * 分 }; // 拨到下一个零点后 5 分钟
+  await p.clock.setFixedTime(夜);
+  写({ ...挪(快照, 夜), 日记: { ...挪(日记, 夜), 印: '夜里', 件: [昨晚] } });
+  await 等('.fish[data-id="昨晚"]');
+  const 线 = await f.locator('html').evaluate((d) => {
+    const r = (选) => d.querySelector(选).getBoundingClientRect(), 中 = (x) => x.left + x.width / 2, 字 = r('.hours .midnight'), 细 = r('.river > .midnight');
+    const 碰 = [...d.querySelectorAll('.axis button, .axis .next, .hours > b:not(.midnight), .hours span, .now > *')].filter((e) => {
+      const x = e.getBoundingClientRect();
+      return x.left < 字.right + 4 && 字.left < x.right + 4 && x.top < 字.bottom && 字.top < x.bottom;
+    }).map((e) => e.textContent.trim());
+    return { 偏: Math.abs(中(字) - 中(细)), 碰, 空话: d.querySelectorAll('.calm').length, 在河里: 细.left >= r('.flow').left && 细.right <= r('.flow').right + 1 };
+  });
+  check(线.偏 <= 1 && !线.碰.length && !线.空话 && 线.在河里, `${w}：一过零点河里不清空，「今天」骑在零点那道细线正中，不碰别的字`, JSON.stringify(线));
+  await 拍('刚过零点');
 });
