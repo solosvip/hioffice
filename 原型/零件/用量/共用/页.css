@@ -11,7 +11,7 @@ ul { list-style: none; }
 .card { border-radius: var(--r-l); background: var(--white); box-shadow: var(--shadow-1); }
 .big { font-size: var(--text-title-md); font-weight: 600; line-height: 20px; }
 .small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
-[data-s="over"] .big, [data-s="out"] .big { color: var(--color-error-strong); }
+[data-s="over"] .big, [data-s="out"] .big, [data-s="wait"] .big { color: var(--color-error-strong); }
 [data-s="spare"] .big { color: var(--ink-heed); }
 .five {
   padding: 0 8px;

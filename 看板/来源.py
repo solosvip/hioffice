@@ -1,6 +1,6 @@
 """看板的真数据从哪来：问答台（只读它的本机接口）、在岗登记、占用白板，凑成 快照.合成 要的「料」；楼层表也在这里存取。
 
-问答台读三个接口：/api/state 几秒一次；/api/done 那边有变化才取，另外半分钟兜一次底：
+问答台读三个接口（各家 AI 的额度另在 额度.py）：/api/state 几秒一次；/api/done 那边有变化才取，另外半分钟兜一次底：
 刚起来、断了又连上时取全部，平时取最近 300 件按事号并进手上的，并完和那边的件数对不上、或有事刚写回结果就再取全部；开了进度的项目 /api/progress 半分钟一次，各取各的，第一次可能要几秒，慢或失败不拖住别的。
 不连它的 /api/events：问答台靠数连着几个网页决定新事来了要不要替用户打开窗口，服务连着会让它以为网页开着。
 问答台的格式只在这里认：写坏的一件跳过，不让整个画面跟着停住。
@@ -12,12 +12,12 @@ import re
 import subprocess
 import threading
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
+from 取数 import 取, 逐件
 from 日志 import 记
+from 额度 import 额度源
 
 最近件数 = 300             # 平时一次取最近这么多件
 一页件数 = 1000            # 问答台一次最多给这么多，全取时分几次
@@ -27,26 +27,6 @@ from 日志 import 记
 # 这些工具自己起文件夹名（一句话或仓库名加一串编号），拿来当楼层名认不出：在它们里面开的活都进同一层，用工具的名字。
 # 右边是它们放活的地方，从用户文件夹写起，* 代表随便什么。Flova 是用户 2026-12-22 定的，CoWe 照同一个道理；别的工具也这样时加一行
 归到一层的 = {'Flova': 'Library/Application Support/Flova/projects', 'CoWe': 'cowe_workspaces*'}
-直连 = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # 本机地址不走代理（电脑上可能开着代理软件）
-
-
-def 取(网址, 超时):
-    try:
-        with 直连.open(网址, timeout=超时) as 回:
-            return json.load(回)
-    except urllib.error.HTTPError as e:
-        e.close()                             # 回错误码时连接还开着
-        raise
-
-
-def 逐件(们, 转):
-    出 = []
-    for x in 们 or []:
-        try:
-            出.append(转(x))
-        except (KeyError, TypeError, ValueError, AttributeError):
-            continue
-    return 出
 
 
 def 毫秒(时间):
@@ -172,13 +152,14 @@ class 楼层表:
 
 
 class 来源:
-    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 归到一层=None, 家=None):
+    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 额度间隔=60, 归到一层=None, 家=None):
         self.问答台 = 问答台.rstrip('/')
         self.归到一层, self.家 = 归到一层的 if 归到一层 is None else 归到一层, (Path(家) if 家 else Path.home()).resolve()
         self.登记夹 = Path(登记夹) if 登记夹 else Path.home() / 'AI在岗登记'
         self.占用夹 = Path(占用夹) if 占用夹 else self.登记夹 / '占用'
         self.楼层 = 楼层表(Path(资料) / '楼层表.json')
         self.状态间隔, self.进度间隔, self.已提交间隔 = 状态间隔, 进度间隔, 已提交间隔
+        self.额度 = 额度源(self.问答台, 额度间隔)
         self.停下, self.要已提交, self.锁 = threading.Event(), threading.Event(), threading.Lock()
         self.连上, self.提醒, self.已提交印 = None, '卡住', None
         self.件, self.要全部, self.全取于 = {}, True, 0.0      # 已提交的事按事号存着；下一次要不要全取
@@ -195,6 +176,7 @@ class 来源:
         self.要已提交.clear()
         for 干 in (self._一直看状态, self._一直看已提交, self._派进度):
             threading.Thread(target=干, daemon=True).start()
+        threading.Thread(target=self.额度.一直看, args=(self.停下,), daemon=True).start()
 
     def 停(self):
         self.停下.set()
@@ -380,7 +362,7 @@ class 来源:
         登记 = self._登记()
         return {'连上': bool(self.连上), '隐藏': self.隐藏, '提醒': self.提醒, '进度': 进度,
                 '待处理': self._归名(self.待处理, 登记), '已提交': self._归名(self.已提交, 登记),
-                '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读()}
+                '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '额度': self.额度.们}
 
     def 存楼层表(self, 表):
         self.楼层.存(表)
