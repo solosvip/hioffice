@@ -9,11 +9,11 @@
 //   不在(天)             你离开的几段 [{ 从, 到 }]：两次回答之间隔了一个半小时以上
 import { beijing, colorOf, looksOf } from '../../../办公楼/office/feed.js';
 import { 话 } from './话.js';
+import { esc, 时分, 多久, 最后, 不在, 叫哪天, 分, 时, 日 } from './写法.js';
 
-const 分 = 6e4, 时 = 36e5, 日 = 864e5;
 const 北京 = (月, 号, 几点, 几分 = 0) => Date.UTC(2026, 月 - 1, 号, 几点 - 8, 几分);
 export const 现在 = 北京(12, 22, 22, 10), 上次看 = 北京(12, 22, 18, 40);
-export { beijing };
+export { beijing, esc, 时分, 多久, 最后, 不在 };
 
 const 楼 = { 小工具: 7, 音乐盒: 6, 记账本: 5, 天气调研: 4, 相册: 3, 读书笔记: 2 };
 const 人 = { 小工具: ['h8'], 音乐盒: ['f6', 'f7'], 记账本: ['e5'], 天气调研: ['g7'], 相册: ['a1', 'b2', 'c3', 'd4'], 读书笔记: ['j0'] };
@@ -54,10 +54,9 @@ function 一天(几天前) {
     }
   }
   const b = beijing(零点);
-  return { 日序: b.日序, 月: b.月, 日: b.日, 周: b.周, 件: 件.sort((a, b) => 最后(b) - 最后(a)) };
+  return { 零点, 日序: b.日序, 月: b.月, 日: b.日, 周: b.周, 件: 件.sort((a, b) => 最后(b) - 最后(a)) };
 }
 
-export const 最后 = (x) => x.做完于 ?? x.答于 ?? x.问于;
 export const 天们 = 表.map((_, i) => 一天(i));
 export const 新的 = (x) => !!x.做完于 && x.做完于 > 上次看;
 
@@ -71,13 +70,5 @@ export function 按项目(件们) {
   return [...组.values()].sort((a, b) => b.件.length - a.件.length);
 }
 
-export function 不在(天) {
-  const 答 = 天.件.map((x) => x.答于).filter(Boolean).sort((a, b) => a - b);
-  return 答.slice(1).map((到, i) => ({ 从: 答[i], 到 })).filter((x) => x.到 - x.从 > 1.5 * 时);
-}
-
-export const 时分 = (t) => beijing(t).时分;
-export const 多久 = (毫秒) => { const m = Math.max(1, Math.round(毫秒 / 分)); return m < 60 ? `${m} 分钟` : `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}`; };
-export const 哪天 = (天) => ({ 0: '今天', 1: '昨天', 2: '前天' }[天们[0].日序 - 天.日序] ?? `${天.月} 月 ${天.日} 日`);
-export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const 哪天 = (天) => 叫哪天(天, 天们[0]);
 export { 日 as 一天毫秒 };

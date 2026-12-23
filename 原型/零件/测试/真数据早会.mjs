@@ -240,10 +240,10 @@ async function walk() {
   eq(await f.evaluate(() => [window.__m.model.groups.length, ...['.seat', '.demo, .polish'].map((q) => document.querySelectorAll(q).length)]),
     [0, 0, 0], '没有示例数据，没有演示按钮和「调一调」');
   const whole = await page.evaluate(() => [
-    document.querySelectorAll('.block').length, document.querySelectorAll('footer, .slot').length,
-    document.documentElement.scrollHeight <= innerHeight,
+    [...document.querySelectorAll('.block')].map((e) => e.dataset.block).join(), document.querySelectorAll('footer, .slot').length,
+    document.querySelector('.block').getBoundingClientRect().height === innerHeight,
   ]);
-  eq(whole, [1, 0, true], '我的办公室只留早会这一块占满一屏，没有占位条和开发用的链接');
+  eq(whole, ['各组进度,动态和日记', 0, true], '我的办公室：早会占满第一屏，下面是动态和日记，没有占位条和开发用的链接');
 
   step('快照来了');
   await push(f, sample());

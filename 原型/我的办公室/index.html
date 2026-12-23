@@ -14,6 +14,7 @@
     .block { position: relative; }
     .block.live { height: 100vh; height: 100dvh; }
     .block.live iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .block.tall { height: auto; min-height: 320px; }
     .rest { display: grid; gap: 12px; max-width: 1200px; margin: 0 auto; padding: 24px 16px 0; }
     .slot { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 16px 12px 20px; border-radius: var(--r-l); background: var(--fill); }
     .slot b { font-size: var(--text-title-md); }
@@ -34,25 +35,27 @@
   <footer aria-label="去别处"><a href="../办公楼/office.html">去楼层页</a><a href="../零件/index.html">零件库</a></footer>
   <script type="module">
     // 办公室里有哪几块、按什么顺序排：src 有值就把那个零件嵌进来（拼进办公室时不显示它自己的「调一调」），没有就先放占位条。
-    // 做好一块：在零件库里选中方案，把它的地址填进 src（相对 原型/零件/）。part 是零件库里这一块的名字，占位条点过去看方案。
-    // 看板服务发的网页（真数据）：只留已经接上真数据的第一块，占满一屏；没做的占位条、去零件库的链接都是给开发看的，不露出来
+    // 做好一块：在零件库里选中方案，把它的地址填进 src（相对 原型/零件/）。tall 是跟着内容长高的（没有就占满一屏）；
+    // part 是零件库里这一块的名字，占位条点过去看方案。填了 src 的都要接好真数据。
+    // 看板服务发的网页（真数据）：只留做好的几块；没做的占位条、去零件库的链接都是给开发看的，不露出来
     import { live } from '../办公楼/office/feed.js';
     const BLOCKS = [
       { name: '各组进度', part: '进度', src: '进度/M/index.html' },
+      { name: '动态和日记', part: '动态日记', src: '动态日记/D/index.html', tall: true },
       { name: '拍板', part: '拍板', note: '方案 D 打磨中，还没定要不要单独占一块' },
       { name: '出问题', part: '出问题' },
       { name: '等你验收', part: '等你验收' },
       { name: '定时任务', part: '定时任务' },
-      { name: '动态和日记', part: '动态日记', note: '方案 D「长河」打磨中' },
       { name: 'AI 用量', part: 'AI 用量' },
       { name: '跟总控说', part: '跟总控说' },
     ];
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const partUrl = (b) => `../零件/index.html#${encodeURIComponent(b.part)}`;
-    const done = live ? BLOCKS.slice(0, 1) : BLOCKS.filter((b) => b.src), wait = live ? [] : BLOCKS.filter((b) => !b.src);
+    const done = BLOCKS.filter((b) => b.src), wait = live ? [] : BLOCKS.filter((b) => !b.src);
     const frame = (b) => `<iframe src="../零件/${b.src}?embed&nopolish" title="${esc(b.name)}"></iframe>`;
     document.getElementById('blocks').innerHTML =
-      done.map((b) => `<section class="block live" data-block="${esc(b.name)}" aria-label="${esc(b.name)}">${frame(b)}</section>`).join('') +
+      done.map((b) => `<section class="block live${b.tall ? ' tall' : ''}" data-block="${esc(b.name)}"
+        aria-label="${esc(b.name)}">${frame(b)}</section>`).join('') +
       (wait.length ? `<div class="rest">${wait.map((b) => `<section class="block slot" data-block="${esc(b.name)}" aria-label="${esc(b.name)}">
         <div><b>${esc(b.name)}</b>${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}</div>
         <span class="st" data-st="${b.note ? 'pick' : 'todo'}">${b.note ? '打磨中' : '还没做'}</span>
@@ -68,6 +71,12 @@
       }
       return false;
     };
+    // 跟着内容长高的那几块：里面多高，框就多高
+    for (const f of document.querySelectorAll('.block.tall iframe')) f.addEventListener('load', () => {
+      const root = f.contentDocument.getElementById('root');
+      const fit = () => { f.style.height = `${Math.ceil(root.getBoundingClientRect().bottom)}px`; };
+      new f.contentWindow.ResizeObserver(fit).observe(root);
+    });
     for (const f of document.querySelectorAll('.block.live iframe')) f.addEventListener('load', () => {
       f.contentWindow.addEventListener('wheel', (e) => { if (!e.ctrlKey && !canScroll(e.target, e.deltaY)) window.scrollBy({ top: e.deltaY * (e.deltaMode === 1 ? 16 : 1), left: 0 }); }, { passive: true });
     });

@@ -15,10 +15,10 @@
   align-self: end;
   align-content: flex-start;
   gap: 2px; /* 间距例外：小方块之间空 2 */
-  width: calc(var(--n) * 12px);
+  grid-area: 1 / 1;
+  width: calc(var(--n) * 12px - 2px); /* 间距例外：最后一列右边没有那 2 的空，方块才正对圆圈 */
   margin-bottom: 16px;
 }
-.pile { grid-area: 1 / 1; }
 .stop {
   grid-area: 2 / 1;
   position: relative;

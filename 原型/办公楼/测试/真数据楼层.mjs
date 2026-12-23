@@ -59,7 +59,7 @@ const PAGE = ['原型', '办公楼', 'office.html'].map(encodeURIComponent).join
 const url = (hash) => `http://127.0.0.1:${port}/${PAGE}${hash ? `#${encodeURIComponent(hash)}` : ''}`;
 
 const wait = (fn, arg, ms = 15000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
-const floorIs = (id) => wait((id) => window.__office?.board.current === id && !!window.__office.crew.lead, id);
+const floorIs = (id, ms) => wait((id) => window.__office?.board.current === id && !!window.__office.crew.lead, id, ms);
 // 这一层 3D 里的人：[名字, 坐哪, 状态, 牌子收起没有]，走掉中的不算
 const crewNow = () => page.evaluate(() => {
   const c = window.__office.crew;
@@ -87,7 +87,7 @@ const push = () => { snap.时间 += 1000; write(); };
 
 // —— 1. 打开某一层 ——
 await page.goto(url('相册'));
-check(await floorIs('相册'), '# 后面是哪个项目就打开哪层');
+check(await floorIs('相册', 30000), '# 后面是哪个项目就打开哪层'); // 第一次打开要搭整个 3D，云端机器慢时超过 15 秒
 let c = await crewNow();
 check(same(c.map((m) => m.name), ['相册-a1', '相册-b2', '相册-c3', '相册-d4']) && c.find((m) => m.lead)?.name === '相册-a1', '3D 里是这一层真在岗的窗口，组长在组长桌');
 check(c.every((m) => m.seat !== null && !m.lift), '第一次打开直接坐好，没人在坐电梯', JSON.stringify(c.map((m) => m.seat)));
