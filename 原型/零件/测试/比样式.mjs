@@ -99,6 +99,29 @@ const 都收 = async (p, 头, 参) => {
   for (const 框 of p.frames()) if (框.url().startsWith(头)) 收到.push(await 框.evaluate(收样式, 参)); // 答题那一页没开，框里是浏览器自己的出错页，不比
   return 收到;
 };
+// 让按钮都装成悬停、按下、焦点的样子再收。来了新数据，那一块会重画，新换上的按钮没人按着：收完核对还是不是原来那几颗，换过就重新认、重新收
+async function 装着收(p, c, 头, 们) {
+  const 每框 = (做) => Promise.all(p.frames().filter((框) => 框.url().startsWith(头)).map((框) => 框.evaluate(做, 按钮)));
+  for (let 回 = 1; ; 回 += 1) {
+    await 每框((按钮) => { window.__钮们 = [...document.querySelectorAll(按钮)]; });
+    const 点们 = [], 找 = (n) => {
+      if (['BUTTON', 'A', 'SUMMARY'].includes(n.nodeName)) 点们.push(n.nodeId);
+      for (const x of [...(n.children ?? []), ...(n.contentDocument ? [n.contentDocument] : [])]) 找(x);
+    };
+    找((await c.send('DOM.getDocument', { depth: -1, pierce: true })).root);
+    const 装成 = (们) => Promise.all(点们.map((nodeId) => c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: 们 }).catch(() => {}))); // 被换掉的装不上
+    await 装成(们);
+    await 到头(p);
+    const 收到 = await 都收(p, 头, { 只看: 按钮 });
+    const 没换 = await 每框((按钮) => {
+      const 现 = [...document.querySelectorAll(按钮)], 原 = window.__钮们;
+      return 现.length === 原?.length && 现.every((x, i) => x === 原[i]);
+    });
+    await 装成([]);
+    if (没换.every(Boolean)) return 收到;
+    if (回 === 5) throw new Error('按钮一直在重画，连着五回都没收完整');
+  }
+}
 async function 开一遍(b, 在哪, { 大小: [w, h], 路, 版, 示例, 摆 }) {
   const 台 = 示例 ? await 起小服务({}, `${在哪}原型/`) : await 起服务({}, 在哪), 头 = 示例 ? `${台.根}/` : 台.网址;
   const 间 = await b.newContext({ viewport: { width: w, height: h } });
@@ -115,24 +138,10 @@ async function 开一遍(b, 在哪, { 大小: [w, h], 路, 版, 示例, 摆 }) {
     const 站稳了 = () => !document.querySelector('.w-card:is(.in, .out)') && !window.__office?.flying;
     for (const 框 of p.frames()) if (框.url().startsWith(头)) await 框.waitForFunction(站稳了);
     await 到头(p);
-    const 收 = { 平时: await 都收(p, 头, {}) };
-    const c = await 间.newCDPSession(p), 点们 = [];
+    const 收 = { 平时: await 都收(p, 头, {}) }, c = await 间.newCDPSession(p);
     await c.send('DOM.enable'); await c.send('CSS.enable');
-    const 找 = (n) => {
-      if (['BUTTON', 'A', 'SUMMARY'].includes(n.nodeName)) 点们.push(n.nodeId);
-      for (const x of [...(n.children ?? []), ...(n.contentDocument ? [n.contentDocument] : [])]) 找(x);
-    };
-    找((await c.send('DOM.getDocument', { depth: -1, pierce: true })).root);
-    const 装成 = (们) => Promise.all(点们.map((nodeId) => c.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: 们 }).catch(() => {}))); // 中途重画掉的就算了
-    for (const [态, 们] of Object.entries(态们)) {
-      await 装成(们);
-      await 到头(p);
-      收[态] = await 都收(p, 头, { 只看: 按钮 });
-    }
-    await 装成([]);
-    for (const 框 of p.frames()) if (框.url().startsWith(头)) await 框.evaluate(() => { for (const x of document.querySelectorAll('button')) x.disabled = true; });
-    await 到头(p);
-    收.禁用 = await 都收(p, 头, { 只看: 按钮 });
+    for (const [态, 们] of Object.entries(态们)) 收[态] = await 装着收(p, c, 头, 们);
+    收.禁用 = await 都收(p, 头, { 只看: 按钮, 禁用: true });
     return 收;
   } finally { await 间.close(); (台.收 ?? 台.关)(); }
 }
