@@ -1,9 +1,10 @@
 """看板服务：把看板快照和 原型/ 里的网页发给浏览器和 Mac 外壳。对外约定见 .scratch/看板第一版/真数据接口.md。
 
-只听 127.0.0.1，没有任何能写东西的地址。快照两种来法：
---样例 读一个文件（做页面、跑测试用，不碰问答台）；不带就是真数据（来源.py 读问答台、在岗登记、占用白板，快照.py 合成）。
+只听 127.0.0.1。能写的只有跟总控说话的四条，怎么防别的网页冒充见 总控入口.py。快照两种来法：
+--样例 读一个文件（做页面、跑测试用，不碰问答台，总控也是假的）；不带就是真数据（来源.py 读问答台、在岗登记、占用白板，快照.py 合成）。
 """
 import argparse
+import contextlib
 import errno
 import importlib
 import json
@@ -11,6 +12,7 @@ import mimetypes
 import os
 import queue
 import re
+import select
 import signal
 import sys
 import threading
@@ -18,17 +20,20 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 默认资料 = Path.home() / 'Library' / 'Application Support' / 'hioffice'
 
 try:
     import 快照
+    import 总控入口
     import 日志
     import 日记
     import 来源
+    from 总控 import 总控
     from 日志 import 记
     from 本机服务 import 本机服务
+    from 样例总控 import 样例总控
 except Exception:                             # 装得不全、文件改坏了。开不起来时屏上的话都会原样给用户看
     默认资料.mkdir(parents=True, exist_ok=True)
     with open(默认资料 / '服务.log', 'a', encoding='utf-8') as f:
@@ -44,11 +49,13 @@ except Exception:                             # 装得不全、文件改坏了�
 
 class 发布:
     """最新的一份快照。内容变了才叫醒连着的网页：只有「时间」不同不算变，不然每算一次就推一次。
-    日记那份大，不推，只在快照里带上它的「日记印」；印变了网页自己来 /api/diary 取。"""
+    日记那份大，不推，只在快照里带上它的「日记印」；印变了网页自己来 /api/diary 取。
+    总控的样子另算一份，只推给要看它的网页；没人看时是 None。"""
 
     def __init__(self):
         self.条件 = threading.Condition()
         self.序, self.快照, self.日记, self._印 = 0, None, None, None
+        self.总序, self.总控 = 0, None
 
     def 放(self, 新, 日记):
         新 = {**新, '日记印': 日记['印']}
@@ -60,15 +67,22 @@ class 发布:
                 self.序 += 1
                 self.条件.notify_all()
 
-    def 等(self, 上次, 秒):
+    def 放总控(self, 新):
         with self.条件:
-            self.条件.wait_for(lambda: self.序 != 上次, timeout=秒)
-            return self.序, self.快照
+            if 新 != self.总控:
+                self.总控, self.总序 = 新, self.总序 + 1
+                self.条件.notify_all()
+
+    def 等(self, 上次, 秒, 上总=None):
+        """等到有新的，或者等够了。上总：上回看到的总控是第几份，不看总控的不给。"""
+        with self.条件:
+            self.条件.wait_for(lambda: self.序 != 上次 or (上总 is not None and self.总控 and self.总序 != 上总), timeout=秒)
+            return self.序, self.快照, self.总序, self.总控
 
 
-def 插一句(页, 答题端口):
-    """网页自己的脚本跑起来之前就要知道是不是真数据，所以放在 <head> 最前。"""
-    句 = f'<script>window.__真数据={{"答题":{答题端口}}}</script>'.encode()
+def 插一句(页, 答题端口, 口令):
+    """网页自己的脚本跑起来之前就要知道是不是真数据、跟总控说话的口令是什么，所以放在 <head> 最前。"""
+    句 = (f'<script>window.__真数据={{"答题":{答题端口}}}</script>' + 总控入口.口令句(口令)).encode()
     for 找 in (rb'<head(\s[^>]*)?>', rb'<html(\s[^>]*)?>', rb'<!doctype[^>]*>'):
         中 = re.search(找, 页, re.I)
         if 中:
@@ -99,17 +113,23 @@ class 处理(BaseHTTPRequestHandler):
     def _没有(self):
         self._json(404, {'error': 'not found'})
 
-    def do_GET(self):
+    def _办(self, 做):
         端口 = self.server.server_address[1]
-        # 别的网站把域名指到 127.0.0.1 就能借用户的浏览器读这里的东西，所以只认这两个名字
+        # 别的网站把域名指到 127.0.0.1 就能借用户的浏览器读写这里的东西，所以只认这两个名字
         if self.headers.get('Host') not in (f'127.0.0.1:{端口}', f'localhost:{端口}'):
             return self._json(403, {'error': 'host'})
         try:
-            self._读(unquote(urlsplit(self.path).path))
+            做(unquote(urlsplit(self.path).path))
         except (BrokenPipeError, ConnectionResetError):
             pass
 
+    def do_GET(self):
+        self._办(self._读)
+
     do_HEAD = do_GET
+
+    def do_POST(self):
+        self._办(lambda 路: self._json(*总控入口.收(self, 路)))
 
     def _读(self, 路):
         if 路 == '/':
@@ -122,8 +142,13 @@ class 处理(BaseHTTPRequestHandler):
             return self._json(200, self.server.发布.日记)
         if 路.startswith('/api/icon/'):
             return self._图标(路[len('/api/icon/'):])
+        看总控 = 路 == '/api/boss' or 路 == '/api/events' and 'boss' in parse_qs(urlsplit(self.path).query)
+        if 看总控 and 总控入口.外人连的(self.headers):
+            return self._json(403, {'error': 'origin'})
+        if 路 == '/api/boss':
+            return self._json(200, self.server.总控.现在())
         if 路 == '/api/events':
-            return self._推送()
+            return self._推送(看总控)
         if 路 == '/api/health':
             return self._json(200, {'应用': 'hioffice', '进程': os.getpid(), '答题端口': self.server.答题端口,
                                     '连上': bool(self.server.发布.快照.get('连上'))})
@@ -147,13 +172,22 @@ class 处理(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             return self._没有()
         种 = mimetypes.guess_type(目标.name)[0] or 'application/octet-stream'
+        头 = None
         if 种 == 'text/html':
-            内容 = 插一句(内容, self.server.答题端口)
+            内容 = 插一句(内容, self.server.答题端口, self.server.口令)
+            头 = {'Content-Security-Policy': "frame-ancestors 'self'"}       # 不让别的网站把这一页套在自己里面，骗用户点总控的按钮
         if 种.startswith('text/') or 种 in ('application/json', 'application/javascript'):
             种 += '; charset=utf-8'
-        self._发(200, 内容, 种)
+        self._发(200, 内容, 种, 头)
 
-    def _推送(self):
+    def _走了(self):
+        """网页关了没有。只有看总控的要马上知道：没人看了就不再去问 Rex。"""
+        try:
+            return bool(select.select([self.connection], [], [], 0)[0]) and not self.connection.recv(1024)
+        except OSError:
+            return True
+
+    def _推送(self, 看总控):
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
@@ -161,13 +195,23 @@ class 处理(BaseHTTPRequestHandler):
         if self.command == 'HEAD':
             return
         self.wfile.write(b'retry: 2000\n\n')
-        上次 = 0
-        while True:
-            序, 新 = self.server.发布.等(上次, 心跳秒)
-            块 = f'event: 快照\ndata: {json.dumps(新, ensure_ascii=False)}\n\n' if 序 != 上次 else ': ping\n\n'
+        with self.server.总控.有人看() if 看总控 else contextlib.nullcontext():
+            self._一直推(0 if 看总控 else None)
+
+    def _一直推(self, 上总):
+        """上总：总控推到第几份了；None 是这个网页不看总控。"""
+        上次, 该跳 = 0, time.monotonic() + 心跳秒
+        while 上总 is None or not self._走了():
+            序, 新, 总序, 总 = self.server.发布.等(上次, 心跳秒 if 上总 is None else 1, 上总)
+            份 = [('快照', 新)] if 序 != 上次 else []
+            if 上总 is not None and 总 and 总序 != 上总:
+                份.append(('总控', 总))
+                上总 = 总序
             上次 = 序
-            self.wfile.write(块.encode())
-            self.wfile.flush()
+            if 份 or time.monotonic() >= 该跳:
+                self.wfile.write((''.join(f'event: {名}\ndata: {json.dumps(x, ensure_ascii=False)}\n\n' for 名, x in 份) or ': ping\n\n').encode())
+                self.wfile.flush()
+                该跳 = time.monotonic() + 心跳秒
 
 
 class 开不起来(Exception):
@@ -199,14 +243,14 @@ def 起转接(端口, 问答台, 看板端口, 只看, 模块='转接'):
         return None
 
 
-def 跟样例(文件, 出口, 停):
+def 跟样例(文件, 出口, 停, 假总控):
     """样例文件一改就换上；写到一半读不成的，下一轮再读。"""
     上次 = None
     while not 停.wait(0.2):
-        上次 = 读样例(文件, 出口, 上次)
+        上次 = 读样例(文件, 出口, 上次, 假总控)
 
 
-def 读样例(文件, 出口, 上次=None):
+def 读样例(文件, 出口, 上次=None, 假总控=None):
     try:
         现 = 文件.stat()
         印 = (现.st_mtime_ns, 现.st_size, 现.st_ino)
@@ -217,7 +261,9 @@ def 读样例(文件, 出口, 上次=None):
             return 上次
     except (OSError, ValueError):
         return 上次
-    出口.放({k: v for k, v in 新.items() if k != '日记'}, 新.get('日记') or 日记.空的(bool(新.get('连上'))))
+    出口.放({k: v for k, v in 新.items() if k not in ('日记', '总控')}, 新.get('日记') or 日记.空的(bool(新.get('连上'))))
+    if 假总控:
+        假总控.照(新.get('总控'))
     return 印
 
 
@@ -254,7 +300,7 @@ def 参数(argv=None):
     p.add_argument('--问答台', help=f'问答台网址，默认 {默认问答台}；样例模式下写了它才起答题那一页')
     p.add_argument('--资料', type=Path, default=默认资料)
     p.add_argument('--样例', type=Path, help='快照用这个文件的，不读问答台')
-    p.add_argument('--只看', action='store_true', help='答题那一页什么都交不出去；拿真的问答台看效果时必须带上')
+    p.add_argument('--只看', action='store_true', help='答题那一页什么都交不出去，跟总控也说不了话；拿真的问答台看效果时必须带上')
     p.add_argument('--跟着外壳', action='store_true', help='标准输入一断就退出')
     p.add_argument('--测试间隔', type=float, help=argparse.SUPPRESS)   # 只给测试用：把隔几秒读一次、算一次调短
     return p.parse_args(argv)
@@ -268,13 +314,16 @@ def 备好(参, 停):
     转 = 问答台 and 开端口(参.答题端口, lambda: 起转接(参.答题端口, 问答台, 服务.server_address[1], 参.只看))
     服务.图标 = lambda 编号: None                                 # 样例模式没有图标可转
     服务.发布, 服务.答题端口 = 出口, 转.server_address[1] if 转 else 0
+    服务.口令, 服务.只看 = 总控入口.新口令(), 参.只看
+    服务.总控 = (样例总控(出口.放总控) if 参.样例 else
+             总控(参.资料, 出口.放总控, lambda: 出口.快照, f'http://127.0.0.1:{服务.server_address[1]}', 参.只看))
 
     源 = None
     if 参.样例:
         上次 = 读样例(参.样例, 出口)
         if 上次 is None:
             raise 开不起来(f'样例数据读不出来：{参.样例}。换一个文件再开。')
-        干活 = threading.Thread(target=lambda: 跟样例(参.样例, 出口, 停), daemon=True)
+        干活 = threading.Thread(target=lambda: 跟样例(参.样例, 出口, 停, 服务.总控), daemon=True)
     else:
         隔 = 参.测试间隔
         源 = 来源.来源(问答台, 参.资料, **({'状态间隔': 隔, '进度间隔': 隔, '已提交间隔': 隔, '额度间隔': 隔, '任务间隔': 隔} if 隔 else {}))
@@ -311,6 +360,7 @@ def 开(argv=None):
         记(traceback.format_exc())
         sys.exit(f'看板服务没开起来。点「再试一次」；还是不行，叫 AI 看这个日志：{文件}')
     干活.start()
+    服务.总控.开跑()
 
     开着 = [x for x in (服务, 转) if x]
     for x in 开着:
@@ -325,6 +375,7 @@ def 开(argv=None):
     for x in 开着:
         x.shutdown()
         x.server_close()
+    服务.总控.停()
     if 源:
         源.停()
 

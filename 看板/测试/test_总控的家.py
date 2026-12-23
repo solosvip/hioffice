@@ -1,0 +1,60 @@
+"""给总控看的那份看板：和真快照同一个样子的样例（造样例.py 生成的）喂进去，用得上的都在，画面才用的不带。"""
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+这里 = Path(__file__).resolve().parent
+sys.path.insert(0, str(这里.parent))
+from 总控的家 import 守则, 给它看  # noqa: E402
+
+样例 = json.loads((这里 / '样例快照.json').read_text(encoding='utf-8'))
+
+
+class 给总控看的看板(unittest.TestCase):
+    def setUp(self):
+        self.看 = 给它看(样例, 'http://127.0.0.1:46200')
+        self.文 = json.dumps(self.看, ensure_ascii=False)
+
+    def test_守则里说有的几样都在(self):
+        for 名 in ('在等用户', '各组', '额度', '定时任务', '出问题'):
+            self.assertIn(名, 守则)
+            self.assertTrue(self.看[名], 名)
+        self.assertEqual([x['组'] for x in self.看['各组']], [g['名'] for g in 样例['组']])
+        self.assertEqual(len(self.看['在等用户']), sum(len(g['在等你']) for g in 样例['组']))
+        self.assertIn('http://127.0.0.1:46200/api/board', self.看['怎么取最新的'])
+
+    def test_时间写成北京的几号几点_不留一长串数(self):
+        self.assertRegex(self.看['什么时候的'], r'^\d\d-\d\d \d\d:\d\d$')
+        self.assertEqual(re.findall(r'\d{12,}', self.文), [])
+
+    def test_今天跑了没有_按钟点跑的说得出几点成没成(self):
+        们 = {x['名']: x for x in self.看['定时任务']}
+        self.assertEqual(们['备份照片']['今天该跑的'], ['03:00 好'])
+        self.assertEqual((们['收推文']['今天'], '今天该跑的' in 们['收推文']), ('好', False))
+        self.assertEqual(们['每周补刊']['前几天'], ['歇', '歇', '歇', '歇', '坏', '歇'])
+
+    def test_坏了什么_说得出是谁_哪个窗口_几点清零(self):
+        没人接 = next(x for x in self.看['出问题'] if x['种'] == '没人接')
+        self.assertEqual((没人接['窗口'], 没人接['答'], 没人接['急']), ('读书笔记-k1', '选了「网页」', False))
+        满了 = {'类': 'AI 额度', '种': '用完了', '名': 'Claude', '急': True, '从': 1798016000000, '止': 1798095600000, '编号': 'claude', '图标': '/x'}
+        看 = 给它看({**样例, '出问题': {'毛病': [满了]}}, '')
+        self.assertEqual(看['出问题'], [{'类': 'AI 额度', '种': '用完了', '名': 'Claude', '急': True, '从': '12-23 16:53', '止': '12-24 15:00'}])
+
+    def test_急的在前_一样急的等得久的在前(self):
+        急 = [x['急'] for x in self.看['在等用户']]
+        self.assertEqual(急, sorted(急, reverse=True))
+        for 哪 in (True, False):
+            从 = [x['从'] for x in self.看['在等用户'] if x['急'] is 哪]
+            self.assertEqual(从, sorted(从))
+
+    def test_比整份快照短一截_省额度(self):
+        self.assertLess(len(self.文), len(json.dumps(样例, ensure_ascii=False)) * .7)
+
+    def test_还没读到数_如实说(self):
+        self.assertIn('还没读到', 给它看(None, 'http://127.0.0.1:1')['说明'])
+
+
+if __name__ == '__main__':
+    unittest.main()
