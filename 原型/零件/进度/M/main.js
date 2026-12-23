@@ -18,7 +18,7 @@ const { board, toast } = mountShell({ title: 'M · 围坐看进度', model, onSi
 board.innerHTML = `<div id="people"></div><aside id="content" class="side" aria-live="polite"></aside><button class="open-side">概况</button>`;
 const sideEl = board.querySelector('#content');
 
-const meeting = createMeeting(board.querySelector('#people'), model, { onPick: (id) => open(id) });
+const meeting = createMeeting(board.querySelector('#people'), model, { onPick: (id) => open(id), headroom: 64 }); // 顶上留 64 给「在等你」那一叠，和真数据那页一样
 const views = refresh([], model.groups);
 const log = createWorkLog(); log.sync(views);
 const side = createSide(sideEl, views, { onSelect: (id) => (id ? open(id) : close()), onLook: (id) => look(id), onHover: (id) => meeting.eager(id), log });
@@ -47,7 +47,7 @@ function close() {
 }
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || panel?.current) return; // 查看面板开着：Esc 先关面板（面板自己管）
-  if (onStage()) close(); else board.classList.remove('side-open');
+  if (onStage()) { e.preventDefault(); close(); } else board.classList.remove('side-open');
 });
 
 // —— 在等你：顶上一叠，点了在叠的下面弹出查看面板；这组组长同时上台、侧栏换成这组的看板 ——

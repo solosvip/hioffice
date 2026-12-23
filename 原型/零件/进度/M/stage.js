@@ -232,7 +232,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   // 不是当前窗口时降到 20 帧（办法和数字照楼层页）：装进应用后只是被盖住一部分，系统仍当它看得见、照满帧画。
   // 问最外层页面有没有焦点——早会嵌在「我的办公室」的框里，焦点在外层或答题框时，这个框自己会说没有
   const FRAME_AWAY = 1 / 20;
-  const away = () => { try { return !window.top.document.hasFocus(); } catch { return !document.hasFocus(); } };
+  const away = () => { try { return !window.top.document.hasFocus(); } catch { return false; } }; // 读不到最外层（问答台里看方案）就照常画
   function loop(t) {
     requestAnimationFrame(loop);
     const idle = away(), gap = (t - last) / 1000;

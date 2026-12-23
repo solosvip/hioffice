@@ -3,6 +3,8 @@
 // 对外：mountShell({ title, model, onSize }) → { board, toast }
 //   onSize({ w, h, side, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏
 //   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
+import { 捎出去 } from '../../共用/捎话.js';
+
 const SHAPES = { full: ['铺满', null], wide: ['宽 16:9', 16 / 9], square: ['方', 1], tall: ['竖', 9 / 16], small: ['小格子', 'small'] };
 
 export function mountShell({ title, model, onSize, tickMs = 7000, demo = true }) {
@@ -47,22 +49,28 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   new ResizeObserver(size).observe(room);
 
   // 嵌在「我的办公室」里时，四边各让出多少给浮着的面板、要不要自己的侧栏，由外面那一页说了算：
-  // 网址带 ?inset=上,右,下,左&side=0；之后要变，外面那一页 postMessage({ 早会: { inset: [上, 右, 下, 左], side: true } })
-  function give({ inset, side: want }) {
+  // 网址带 ?inset=上,右,下,左&side=0&mic=1；之后要变，外面那一页 postMessage({ 早会: { inset: [上, 右, 下, 左], side: true, mic: true } })
+  // mic：窗口底下正中浮着随身话筒，飘字冒在它上面
+  let edges = [0, 0, 0, 0], mic = false;
+  function give({ inset, side: want, mic: has }) {
     if (Array.isArray(inset) && inset.length === 4 && inset.every(Number.isFinite)) {
-      room.style.inset = inset.map((n) => `${Math.max(0, n)}px`).join(' ');
-      board.style.overflow = inset.some((n) => n > 0) ? 'visible' : ''; // 让出来的地方还是同一张底，侧栏的影子别在边上被切断
+      edges = inset.map((n) => Math.max(0, n));
+      room.style.inset = edges.map((n) => `${n}px`).join(' ');
+      board.style.overflow = edges.some(Boolean) ? 'visible' : ''; // 让出来的地方还是同一张底，侧栏的影子别在边上被切断
     }
     if (typeof want === 'boolean') side = want;
+    if (typeof has === 'boolean') mic = has;
+    board.style.setProperty('--toast-bottom', `${Math.max(16, mic ? 76 - edges[2] : 0)}px`); // 话筒离底 16、高 52，再空 8
   }
   if (window.self !== window.top) {
-    give({ inset: qs.get('inset')?.split(',').map(Number), side: qs.get('side') !== '0' });
+    give({ inset: qs.get('inset')?.split(',').map(Number), side: qs.get('side') !== '0', mic: qs.get('mic') === '1' });
     addEventListener('message', (e) => {
       if (e.source !== window.parent || !e.data?.早会) return;
       give(e.data.早会);
       size();
     });
     window.parent.postMessage({ 早会: '在' }, '*'); // 告诉外面那一页：听得见了
+    捎出去();
   }
 
   // 自动演示：每隔一会儿有一组往前走

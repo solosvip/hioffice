@@ -145,24 +145,6 @@ const ANSWER_STUB = `export function setupAnswer({ bounds, onSent, onClose }) {
   return api;
 }`;
 
-// 只发 原型/ 里的文件
-async function serve() {
-  const { createServer } = await import('node:http');
-  const { readFile } = await import('node:fs/promises');
-  const root = decodeURIComponent(new URL('../../', import.meta.url).pathname);
-  const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
-  const server = createServer(async (req, rsp) => {
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    try {
-      const body = await readFile(root + path.slice(1));
-      rsp.writeHead(200, { 'content-type': `${TYPE[path.split('.').pop()] ?? 'application/octet-stream'}; charset=utf-8` });
-      rsp.end(body);
-    } catch { rsp.writeHead(404); rsp.end(); }
-  });
-  await new Promise((ok) => server.listen(Number(process.env.PORT || 0), '127.0.0.1', ok));
-  return server;
-}
-
 async function walk() {
   const { mkdir } = await import('node:fs/promises');
   const { createRequire } = await import('node:module');
@@ -171,8 +153,9 @@ async function walk() {
   const shots = process.argv.find((a) => a.startsWith('--截图='))?.slice('--截图='.length)
     ?? decodeURIComponent(new URL('../../../项目测试文件/真数据早会', import.meta.url).pathname);
   await mkdir(shots, { recursive: true });
-  const server = await serve();
-  const home = `http://127.0.0.1:${server.address().port}/${encodeURIComponent('我的办公室')}/index.html`;
+  const { 起小服务 } = await import('../../办公楼/测试/小服务.mjs');
+  const server = await 起小服务();
+  const home = `${server.根}/${encodeURIComponent('我的办公室')}/index.html`;
   const browser = await chromium.launch({ channel: 'chrome' });
   const errs = [];
   const now = sample().时间 + 60e3; // 时钟钉在快照后一分钟：「今天」「几分钟前」每次一样
@@ -490,7 +473,7 @@ async function walk() {
   eq(errs, [], '页面没有报错');
   await ctx.close();
   await browser.close();
-  server.close();
+  server.关();
   console.log(`截图在 ${shots}`);
 }
 

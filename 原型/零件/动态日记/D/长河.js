@@ -131,7 +131,7 @@ export function 长河(root) {
   });
   河.addEventListener('keydown', (e) => {
     const 步 = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (e.key === 'Escape') 牌.收();
+    if (e.key === 'Escape' && 牌.在()) { e.preventDefault(); 牌.收(); }
     if (!步 || !条们.length || e.target !== 河) return;
     e.preventDefault();
     const 顺 = 条们.map((f) => f.x).sort((a, b) => a.问于 - b.问于), 在 = 顺.findIndex((x) => x.号 === 牌.在());

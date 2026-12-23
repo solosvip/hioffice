@@ -2,24 +2,15 @@
 // 自己开一个只读的静态服务（端口随机），不用开预览：node 原型/办公楼/测试/总计划.mjs
 // 页面里的事靠「等到它真的发生」，不数秒：机器忙的时候数秒不够，点早了答题网页还没加载完，点的那一下会白点
 import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
-import { createReadStream, mkdirSync, statSync } from 'node:fs';
-import { extname, join, normalize, sep } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { 起小服务 } from './小服务.mjs';
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, ''); // 这个测试文件夹
 const require = createRequire(`${S}/pw/package.json`);
 const { chromium } = require('playwright-core');
 // 有显卡就用显卡画（和别的几份一样）：原来强制用处理器画 3D，机器忙时一帧要好几秒，点击和截图都超时
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
-const ROOT = normalize(`${S}/../..`); // 原型/
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary' };
-const server = createServer((req, res) => {
-  const file = join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (!file.startsWith(ROOT + sep) || !statSync(file, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404).end(); return; }
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-  createReadStream(file).pipe(res);
-});
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const PAGE = `http://127.0.0.1:${server.address().port}/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html`;
+const server = await 起小服务();
+const PAGE = `${server.根}/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html`;
 mkdirSync(`${S}/截图`, { recursive: true });
 let bad = 0;
 const check = (ok, what, extra = '') => { if (!ok) bad++; console.log(ok ? '通过' : '不对', what, extra); };
@@ -112,6 +103,6 @@ const still = await p.evaluate(() => [...document.querySelectorAll('[data-sec="n
 check(still.length === 1 && still[0] === ci[1], '在等你只剩 8F 这一件', JSON.stringify(still));
 check(!errs.length, '页面没有报错', errs.slice(0, 3).join(' | '));
 await browser.close();
-server.close();
+server.关();
 console.log(bad ? `━━ ${bad} 条不对` : '━━ 全部通过');
 process.exit(bad ? 1 : 0);

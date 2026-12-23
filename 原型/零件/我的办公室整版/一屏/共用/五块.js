@@ -1,5 +1,9 @@
 // 「我的办公室」的五块，和把一块嵌进格子里的办法。一屏看全的几种摆法（工单 32）都从这里拿。
+import { 接住 } from '../../../共用/捎话.js';
+
 const 根 = new URL('../../../', import.meta.url).href; // 原型/零件/
+
+接住(); // 里面那几页的按键和横滑，这一页当自己收到的
 
 export const 五块 = [
   { 号: '早会', 名: '早会', src: '进度/M/index.html' },
@@ -17,11 +21,12 @@ function 框子(号, 参) {
   return 框;
 }
 
-// 早会铺满 host（host 要有定位）。inset 是四边各让出多少 [上, 右, 下, 左]，底色照样铺满；side 是要不要它自己的侧栏。
+// 早会铺满 host（host 要有定位）。inset 是四边各让出多少 [上, 右, 下, 左]，底色照样铺满；side 是要不要它自己的侧栏；
+// mic 是窗口底下正中有没有浮着随身话筒，有的话它的飘字冒在话筒上面。
 // 之后要变就调 让({ inset, side })，只写要变的那样；镜头自己重新取景
-export function 嵌早会(host, { inset = [0, 0, 0, 0], side = true } = {}) {
-  const 框 = 框子('早会', `inset=${inset.join()}&side=${side ? 1 : 0}`);
-  let 现 = { inset, side };
+export function 嵌早会(host, { inset = [0, 0, 0, 0], side = true, mic = false } = {}) {
+  const 框 = 框子('早会', `inset=${inset.join()}&side=${side ? 1 : 0}&mic=${mic ? 1 : 0}`);
+  let 现 = { inset, side, mic };
   const 发 = () => 框.contentWindow?.postMessage({ 早会: 现 }, '*');
   // 它说一声「在」才听得见；在那之前改过的，这时补给它
   addEventListener('message', (e) => { if (e.source === 框.contentWindow && e.data?.早会 === '在') 发(); });

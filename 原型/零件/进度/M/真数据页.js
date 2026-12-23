@@ -48,7 +48,7 @@ function close() {
 }
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || answer?.current) return; // 答题面板开着：Esc 归它
-  if (meeting.speaker) close(); else board.classList.remove('side-open');
+  if (meeting.speaker) { e.preventDefault(); close(); } else board.classList.remove('side-open');
 });
 
 // —— 「查看」：面板摆在会场那块里、那一叠的下面 ——
