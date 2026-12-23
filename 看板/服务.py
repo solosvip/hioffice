@@ -379,6 +379,9 @@ def 开(argv=None):
     服务.总控.停()
     if 源:
         源.停()
+    # 收完了。Python 退到最后会把信号改回「一收到就死」，这时再来一个叫停的，退出码就成了被打死的：一律不理
+    for 信号 in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(信号, signal.SIG_IGN)
 
 
 if __name__ == '__main__':
