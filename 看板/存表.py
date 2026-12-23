@@ -49,15 +49,16 @@ class 共改账:
         with open(self.锁路, 'w', encoding='utf-8') as 锁:
             fcntl.flock(锁, fcntl.LOCK_EX | (0 if 等 else fcntl.LOCK_NB))
             表 = self.读()
-            原 = json.dumps(表)
+            self.存着的 = json.dumps(表)
             try:
                 yield 表
             finally:
-                if json.dumps(表) != 原:
+                if json.dumps(表) != self.存着的:                 # 和盘上那份比，不和一开始比：中途存过、又改回原样的，也要写下
                     self.存(表)
 
     def 存(self, 表):
         写好再换(self.路径, 表)
+        self.存着的 = json.dumps(表)
 
 
 class 手改表:

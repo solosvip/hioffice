@@ -70,7 +70,7 @@ class 加一件(台):
         活, = self.活们()
         self.assertEqual(list(self.装着()), [装定时.牌头 + 活['号']])
         self.assertEqual((活['依据']['话'], 活['每'], 活['回们']), (说过, '每天 20:00', []))
-        self.assertEqual((self.资料 / '总控/定时/写日报/活单.md').read_text(encoding='utf-8'), 活单.样子)
+        self.assertEqual((self.资料 / '总控/到点的活/写日报/活单.md').read_text(encoding='utf-8'), 活单.样子)
         self.assertTrue(os.access(self.资料 / '总控/到点', os.X_OK), '系统到点要跑的小脚本没写')
         self.assertRegex(话, r'每天 20:00（北京时间），头一回是 \d+ 月 \d+ 日（周.）20:00')
         self.assertIn(str(self.根 / 'Documents/日报'), 话)
@@ -123,7 +123,7 @@ class 加了以后(台):
         self.assertEqual(next(iter(self.装着().values()))['单']['StartCalendarInterval'][0]['Minute'], 30)
 
     def test_改活单_用户改过的那份留在旁边(self):
-        路 = self.资料 / '总控/定时/写日报/活单.md'
+        路 = self.资料 / '总控/到点的活/写日报/活单.md'
         路.write_text('用户改过的', encoding='utf-8')
         self.做('改', 活单=活单.样子.replace('60', '30'))
         self.assertIn('30', 路.read_text(encoding='utf-8'))
@@ -133,7 +133,7 @@ class 加了以后(台):
         self.不成('还缺', lambda: self.做('改', 活单='## 做什么\n\nx'))
         self.不成('看不懂', lambda: self.做('改', 每='晚上'))
         self.不成('没说改什么', lambda: self.做('改'))
-        self.assertEqual((self.活们()[0]['每'], (self.资料 / '总控/定时/写日报/活单.md').read_text(encoding='utf-8')), ('每天 20:00', 活单.样子))
+        self.assertEqual((self.活们()[0]['每'], (self.资料 / '总控/到点的活/写日报/活单.md').read_text(encoding='utf-8')), ('每天 20:00', 活单.样子))
 
     def test_试一回_先记上再叫系统跑(self):
         self.做('试')
@@ -156,11 +156,11 @@ class 加了以后(台):
         self.assertIn('在系统里关着', self.管.看()['话'])
 
     def test_停了_系统里没了_活单和结果留着(self):
-        结果 = self.资料 / '总控/定时/写日报/结果/2026-12-23 2000.md'
+        结果 = self.资料 / '总控/到点的活/写日报/结果/2026-12-23 2000.md'
         结果.write_text('写过的')
         self.做('停')
         self.assertEqual((self.装着(), 定时账.在用的(self.管.账.读())), ({}, []))
-        self.assertTrue(结果.is_file() and (self.资料 / '总控/定时/写日报/活单.md').is_file())
+        self.assertTrue(结果.is_file() and (self.资料 / '总控/到点的活/写日报/活单.md').is_file())
         self.不成('现在一件都没有', lambda: self.做('停'))
 
     def test_正在做的时候停_这回做完_对表时再拿掉(self):

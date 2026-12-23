@@ -106,7 +106,7 @@ class 做成了(台):
         self.开出来了()
         会话, 标签, 格 = 格们(self.台.看())[0]
         self.assertEqual((会话['名'], 标签['名'], 格['名']), ('hioffice-总控派的人', 窗名, 窗名))
-        self.assertEqual(格['claude']['cwd'], str(self.夹 / '总控/定时/写日报/结果'), '开在活单旁边的话，它改得了自己的活单')
+        self.assertEqual(格['claude']['cwd'], str(self.夹 / '总控/到点的活/写日报/结果'), '开在活单旁边的话，它改得了自己的活单')
         self.写结果()
         跑完()
 
@@ -132,7 +132,7 @@ class 做成了(台):
         self.assertEqual((self.窗们(), self.活()['留着']), ([窗名], None))
 
     def test_结果只留最近三十份(self):
-        夹 = self.夹 / '总控/定时/写日报/结果'
+        夹 = self.夹 / '总控/到点的活/写日报/结果'
         for i in range(40):
             (夹 / f'2026-01-{i + 1:02d} 2000.md').write_text('旧的')
         (夹 / '用户自己放的.md').write_text('别动')
@@ -145,7 +145,7 @@ class 做成了(台):
         with self.账.拿着() as 表:
             表['活们'][0]['试于'] = 此刻()
         self.assertEqual(self.做成一回('第二回')[1], '第二回')
-        self.assertEqual(len(list((self.夹 / '总控/定时/写日报/结果').glob('*.md'))), 2)
+        self.assertEqual(len(list((self.夹 / '总控/到点的活/写日报/结果').glob('*.md'))), 2)
 
 
 class 带着什么开(台):
@@ -161,14 +161,14 @@ class 带着什么开(台):
 
     def test_不读用户的设置_没准过的当场拒_只写得进写明的那几处(self):
         命, 值, 设, _ = self.命令()
-        日报, 结果 = str(self.台.家 / '日报'), str(self.夹 / '总控/定时/写日报/结果')
+        日报, 结果 = str(self.台.家 / '日报'), str(self.夹 / '总控/到点的活/写日报/结果')
         self.assertEqual((值['--setting-sources'], 值['--tools'], '--strict-mcp-config' in 命), ('', 'Bash,Read,Edit,Write', True))
         self.assertEqual(设['permissions']['defaultMode'], 'dontAsk')
         self.assertEqual([x for x in 设['permissions']['allow'] if x != 'Read'], [f'Edit(/{结果}/**)', f'Edit(/{日报}/**)'])
         self.assertEqual(设['sandbox']['filesystem']['allowWrite'], [结果, 日报])
         self.assertEqual([设['sandbox'][x] for x in ('enabled', 'failIfUnavailable', 'allowUnsandboxedCommands')], [True, True, False])
         self.assertNotIn('network', 设['sandbox'], '默认不能上网')
-        self.assertIn(str(self.夹 / '总控/定时/写日报/活单.md'), 命[-1])
+        self.assertIn(str(self.夹 / '总控/到点的活/写日报/活单.md'), 命[-1])
 
     def test_写明能上网的_只多给查网页那两样(self):
         _, 值, 设, _ = self.命令(单 + '\n## 能不能上网查资料\n\n能\n')
@@ -177,7 +177,7 @@ class 带着什么开(台):
 
     def test_只写结果的_别处一处都不准(self):
         _, _, 设, _ = self.命令(单.replace('- ~/日报', '只写结果'))
-        self.assertEqual(设['sandbox']['filesystem']['allowWrite'], [str(self.夹 / '总控/定时/写日报/结果')])
+        self.assertEqual(设['sandbox']['filesystem']['allowWrite'], [str(self.夹 / '总控/到点的活/写日报/结果')])
 
     def test_带着用户的全局规则_改了规则下一回带的是新的(self):
         (self.台.家 / 'AGENTS.md').write_text('不夸问题，不顺着我的前提说', encoding='utf-8')

@@ -63,8 +63,8 @@ class 装和拿掉(台):
         单 = self.装着()['local.hioffice.timer.a1b2c3d4']['单']
         self.assertEqual(单['ProgramArguments'], ['/bin/sh', str(self.资料 / '总控/到点'), 'a1b2c3d4'])
         self.assertEqual((单['StartCalendarInterval'], 单['AssociatedBundleIdentifiers']), ([{'Hour': 4, 'Minute': 0}], 'local.hioffice'))
-        self.assertTrue((self.资料 / '总控/定时/写日报/结果').is_dir(), '日志要写的地方没建，系统一句都留不下')
-        self.assertEqual(单['StandardOutPath'], str(self.资料 / '总控/定时/写日报/日志.txt'))
+        self.assertTrue((self.资料 / '总控/到点的活/写日报/结果').is_dir(), '日志要写的地方没建，系统一句都留不下')
+        self.assertEqual(单['StandardOutPath'], str(self.资料 / '总控/到点的活/写日报/日志.txt'))
 
     def test_定时任务那一块看得见它(self):
         self.系统.装(活(), time.time() * 1000)
@@ -196,6 +196,16 @@ class 账(台):
         for x in 线们:
             x.join()
         self.assertEqual(sorted(x['号'] for x in 账们[0].读()['活们']), [str(i) for i in range(8)])
+
+    def test_中途存过_又改回原样_盘上也是原样(self):
+        本 = 定时账.定时账(self.资料)
+        with 本.拿着() as 表:
+            表['活们'].append(活(号='1'))
+        with 本.拿着() as 表:
+            表['活们'][0]['试于'] = 5
+            本.存(表)
+            表['活们'][0]['试于'] = 0
+        self.assertEqual(本.读()['活们'][0]['试于'], 0)
 
     def test_读不出来_不当成一件都没有(self):
         本 = 定时账.定时账(self.资料)
