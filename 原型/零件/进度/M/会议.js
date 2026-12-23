@@ -22,7 +22,7 @@ import { current, counts, progress, stateOf, lineStats, lead } from './model.js'
 import { layoutFor, onGround, shapeAt, tightFor, SPOT_R, ZONE_IN } from './摆法.js';
 import { badgeR } from './圆牌摆位.js';
 import { spreadTags } from './名字牌让位.js';
-import { createFigureBlocks } from './小人占位.js';
+import { createFigureBlocks, createCrown } from './小人占位.js';
 import { createZone } from './分区.js';
 import { createBadge } from './圆牌.js';
 import { esc } from './shell.js';
@@ -120,7 +120,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
       if (k) { f.badge.visible = false; f.badgeEl.hidden = true; } else f.badge.center.set(0.5, 1); // 牌子按底边挂
       return f;
     });
-    for (const f of old.values()) { stage.remove(f); tops.delete(f); }
+    for (const f of old.values()) stage.remove(f);
     s.boss = boss; s.members = members;
   }
   function makeSeat(g) {
@@ -137,7 +137,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     return s;
   }
   function dropSeat(s) {
-    for (const f of [s.boss, ...s.members]) { stage.remove(f); tops.delete(f); }
+    for (const f of [s.boss, ...s.members]) stage.remove(f);
     scene.remove(s.ring.back, s.ring.front, s.label);
     for (const m of [s.ring.back, s.ring.front]) { m.geometry.dispose(); m.material.dispose(); }
     s.el.remove();
@@ -200,25 +200,10 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     }
   }
   // 头顶的牌子：按屏幕摆——牌子底边在头顶轮廓（从斜上方看，方块的顶面、圆球的上沿都比头顶那一点高）上面 BADGE_GAP_PX
-  const _v = V(0, 0, 0), _w = V(0, 0, 0);
-  const tops = new Map(); // 组长 → 身体上半截的顶点（第一次用时取一次）
-  function topVerts(f) {
-    if (tops.has(f)) return tops.get(f);
-    const out = [];
-    f.root.updateMatrixWorld(true);
-    f.hopper.traverse((o) => {
-      if (!o.isMesh || o.material?.transparent) return;
-      const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) if (a.getY(i) > 0) out.push([o, i]);
-    });
-    tops.set(f, out);
-    return out;
-  }
+  const _v = V(0, 0, 0), _w = V(0, 0, 0), crown = createCrown(THREE, stage.camera);
   function placeBadge(s) {
     const f = s.boss, h = host.clientHeight || 1, sc = f.root.scale.y || 1;
-    let top = -1;
-    for (const [o, i] of topVerts(f)) { _v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld).project(stage.camera); top = Math.max(top, _v.y); }
-    const want = top + (2 * BADGE_GAP_PX) / h; // 屏幕上想挂到的高度
+    const want = crown(f) + (2 * BADGE_GAP_PX) / h; // 屏幕上想挂到的高度
     f.hopper.getWorldPosition(_w);
     const y0 = _w.y + f.shape.top * sc;
     const a = _v.set(_w.x, y0, _w.z).project(stage.camera).y, b = _v.set(_w.x, y0 + 1, _w.z).project(stage.camera).y;
