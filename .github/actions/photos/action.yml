@@ -1,0 +1,19 @@
+# 把走查拍的截图存在这一轮里，三天后自动删。单独放一份，是因为写在流程文件里的话，每台机器一开机就要先把它用的工具下载下来，没过才用得着。
+name: 留下截图
+description: 把走查拍的截图存在这一轮里
+
+inputs:
+  name:
+    description: 存成什么名字（一轮里不能重）
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: |
+          原型/办公楼/测试/截图
+          项目测试文件
+        retention-days: 3
