@@ -82,11 +82,37 @@ class 读记录(unittest.TestCase):
         self.assertEqual(self.短(件们), [('第一句', '做完', '一'), ('第二句', '做完', '二')])
         self.assertEqual(件们[1]['几时'] - 件们[0]['几时'], 2000, '写你说的那一刻，不是轮到它的那一刻')
 
-    def test_跑命令时插进去的话_和手头这件一起答(self):
-        件们 = self.写(人说(0, '跑一下'), 它(1, 用('Bash', command='x', description='跑一下检查'), 停='tool_use'), 队(2, 'enqueue', '再回一个叮'), 队(3, 'remove', '再回一个叮'),
-                     {'type': 'attachment', 'timestamp': 刻(2), 'attachment': {'type': 'queued_command', 'prompt': '再回一个叮', 'origin': {'kind': 'human'}}},
-                     它(4, 字('叮，跑完了')), 完(5))
-        self.assertEqual(self.短(件们), [('跑一下', '做完', '叮，跑完了'), ('再回一个叮', '做完', '叮，跑完了')])
+    def 插(self, *话们):
+        """正跑着命令，又来了这几句，都插进同一轮。"""
+        self.写(人说(0, '跑一下'), 它(1, 用('Bash', command='x', description='跑一下检查'), 停='tool_use'))
+        for 秒, 话 in enumerate(话们, 2):
+            self.写(队(秒, 'enqueue', 话), 队(秒, 'remove', 话),
+                   {'type': 'attachment', 'timestamp': 刻(秒), 'attachment': {'type': 'queued_command', 'prompt': 话, 'origin': {'kind': 'human'}}})
+
+    def test_几句一起答的_答案只写在最后那句下面(self):
+        并, 答 = 对话记录.一起答的, '叮，跑完了'
+        for 话们 in (['再回一个叮'], ['再回一个叮', '额度还够吗']):
+            with self.subTest(话们):
+                self.setUp()
+                self.插(*话们)
+                该 = [('跑一下', '做完', 并), *((x, '做完', 并) for x in 话们[:-1]), (话们[-1], '做完', 答)]
+                没收 = self.写(它(9, 字(答)))
+                self.assertEqual((self.短(没收), [x['并'] for x in 没收]), (该, [True] * len(话们) + [False]))
+                收了 = self.写(完(10))
+                self.assertEqual((self.短(收了), [x['并'] for x in 收了]), (该, [True] * len(话们) + [False]))
+                self.assertEqual(self.短(self.写(人说(20, '谢谢'), 它(21, 字('不客气')), 完(22)))[-1], ('谢谢', '做完', '不客气'))
+
+    def test_几句一起时被叫停_出了错_每句都照实写(self):
+        self.插('再回一个叮')
+        断 = {'type': 'user', 'timestamp': 刻(9), 'message': {'content': [{'type': 'text', 'text': '[Request interrupted by user]'}]}}
+        self.assertEqual([x['答'] for x in self.写(断)], [对话记录.停了的] * 2)
+        self.setUp()
+        self.插('再回一个叮')
+        self.assertEqual([x['答'] for x in self.写(它(8, 字('说了一大段'), 停=None), 断)], [对话记录.停了的, '说了一大段'], '说了一半的那段也只印一遍')
+        self.setUp()
+        self.插('再回一个叮')
+        件们 = self.写(它(9, 字("You've hit your weekly limit · resets 12am"), 停='stop_sequence', isApiErrorMessage=True))
+        self.assertEqual([(x['答'].split('，')[0], x['并']) for x in 件们], [('额度用完了', True), ('额度用完了', False)])
 
     def test_排着又收回的_不留(self):
         self.assertEqual(self.短(self.写(人说(0, '一'), 队(1, 'enqueue', '算了'), 队(2, 'remove', '算了'))), [('一', '在做', '')])

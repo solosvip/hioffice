@@ -50,9 +50,9 @@ const 在做的 = (x) => {
   return `<ol class="steps">${前 > 0 ? `<li class="more">前面做了 ${前} 步</li>` : ''}${步们({ ...x, 步: 露 }) || '<li data-now>在想</li>'}</ol>`;
 };
 const 做完的 = (x, 认) => {
-  const 花 = x.用秒 ? `用了 ${用了(x.用秒)}` : '';
+  const 花 = x.用秒 && !x.并 ? `用了 ${用了(x.用秒)}` : ''; // 并：几句一起答的，答案和用了多久都写在最后那句下面，前面几句只留一句淡淡的话
   const 尾 = x.步.length ? `<details><summary>做了 ${x.步.length} 步${花 && `，${花}`}</summary><ol class="steps">${步们(x)}</ol></details>` : 花 && `<small>${花}</small>`;
-  return `<div class="it">${窗们(x.窗)}<div class="ans">${排版(x.答, 认)}</div>${尾}</div>`;
+  return `<div class="it">${窗们(x.窗)}${x.并 ? `<small>${esc(x.答)}</small>` : `<div class="ans">${排版(x.答, 认)}</div>`}${尾}</div>`;
 };
 
 // 一条：你说的靠右，它答的靠左。说是空的，是它自己开口（派出去的人做完了来回话）

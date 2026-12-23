@@ -286,7 +286,7 @@ class 总控:
         self.没完 = any(件['态'] in ('排着', '在做') for 件 in 出)
         认 = self._认组名()
         for 件 in 出:
-            件.update(提=list(dict.fromkeys(认.findall(件['答']))) if 认 and 件['态'] == '做完' else [], 窗=[])
+            件.update(提=list(dict.fromkeys(认.findall(件['答']))) if 认 and 件['态'] == '做完' and not 件.get('并') else [], 窗=[])
         self.人手.摆上(出)
         return 出
 

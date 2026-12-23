@@ -1,0 +1,76 @@
+/* 长河里收走一条、放回一条要用的几样（藏.js 画的），和收走、放回来时河怎么滑（挪.js） */
+/* 藏一条：鼠标停在项目名上，名字那行右头冒出一只眼睛。名字、进度条、件数三行共 48 高，眼睛对着最上面那行 */
+.eye {
+  position: absolute;
+  top: calc(50% - 26px);
+  left: calc(var(--lab) - 36px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-3);
+  opacity: 0;
+  transition: opacity 120ms linear;
+}
+.eye::after { content: ''; position: absolute; inset: -10px; } /* 间距例外：看着 24，能点的补到 44 */
+.lane[data-bare] .eye { top: calc(50% - 20px); } /* 没开进度的只有名字和一句话，两行 36 高 */
+.who:hover + .eye, .eye:is(:hover, :focus-visible) { opacity: 1; }
+.eye:hover { background: var(--fill); color: var(--ink); }
+.lane:has(.who:hover, .eye:is(:hover, :focus-visible)) .who b { padding-right: 24px; } /* 名字长的先收短，不垫在眼睛底下 */
+:is(.eye, .hid, .river[data-none]) svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 藏起来的在白卡最底下留一行：平时只有一句「藏了几个」，点开是名字，点哪个哪个回来。竖着的几根线到它上面为止（--below） */
+.river[data-hid] { --below: 52px; }
+.hid {
+  position: absolute;
+  right: 16px;
+  bottom: 4px;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(var(--lab), max-content) minmax(0, 1fr);
+  align-items: center;
+}
+.hid-n, .back button {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  color: var(--ink-3);
+  font-size: var(--text-label-md);
+  line-height: 16px;
+  white-space: nowrap;
+}
+:is(.hid-n, .back button)::after { content: ''; position: absolute; inset: -6px 0; } /* 间距例外：看着 32 高，能点的补到 44 */
+:is(.hid-n, .back button):hover, .hid-n[aria-expanded="true"] { background: var(--fill); color: var(--ink); }
+.hid-n { justify-self: start; margin-left: 8px; }
+.back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  overflow-x: auto;
+  margin-left: -8px;
+  scrollbar-width: none;
+  animation: back var(--duration-state-change) var(--ease-move);
+}
+@keyframes back { from { opacity: 0; transform: translateX(-8px); } }
+/* 全藏了：白卡正中一句话，名字都摆在下面 */
+.river[data-none] { display: grid; align-content: center; justify-items: center; gap: 16px; min-height: 240px; padding: 24px; }
+.river[data-none] > p { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--text-body-lg); line-height: 20px; }
+.river[data-none] > .back { flex-wrap: wrap; justify-content: center; gap: 12px 4px; max-width: 880px; overflow: visible; margin: 0; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 260ms; animation-timing-function: var(--ease-move); }
+@media (max-width: 760px) { html:not(.plain) .eye { display: none; } } /* 窄了只留头像，没有名字，也就没地方放眼睛 */
