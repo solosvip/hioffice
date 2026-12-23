@@ -1,0 +1,41 @@
+/* A 体检表 */
+.two { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 8px; }
+.board { display: grid; align-content: space-between; gap: 20px; padding: 20px; }
+.board li > div { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.dots i { width: 20px; height: 20px; border-radius: 4px; background: color-mix(in srgb, var(--color-working) 72%, var(--white)); } /* 令牌例外：方块太小，圆角 4 */
+.dots i[data-t="bad"] { background: var(--color-error); }
+.dots i[data-t="warn"] { background: var(--color-waiting); }
+.list { display: grid; gap: 8px; }
+.list li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  animation: in 280ms var(--ease-surface-enter) backwards;
+}
+.list li:nth-child(2) { animation-delay: 60ms; }
+.list li:nth-child(3) { animation-delay: 120ms; }
+.list li:nth-child(n + 4) { animation-delay: 180ms; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } }
+.txt { display: grid; gap: 4px; }
+.ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-waiting-container);
+  color: var(--ink-heed);
+}
+[data-s="bad"] .ico { background: var(--color-error-container); color: var(--color-error-strong); }
+.ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.calm { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 360px; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .board { grid-template-columns: 1fr; }
+  .list li { grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: 12px 16px; }
+  .list .age { grid-row: 2; grid-column: 2; justify-self: start; line-height: 36px; }
+  .list .ask { grid-row: 2; grid-column: 2; justify-self: end; }
+}

@@ -6,15 +6,11 @@
 //   项目们      [{ 项目, 楼, 色, 组长: 样子 }]，楼层高的在前；没排过楼层的（没人在岗过）楼是 null，排最后
 //   进度(项目)  { 段: [{ 名, 态, 件 }], 件: [{ 名, 段, 态, 完 }] }，完是几天前做完的；没开「进度」的是 null
 //   说          连不上、断了、什么都没有时顶上写的一句话，平时是空的
-import { beijing, colorOf, looksOf } from '../../../办公楼/office/feed.js';
+import { beijing, colorOf } from '../../../办公楼/office/feed.js';
+import { 认样子 } from '../../共用/认样子.js';
 import { 在那天, 日 } from '../../共用/写法.js';
 
 const 几天前 = (写的, 今天) => (写的 ? Math.max(0, 今天.日序 - Math.floor(Date.parse(`${写的}T00:00:00Z`) / 日)) : null);
-
-function 认样子(日记, 快照) { // 在岗的照早会、楼层页的样子；离岗了的按名字认，也是每次都一样
-  const 在岗 = new Map(快照.组.flatMap((g) => [...looksOf(g)].map(([名, 样]) => [`${g.名}|${名}`, 样])));
-  return (项目, 名) => 在岗.get(`${项目}|${名}`) ?? looksOf({ 人: [{ 名 }] }).get(名);
-}
 
 function 翻进度(段们, 今天) {
   const 段 = 段们.map((s) => ({ 名: s.名, 态: s.态, 件: s.件.map((x) => ({ 名: x.名, 段: s.名, 态: x.态, 完: x.态 === '做完' ? 几天前(x.完, 今天) : null })) }));
@@ -22,7 +18,7 @@ function 翻进度(段们, 今天) {
 }
 
 export function 真料(日记, 快照, 现在) {
-  const 通 = 快照.连上 && 日记.连上 && !快照.断了, 样 = 认样子(日记, 快照), 今 = beijing(现在), 零点 = 今.日序 * 日 - 8 * 36e5;
+  const 通 = 快照.连上 && 日记.连上 && !快照.断了, 样 = 认样子(快照), 今 = beijing(现在), 零点 = 今.日序 * 日 - 8 * 36e5;
   const 楼 = (名) => 快照.楼层表?.[名]?.楼 ?? null, 没楼的 = [...new Set([...日记.件.map((x) => x.项目), ...Object.keys(日记.进度)])].filter((名) => 楼(名) === null).sort();
   const 用过 = Object.values(快照.楼层表 ?? {}).map((x) => x.楼), 色 = (名) => colorOf(楼(名) ?? Math.max(1, ...用过) + 1 + 没楼的.indexOf(名)); // 没排过楼层的接着往后排色
   const 件们 = 日记.件.filter((x) => 通 || x.答于).map((x) => ({ ...x, 楼: 楼(x.项目), 色: 色(x.项目), 样子: 样(x.项目, x.名) }));

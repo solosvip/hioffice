@@ -243,7 +243,7 @@ async function walk() {
     [...document.querySelectorAll('.block')].map((e) => e.dataset.block).join(), document.querySelectorAll('footer, .slot').length,
     document.querySelector('.block').getBoundingClientRect().height === innerHeight,
   ]);
-  eq(whole, ['各组进度,动态和日记,AI 用量', 0, true], '我的办公室：早会占满第一屏，下面是动态和日记、AI 用量，没有占位条和开发用的链接');
+  eq(whole, ['各组进度,动态和日记,AI 用量,出问题', 0, true], '我的办公室：早会占满第一屏，下面是另外三块，没有占位条和开发用的链接');
 
   step('快照来了');
   await push(f, sample());

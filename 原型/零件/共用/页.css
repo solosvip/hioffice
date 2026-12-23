@@ -1,0 +1,50 @@
+/* 我的办公室各块共用的底子：整页能往下滚，内容最宽 1200（和我的办公室下面几块一样宽） */
+html { height: auto; overflow: auto; }
+body { height: auto; min-height: 100vh; overflow: visible; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 32px 16px; }
+h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+button { border: 0; background: none; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--ink);
+  font-size: var(--text-label-lg);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: var(--duration-state-change) var(--ease-move);
+  transition-property: background, color, transform;
+}
+.pill::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36，能点到的有 44 */
+.pill:hover { background: var(--fill-hover); }
+.pill:active { transform: scale(0.97); }
+.pill[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.pill:disabled { opacity: 0.4; cursor: default; transform: none; }
+/* 各家工具的图标 */
+.logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: var(--text-title-lg);
+  font-weight: 600;
+}
+.logo img { display: block; object-fit: contain; }
+.logo i { width: 24px; height: 24px; background: var(--ink); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+.face { display: block; flex: none; object-fit: contain; }
+@media (max-width: 760px) { .wrap { padding: 20px 12px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

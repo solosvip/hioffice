@@ -17,6 +17,8 @@ from urllib.parse import quote, urlencode
 
 from 取数 import 取, 逐件
 from 日志 import 记
+from 存表 import 楼层表, 起时表
+from 定时任务 import 任务源
 from 额度 import 额度源
 
 最近件数 = 300             # 平时一次取最近这么多件
@@ -42,8 +44,9 @@ def 交一件(x):
     果 = x.get('结果')
     # 「做成了什么」才算结果；写的是「没做」的不进已完成
     果 = {'时间': 毫秒(果['时间']), '窗口': 果.get('窗口') or x['窗口'], '话': 果['话']} if 果 and 果.get('话') else None
+    # 接着：AI 说好做完写结果、还没写的，问的那个窗口还开着吗；别的是 None
     return {'号': x['号'], '项目': x['项目'], '窗口': x['窗口'], '标题': x['标题'], '时间': 毫秒(x['时间']), '状态': x['状态'],
-            '摘要': x.get('摘要') or '', '只告知': bool(x.get('只告知')), '结果': 果}
+            '摘要': x.get('摘要') or '', '只告知': bool(x.get('只告知')), '结果': 果, '接着': x.get('窗口在')}
 
 
 def 哪天(写的):
@@ -102,64 +105,16 @@ def 读白板(夹):
     return 出
 
 
-class 楼层表:
-    """资料夹里的 楼层表.json，用户可以手改。文件读不成时绝不往上写，免得把用户排好的冲掉。"""
-
-    def __init__(self, 路径):
-        self.路径, self.印, self.表, self.坏 = Path(路径), None, {}, False
-
-    def _印(self):
-        try:
-            现 = self.路径.stat()
-        except FileNotFoundError:
-            return None
-        except OSError:
-            return '看不了'
-        return 现.st_mtime_ns, 现.st_size, 现.st_ino
-
-    def 读(self):
-        印 = self._印()
-        if 印 == self.印:
-            return self.表
-        self.印 = 印
-        if 印 is None:                # 原来有、现在没了：用户删掉重排
-            self.表, self.坏 = {}, False
-            return self.表
-        try:
-            表 = json.loads(self.路径.read_text(encoding='utf-8'))
-            if not (isinstance(表, dict) and all(isinstance(x, dict) and type(x.get('楼')) is int for x in 表.values())):
-                raise ValueError('每个项目要写成 {"楼": 数字, "分类": "……"}')
-            self.表, self.坏 = 表, False
-        except (OSError, ValueError) as e:
-            self.坏 = True
-            记(f'楼层表读不成，先不往里写（{e}）：{self.路径}')
-        return self.表
-
-    def 存(self, 表):
-        if 表 == self.表 or self._印() != self.印:     # 刚被人改过：下一轮照改过的重算
-            return
-        self.表 = 表                                  # 坏着也记在内存里，楼层不挪来挪去
-        if self.坏:
-            return
-        临时 = self.路径.with_name(f'.{self.路径.name}.tmp')
-        try:
-            self.路径.parent.mkdir(parents=True, exist_ok=True)
-            临时.write_text(json.dumps(表, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-            os.replace(临时, self.路径)
-            self.印 = self._印()
-        except OSError as e:
-            记(f'楼层表存不进去：{e}')
-
-
 class 来源:
-    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 额度间隔=60, 归到一层=None, 家=None):
+    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 额度间隔=60, 任务间隔=60, 归到一层=None, 家=None):
         self.问答台 = 问答台.rstrip('/')
         self.归到一层, self.家 = 归到一层的 if 归到一层 is None else 归到一层, (Path(家) if 家 else Path.home()).resolve()
         self.登记夹 = Path(登记夹) if 登记夹 else Path.home() / 'AI在岗登记'
         self.占用夹 = Path(占用夹) if 占用夹 else self.登记夹 / '占用'
         self.楼层 = 楼层表(Path(资料) / '楼层表.json')
         self.状态间隔, self.进度间隔, self.已提交间隔 = 状态间隔, 进度间隔, 已提交间隔
-        self.额度 = 额度源(self.问答台, 额度间隔)
+        self.额度, self.任务 = 额度源(self.问答台, 额度间隔), 任务源(self.家 / 'Library/LaunchAgents', 任务间隔)
+        self.起时, self.没进画面 = 起时表(Path(资料) / '毛病从什么时候起.json'), []
         self.停下, self.要已提交, self.锁 = threading.Event(), threading.Event(), threading.Lock()
         self.连上, self.提醒, self.已提交印 = None, '卡住', None
         self.件, self.要全部, self.全取于 = {}, True, 0.0      # 已提交的事按事号存着；下一次要不要全取
@@ -170,13 +125,15 @@ class 来源:
     # ---------- 问答台 ----------
 
     def 开跑(self):
+        self.任务.看()
         self._看状态(超时=3)                  # 第一份快照要是全的；进度另说，问答台第一次要算几秒
         if self.连上:
             self._看已提交(超时=5)
         self.要已提交.clear()
         for 干 in (self._一直看状态, self._一直看已提交, self._派进度):
             threading.Thread(target=干, daemon=True).start()
-        threading.Thread(target=self.额度.一直看, args=(self.停下,), daemon=True).start()
+        for 源 in (self.额度, self.任务):
+            threading.Thread(target=源.一直看, args=(self.停下,), daemon=True).start()
 
     def 停(self):
         self.停下.set()
@@ -336,11 +293,13 @@ class 来源:
             yield f, 改, 项, 目录们(项.get('目录', ''))
 
     def _登记(self):
-        人们 = {}
+        人们, 没进 = {}, []
         for f, 改, 项, 目录 in self._读登记():
-            if not 目录 and 项.get('目录') and self.认不出.get(f.name) != 改:   # 不记的话，画面上少一个人没人知道为什么
-                self.认不出[f.name] = 改
-                记(f'登记 {f.name} 写的目录一个都认不出，这个窗口不进画面：{项["目录"]}')
+            if not 目录 and 项.get('目录'):                                    # 不说的话，画面上少一个人没人知道为什么
+                没进.append(f.stem)
+                if self.认不出.get(f.name) != 改:
+                    self.认不出[f.name] = 改
+                    记(f'登记 {f.name} 写的目录一个都认不出，这个窗口不进画面：{项["目录"]}')
             项目 = self._认项目(目录[0]) if 目录 and 项.get('在做') else None
             if not 项目:
                 continue
@@ -352,6 +311,7 @@ class 来源:
             键 = (人['项目'], 名)
             if 键 not in 人们 or 人们[键]['改时'] < 人['改时']:
                 人们[键] = 人
+        self.没进画面 = sorted(没进)
         return list(人们.values())
 
     # ---------- 给服务 ----------
@@ -362,7 +322,10 @@ class 来源:
         登记 = self._登记()
         return {'连上': bool(self.连上), '隐藏': self.隐藏, '提醒': self.提醒, '进度': 进度,
                 '待处理': self._归名(self.待处理, 登记), '已提交': self._归名(self.已提交, 登记),
-                '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '额度': self.额度.们}
+                '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '额度': self.额度.们,
+                '定时任务': self.任务.们, '没进画面': self.没进画面, '起时': self.起时.表}
 
-    def 存楼层表(self, 表):
-        self.楼层.存(表)
+    def 存回去(self, 快照):
+        """快照里要留到下次的两样：新项目排好的楼层、每样毛病从什么时候起。"""
+        self.楼层.存(快照['楼层表'])
+        self.起时.存(快照['出问题']['起时'])
