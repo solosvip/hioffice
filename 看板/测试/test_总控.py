@@ -1,5 +1,6 @@
 """总控怎么开、怎么认、在做什么、由谁当、怎么带过去看。每一种情形照工单 29 的实测编。"""
 import json
+import subprocess
 import sys
 import threading
 import time
@@ -8,6 +9,7 @@ import unittest.mock
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
+import 总控连线  # noqa: E402
 from 假总控工具 import 格们, 状态  # noqa: E402
 from 总控测试台 import 台  # noqa: E402
 from 总控连线 import 不成  # noqa: E402
@@ -332,6 +334,35 @@ class 由谁当(台):
         self.assertEqual(self.现()['由谁']['模型'], 'Opus')
 
 
+@unittest.skipUnless(Path('/usr/bin/osascript').exists(), '系统脚本只有 Mac 上有')
+class 系统脚本真跑(unittest.TestCase):
+    def test_系统脚本真跑一遍_编号对得上按编号_对不上按名字_翻完看停在哪(self):
+        """只在脚本引擎里跑，Rex 换成假的，不给任何应用发东西。跟不跟：假 Rex 听不听话；看不看得出：问它停在哪答不答。"""
+        换成假的 = """let 到, 现 = {id: 'mac/session:AAA', name: '别处'};
+            const 有 = {'mac/session:AAA': '别处', 'mac/session:BBB': 'hioffice-总控'};
+            run = ([会话, 跟不跟, 看不看得出]) => {
+              const 说 = 翻({
+                sessions: {id: () => Object.keys(有), byId: (x) => ({编号: x})},
+                show: (x) => { 到 = x.编号 ? '编号 ' + x.编号 : '名字 ' + x;
+                  if (跟不跟 === '跟') 现 = x.编号 ? {id: x.编号, name: 有[x.编号]} : {id: 'mac/session:BBB', name: x}; },
+                get currentSession() { if (看不看得出 === '不') throw Error('没有'); return {id: () => 现.id, name: () => 现.name}; },
+              }, 会话, 'hioffice-总控');
+              return 到 + '｜' + 说;
+            };"""
+        for 参, 该 in ((('bbb', '跟', '看'), '编号 mac/session:BBB｜'), (('没有的', '跟', '看'), '名字 hioffice-总控｜'), (('bbb', '不跟', '不'), '编号 mac/session:BBB｜'),
+                     (('bbb', '不跟', '看'), '编号 mac/session:BBB｜要去 mac/session:BBB，停在 mac/session:AAA'),
+                     (('没有的', '不跟', '看'), '名字 hioffice-总控｜要去 hioffice-总控，停在 别处')):
+            果 = subprocess.run(['/usr/bin/osascript', '-l', 'JavaScript', '-e', 总控连线.翻到, '-e', 换成假的, *参], capture_output=True, encoding='utf-8', timeout=60)
+            self.assertEqual((果.stdout.strip(), 果.stderr), (该, ''), 参)
+
+    def test_系统脚本走真的那条路_到得了找应用那一步(self):
+        """系统叫 run 时自己会多塞一个参数，真点一回「去看」才发现它把应用顶掉了。指着一个不可能有的进程号跑：该说找不到应用，不该是脚本自己写错。"""
+        with unittest.mock.patch.dict('os.environ', HIOFFICE_OSASCRIPT='/usr/bin/osascript'), unittest.mock.patch.object(总控连线, '记') as 记:
+            self.assertEqual(总控连线.连系统脚本().翻到(999999, 'session:aaa'), '没切成')
+        self.assertIn('Error', 记.call_args[0][0])
+        self.assertNotRegex(记.call_args[0][0], 'TypeError|ReferenceError|SyntaxError')
+
+
 class 去看(台):
     def 看的(self):
         return [参 for _, 参, _ in self.台.流水('rex') if 参[0] == 'focus' or 'session.select' in 参]
@@ -343,12 +374,67 @@ class 去看(台):
         self.assertEqual(self.看的(), [['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']],
                                      ['-C', 'client:app', 'do', 'session.select', f'session_id={会["id"]}', f'window_id={会["窗"][0]["id"]}']])
 
-    def test_Rex不让切_或者窗口没开_告诉用户去哪儿点(self):
+    def test_Rex的遥控关着_改走系统脚本_到了就不用说什么(self):
         self.开好()
         self.台.规矩(不让切=True)
-        self.assertIn('hioffice-总控', self.总.去看()['话'])
-        self.台.改状态(客户端=[])
-        self.assertIn('hioffice-总控', self.总.去看()['话'])
+        self.assertEqual(self.总.去看(), {})
+        会 = self.台.看()['会话'][0]
+        self.assertEqual(self.看的()[0], ['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']], '服务那头先记成是这一格。用户眼前开着的窗口不跟它走（真机量过），所以总控的会话里只放总控一页')
+        self.assertEqual(self.台.看()['翻到过'], [['999999', 会['id'].split(':')[1], 'hioffice-总控']])
+
+    def test_系统不许_命令出错_没报错可没翻到_都把Rex拿到前面_写清自己点哪里(self):
+        self.开好()
+        self.台.规矩(不让切=True)
+        for 号, 有 in (('-1743', '自动化'), ('-1708', '没翻到'), ('要去 A，停在 B', '没翻到')):
+            self.台.规矩(脚本=号)
+            self.拿过.clear()
+            话 = self.总.去看()['话']
+            self.assertIn('在 Rex 里点「hioffice-总控」', 话)
+            self.assertIn(有, 话)
+            self.assertEqual(self.拿过, [999999])
+
+    def test_开着几份Rex_只动最近连上的那份_一份没开就说没开(self):
+        self.开好()
+        一份 = lambda 号, 时, 样='app', 路='unix': {'client_id': f'client:{号}', 'info': {'kind': 样}, 'connected_at': f'2026-12-{时}T03:36:12-08:00',
+                                            'connection_state': 'connected', 'principal': {'transport': 路, 'pid': 号}}
+        self.台.规矩(不让切=True, 脚本='-1743')
+        self.台.改状态(客户端=[一份(1, '01'), 一份(2, '20'), 一份(3, '22', 样='cli'), 一份(4, '23', 路='tcp')])
+        self.总.去看()
+        self.assertEqual(self.拿过, [2])
+        self.台.改状态(客户端=[一份(3, '22', 样='cli')])
+        self.assertIn('打开 Rex，点「hioffice-总控」', self.总.去看()['话'])
+        self.assertEqual(self.拿过, [2])
+
+    def 弹着窗(self, 做):
+        """系统弹着「许不许」的时候：叫系统脚本的那一下换成 做()，别的照旧。"""
+        def 跑(它, *参, 秒=20):
+            if 它.程序.name == 'osascript':
+                做()
+            return self.台.直接跑(它.程序.name, 参)
+        return unittest.mock.patch.object(总控连线.命令行, '跑', 跑)
+
+    def test_系统正问着许不许_又点一下_不再叠一个窗(self):
+        self.开好()
+        self.台.规矩(不让切=True)
+        问着了, 点了, 头一下 = threading.Event(), threading.Event(), []
+        with self.弹着窗(lambda: (问着了.set(), 点了.wait(60))):
+            线 = threading.Thread(target=lambda: 头一下.append(self.总.去看()))
+            线.start()
+            self.assertTrue(问着了.wait(60))
+            self.assertIn('点「允许」', self.总.去看()['话'])
+            点了.set()
+            线.join(60)
+        self.assertEqual((头一下, len(self.台.看()['翻到过']), self.拿过), ([{}], 1, []))
+
+    def test_弹着的窗没人理_不一直等_之后还能再点(self):
+        def 没人理():
+            raise 总控连线.没回音('系统脚本 60 秒没有回音')
+        self.开好()
+        self.台.规矩(不让切=True)
+        with self.弹着窗(没人理):
+            self.assertIn('点「允许」', self.总.去看()['话'])
+        self.assertEqual(self.拿过, [], '窗还弹着，不把 Rex 盖上去')
+        self.assertEqual(self.总.去看(), {})
 
     def test_一开就退的那格也能去看_没有的说没开(self):
         with self.assertRaises(不成):

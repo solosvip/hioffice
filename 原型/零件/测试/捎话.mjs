@@ -1,0 +1,68 @@
+// 走查「捎话」（原型/零件/共用/捎话.js）：一页里嵌着早会和「动态和日记」，焦点在里面时，外面那页照样收得到翻页的几个键和两指横滑。
+// 照问答台看原型的样子来：外面那页自己也关在隔离框里，里外互相读不到。
+// 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会每一下都画（以前当成没人看，慢三倍）。
+// 再查外层和早会来回说的话：点开一组外面收得到；叫它侧栏淡一半、让出右边一大块，它照做，会场收窄了人也跟着收。
+import { createRequire } from 'node:module';
+import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
+
+const 外 = `<!doctype html><meta charset="utf-8"><style>html, body { margin: 0; height: 100% } #a, #b { position: relative; height: 50%; overflow: auto }</style>
+<div id="a"></div><div id="b"></div><script type="module">
+import { 嵌早会, 装块 } from '/我的办公室/五块.js';
+const 记 = (话) => parent.postMessage({ 收到: 话 }, '*');
+addEventListener('keydown', (e) => 记(e.key));
+addEventListener('wheel', (e) => 记('滑' + e.deltaX));
+addEventListener('message', (e) => { if (e.data?.早会 === '看组') 记('看组'); });
+window.早 = 嵌早会(document.getElementById('a'), { mic: true });
+装块(document.getElementById('b'), '动态');
+</script>`;
+const 顶 = `<!doctype html><meta charset="utf-8"><style>html, body, iframe { display: block; margin: 0; width: 100%; height: 100%; border: 0 }</style>
+<iframe sandbox="allow-scripts" src="/外"></iframe><script>window.收 = []; addEventListener('message', (e) => { if (e.data?.收到) 收.push(e.data.收到); });</script>`;
+
+const res = [], check = (ok, what, got = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${what}${got ? `  · ${got}` : ''}`); };
+const { chromium } = createRequire(new URL('../../办公楼/测试/pw/package.json', import.meta.url))('playwright-core');
+const 台 = await 起小服务({ '/顶': 顶, '/外': 外 }), b = await chromium.launch({ channel: 'chrome', args: ['--window-size=1440,1000'] });
+try {
+  const p = await (await b.newContext({ viewport: null })).newPage(), 错 = []; // 让 playwright 改画面大小的话，隔离框最底下那截会点不到
+  p.on('pageerror', (e) => 错.push(e.message));
+  await p.goto(`${台.根}/顶`);
+  const 找 = async (名) => { for (;;) { const f = p.frames().find((x) => decodeURI(x.url()).includes(名)); if (f) return f; await p.waitForTimeout(100); } };
+  const 会 = await 找('进度/M'), 河 = await 找('动态日记/D');
+  await Promise.all([会.waitForFunction(() => window.__m, null, { timeout: 60000 }), 河.locator('.lane').first().waitFor({ timeout: 60000 })]);
+
+  const 听 = async (做) => { await p.evaluate(() => { 收.length = 0; }); await 做(); await p.waitForTimeout(200); return p.evaluate(() => 收.join(' ')); };
+  for (const [名, 框, 点哪] of [['早会', 会, '#room'], ['动态和日记', 河, '.lane']]) {
+    await 框.locator(点哪).first().click({ position: { x: 3, y: 3 } });
+    const 收到 = await 听(async () => { for (const k of ['2', '5', 'a', 'Meta+3', 'ArrowRight', 'Escape', '/']) await p.keyboard.press(k); });
+    check(收到 === '2 5 ArrowRight Escape /', `焦点在「${名}」里：能翻页的键外面都收到，别的不捎`, 收到);
+    const 滑 = await 听(async () => { await p.mouse.wheel(0, 90); await p.mouse.wheel(60, 4); });
+    check(滑 === '滑60', `在「${名}」上：两指横滑收到，竖着滚不捎`, 滑);
+  }
+  const 打字 = await 听(() => 会.evaluate(() => {
+    const 框 = document.body.appendChild(document.createElement('input'));
+    框.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+    框.remove();
+  }));
+  check(打字 === '', '正在打字时按的数字不捎', 打字);
+
+  // 这时焦点在「动态和日记」里
+  const [画, 该画] = await 会.evaluate(() => new Promise((好) => {
+    const 数 = window.__m.meeting.stage.renderer.info.render, 起 = 数.frame;
+    let n = 0;
+    const 每 = () => { if (++n < 60) requestAnimationFrame(每); else 好([数.frame - 起, n]); };
+    requestAnimationFrame(每);
+  }));
+  check(画 >= 该画 - 2, '隔离框里、焦点不在早会上：它照样每一下都画', `屏幕刷新 ${该画} 下画了 ${画} 下`);
+  check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
+  check(await 听(() => 会.evaluate(() => window.__m.open(window.__m.model.groups[0].id))) === '看组', '在早会里点开一组：外面那页收得到，好翻回来看它');
+  const 外页 = await 找('/外'), 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
+  const 平时 = await 场();
+  await 外页.evaluate(() => { document.getElementById('a').style.height = '900px'; window.早.让({ side: false, show: 0.5, inset: [0, innerWidth - 480, 0, 0] }); });
+  await 会.waitForFunction(() => window.__m.meeting.layout.deep > 1.296, null, { timeout: 20000 }).catch(() => {});
+  check(平时 === '0.80,1.00' && await 场() === '0.54,1.30', '外面让早会挤到又窄又高：马蹄形左右收、前后拉开', `${平时} → ${await 场()}`);
+  check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--side-show')) === '0.5', '外面叫侧栏淡一半，它照做');
+  check((await fetch(`${台.根}/..%2fREADME.md`)).status === 404, '走查用的小服务只给 原型/ 里的文件，外面的不给');
+  check(!错.length, '全程没有报错', 错.join('；'));
+} finally { await b.close(); 台.关(); }
+const 坏 = res.filter((x) => !x).length;
+console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${res.length} 条通过`);
+process.exit(坏 ? 1 : 0);

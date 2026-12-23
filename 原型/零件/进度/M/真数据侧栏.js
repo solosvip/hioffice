@@ -33,7 +33,7 @@ function brief(today) {
     <div class="b-when"><time class="t-clock">${c.时分}</time><span class="t-date">周${c.周} · ${c.月}月${c.日}日</span></div>
     <div class="b-kpis" role="list">${[
       kpi('need', today.need, '件', '在等你'), kpi('duty', today.duty, '个', 'AI 在岗'),
-      kpi('decided', today.decided, '件', '今天定了'), kpi('done', today.done, '件', '今天做完'),
+      kpi('decided', today.decided, '件', '今天定了'), kpi('done', today.done, '件', '今天交回'),
     ].join('')}</div>
   </header>`;
 }

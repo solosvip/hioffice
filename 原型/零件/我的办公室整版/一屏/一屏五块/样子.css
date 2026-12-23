@@ -1,0 +1,182 @@
+/* 一屏五块：早会铺满当底，四张小样浮在边上，点哪张哪张长大。这里管摆在哪、外壳、长大的那块；小样里面的画在 小样.css。
+   html 上的记号：data-form 列、排、手机；data-size 大、中、小；data-ready 早会露面了；data-open 有一块开着；data-cover 连侧栏也盖住 */
+h2, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button { border: 0; background: none; cursor: pointer; }
+
+#scene { position: fixed; inset: 0; }
+/* 有一块开着时会场退到后面去：轻轻虚掉、淡一点，小人照样在动；点它就收回。顶上「在等你」那一叠和右边侧栏还是清楚的 */
+#veil {
+  position: fixed;
+  z-index: 2;
+  top: 84px;
+  bottom: 0;
+  left: 0;
+  width: var(--veil);
+  background: color-mix(in srgb, var(--paper) 40%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-surface-enter) var(--ease-move);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  /* 上边和右边慢慢变虚，不切一刀；右边只留 16，挨着侧栏站的小人也整个虚掉 */
+  -webkit-mask: linear-gradient(transparent, var(--ink) 32px), linear-gradient(90deg, var(--ink) calc(100% - 16px), transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(transparent, var(--ink) 32px), linear-gradient(90deg, var(--ink) calc(100% - 16px), transparent);
+  mask-composite: intersect;
+}
+[data-cover] #veil { top: 0; -webkit-mask: none; mask: none; }
+[data-open] #veil { opacity: 1; pointer-events: auto; }
+
+/* —— 摆在哪 —— */
+#tiles { position: fixed; z-index: 3; left: 16px; pointer-events: none; }
+#tiles > * { pointer-events: auto; }
+[data-form="列"] #tiles { top: var(--top); display: grid; grid-template-rows: repeat(3, auto) minmax(0, 1fr); gap: 8px; width: 320px; height: var(--len); }
+[data-form="排"] #tiles {
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  --w: round(down, calc((100% - 296px) / 4), 1px); /* 四张一样宽、都落在整像素上；正中至少留 264 给话筒 */
+  grid-template-columns: repeat(2, var(--w)) minmax(264px, 1fr) repeat(2, var(--w));
+  grid-template-rows: minmax(0, 1fr); /* 高是定好的，里面画多了也不许撑开 */
+  gap: 8px;
+  height: var(--len);
+}
+[data-form="排"] .tile[data-id="用量"] { grid-column: 4; }
+[data-form="手机"] #tiles {
+  right: 12px;
+  bottom: 76px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 8px) / 2), 1px) minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+  height: var(--len);
+}
+[data-form="手机"] .mic { bottom: 12px; }
+
+/* —— 小样的外壳：玻璃一套，和楼层页两栏的面板一样 —— */
+.tile, .big {
+  outline: 1px solid var(--glass-rim);
+  outline-offset: -1px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  transition: background var(--duration-state-change) var(--ease-move);
+}
+.tile:hover { background: var(--glass-bg-strong); }
+.tile > .hit { position: absolute; z-index: 1; inset: 0; width: 100%; border-radius: inherit; }
+.tile > .hit:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+.tile > .hit[data-quiet] { outline: none; }
+.tile header { display: flex; align-items: center; gap: 8px; height: 20px; }
+.tile :is(h2, .n) { flex: none; }
+.tile h2 { font-size: var(--text-label-lg); font-weight: 600; line-height: 20px; white-space: nowrap; }
+.tile .n {
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-error-strong);
+  color: var(--color-on-error);
+  font-family: var(--font-num);
+  font-size: var(--text-label-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  text-align: center;
+}
+.tile[data-c="waiting"] .n { background: var(--color-waiting); color: var(--ink); }
+.tile .aside {
+  overflow: hidden;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile .art { flex: 1; min-height: 0; margin-top: 12px; }
+.tile :is(.line, .pic) { display: none; }
+.tile[data-on] { background: var(--white); }
+[data-form="列"] .tile:has(.nums ~ :is(.calm, [data-short])) { align-self: start; } /* 今天没几件事：有几行就多高，不空着一大块 */
+
+/* 矮窗口：只剩名字和一句话，和话筒一样高、一样两头圆 */
+[data-size="小"] .tile { justify-content: center; padding: 0 20px; border-radius: var(--radius-full); }
+[data-size="小"] :is(.art, .n, .aside) { display: none; }
+[data-size="小"] .tile header { height: 16px; }
+@media (min-width: 1200px) {
+  [data-size="小"] .tile { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-content: center; }
+  [data-size="小"] .tile .pic { display: grid; grid-row: 1 / 3; place-items: center; }
+}
+[data-size="小"] .tile .line {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-size="小"] .tile[data-c="error"] .line { color: var(--color-error-strong); font-weight: 600; }
+[data-size="小"] .tile[data-c="waiting"] .line { color: var(--ink-heed); font-weight: 600; }
+
+/* 刚打开：早会先露面，小样一个接一个浮上来 */
+html:not([data-ready]) .tile { opacity: 0; }
+[data-ready] .tile { animation: rise var(--duration-surface-enter) calc(var(--n) * 60ms + 120ms) var(--ease-surface-enter) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.tile.still, .tile.still * { animation: none !important; transition: none !important; }
+
+/* —— 长大的那块 —— 在哪、多大、多圆由 长大.js 给这几个数。每一步都取整像素、走着的时候里面单独一层：
+   Mac 应用的网页内核里量过，不这样的话每一步要多花一倍时间重画里面 */
+@property --bl { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --bt { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --bw { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --bh { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --br { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.big {
+  position: fixed;
+  top: round(var(--bt), 1px);
+  left: round(var(--bl), 1px);
+  width: round(var(--bw), 1px);
+  height: round(var(--bh), 1px);
+  overflow: hidden;
+  border-radius: var(--br);
+  background: var(--glass-bg-strong);
+}
+.big[data-go] :is(.whole, .whole iframe) { will-change: transform; }
+.big .was, .big .whole { position: absolute; left: 0; }
+.big .was { pointer-events: none; }
+.big .was[data-at="上"] { top: 0; }
+.big .was[data-at="下"] { bottom: 0; }
+.big .was .tile { position: static; outline: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.big .whole { top: 4px; overflow: hidden auto; transform-origin: 0 0; scrollbar-width: none; }
+.big .whole::-webkit-scrollbar { display: none; }
+.big .x {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink-3);
+}
+.big .x::after { content: ''; position: absolute; inset: -4px; }
+.big .x:hover { background: var(--fill-hover); color: var(--ink); }
+.big .x:active { transform: scale(0.97); }
+.big .x:focus-visible { outline: 2px solid var(--st-done); outline-offset: -2px; }
+.big .x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: reduce) { #veil, .tile, .tile * { animation: none !important; transition: none !important; } }

@@ -2,12 +2,13 @@
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 这里 = Path(__file__).resolve().parent
 sys.path.insert(0, str(这里.parent))
-from 总控的家 import 守则, 给它看  # noqa: E402
+from 总控的家 import 写看板, 守则, 给它看  # noqa: E402
 
 样例 = json.loads((这里 / '样例快照.json').read_text(encoding='utf-8'))
 
@@ -51,6 +52,17 @@ class 给总控看的看板(unittest.TestCase):
 
     def test_比整份快照短一截_省额度(self):
         self.assertLess(len(self.文), len(json.dumps(样例, ensure_ascii=False)) * .7)
+
+    def test_写成一条一行_不丢东西_也没有长到读的时候会被截断的行(self):
+        with tempfile.TemporaryDirectory() as 夹:
+            写看板(Path(夹), 样例, 'http://127.0.0.1:46200')
+            写的 = (Path(夹) / '看板.json').read_text(encoding='utf-8')
+            self.assertEqual([x.name for x in Path(夹).iterdir()], ['看板.json'], '旁边不留半份')
+        self.assertEqual(json.loads(写的), self.看)
+        self.assertLess(max(map(len, 写的.splitlines())), 1000)
+        一项一行 = json.dumps(self.看, ensure_ascii=False, indent=2)
+        self.assertLess(len(写的), len(一项一行) * .75)
+        self.assertLess(len(写的.splitlines()), len(一项一行.splitlines()) / 4)        # 它读的时候每一行还要带个行号
 
     def test_还没读到数_如实说(self):
         self.assertIn('还没读到', 给它看(None, 'http://127.0.0.1:1')['说明'])

@@ -7,92 +7,16 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../办公楼/base.css">
   <link rel="stylesheet" href="../零件/跟总控说/B/话筒.css">
-  <style>
-    /* 我的办公室：用户的总控台。从上往下一块一块排，每块是零件库（原型/零件/）里选中的那个方案；
-       第一块「各组进度」和浏览器一样宽、占满一屏，往下滚是其他块。还没做的块先放占位条 */
-    html { height: auto; overflow: auto; } /* base.css 把页面定死一屏；办公室要整页往下滚（窗口滚，不是 body 自己滚） */
-    body { height: auto; min-height: 100vh; overflow: visible; }
-    .block { position: relative; }
-    .block.live { height: 100vh; height: 100dvh; }
-    .block.live iframe { display: block; width: 100%; height: 100%; border: 0; }
-    .block.tall { height: auto; min-height: 320px; }
-    .rest { display: grid; gap: 12px; max-width: 1200px; margin: 0 auto; padding: 24px 16px 0; }
-    .slot { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 12px 16px 12px 20px; border-radius: var(--r-l); background: var(--fill); }
-    .slot b { font-size: var(--text-title-md); }
-    .slot .note { font-size: var(--text-body-md); color: var(--ink-3); }
-    .st { margin-left: auto; padding: 4px 12px; border-radius: var(--radius-full); background: var(--fill); color: var(--ink-2);
-      font-size: var(--text-label-md); font-weight: 650; line-height: 16px; white-space: nowrap; }
-    .st[data-st="pick"] { background: color-mix(in srgb, var(--st-waiting) 22%, transparent); color: var(--ink); }
-    a.go { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius-full);
-      background: var(--glass-bg); color: var(--ink); font-weight: 650; text-decoration: none; white-space: nowrap; }
-    footer { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1200px; margin: 0 auto; padding: 28px 16px 48px; }
-    footer a { display: inline-grid; place-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius-full);
-      background: var(--fill); color: var(--ink); font-weight: 650; text-decoration: none; }
-    @media (max-width: 560px) { .slot { flex-wrap: wrap; } .st { margin-left: 0; } }
-    body { padding-bottom: 88px; } /* 滚到最底下时，随身话筒不压着最后一块 */
-  </style>
+  <link rel="stylesheet" href="./样子.css">
+  <link rel="stylesheet" href="./标签.css">
   <script type="importmap">
   { "imports": { "three": "../办公楼/vendor/three.module.js", "three/addons/": "../办公楼/vendor/" } }
   </script>
 </head>
 <body>
-  <div id="blocks"></div>
-  <footer aria-label="去别处"><a href="../办公楼/office.html">去楼层页</a><a href="../零件/index.html">零件库</a></footer>
-  <script type="module">
-    // 办公室里有哪几块、按什么顺序排：src 有值就把那个零件嵌进来（拼进办公室时不显示它自己的「调一调」），没有就先放占位条。
-    // 做好一块：在零件库里选中方案，把它的地址填进 src（相对 原型/零件/）。tall 是跟着内容长高的（没有就占满一屏）；
-    // part 是零件库里这一块的名字，占位条点过去看方案。填了 src 的都要接好真数据。
-    // 看板服务发的网页（真数据）：只留做好的几块；没做的占位条、去零件库的链接都是给开发看的，不露出来
-    import { live } from '../办公楼/office/feed.js';
-    const BLOCKS = [
-      { name: '各组进度', part: '进度', src: '进度/M/index.html' },
-      { name: '动态和日记', part: '动态日记', src: '动态日记/D/index.html', tall: true },
-      { name: 'AI 用量', part: 'AI 用量', src: '用量/C/index.html', tall: true },
-      { name: '出问题', part: '出问题', src: '出问题/C/index.html', tall: true },
-      { name: '定时任务', part: '定时任务', src: '定时/D/index.html', tall: true },
-      { name: '拍板', part: '拍板', note: '方案 D 打磨中，还没定要不要单独占一块' },
-      { name: '等你验收', part: '等你验收' },
-      { name: '跟总控说', part: '跟总控说', src: '跟总控说/B/index.html', dock: true }, // 浮在窗口底下，不占一块，挂在这一页最后；写在这儿，打包时才会带上它
-    ];
-    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const partUrl = (b) => `../零件/index.html#${encodeURIComponent(b.part)}`;
-    const done = BLOCKS.filter((b) => b.src && !b.dock), wait = live ? [] : BLOCKS.filter((b) => !b.src);
-    const frame = (b) => `<iframe src="../零件/${b.src}?embed&nopolish" title="${esc(b.name)}"></iframe>`;
-    document.getElementById('blocks').innerHTML =
-      done.map((b) => `<section class="block live${b.tall ? ' tall' : ''}" data-block="${esc(b.name)}"
-        aria-label="${esc(b.name)}">${frame(b)}</section>`).join('') +
-      (wait.length ? `<div class="rest">${wait.map((b) => `<section class="block slot" data-block="${esc(b.name)}" aria-label="${esc(b.name)}">
-        <div><b>${esc(b.name)}</b>${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}</div>
-        <span class="st" data-st="${b.note ? 'pick' : 'todo'}">${b.note ? '打磨中' : '还没做'}</span>
-        <a class="go" href="${partUrl(b)}">看方案</a></section>`).join('')}</div>` : '');
-    if (live) document.querySelector('footer').remove();
-
-    // 嵌进来的零件自己不滚（整页定死一屏），滚轮到了它那里就停了；转给办公室这一页往下滚。
-    // 鼠标所在的地方自己还能往这个方向滚（比如进度的侧栏），先让它滚
-    const canScroll = (el, dy) => {
-      for (; el && el.nodeType === 1; el = el.parentElement) {
-        const oy = getComputedStyle(el).overflowY;
-        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1 && (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0)) return true;
-      }
-      return false;
-    };
-    // 跟着内容长高的那几块：里面多高，框就多高
-    for (const f of document.querySelectorAll('.block.tall iframe')) f.addEventListener('load', () => {
-      const root = f.contentDocument.getElementById('root');
-      const fit = () => { f.style.height = `${Math.ceil(root.getBoundingClientRect().bottom)}px`; };
-      new f.contentWindow.ResizeObserver(fit).observe(root);
-    });
-    for (const f of document.querySelectorAll('.block.live iframe')) f.addEventListener('load', () => {
-      f.contentWindow.addEventListener('wheel', (e) => { if (!e.ctrlKey && !canScroll(e.target, e.deltaY)) window.scrollBy({ top: e.deltaY * (e.deltaMode === 1 ? 16 : 1), left: 0 }); }, { passive: true });
-    });
-  </script>
-  <!-- 跟总控说：随身话筒不占一块，一直在窗口底下正中。先接上总控、再载入画面：这样整页那条收数据的连接从头就带着总控，不用换一条 -->
-  <script type="module">
-    import { live } from '../办公楼/office/feed.js';
-    import { 假总控 } from '../零件/跟总控说/共用/假总控.js';
-    import { 真总控 } from '../零件/跟总控说/共用/真总控.js';
-    const 总 = live ? 真总控() : 假总控();
-    window.__话筒 = (await import('../零件/跟总控说/B/话筒.js')).话筒(总);
-  </script>
+  <main id="scene" aria-label="早会"></main>
+  <nav id="tabs" role="tablist" aria-label="右边看什么"></nav>
+  <section id="leaf" aria-label="翻到的那一页"></section>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

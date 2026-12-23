@@ -19,14 +19,20 @@ const 行 = (x, 料, 今天, i) => `<li class="row" style="--i:${i}"${i ? '' : '
 const 小卡 = (x, 料) => `<li class="card"${坏了(x) ? ' data-bad' : ''} title="${esc(x.干)}">${x.图}<div><h3>${esc(x.名)}</h3>
     <p class="kind">${坏了(x) ? x.态 : esc(x.说法)}</p>
     <div class="past">${方块(x, 料.天)}${x.今天 ? `<i data-s="${x.今天}" title="${图说(x, x.今天, 料.现在, true)}"></i>` : ''}</div></div></li>`;
-const 刻度 = (位) => [0, 6, 12, 18].map((h) => `<span style="left:${h / 0.24}%"${Math.abs(h / 0.24 - 位) < 6 ? ' hidden' : ''}>${h}</span>`).join('');
+const 刻度 = [0, 6, 12, 18].map((h) => `<span style="left:${h / 0.24}%">${h}</span>`).join('');
 const 表头 = (料, 位) => `<div class="row head"><span></span>
     <div class="past">${料.天.map((t) => `<span><b>${beijing(t).日}</b>${beijing(t).周}</span>`).join('')}</div>
-    <div class="day"><b class="today">今天</b>${刻度(位)}
+    <div class="day"><b class="today">今天</b>${刻度}
       <em style="left:${位}%">现在</em></div><p class="next">下一班</p></div>`;
 
 export function 班次(根) {
   let 上次 = '';
+  // 「现在」那块牌子盖到的钟点先藏起来。排得越窄挨得越近，所以量着来，不按几成算
+  const 让位 = () => {
+    const r = (e) => e.getBoundingClientRect(), 牌 = 根.querySelector('.head em');
+    if (牌) for (const 点 of 根.querySelectorAll('.head .day span')) 点.classList.toggle('under', r(点).right > r(牌).left - 4 && r(点).left < r(牌).right + 4);
+  };
+  new ResizeObserver(让位).observe(根);
   return { 换(料) {
     const 今天 = 零点(料.现在), 位 = ((料.现在 - 今天) / 日) * 100, { 定, 散 } = 分开(料.们), { 话, 坏 } = 总结(料.们, 料.现在, 料.说);
     const 新 = `<header class="top"><h2>定时任务</h2><p class="sum"><span>${esc(话)}</span>${坏 ? `<b>${esc(坏)}</b>` : ''}</p></header>
@@ -35,5 +41,6 @@ export function 班次(根) {
     if (新 === 上次) return;
     根.classList.toggle('still', 上次.includes('card river')); // 头一回翻牌，往后每分钟换字不再翻
     根.innerHTML = 上次 = 新;
+    让位();
   } };
 }

@@ -22,7 +22,7 @@ export function 说话框(host, 总, { 提示 = '跟总控说' } = {}) {
   };
   const 说明 = (字, 坏) => { 注.textContent = 字 ?? ''; 注.hidden = !字; 注.toggleAttribute('data-bad', !!坏); };
   const 办 = async (事) => { const 果 = await 事; 说明(果.错 ?? 果.话, 果.错); return 果; };
-  const 填 = (字) => { box.value = 字; 合身(); };
+  const 填 = (字) => { box.value = 字; 合身(); 总.记着(字); };
   async function 发() {
     const 字 = box.value, { 态 } = 总.看();
     if (!字.trim() || 态 === '断了') return;
@@ -31,7 +31,7 @@ export function 说话框(host, 总, { 提示 = '跟总控说' } = {}) {
     if ((await 办(总.说(字))).错) 填(box.value ? `${字}\n${box.value}` : 字);
   }
 
-  box.addEventListener('input', () => { 合身(); 说明(''); 等它来 = false; });
+  box.addEventListener('input', () => { 合身(); 说明(''); 等它来 = false; 总.记着(box.value); });
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); 发(); } });
   选('form').addEventListener('submit', (e) => { e.preventDefault(); 发(); });
   看.onclick = () => 办(总.去看());

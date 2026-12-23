@@ -1,0 +1,57 @@
+/* 我的办公室：早会铺满整窗，册子浮在它右边。玻璃和早会侧栏同一套，两张叠着看不出换了人 */
+:root { --flip: 340ms; }
+#scene { position: fixed; inset: 0; transition: opacity 200ms linear; }
+#scene.away { opacity: 0; } /* 窗口太小、册子整个盖上来时：边上不露半个小人 */
+
+#leaf {
+  position: fixed;
+  z-index: 2;
+  overflow: hidden;
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--r-l);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  opacity: 0;
+  visibility: hidden;
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  transition:
+    width var(--flip) var(--ease-move), height var(--flip) var(--ease-move), top var(--flip) var(--ease-move),
+    opacity 160ms linear 60ms, visibility 0s 220ms;
+}
+#leaf.on { opacity: 1; visibility: visible; transition-duration: var(--flip), var(--flip), var(--flip), 120ms, 0s; transition-delay: 0s; }
+.still :is(#leaf, #leaf *, #scene, .ear, .mic), #leaf.still, #leaf.still * { transition: none; } /* 开场、窗口变大变小时直接到位 */
+
+/* 页贴着册子右边，册子变宽变窄时里面的字不动。往下翻从下面上来，往上翻从上面下来；旧的等新的快盖上了才淡掉，中间不露白 */
+.page {
+  --from: 24px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(var(--from));
+  transition: opacity 140ms linear 40ms, transform var(--flip) var(--ease-move), visibility 0s 180ms;
+}
+.page.past { --from: -24px; }
+.page.on { z-index: 1; opacity: 1; visibility: inherit; transform: none; transition-delay: 0s; transition-duration: 140ms, var(--flip), 0s; }
+/* 还没装好就翻过来了：先说一声，不留一张空玻璃 */
+.page::before {
+  content: '正在打开';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+  font-size: var(--text-body-md);
+}
+.page.ready::before { content: none; }
+.host { position: absolute; overflow: auto; transform-origin: 0 0; scrollbar-width: none; }
+.host::-webkit-scrollbar { display: none; }
+
+/* 话筒和标签排在一条里时（上下排），点开、冒一句都贴着右边，不伸到窗口外面 */
+[data-row] .mic[data-open] { left: calc(100vw - 16px - var(--wide) / 2); }
+[data-row] .mic .toast { right: 0; left: auto; translate: none; }
+
+@media (prefers-reduced-motion: reduce) { #scene, #leaf, .page { transition: none; } }

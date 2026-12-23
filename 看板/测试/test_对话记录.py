@@ -68,6 +68,13 @@ class 读记录(unittest.TestCase):
         self.assertEqual(件们[0]['步'], ['我先看各组的进度', '看昨晚的日记', '读 b.md'])
         self.assertEqual(self.短(self.写(它(5, 字('做成 4 件。')), 完(6))), [('今天做成了什么？', '做完', '做成 4 件。')])
 
+    def test_说不出在做什么的小动作不写_连着一样的只写一回(self):
+        """真的总控一步里头还会冒一串小动作，照写的话画面上是一排「用了一下 Bash」。"""
+        件们 = self.写(人说(0, '有几个组？'), 它(1, 用('REPL', code='x', description='数一数看板里的组'), 停='tool_use'), 它(1, 用('Bash', command='date'), 停='tool_use'),
+                     *(它(2, 用('Read', file_path='/a/看板.json'), 停='tool_use') for _ in range(3)), 它(3, 用('Poll'), 停='tool_use'),
+                     它(4, 用('mcp__某处__查资料'), 停='tool_use'), 它(5, 用('Read', file_path='/a/看板.json'), 停='tool_use'))
+        self.assertEqual(件们[0]['步'], ['数一数看板里的组', '读 看板.json', '用了一下 查资料', '读 看板.json'])
+
     def test_忙的时候说的_先排着_轮到了接着做(self):
         件们 = self.写(人说(0, '第一句'), 队(2, 'enqueue', '第二句'))
         self.assertEqual(self.短(件们), [('第一句', '在做', ''), ('第二句', '排着', '')])

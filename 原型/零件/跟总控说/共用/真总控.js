@@ -1,14 +1,13 @@
 // 真的总控：它的样子由看板服务推来（feed.js 的 subscribeBoss），你说的、点的发给服务（约定见 .scratch/看板第一版/真数据接口.md「跟总控说话」）。
-// 真总控() 对外和 假总控.js 一样 → { 看() → 现在, 变(fn), 说(字, 替), 叫它来(), 去看(), 换({ 工具, 模型 }), 没说完的 }
+// 真总控() 对外和 假总控.js 一样 → { 看() → 现在, 变(fn), 说(字, 替), 叫它来(), 去看(), 换({ 工具, 模型 }), 没说完的, 记着(字) }
 //   后面四个都回一个 Promise：{ 错 } 没成，给你看的一句；{ 话 } 成了，另有一句要告诉你。替：这句是「再说一遍」，顶掉那条没送到的
-//   没说完的：上一次因为口令换了刷新网页，那时正要说的那句；没有是空的
+//   没说完的：{ 字, 按过 } 上回留在框里、还没说出去的；按过：已经按了回车，碰上 hioffice 重开没送成。记着(字)：框里现在的字，存在这台电脑上，应用关了再开还在
 // 你说的那句先摆上，不等服务回。每句的号由这一页编，服务照着用：推过来的那份里有这个号了，先摆的那条就撤掉，不会出现两条。
 import { subscribeBoss } from '../../../办公楼/office/feed.js';
 
 const 存着 = '总控-没说完的';
-function 取回() {
-  try { const x = JSON.parse(sessionStorage.getItem(存着)); sessionStorage.removeItem(存着); return x ?? {}; } catch { return {}; }
-}
+function 取回() { try { return JSON.parse(localStorage.getItem(存着)) ?? {}; } catch { return {}; } }
+function 存(x) { try { if (x.字 || x.刷过) localStorage.setItem(存着, JSON.stringify(x)); else localStorage.removeItem(存着); } catch { /* 存不下就算了，不耽误说话 */ } }
 
 const 编号 = () => `页-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -33,8 +32,8 @@ export function 真总控() {
       回 = await fetch(`/api/boss/${路}`, { method: 'POST', body: JSON.stringify(身),
         headers: { 'Content-Type': 'application/json', 'X-Hioffice-Key': globalThis.__总控口令 ?? '' } });
     } catch { return { 错: '没连上 hioffice，它可能刚关掉' }; }
-    if (回.status === 401 && !(Date.now() - 上回.几时 < 60e3)) { // hioffice 重开过，口令换了：刷新一下就好，要说的那句带过去。刚刷过还不对就别一直刷
-      sessionStorage.setItem(存着, JSON.stringify({ 字, 几时: Date.now() }));
+    if (回.status === 401 && !(Date.now() - 上回.刷过 < 60e3)) { // hioffice 重开过，口令换了：刷新一下就好，要说的那句带过去。刚刷过还不对就别一直刷
+      存({ 字: 字 || 取回().字, 按过: !!字, 刷过: Date.now() });
       location.reload();
       return new Promise(() => {});
     }
@@ -42,7 +41,7 @@ export function 真总控() {
   }
 
   return {
-    看: 现在, 没说完的: 上回.字 ?? '',
+    看: 现在, 没说完的: { 字: 上回.字 ?? '', 按过: !!上回.按过 }, 记着: (字) => 存({ 字 }),
     变(fn) { 听.add(fn); fn(现在()); },
     async 说(字, 替) {
       const 件 = { 号: 编号(), 说: 字.trim(), 几时: Date.now(), 态: '排着', 步: [], 答: '', 用秒: 0, 窗: [] };

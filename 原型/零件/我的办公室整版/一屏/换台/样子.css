@@ -1,0 +1,145 @@
+/* A 换台：一屏一块，底下一条换台，正中让给随身话筒。
+   --btn 一个按钮多宽，--slot 正中给话筒留多宽，其余都从这两样算；--under 这条从窗口底边起占多高。全是 4 的倍数 */
+:root {
+  --mic-x: round(down, 50vw, 1px); /* 落在整像素上，奇数宽的窗口里边也不发虚 */
+  --slot: 264px;
+  --room: 264px;
+  --under: 76px;
+  --btn: min(152px, round(down, (100vw - 64px - var(--room)) / 6, 4px));
+}
+:root:has(.mic[data-open]) { --slot: 640px; }
+@media (min-width: 1336px) { :root:has(.mic[data-open]) { --room: 640px; } }
+html { overscroll-behavior: none; }
+
+/* 几台。#view 用 clip 不用 hidden：正滑进来的那台拿到焦点时，浏览器会去滚 hidden 的框，整页就歪了 */
+#view { position: absolute; inset: 0; overflow: clip; background: inherit; }
+#rooms { position: absolute; inset: 0; background: inherit; }
+.room { position: absolute; top: 0; width: 100%; height: 100%; overflow: hidden; background: inherit; visibility: hidden; }
+.room[data-on] { visibility: visible; }
+/* 不在眼前的整个停下，早会的 3D 不白画、不费电。刚打开还在量高、窗口正在变大小时先别停（data-awake），免得露出来那一刻跳一下 */
+#rooms:not([data-awake]) .room:not([data-on]) { content-visibility: hidden; }
+.meet { position: absolute; inset: 0; }
+.block { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - var(--under) + 24px); overflow: auto; transform-origin: 0 0; }
+/* 太长、要在里面滚的：钻到底下那条背后的那 24 慢慢淡掉，不在两侧露出一刀切的边 */
+.block[data-long] { -webkit-mask: linear-gradient(to top, transparent, var(--ink) 24px); mask: linear-gradient(to top, transparent, var(--ink) 24px); }
+.block iframe { opacity: 0; transition: opacity 280ms var(--ease-move); }
+.block[data-ready] iframe { opacity: 1; }
+
+/* 站在板子前面的小人：透明的一片，坐在底下那条上边。--cut 是上面用不着的那截，裁掉就不挡着点板子 */
+#crew {
+  position: absolute;
+  left: round(down, calc(50vw - min(50vw, 480px)), 1px);
+  bottom: var(--under);
+  width: min(100vw, 960px);
+  height: 328px;
+  visibility: hidden;
+  pointer-events: none;
+}
+#crew[data-on] { visibility: visible; }
+#crew[data-still] { clip-path: inset(var(--cut, 0) 0 0); pointer-events: auto; }
+
+/* 底下一条 */
+#bar {
+  position: fixed;
+  z-index: 9;
+  left: var(--mic-x);
+  bottom: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--btn)) var(--slot) repeat(3, var(--btn));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim);
+  transform: translateX(-50%);
+  transition: grid-template-columns 280ms var(--ease-move), opacity 180ms var(--ease-move);
+}
+.mic { bottom: 20px; } /* 坐进这条里，上下各留 4 */
+#bar [data-go] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--duration-state-change) var(--ease-move);
+}
+#bar [data-go]:not([aria-current]):hover { background: var(--fill); }
+#bar [data-go]:focus-visible { outline: 2px solid var(--st-done); outline-offset: 0; }
+#bar b { position: relative; font-size: var(--text-title-md); font-weight: 600; line-height: 20px; white-space: nowrap; }
+#bar [data-go] > span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dot { position: absolute; left: calc(100% + 4px); top: 6px; width: 8px; height: 8px; border-radius: 50%; } /* 间距例外：和字的中线对齐 */
+.dot[data-c="waiting"] { background: var(--st-waiting); }
+.dot[data-c="error"] { background: var(--st-error); }
+/* 选中的白底：在按钮之间滑过去，跨到右边三个时从话筒背后过 */
+.pick {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: var(--btn);
+  height: 52px;
+  border-radius: var(--radius-full);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  transform: translateX(calc(var(--i, 0) * (100% + 4px) + var(--over, 0) * (var(--slot) + 4px)));
+  transition: transform 280ms var(--ease-move), width 280ms var(--ease-move);
+}
+/* 鼠标放上去再说一句 */
+#bar em {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--text-label-md);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--duration-state-change) var(--ease-move), transform var(--duration-state-change) var(--ease-move);
+}
+#bar [data-go]:not([aria-current]):is(:hover, :focus-visible) em { opacity: 1; transform: translate(-50%, 0); }
+
+/* 话筒点开后放不下六个：先收起来 */
+@media (max-width: 1335px) {
+  :root:has(.mic[data-open]) #bar {
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-columns 280ms var(--ease-move), opacity 180ms var(--ease-move), visibility 0s 180ms;
+  }
+}
+/* 手机宽：六个一排，话筒在下面 */
+@media (max-width: 760px) {
+  :root { --btn: round(down, (100vw - 52px) / 6, 1px); --slot: 0px; --under: 120px; }
+  #bar { grid-template-columns: repeat(6, var(--btn)); bottom: 12px; padding-bottom: 60px; border-radius: 32px; } /* 令牌例外：两排的半圆头 */
+  #bar .slot, #bar [data-go] > span, #bar em { display: none; }
+  #bar [data-go] { height: 44px; padding: 0; }
+  #bar b { font-size: var(--text-label-lg); }
+  .dot { left: 100%; top: 0; width: 6px; height: 6px; } /* 间距例外：小一号，挪到右上角，不贴着白底的边 */
+  .pick { height: 44px; transform: translateX(calc(var(--i, 0) * (100% + 4px))); }
+  .mic { bottom: 16px; width: calc(100vw - 32px); }
+}
+@media (prefers-reduced-motion: reduce) { #bar, #bar *, .block iframe { transition: none; } }

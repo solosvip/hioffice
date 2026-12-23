@@ -5,7 +5,7 @@ import { 零点 } from '../共用/写法.js';
 import { 走查 } from './走查底子.mjs';
 
 const 分 = 6e4, 时 = 36e5, 日 = 864e5, 今天 = 零点(Date.now()), 天 = [6, 5, 4, 3, 2, 1].map((i) => 今天 - i * 日), 六 = (态) => Array(6).fill(态);
-const 要量 = 'h2, h3, .sum span, .sum b, .kind, .face, .past i, .run, .next span, .flap, .next b, .head em, .head span:not([hidden]), .bus .past';
+const 要量 = 'h2, h3, .sum span, .sum b, .kind, .face, .past i, .run, .next span, .flap, .next b, .head em, .head span, .today, .bus .past';
 const 底 = { 干: '', 态: '好', 话: '', 在跑: false, 前几天: 六('好') };
 const 定 = (名, 几点, 改) => { // 每天这个钟点跑一次；到了点的算跑成了
   const t = 今天 + 几点 * 时, 过 = t <= Date.now();
@@ -22,11 +22,11 @@ const 很多 = [定(长名, 1, { 干: 长名.repeat(2) }),
   散('com-some-very-long-task-name-without-breaks', '每 15 秒', { 态: '没跑成', 今天: '坏' }), ...Array.from({ length: 12 }, (_, i) => 散(`小 ${i}`, '文件夹一变就跑'))];
 const 班 = (们) => ({ 定时: { 天, 们, 跑过: {} } });
 
-await 走查('定时任务', '定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check }) => {
+await 走查('定时', 班(平常), async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   await 等('.river ol li:nth-child(3)');
   await p.waitForTimeout(900);            // 牌翻完
   let 样 = await 量(要量, '.card');
-  check(!样.压.length && 样.横 <= 0 && 样.高差 < 1, `${w}：互不压、不出格，框和内容一样高`, [...样.压, 样.横, 样.高差].join('；'));
+  check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
   const 看 = () => f.locator('.river').evaluate((河, 今天) => {
     const r = (e) => e.getBoundingClientRect(), 行们 = [...河.querySelectorAll('ol > li')];
     return {
@@ -60,10 +60,19 @@ await 走查('定时任务', '定时', 班(平常), async ({ w, p, f, 写, 等, 
   await 等('.river ol li:nth-child(13)');
   await p.waitForTimeout(400);            // 框跟着内容长高要等下一帧
   样 = await 量(要量, '.card');
-  check(!样.压.length && 样.横 <= 0 && 样.高差 < 1, `${w}：任务多、名字长、一天跑好几次，也不压不出格`, [...样.压, 样.横, 样.高差].slice(0, 8).join('；'));
+  check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：任务多、名字长、一天跑好几次，也不压不出格`, [...样.压, 样.横, 样.切].slice(0, 8).join('；'));
   const 头卡 = await f.locator('.bus li').first().evaluate((li) => `${li.dataset.bad !== undefined}${li.querySelector('.kind').textContent}`);
   check(头卡 === 'true没跑成', `${w}：没成的小卡提到最前，写明没跑成`);
   await 拍('很多');
+
+  const 压的 = [];
+  for (const 点 of [0.3, 2.5, 6, 11.4, 17, 18.5, 23.8]) {
+    await p.clock.setFixedTime(今天 + 点 * 时);
+    写(班([定('备份照片', 0.5, { 干: `现在 ${点} 点` })]));
+    await 等('.kind', `现在 ${点} 点`);
+    压的.push(...(await 量(要量, '.card')).压.map((x) => `${点} 点 ${x}`));
+  }
+  check(!压的.length, `${w}：一天里「现在」走到哪，都不压钟点、不压「今天」`, 压的.join('；'));
 
   写(班([散('收推文', '每 5 分钟')]));
   await 等('.sum', '今天没有到点要跑的');

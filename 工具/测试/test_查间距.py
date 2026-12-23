@@ -176,7 +176,8 @@ class 查哪些文件(unittest.TestCase):
 
     def 跑(self, 文件们):
         坏样式 = '.a { gap: 6px; }\n'
-        底 = {'原型/办公楼/base.css': '', '原型/零件/进度/M/m.css': '', '看板/答题/嵌入.css': '', '原型/我的办公室/index.html': ''}
+        底 = dict.fromkeys(('原型/办公楼/base.css', '原型/零件/进度/M/m.css', '看板/答题/嵌入.css', '原型/我的办公室/index.html',
+                            '原型/我的办公室/样子.css', '原型/零件/我的办公室整版/一屏/换台/样子.css'), '')
         底.update({名: 坏样式 for 名 in 查间距.不查})
         底.update(文件们)
         with tempfile.TemporaryDirectory() as 根:
@@ -194,10 +195,11 @@ class 查哪些文件(unittest.TestCase):
         for 要 in ('原型/办公楼/新的.css:2', '.新', 'padding: 0 14px', '14px', '4 的倍数', '间距例外'):
             self.assertIn(要, 话)
 
-    def test_网页那份也查(self):
-        码, 话 = self.跑({'原型/我的办公室/index.html': '<style>\n.a { gap: 6px; }\n</style>\n'})
+    def test_我的办公室的样式和网页里写的都查(self):
+        码, 话 = self.跑({'原型/我的办公室/index.html': '<style>\n.a { gap: 6px; }\n</style>\n', '原型/我的办公室/标签.css': '.b { top: 7px; }\n'})
         self.assertEqual(码, 1, 话)
-        self.assertIn('原型/我的办公室/index.html:2', 话)
+        for 要 in ('原型/我的办公室/index.html:2', '原型/我的办公室/标签.css:1'):
+            self.assertIn(要, 话)
 
     def test_该查的地方一个文件都没有了_不能悄悄算过(self):
         with tempfile.TemporaryDirectory() as 根:

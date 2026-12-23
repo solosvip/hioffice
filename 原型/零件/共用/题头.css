@@ -3,5 +3,7 @@
 .top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 16px; }
 .top h2 { font-size: var(--text-headline-md); font-weight: 600; line-height: 28px; }
 .top p { color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
+/* 嵌在我的办公室里：册子最矮有多高（--least，嵌着.js 记的），内容少的也撑到那么高，底下不空一截玻璃；哪张卡撑开由各块自己写 */
+.embed .wrap { display: flex; flex-direction: column; min-height: var(--least, 0); }
 .card { border-radius: var(--r-l); background: var(--white); box-shadow: var(--shadow-1); }
 .kind { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }

@@ -33,16 +33,24 @@ export function 话筒(总) {
       <button class="go" hidden></button><div class="mouth"></div></div>`;
   document.body.append(el);
   const 选 = (s) => el.querySelector(s), 段 = 选('.turns'), 条 = 选('.toast'), 去 = 选('.go');
-  小台(选('.fig'), 总);
+  小台(选('.fig'), 总, { 脚下: 0.6 });
   const 框 = 说话框(选('.mouth'), 总), 摆 = 摆对话(段);
-  由谁当(选('.role'), 总);
+  const 角 = 由谁当(选('.role'), 总);
 
   const 开着 = () => el.dataset.open !== undefined;
+  let 原处 = null; // 点开前光标在哪，收起时还回去；用鼠标点开的没有，免得收起后话筒上留一圈焦点框
   function 开(要) {
-    const 在里头 = el.contains(document.activeElement);
+    const 焦点 = document.activeElement, 在里头 = el.contains(焦点);
+    if (要 && !开着()) 原处 = 焦点?.matches(':focus-visible') ? 焦点 : null;
     el.toggleAttribute('data-open', 要);
-    选('.sheet').inert = 选('.mouth').inert = !要; 选('.open').inert = 去.inert = 要;
-    if (要) { 条.hidden = true; delete el.dataset.unread; 摆.到底(); 框.box.focus({ preventScroll: true }); } else if (在里头) 选('.open').focus({ preventScroll: true });
+    选('.sheet').inert = 选('.mouth').inert = !要; 选('.open').inert = 去.inert = 要; 写牌();
+    if (!要) {
+      角.收();
+      if (在里头) { 焦点.blur(); 原处?.focus({ preventScroll: true }); }
+      return;
+    }
+    条.hidden = true; delete el.dataset.unread;
+    摆.到底(); 框.box.focus({ preventScroll: true });
   }
   选('.open').onclick = 条.onclick = () => 开(true);
   选('.fold').onclick = () => 开(false);
@@ -65,10 +73,6 @@ export function 话筒(总) {
     }
   };
   addEventListener('keydown', 键);
-  // 嵌着的那几块里按斜杠，这一页收不到：到每一块里也听着。别家的网页碰不到，算了
-  const 也听 = (f) => { try { f.contentWindow.addEventListener('keydown', 键); } catch { /* 别家的网页 */ } };
-  document.querySelectorAll('iframe').forEach(也听);
-  document.addEventListener('load', (e) => { if (e.target.tagName === 'IFRAME') 也听(e.target); }, true);
   addEventListener('pointerdown', (e) => { if (开着() && !e.composedPath().includes(el) && !e.target.closest('.scenes')) 开(false); });
   // 点到嵌着的画面上，这一页收不到那一下，只看得到焦点进了框里：也算点在外面
   addEventListener('blur', () => { if (开着() && document.activeElement?.tagName === 'IFRAME') 开(false); });
@@ -80,11 +84,16 @@ export function 话筒(总) {
     条.hidden = false; el.dataset.unread = '';
     clearTimeout(收); 收 = setTimeout(() => { 条.hidden = true; }, 12000);
   }
+  function 写牌() {
+    const { 态, 件们 } = 总.看(), 做 = 件们.find((x) => x.态 === '在做');
+    选('.open b').textContent = { 忙: 做?.步.at(-1) ?? '在想', 等准: '它等你点一下', 没开: '总控没开着', 正在开: '总控正在来', 断了: '和看板断开了' }[态]
+      ?? (框.box.value.trim() ? '还有半句没说完' : '跟总控说');
+  }
   function 画(现) {
-    const 做 = 现.件们.find((x) => x.态 === '在做'), 件 = 新完的(现);
+    const 件 = 新完的(现);
     el.dataset.s = 现.态;
     选('header em').textContent = 态话[现.态] ?? '';
-    选('.open b').textContent = { 忙: 做?.步.at(-1) ?? '在想', 等准: '它等你点一下', 没开: '总控没开着', 正在开: '总控正在来', 断了: '和看板断开了' }[现.态] ?? '跟总控说';
+    写牌();
     去.hidden = !['等准', '没开'].includes(现.态); 去.textContent = 现.态 === '等准' ? '去看' : '叫它来';
     摆(现.件们, 认);
     选('.tips').hidden = 现.件们.length > 0 || ['没开', '等准', '断了'].includes(现.态);
@@ -92,7 +101,9 @@ export function 话筒(总) {
   }
   组们((列) => { 认 = 认名(列, 去那层); 认牌 = 认名(列); 画(总.看()); });
   总.变(画);
-  开(false);
-  if (总.没说完的) { 开(true); 框.填(总.没说完的); 框.说明('hioffice 刚重开过，这句还没送出去，再按一下回车'); }
+  const { 字, 按过 } = 总.没说完的;
+  if (字) 框.填(字);
+  开(!!按过);
+  if (按过) 框.说明('hioffice 刚重开过，这句还没送出去，再按一下回车');
   return { el, 框, 开, 开着 };
 }

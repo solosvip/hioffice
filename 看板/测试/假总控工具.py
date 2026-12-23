@@ -1,10 +1,10 @@
-"""假 Rex、假 claude：总控的测试只用它们，绝不碰用户正在用的 Rex，也不开真的 Claude Code。
+"""假 Rex、假 claude、假系统脚本：总控的测试只用它们，绝不碰用户正在用的 Rex，也不开真的 Claude Code。
 
-两个程序共用一个文件夹里的 状态.json；每次被叫都在 流水.txt 记一行，测试照它看先后。
+几个程序共用一个文件夹里的 状态.json；每次被叫都在 流水.txt 记一行，测试照它看先后。
 它们的脾气照 2026-12-23 在真的上面试出来的编（工单 29）：ctrl+s 把框里的半句收起来、送完自己放回，空框时按是把收着的放回来，
 只收得下一句、再收就顶掉前一句；空框里开头打「!」是命令模式，回车就跑命令；空闲时回车就记一行「人说的」；
 忙的时候进它自己的队；/clear 清空对话、编号跟着变；没这一格退出码是 3，Rex 没开着是 4。
-当程序跑：python3 假总控工具.py <文件夹> rex|claude <参数…>（起真服务的测试走这条）；当模块用：台面(测试)，它的 直接跑 是同一套演法，不起进程，快。
+当程序跑：python3 假总控工具.py <文件夹> rex|claude|osascript <参数…>（起真服务的测试走这条）；当模块用：台面(测试)，它的 直接跑 是同一套演法，不起进程，快。
 """
 import contextlib
 import datetime
@@ -18,8 +18,9 @@ import time
 from pathlib import Path          # 别的用到时才载入：每问一句都要重新开一次这个文件，越轻越好
 
 空状态 = {'Rex开着': True, '会话': [], '数': 0, '客户端': [{'client_id': 'client:app', 'info': {'kind': 'app'}, 'connection_state': 'connected',
-                                                    'principal': {'transport': 'unix'}}],
-         '规矩': {'开要几秒': 0, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': ''}, '别人': []}
+                                                    'principal': {'transport': 'unix', 'pid': 999999}}],
+         '规矩': {'开要几秒': 0, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': '',
+              '脚本': ''}, '别人': [], '翻到过': []}
 
 
 @contextlib.contextmanager
@@ -79,7 +80,7 @@ def 来一下(夹, 谁, 参):
         f.write(json.dumps([谁, 参, time.time()], ensure_ascii=False) + '\n')
     try:
         with 状态(夹) as 样:
-            得 = 演rex(样, 参) if 谁 == 'rex' else 演claude(样, 参)
+            得 = {'rex': 演rex, 'claude': 演claude, 'osascript': 演脚本}[谁](样, 参)
     except 退出 as e:
         return e.码, '', f'Error: {e}\n'
     return 0, 得 if isinstance(得, str) else '' if 得 is None else json.dumps(得, ensure_ascii=False) + '\n', ''
@@ -229,6 +230,15 @@ def 演claude(样, 参):
     return 出
 
 
+def 演脚本(样, 参):
+    """规矩['脚本']：空的是许了、也翻到了；写着号的照那个号报错，-1743 是用户不许；写着别的，是没报错、可翻完停在别处时它回的话。"""
+    怎样 = 样['规矩']['脚本']
+    if re.fullmatch(r'-\d+', 怎样):
+        退(1, f'execution error: Error: Error: 不让 ({怎样})')
+    样['翻到过'].append(参[-3:])
+    return 怎样 + '\n'
+
+
 def 关格(样, 格):
     """这一格关了：里面的进程跟着没，空了的窗、会话也没。"""
     if 格.get('claude'):
@@ -252,10 +262,11 @@ class 台面:
         self.夹 = self.家 / '假工具'
         self.夹.mkdir()
         (self.夹 / '状态.json').write_text(json.dumps(空状态, ensure_ascii=False), encoding='utf-8')
-        for 名 in ('rex', 'claude'):
+        for 名 in ('rex', 'claude', 'osascript'):
             (self.夹 / 名).write_text(f"#!/bin/sh\nexec '{sys.executable}' -I -S -B '{Path(__file__).resolve()}' '{self.夹}' {名} \"$@\"\n", encoding='utf-8')
             (self.夹 / 名).chmod(0o755)
-        self.环境 = {'HOME': str(self.家), 'HIOFFICE_REX': str(self.夹 / 'rex'), 'HIOFFICE_CLAUDE': str(self.夹 / 'claude'), 'REX_BLOCK': 'block:用户正在用的'}
+        self.环境 = {'HOME': str(self.家), 'REX_BLOCK': 'block:用户正在用的',
+                   **{f'HIOFFICE_{名.upper()}': str(self.夹 / 名) for 名 in ('rex', 'claude', 'osascript')}}
         测.addCleanup(self.收)
 
     def 收(self):

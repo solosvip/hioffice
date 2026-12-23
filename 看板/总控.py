@@ -2,7 +2,7 @@
 为什么这么定见 ADR-0007 和工单 29。两个命令行怎么叫见 总控连线.py，它的家和守则见 总控的家.py，记录怎么认见 对话记录.py，送话的账见 总控送话.py。
 
 态：闲、忙 能送话；正在开、等准、没开 一律不送。等准是它停在要用户点的地方，程序绝不替用户点，只带过去看。
-锁：看一眼、记一笔都拿着 锁；往 Rex 里动手（开、打字）的先拿 手，再拿 锁，不反过来。
+锁有三把，先拿前面的，不反过来：手，往 Rex 里动手（开、打字）；眼，去问它在做什么，一问常要一两秒；锁，记一笔、算一份样子，拿着它的时候不去问谁。
 """
 import contextlib
 import os
@@ -28,6 +28,10 @@ from 日志 import 记
 没看到 = '它还没看到这句就被关掉了。要它做，再说一遍。'
 没留话 = '它停下来了，没留下回答。'
 一开就退 = '它一开就退了，点「去看」看它最后说了什么'
+没到 = {'没窗口': f'Rex 的窗口没开着。打开 Rex，点「{会话名}」',
+      '没许': f'你没许 hioffice 带你过去，在 Rex 里点「{会话名}」。想一点就到：系统设置 > 隐私与安全性 > 自动化，打开 hioffice 下面的 Rex',
+      '在问': '系统在问许不许 hioffice 控制 Rex，点「允许」。点完没翻过去的话，再点一次「去看」',
+      '没切成': f'Rex 没翻到它那一格，在 Rex 里点「{会话名}」'}
 
 
 def 活着(进程号):
@@ -40,23 +44,24 @@ def 活着(进程号):
 
 class 总控:
     每回, 闲时, 盯紧 = 1, 10, 60   # 秒。有网页开着时隔多久看一回；它闲着时隔多久才问；忙着、等你点时头多久盯紧
+    跟紧 = .3                   # 隔多久看一眼它的记录长了没有（只看文件多大，不问谁）
     开要, 让开 = 8, 2            # 刚开的这几秒名单上还没有它，算正在开；刚关掉的这几秒还没退干净
     收起后, 打完后 = .3, .15      # 三步之间等多久，在真的上面试过能成的
     送到要 = 10                 # 这么久记录里还没有，就是没送到
-    静了 = 3                   # 它闲着这么久了，记录里那句还写着在做：不会再有下文
+    静了 = 10                  # 一直看到它闲着、记录也没动，这么久了那句还没答完：不会再有下文
 
     def __init__(self, 资料, 推, 取快照, 网址, 只看=False):
         self.家, self.推, self.取快照, self.网址, self.只看 = (Path(资料) / '总控').resolve(), 推, 取快照, 网址, 只看
         self.rex, self.claude, self.表 = 连Rex(), 连Claude(), 总控的家.总控表(Path(资料) / '总控.json')
-        self.锁, self.手, self.停了 = threading.RLock(), threading.Lock(), threading.Event()
+        self.手, self.眼, self.锁, self.停了 = threading.Lock(), threading.Lock(), threading.RLock(), threading.Event()
         self.有话 = threading.Condition(self.锁)                 # 有话要送了，或者要停了
         self.数着, self.来了 = threading.Lock(), threading.Event()   # 几个网页在看；来了：有人看，或者要停了
         self.态, self.等什么, self.准, self.开不了 = '没开', '', False, ''
         self.看于, self.动于, self.变于, self.上印 = float('-inf'), 0, 0, None
         self.进程号, self.起, self.见过, self.退了 = None, self.表.表.get('开的时候') or 0, False, False
-        self.本, self.文件, self.手上 = 记录本(), None, 账()
-        self.看的, self.自己开过, self.上回错 = 0, False, ''
-        self.线 = [threading.Thread(target=x, daemon=True) for x in (self._盯着, self._送着)]
+        self.本, self.文件, self.手上, self.没完 = 记录本(), None, 账(), False        # 没完：有话还没答完
+        self.看的, self.自己开过, self.推过的, self.错过 = 0, False, None, set()        # 推过的：上回推的时候记录多长；没推过、没人看是 None
+        self.线 = [threading.Thread(target=x, daemon=True) for x in (self._盯着, self._跟着, self._送着)]
 
     def 开跑(self):
         for x in self.线:
@@ -77,13 +82,12 @@ class 总控:
     # ── 看它怎样了 ──
 
     def 现在(self, 至多旧=1):
-        with self.锁:
-            self._看一眼(至多旧)
-            return self._样子()
+        self._看一眼(至多旧)
+        return self._样子()
 
     @contextlib.contextmanager
     def 有人看(self):
-        """有网页开着看总控。最后一个走了就不再问 Rex 和 Claude Code。来的时候不碰 锁：别人正看着一眼呢，新来的网页不用陪着等。"""
+        """有网页开着看总控。最后一个走了就不再问 Rex 和 Claude Code。"""
         with self.数着:
             self.看的 += 1
             self.来了.set()
@@ -97,35 +101,52 @@ class 总控:
             with self.锁:
                 if not self.看的:
                     self.推(None)                              # 不留旧的：下一个来看的先等一份新的
+                    self.推过的 = None
 
     def _报(self):
         with self.锁:
             if self.看的:
+                self.推过的 = self._印()                        # 先记下多长再读：读的时候又长了，下一回还会推
                 self.推(self._样子())
 
+    def _等人来(self):
+        self.来了.wait()
+        return not self.停了.is_set()
+
+    @contextlib.contextmanager
+    def _错了接着来(self):
+        """一轮出错不能让画面从此不动；一样的错只记一回。"""
+        try:
+            yield
+        except Exception:                                     # noqa: BLE001
+            错 = traceback.format_exc()
+            if 错 not in self.错过:
+                self.错过.add(错)
+                记(错)
+
     def _盯着(self):
-        while not self.停了.is_set():
-            self.来了.wait()
-            if self.停了.is_set():
-                return
-            try:
+        while self._等人来():
+            with self._错了接着来():
                 self._看一眼(self._该隔())
                 self._自己开()
                 self._报()
-            except Exception:                                 # noqa: BLE001  一轮出错不能让画面从此不动；一样的错只记一回
-                错 = traceback.format_exc()
-                if 错 != self.上回错:
-                    记(错)
-                self.上回错 = 错
             self.停了.wait(self.每回)
+
+    def _跟着(self):
+        """它的记录一长就先推一份，不等问完它在做什么：那一问平常一两秒，电脑很忙时有过二十秒，答好的话就一直干等着。"""
+        while self._等人来():
+            with self._错了接着来(), self.锁:
+                if self.推过的 and self._印() != self.推过的:
+                    self._报()
+            self.停了.wait(self.跟紧)
 
     def _该隔(self):
         """记录长了、进程没了就是有动静，马上问。没动静时，闲着、没开着的隔久一点；忙着、等你点的头一分钟每回都问，之后松一点：
-        问一次要烧五分之一秒的 CPU，它停在那儿等你一整夜，不能也问一整夜。"""
+        问一次要烧五分之一秒的 CPU，它停在那儿等你一整夜，不能也问一整夜。有话没答完的也每回都问：刚收到话那一瞬，它还报着闲。"""
         with self.锁:
             if not self.准 or self._印() != self.上印:
                 return 0
-            if self.态 in ('闲', '没开'):
+            if self.态 in ('闲', '没开') and not self.没完:
                 return self.闲时
             return 0 if time.monotonic() - self.变于 < self.盯紧 else self.闲时 / 3
 
@@ -150,23 +171,23 @@ class 总控:
         return 大, 活着(self.进程号)
 
     def _看一眼(self, 至多旧=0):
-        with self.锁:
+        with self.眼:
             if time.monotonic() - self.看于 < 至多旧:
                 return
-            没看过, 前态, self.准, self.开不了 = self.上印 is None, self.态, True, self.claude.缺() or self.rex.缺()
+            没看过, 准, 开不了 = self.上印 is None, True, self.claude.缺() or self.rex.缺()
             try:
-                self.态, self.等什么 = ('没开', self.开不了) if self.开不了 else self._问()
+                态, 等什么 = ('没开', 开不了) if 开不了 else self._问()
             except Rex没开 as e:
-                self.态, self.等什么 = '没开', e.话
-                self.开不了 = e.话
+                态, 等什么, 开不了 = '没开', e.话, e.话
             except 不成 as e:                                  # 一时问不出来：不当成关了，也不送话
-                self.准, self.等什么 = False, f'这会儿问不到它在做什么（{e.话}）'
-                self.态 = '等准' if 没看过 else self.态
-            self.看于, 印 = time.monotonic(), self._印()
-            if 印 != self.上印 or self.态 != 前态:
-                self.变于 = self.看于
-            if 印 != self.上印 or self.态 != '闲':
-                self.动于, self.上印 = self.看于, 印
+                准, 态, 等什么 = False, '等准' if 没看过 else self.态, f'这会儿问不到它在做什么（{e.话}）'
+            with self.锁:
+                前态, self.准, self.开不了, self.态, self.等什么 = self.态, 准, 开不了, 态, 等什么
+                self.看于, 印 = time.monotonic(), self._印()
+                if 印 != self.上印 or 态 != 前态:
+                    self.变于 = self.看于
+                if 印 != self.上印 or 态 != '闲':
+                    self.动于, self.上印 = self.看于, 印
 
     def _问(self):
         """(态, 等什么)。照我们那一格里的进程号去名单上认它，不照文件夹认：用户自己也能在那个文件夹里开别的窗口。"""
@@ -213,19 +234,27 @@ class 总控:
         return '', None
 
     def _记下(self, **改):
-        新 = {**self.表.表, **改}
-        if self.只看:                                         # 只看时资料夹是别人的，只记在手上
-            self.表.表 = 新
-        else:
-            self.表.存(新)
+        with self.锁:
+            新 = {**self.表.表, **改}
+            if self.只看:                                     # 只看时资料夹是别人的，只记在手上
+                self.表.表 = 新
+            else:
+                self.表.存(新)
 
     # ── 给网页的样子 ──
 
     def _样子(self):
         with self.锁:
-            定 = self._由谁()
+            定, 件们 = self._由谁(), self._件们()
             下次 = self.态 != '没开' and (self.表.表.get('开时由谁') or 定) != 定
-            return {'态': self.态, '等什么': self.等什么, '可看': self.态 != '没开' or self.退了, '由谁': {**定, '下次': 下次}, '能选': 能选, '件们': self._件们()}
+            return {'态': self._照记录(件们), '等什么': self.等什么, '可看': self.态 != '没开' or self.退了, '由谁': {**定, '下次': 下次}, '能选': 能选, '件们': 件们}
+
+    def _照记录(self, 件们):
+        """闲还是忙，记录里看得出来就照记录：它是当场读的，问来的是上一回的。话都答完了它还要收一会儿工，名单上照样写着忙，
+        照写的话，答都出来了画面还是「在想」；刚收到一句时反过来，名单上还写着闲。"""
+        if self.态 == '忙' and 件们 and not self.没完:
+            return '闲'
+        return '忙' if self.态 == '闲' and any(件['态'] == '在做' for 件 in 件们) else self.态
 
     def _记录(self):
         编号 = self.表.表.get('编号')
@@ -242,15 +271,17 @@ class 总控:
                 self._没下文的(件)
             件['说'] = 去原话(件['说'])
         出 = self.手上.并进(件们)[-留:]
+        self.没完 = any(件['态'] in ('排着', '在做') for 件 in 出)
         认 = self._认组名()
         for 件 in 出:
             件.update(提=list(dict.fromkeys(认.findall(件['答']))) if 认 and 件['态'] == '做完' else [], 窗=[])
         return 出
 
     def _没下文的(self, 件):
-        """记录停在半路：它被关掉了，或者早就停下来了。照实写完，不让画面一直转着。"""
+        """记录停在半路：它被关掉了，或者早就停下来了。照实写完，不让画面一直转着。
+        有新动静还没看过一眼的，先不下结论：它闲了很久，你刚说一句，手里还是说这句之前的「闲着、没动静」。"""
         关了 = self.态 == '没开' or 件['几时'] < self.起
-        if not 关了 and (self.态 != '闲' or time.monotonic() - self.动于 < self.静了):
+        if not 关了 and (self.态 != '闲' or self._印() != self.上印 or self.看于 - self.动于 < self.静了):
             return
         if 件['态'] == '在做':
             件.update(态='做完', 答=做一半 if 关了 else 没留话)
@@ -293,7 +324,7 @@ class 总控:
         总控的家.备好(self.家)
         self._写看板()
         格 = self.rex.开(self.claude.命令(编号, 由谁['模型'], 接着), self.家, 会话, 顺手开=not 自己来的)
-        with self.锁:
+        with self.眼, self.锁:                                 # 正问着的那一回先问完：它看到的是开之前，晚一步记就把这一格抹掉了
             self.见过, self.起, self.进程号 = False, 此刻(), None
             self._记下(编号=编号, 格=格, 开的时候=self.起, 接着=接着, 由谁=由谁, 开时由谁=由谁)
         self._收掉死的(旧)
@@ -317,18 +348,15 @@ class 总控:
             记(f'总控上回退掉的那一格没收掉：{e.话}')
 
     def 去看(self):
-        with self.锁:
-            self._看一眼(1)
-            格 = self.表.表.get('格')
+        self._看一眼(1)
+        格 = self.表.表.get('格')
         if not 格:
             raise 不成('总控没开着，没有可看的', 409)
         try:
-            有, 成 = self.rex.切到(格)
+            怎样 = self.rex.切到(格)
         except 没这一格 as e:
             raise 不成('总控没开着，没有可看的', 409) from e
-        if 成:
-            return {}
-        return {'话': f'Rex 没让 hioffice 切过去，在 Rex 里点「{会话名}」' if 有 else f'Rex 的窗口没开着。打开 Rex，点「{会话名}」'}
+        return {'话': 没到[怎样]} if 怎样 else {}
 
     def _由谁(self):
         定 = self.表.表.get('由谁') or {}
@@ -353,25 +381,29 @@ class 总控:
     def 说(self, 字, 号='', 替=''):
         """收下一句。现在就送不了的当场拒，说清为什么；收下了的排着，一次送一句。同一个号又来一遍的（网页没等到回话）不再收。"""
         说, 号 = 洗(字), 验号(号)
-        with self.有话:
-            if 号 and self.手上.有(号):
+        收过 = lambda: 号 and self.手上.有(号)
+        with self.锁:
+            if 收过():
                 return {}
-            self._要能送()
-            self.手上.收下(说, 号, 替)
-            self.有话.notify_all()
+        self._要能送()
+        with self.有话:
+            if not 收过():                                     # 刚才问的那一会儿，同一个号可能又来了一遍
+                self.手上.收下(说, 号, 替)
+                self.有话.notify_all()
         self._报()
         return {}
 
     def _要能送(self, 至多旧=0):
+        self._看一眼(至多旧)
+        if not self.准:                                        # 一时没答上来的，再问一回
+            self._看一眼()
         with self.锁:
-            self._看一眼(至多旧)
-            if not self.准:                                    # 一时没答上来的，再问一回
-                self._看一眼()
-            if not self.准:
-                raise 不成(f'{self.等什么}，先不送，过几秒再说一遍')
-            if self.态 not in ('闲', '忙'):
-                没 = {'没开': '总控没开着，先叫它来', '正在开': '总控正在开，过几秒再说'}.get(self.态) or f'{self.等什么}。点完再说'
-                raise 不成(没, 409)
+            准, 态, 等什么 = self.准, self.态, self.等什么
+        if not 准:
+            raise 不成(f'{等什么}，先不送，过几秒再说一遍')
+        if 态 not in ('闲', '忙'):
+            没 = {'没开': '总控没开着，先叫它来', '正在开': '总控正在开，过几秒再说'}.get(态) or f'{等什么}。点完再说'
+            raise 不成(没, 409)
 
     def _送着(self):
         while True:

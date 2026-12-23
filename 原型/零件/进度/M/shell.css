@@ -39,7 +39,7 @@ body.bare #room { inset: 0; }
 
 /* 飘字：有进展时冒一句 */
 .toast {
-  position: absolute; left: 50%; bottom: 16px; z-index: 30; transform: translateX(-50%); max-width: calc(100% - 24px);
+  position: absolute; left: 50%; bottom: var(--toast-bottom, 16px); z-index: 30; transform: translateX(-50%); max-width: calc(100% - 24px);
   padding: 8px 16px; border-radius: var(--radius-full); font-weight: 600; font-size: var(--text-label-lg); white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis;
   background: var(--ink); color: var(--white); box-shadow: var(--shadow-2);

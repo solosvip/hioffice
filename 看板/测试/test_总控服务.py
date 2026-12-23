@@ -137,6 +137,18 @@ class 说得上话(台):
         码, 回 = self.发('/api/boss/role', {'工具': 'Codex', '模型': 'GPT Terra'})
         self.assertEqual((码, '还没接' in 回['错']), (400, True))
 
+    def test_去看_遥控关着走系统脚本_不许的_没装Rex的_各说各的(self):
+        self.发('/api/boss/call', {})
+        self.台.规矩(不让切=True)
+        self.assertEqual(self.发('/api/boss/show', {}), (200, {'好': True}))
+        self.assertEqual([x[2] for x in self.台.看()['翻到过']], ['hioffice-总控'])
+        self.台.规矩(脚本='-1743')
+        码, 回 = self.发('/api/boss/show', {})
+        self.assertEqual((码, '自动化' in 回['话']), (200, True))
+        (self.台.夹 / 'rex').rename(self.台.夹 / '收起')
+        码, 回 = self.发('/api/boss/show', {})
+        self.assertEqual((码, '没找到 Rex' in 回['错']), (503, True))
+
     def test_localhost打开的网页也一样(self):
         名 = f'localhost:{self.服务.端口}'
         self.assertEqual(self.发('/api/boss/call', {}, Host=名, Origin=f'http://{名}')[0], 200)

@@ -24,8 +24,10 @@ from 假总控工具 import 台面  # noqa: E402
 class 台(unittest.TestCase):
     def setUp(self):
         self.台 = 台面(self)
-        直接 = lambda 它, *参, 秒=20: self.台.直接跑('rex' if 它.叫 == 'Rex' else 'claude', 参)      # 不起进程；起进程的那条路 test_总控服务.py 走
-        for 换 in (unittest.mock.patch.dict(os.environ, self.台.环境), unittest.mock.patch.object(总控连线.命令行, '跑', 直接)):
+        直接 = lambda 它, *参, 秒=20: self.台.直接跑(它.程序.name, 参)               # 不起进程；起进程的那条路 test_总控服务.py 走
+        self.拿过 = []                                        # 把哪个应用拿到过前面
+        for 换 in (unittest.mock.patch.dict(os.environ, self.台.环境), unittest.mock.patch.object(总控连线.命令行, '跑', 直接),
+                  unittest.mock.patch.object(总控连线, '拿到前面', self.拿过.append)):
             换.start()
             self.addCleanup(换.stop)
         self.推的, self.空的, self.夹, self.快照 = [], [], self.台.家 / '资料', 快照
@@ -33,7 +35,7 @@ class 台(unittest.TestCase):
 
     def 新(self, **多):
         总 = 总控模块.总控(self.夹, lambda x: (self.推的 if x else self.空的).append(x), lambda: self.快照, 'http://127.0.0.1:46200', **多)
-        总.每回, 总.闲时, 总.开要, 总.让开, 总.送到要, 总.收起后, 总.打完后, 总.静了 = .1, .1, 60, 0, 60, 0, 0, 60
+        总.每回, 总.跟紧, 总.闲时, 总.开要, 总.让开, 总.送到要, 总.收起后, 总.打完后, 总.静了 = .1, .05, .1, 60, 0, 60, 0, 0, 60
         总.开跑()
         self.addCleanup(总.停)
         return 总
