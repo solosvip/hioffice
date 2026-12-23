@@ -1,14 +1,12 @@
 // 总计划走一遍：展开 → 从计划里点「查看」答两件 → 那一项过一会儿做完 → 答 8F 的 CI，下一件先整理中、再出页面。
 // 自己开一个只读的静态服务（端口随机），不用开预览：node 原型/办公楼/测试/总计划.mjs
 // 页面里的事靠「等到它真的发生」，不数秒：机器忙的时候数秒不够，点早了答题网页还没加载完，点的那一下会白点
-import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { 起小服务 } from './小服务.mjs';
+import { 开浏览器 } from './开浏览器.mjs';
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, ''); // 这个测试文件夹
-const require = createRequire(`${S}/pw/package.json`);
-const { chromium } = require('playwright-core');
 // 有显卡就用显卡画（和别的几份一样）：原来强制用处理器画 3D，机器忙时一帧要好几秒，点击和截图都超时
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
+const browser = await 开浏览器({ args: ['--enable-unsafe-swiftshader'] });
 const server = await 起小服务();
 const PAGE = `${server.根}/%E5%8A%9E%E5%85%AC%E6%A5%BC/office.html`;
 mkdirSync(`${S}/截图`, { recursive: true });

@@ -2,12 +2,11 @@
 // 要先装浏览器控制工具（见 README）。node 原型/零件/极简/项目清单/测试/走查.mjs；ENGINE=webkit PW_DIR=<夹> 换成 Mac 应用那种内核跑
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { 开浏览器 } from '../../../../办公楼/测试/开浏览器.mjs';
 
 const 仓库 = fileURLToPath(new URL('../../../../../', import.meta.url));
-const 控制 = createRequire(`${process.env.PW_DIR ?? `${仓库}原型/办公楼/测试/pw`}/package.json`)('playwright-core');
 const 型 = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const 服 = http.createServer(async (求, 回) => {
   const 全 = join(仓库, normalize(decodeURIComponent(new URL(求.url, 'http://x').pathname)));
@@ -15,7 +14,7 @@ const 服 = http.createServer(async (求, 回) => {
   回.writeHead(体 ? 200 : 404, { 'content-type': `${型[extname(全)] ?? 'application/octet-stream'}; charset=utf-8` }).end(体);
 });
 await new Promise((好) => 服.listen(0, '127.0.0.1', 好));
-const 览 = await (process.env.ENGINE === 'webkit' ? 控制.webkit.launch() : 控制.chromium.launch({ channel: 'chrome' }));
+const 览 = await 开浏览器();
 const res = [], check = (ok, what, got = '') => { res.push(ok); if (!ok) console.log(`✗ ${what}  · ${typeof got === 'string' ? got : JSON.stringify(got)}`); };
 
 async function 开([width, height], 几, 参 = {}) {

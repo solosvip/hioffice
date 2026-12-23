@@ -1,14 +1,12 @@
 // 窗口缩小、装进应用（左上角让出红黄绿按钮）时楼层页不能挤坏的几处：气泡、总计划的标题和底条、左上角楼层名。
 // 自己开看板服务（--样例，读一份改过长名字的快照，不碰问答台）：node 原型/办公楼/测试/窄窗样子.mjs
-import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { 开浏览器 } from './开浏览器.mjs';
 
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
 const ROOT = `${S}/../../..`;
-const require = createRequire(`${S}/pw/package.json`);
-const { chromium } = require('playwright-core');
 
 const OUT = `${S}/截图/窄窗样子`;
 mkdirSync(OUT, { recursive: true });
@@ -27,7 +25,7 @@ const check = (ok, what, extra = '') => { if (!ok) bad++; console.log(ok ? '通�
 const service = spawn('python3', ['-B', `${ROOT}/看板/服务.py`, '--样例', FILE, '--端口', '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
 process.on('exit', () => service.kill()); // 中途抛错退出也收掉，不留看板服务进程
 const port = await new Promise((done) => createInterface({ input: service.stdout }).once('line', (l) => done(JSON.parse(l).端口)));
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await 开浏览器();
 const PAGE = ['原型', '办公楼', 'office.html'].map(encodeURIComponent).join('/');
 
 // 在页面里量：某个元素的位置；标题每一行有几个字

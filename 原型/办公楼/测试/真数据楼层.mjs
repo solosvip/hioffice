@@ -1,15 +1,13 @@
 // 真数据下楼层页的走查：换楼层、人来人走、开着面板时来新快照、四种特殊画面、换 20 次楼层不越积越多。
 // 自己开看板服务（--样例，读一份拷出来改着用的快照，不碰问答台），不用开预览：node 原型/办公楼/测试/真数据楼层.mjs
 // 答题面板换成记账的替身（它本身另有测试 答题面板.mjs），这里只核对楼层页怎么叫它
-import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { 开浏览器 } from './开浏览器.mjs';
 
 const S = decodeURIComponent(new URL('.', import.meta.url).pathname).replace(/\/$/, '');
 const ROOT = `${S}/../../..`;
-const require = createRequire(`${S}/pw/package.json`);
-const { chromium } = require('playwright-core');
 
 const OUT = `${S}/截图/真数据楼层`;
 mkdirSync(OUT, { recursive: true });
@@ -47,7 +45,7 @@ const STUB = `export function setupAnswer({ onSent, onClose }) {
 }`;
 
 await serve();
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await 开浏览器();
 // 电脑的时区故意设在别处：页面上的钟和窗外的天色都得照北京时间
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/Los_Angeles' });
 const errors = [];
