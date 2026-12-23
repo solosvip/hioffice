@@ -43,6 +43,8 @@ const 样子 = [
   样('缺程序', { 态: '没开', 可看: false, 等什么: '这台电脑上没找到 Claude Code，它该在 /Users/you/.local/bin/claude' }),
   样('第一次', { 件们: [] }),
   样('五十件', { 件们: Array.from({ length: 50 }, (_, i) => 件(`第${i}`, `第 ${i + 1} 句`, (50 - i) * 40)) }),
+  样('派了人', { 件们: [...平常, 件('派', '把首页换成新样子，安排两个人，小禾当组长', 3, '做完', { 窗: [ // 头一位在岗，早会上有他；后一位离岗了
+    { 名: '小禾', 全名: '音乐盒-g7', 项目: '音乐盒' }, { 名: '小满', 全名: '首页-小满', 项目: '音乐盒' }] })] }),
   样('话很长', { 件们: [...平常, 件('长', '很长的一句，一口气写四千字。'.repeat(290), 3),
     件('长答', '细说一下', 1, '做完', { 答: 长答, 步: Array.from({ length: 24 }, (_, i) => `第 ${i + 1} 步`) })] }),
 ];
@@ -222,6 +224,21 @@ const 话很长 = async ({ p, 写, check, 等, 重开 }) => {
   check(await p.evaluate(() => document.querySelector('.turns').scrollTop) < 400, '往上翻着看的时候来了新的，不把你拽到底下');
 };
 
+// 后台只给名字，长什么样由画面认：漏了这一步，一派人，整段对话都画不出来
+const 派了人 = async ({ p, check, 重开 }) => {
+  const { 窗 } = (await 重开('派了人')).件们.at(-1);
+  const 画的 = await p.locator('.turn:last-child .crew i').evaluateAll((们) => 们.map((i) => `${i.textContent} ${i.querySelector('img').naturalWidth > 0}`));
+  check(画的.join() === '小禾 true,小满 true', '派了两个人：那句话下面画得出两个小人和名字', 画的.join());
+  // GitHub 的机器没有显卡，拍出来的小人都是白片，比图片比不出是谁：比认成了哪个样子
+  const [认的, 早会上] = await p.evaluate(async ({ 项目, 全名 }) => {
+    const 拿 = (x) => import(new URL(`../${x}`, location.href).href);
+    const [{ subscribe, looksOf }, { 真总控 }] = await Promise.all(['办公楼/office/feed.js', '零件/跟总控说/共用/真总控.js'].map(拿));
+    const 快照 = await new Promise((好) => { subscribe(好); });
+    return [真总控().看().件们.at(-1).窗.map((w) => w.样.join()), looksOf(快照.组.find((g) => g.名 === 项目)).get(全名).join()];
+  }, 窗[0]);
+  check(认的[0] === 早会上 && 认的[1] !== 早会上, '在岗的那位，和早会上是同一个小人', `${认的.join('；')}，早会上 ${早会上}`);
+};
+
 const 由谁当 = async ({ p, 写, check, 等, 重开 }) => {
   const 头回 = await 重开('第一次');
   await p.locator('.role .now').click(); await 停稳(p);
@@ -269,6 +286,7 @@ await 走几段({ // 久的写在前面
   话很长: 段(3, 话很长),
   打不了字: 段(3, 打不了字),
   由谁当: 段(3, 由谁当),
+  派了人: 段(1, 派了人),
   打了一半: 段(1, 打了一半),
   收着时答完: 段(1, 收着时答完),
   打开收起: 段(1, 打开收起),
