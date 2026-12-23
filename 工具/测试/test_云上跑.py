@@ -19,17 +19,21 @@ with open(os.environ['记'], 'a', encoding='utf-8') as f:
     f.write(json.dumps(话) + '\\n')
 if 话[:2] == ['workflow', 'run']:
     print('https://github.com/a/b/actions/runs/42')
-elif 话[:2] == ['run', 'view']:
+elif 话[:2] == ['api', 'graphql']:
     print(os.environ['一轮'])
-elif '--allow-escape-sequences' not in 话:
-    sys.exit('the response contains terminal escape sequences')
 else:
-    print('2026-12-23T00:00:00.0Z ✓ 好的一条\\n2026-12-23T00:00:01.0Z \\x1b[31m✗ 窗口窄了顶出去\\x1b[0m')
+    sys.exit(f'没想到会这么问：{话}')
 '''
 
 
-def 一份(名, 果):
-    return {'name': 名, 'databaseId': 7, 'status': 'completed', 'conclusion': 果, 'startedAt': '2026-12-23T00:00:00Z', 'completedAt': '2026-12-23T00:01:34Z'}
+def 一份(名, 果, 批注=()):
+    return {'name': 名, 'status': 'COMPLETED', 'conclusion': 果, 'startedAt': '2026-12-23T00:00:00Z', 'completedAt': '2026-12-23T00:01:34Z',
+            'annotations': {'nodes': [{'message': x, 'annotationLevel': 级} for 级, x in 批注]}}
+
+
+def 一轮(号, *份):
+    果 = 'SUCCESS' if all(x['conclusion'] == 'SUCCESS' for x in 份) else 'FAILURE'
+    return {'status': 'COMPLETED', 'conclusion': 果, 'workflowRun': {'databaseId': 号, 'url': '网址', 'workflow': {'name': '检查'}}, 'checkRuns': {'nodes': list(份)}}
 
 
 class 云上跑(unittest.TestCase):
@@ -53,9 +57,9 @@ class 云上跑(unittest.TestCase):
     def git(self, *话):
         subprocess.run(['git', '-c', 'user.name=a', '-c', 'user.email=a@example.com', '-c', 'core.hooksPath=/dev/null', *话], cwd=self.仓, check=True)
 
-    def 跑(self, *份, 一轮=()):
-        轮 = {'status': 'completed', 'conclusion': 'success' if all(x['conclusion'] == 'success' for x in 一轮) else 'failure', 'url': '网址', 'jobs': list(一轮)}
-        境 = {**本机, 'PATH': f"{self.夹 / 'bin'}:{os.environ['PATH']}", '记': str(self.记), '一轮': json.dumps(轮), '云上跑_隔几秒': '0', 'PYTHONIOENCODING': 'utf-8'}
+    def 跑(self, *份, 轮们=()):
+        答 = {'data': {'repository': {'object': {'checkSuites': {'nodes': list(轮们)}}}}}
+        境 = {**本机, 'PATH': f"{self.夹 / 'bin'}:{os.environ['PATH']}", '记': str(self.记), '一轮': json.dumps(答), '云上跑_隔几秒': '0', 'PYTHONIOENCODING': 'utf-8'}
         果 = subprocess.run([sys.executable, '-B', '工具/云上跑.py', *份], cwd=self.仓, env=境, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return 果.returncode, 果.stdout.decode('utf-8')
 
@@ -63,26 +67,35 @@ class 云上跑(unittest.TestCase):
         self.assertIn('先推：git push -u origin fix/a', self.跑('走查长河')[1])
         self.git('push', '-q', 'origin', 'fix/a')
         self.assertIn('不认识的部分：走查长江', self.跑('走查长江')[1])
+        self.assertIn('不单叫', self.跑('走查长河', '全部检查')[1])   # 不然只跑一份也报得出「全部检查过了」
         with (self.仓 / '工具/云上跑.py').open('a') as f:
             f.write('\n')
         self.assertIn('先提交', self.跑('走查长河')[1])
         self.assertFalse(self.记.exists())
 
-    def test_只跑写明的那几份_都过了退出码是零(self):
+    def test_只跑写明的那几份_都过了退出码是零_同一个提交上别的轮不掺进来(self):
         self.git('push', '-q', 'origin', 'fix/a')
-        码, 话 = self.跑('走查长河', '走查两版', 一轮=[一份('走查长河', 'success'), 一份('走查两版', 'success')])
+        码, 话 = self.跑('走查长河', '走查两版', 轮们=[一轮(41, 一份('护栏', 'FAILURE')), 一轮(42, 一份('走查长河', 'SUCCESS'), 一份('走查两版', 'SUCCESS'))])
         self.assertEqual(码, 0, 话)
         self.assertIn('✓ 走查长河  94 秒', 话)
+        self.assertNotIn('护栏', 话)
         叫的 = json.loads(self.记.read_text(encoding='utf-8').splitlines()[0])
         self.assertEqual(叫的[3:], ['--ref', 'fix/a', '-f', 'parts=["走查长河", "走查两版"]'])
 
     def test_有一份没过_说是哪份_把打叉的那行印出来(self):
         self.git('push', '-q', 'origin', 'fix/a')
-        码, 话 = self.跑('走查长河', 一轮=[一份('走查长河', 'failure')])
+        码, 话 = self.跑('走查长河', 轮们=[一轮(42, 一份('走查长河', 'FAILURE', [('FAILURE', '✗ 窗口窄了顶出去\n✗ 还有一条'), ('WARNING', '别的提醒')]))])
         self.assertEqual(码, 1)
-        self.assertIn('    ✗ 窗口窄了顶出去\n', 话)
-        self.assertNotIn('好的一条', 话)
+        self.assertIn('    ✗ 窗口窄了顶出去\n    ✗ 还有一条\n', 话)
+        self.assertNotIn('别的提醒', 话)
         self.assertIn('没通过：走查长河', 话)
+
+    def test_只看不叫_等PR自己跑的那一轮(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        码, 话 = self.跑('--看', 轮们=[一轮(7, 一份('走查长河', 'SUCCESS'))])
+        self.assertEqual(码, 0, 话)
+        self.assertIn('✓ 走查长河', 话)
+        self.assertNotIn('workflow', self.记.read_text(encoding='utf-8'))
 
 
 class 本机拦下(unittest.TestCase):

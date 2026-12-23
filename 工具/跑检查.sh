@@ -33,7 +33,7 @@
 #           占电脑，只在 GitHub 的 Mac 机器上跑
 #   走查画几帧  会场放着不动时画得稀，一有动静马上每一下都画（会场画几帧.js，屏幕的钟由测试推）
 #   走查内核  在 Mac 应用自己的网页内核里（不是 Chrome）把「我的办公室」点一遍（三种窗口大小），再把标准和极简拨来拨去（两版.js），工具/苹果内核/跑.sh；不用装浏览器控制工具
-#   全部检查  合并必过的那一台：和别的台同时开机，等每一台都过了它才过，工具/等大家.py
+#   全部检查  盯着同一轮里别的台，每一台都过了它才过（合并必过的就是它所在的那一台），工具/等大家.py；只在全跑时有
 #   没收进来的：原型/办公楼/测试/答题面板.mjs 要本机装着问答台（sxx-ask 技能），GitHub 上跑不了，改答题前后在本机单独跑
 # 以后每做一个功能，把它的测试加成新的一部分（写进下面的 command 表和这段说明）。
 # 任何一部分没过，退出码是 1，但会把列出的部分都跑完，最后汇总。
@@ -88,17 +88,28 @@ cd "$(dirname "$0")/.." || exit 1
   esac
 }
 
+# 没过的那几行写成 GitHub 的批注：PR 页面上直接看得到，云上跑.py 也从那儿取，不用下载整份日志
+批注() {
+  local text
+  text=$(sed $'s/\x1b\\[[0-9;]*m//g' "$2" | grep -E '✗|不对 |没通过|Error|^(FAIL|ERROR)' | head -15)
+  [ -n "$text" ] || text=$(tail -12 "$2")
+  text=${text//'%'/%25}
+  echo "::error title=$1::${text//$'\n'/%0A}"
+}
+
 if [ "${GITHUB_ACTIONS-}" != true ]; then
   echo "测试不在这台电脑上跑（用户 2026-12-23 定）。推上分支后叫 GitHub 跑：python3 工具/云上跑.py $*"
   exit 2
 fi
-if [ $# = 1 ]; then
-  一份 "$1"
-  exit $?
-fi
-# 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
+if [ $# = 1 ]; then
+  一份 "$1" 2>&1 | tee "$logs/log"
+  code=${PIPESTATUS[0]}
+  [ "$code" = 0 ] || 批注 "$1" "$logs/log"
+  exit "$code"
+fi
+# 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 for part in "$@"; do
   log=$logs/${part//\//-}
   ( 一份 "$part" >"$log" 2>&1; echo $? >"$log.code" ) &
@@ -109,7 +120,7 @@ for part in "$@"; do
   echo "━━ $part"
   log=$logs/${part//\//-}
   cat "$log"
-  [ "$(cat "$log.code")" = 0 ] || failed="$failed $part"
+  [ "$(cat "$log.code")" = 0 ] || { failed="$failed $part"; 批注 "$part" "$log"; }
 done
 if [ -n "$failed" ]; then
   echo "━━ 没通过：$failed"
