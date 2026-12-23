@@ -182,6 +182,10 @@ class 样例模式(unittest.TestCase):
         self.assertEqual(听.下一份(8)['日记印'], '新的')
         self.assertEqual(json.loads(self.服务.取('/api/diary')[2])['件'], [{'号': '甲'}])
 
+    def test_样例模式没有图标可转(self):
+        for 路 in ('/api/icon/claude', '/api/icon/', '/api/icon/../board'):
+            self.assertEqual(self.服务.取(路)[0], 404, 路)
+
     def test_health(self):
         码, _, 内容 = self.服务.取('/api/health')
         self.assertEqual((码, json.loads(内容)), (200, {'应用': 'hioffice', '进程': self.服务.进程.pid, '答题端口': 0, '连上': True}))
@@ -240,12 +244,20 @@ class 真数据(unittest.TestCase):
         self.assertEqual((份['等你几件'], 份['日记印']), (2, 记['印']))
         self.assertEqual({x['问'] for x in 记['件']}, {'删不删旧图', '用哪家地图'})
 
+        台.额度 = [{'编号': 'claude', '名': 'Claude', '图标': '/q/a.svg', '用': 76, '止': 1, '天数': 7}]
+        self.assertEqual([(x['名'], x['用'], x['图标']) for x in 听.下一份(8)['额度']], [('Claude', 76, '/api/icon/claude')])
+        码, 头, 内容 = 服务.取('/api/icon/claude')
+        self.assertEqual((码, 头['Content-Type'], 头['Cache-Control'], 内容), (200, 'image/svg+xml', 'max-age=3600', b'<svg/>'))
+        self.assertIn('sandbox', 头['Content-Security-Policy'])
+
         端口 = 台.端口
         台.关()
         份 = 听.下一份(8)
         self.assertEqual((份['连上'], 份['等你几件'], 份['组'][0]['在等你']), (False, 0, []))
         self.assertFalse(json.loads(服务.取('/api/health')[2])['连上'])
+        额 = 台.额度
         台 = 假问答台(端口)
+        台.额度 = 额
         self.addCleanup(台.关)
         台.待处理 = [问('丙')]
         self.assertEqual([x['号'] for x in 听.下一份(8)['组'][0]['在等你']], ['丙'])

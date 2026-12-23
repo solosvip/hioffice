@@ -86,9 +86,8 @@ class 处理(BaseHTTPRequestHandler):
         self.send_response(码)
         self.send_header('Content-Type', 种)
         self.send_header('Content-Length', str(len(内容)))
-        self.send_header('Cache-Control', 'no-store')          # 网页几个窗口在同时改，不让浏览器留旧的
         self.send_header('X-Content-Type-Options', 'nosniff')
-        for 键, 值 in (头 or {}).items():
+        for 键, 值 in {'Cache-Control': 'no-store', **(头 or {})}.items():          # 网页几个窗口在同时改，不让浏览器留旧的
             self.send_header(键, 值)
         self.end_headers()
         if self.command != 'HEAD':
@@ -121,12 +120,21 @@ class 处理(BaseHTTPRequestHandler):
             return self._json(200, self.server.发布.快照)
         if 路 == '/api/diary':
             return self._json(200, self.server.发布.日记)
+        if 路.startswith('/api/icon/'):
+            return self._图标(路[len('/api/icon/'):])
         if 路 == '/api/events':
             return self._推送()
         if 路 == '/api/health':
             return self._json(200, {'应用': 'hioffice', '进程': os.getpid(), '答题端口': self.server.答题端口,
                                     '连上': bool(self.server.发布.快照.get('连上'))})
         self._没有()
+
+    def _图标(self, 编号):
+        有 = self.server.图标(编号)
+        if not 有:
+            return self._没有()
+        # 存一小时：网页每分钟重画一次，不存的话图标每次都闪一下。svg 直接打开时里面的脚本不许跑
+        self._发(200, *有, {'Cache-Control': 'max-age=3600', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox"})
 
     def _原型(self, 段):
         if any(x.startswith('.') or x == '测试' for x in 段):
@@ -258,6 +266,7 @@ def 备好(参, 停):
     服务 = 开端口(参.端口, lambda: 本机服务(('127.0.0.1', 参.端口), 处理))
     问答台 = 参.问答台 or (None if 参.样例 else 默认问答台)
     转 = 问答台 and 开端口(参.答题端口, lambda: 起转接(参.答题端口, 问答台, 服务.server_address[1], 参.只看))
+    服务.图标 = lambda 编号: None                                 # 样例模式没有图标可转
     服务.发布, 服务.答题端口 = 出口, 转.server_address[1] if 转 else 0
 
     源 = None
@@ -268,7 +277,8 @@ def 备好(参, 停):
         干活 = threading.Thread(target=lambda: 跟样例(参.样例, 出口, 停), daemon=True)
     else:
         隔 = 参.测试间隔
-        源 = 来源.来源(问答台, 参.资料, **({'状态间隔': 隔, '进度间隔': 隔, '已提交间隔': 隔} if 隔 else {}))
+        源 = 来源.来源(问答台, 参.资料, **({'状态间隔': 隔, '进度间隔': 隔, '已提交间隔': 隔, '额度间隔': 隔} if 隔 else {}))
+        服务.图标 = 源.额度.图标
         源.开跑()
         许可 = threading.Thread(target=源.等许可, daemon=True)
         许可.start()

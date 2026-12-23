@@ -23,10 +23,11 @@ import 快照  # noqa: E402
 
 
 class 假问答台:
-    """只有看板会读的三个接口。内容随时改；慢、坏 里写上路径就照着慢、照着出错。"""
+    """只有看板会读的几个地址。内容随时改；慢、坏 里写上路径就照着慢、照着出错。"""
 
     def __init__(self, 端口=0):
         self.待处理, self.已提交, self.进度, self.隐藏, self.提醒 = [], [], {}, [], '全部'
+        self.额度, self.图标 = [], b'<svg/>'
         self.慢, self.坏, self.请求 = {}, set(), []
         台 = self
 
@@ -52,9 +53,13 @@ class 假问答台:
                     果 = {'件': 台.已提交[从:从 + 几], '共': len(台.已提交)}
                 elif 网址.path == '/api/progress':
                     果 = 台.进度.get(问.get('项目'))
+                elif 网址.path == '/api/quota':
+                    果 = {'家': 台.额度}
+                elif 网址.path.startswith('/q/'):
+                    果 = None
                 else:
                     return self.send_error(404)
-                内容 = json.dumps(果, ensure_ascii=False).encode()
+                内容 = 台.图标 if 网址.path.startswith('/q/') else json.dumps(果, ensure_ascii=False).encode()
                 self.send_response(200)
                 self.send_header('Content-Length', str(len(内容)))
                 self.end_headers()

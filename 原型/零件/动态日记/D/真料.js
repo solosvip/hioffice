@@ -7,7 +7,7 @@
 //   进度(项目)  { 段: [{ 名, 态, 件 }], 件: [{ 名, 段, 态, 完 }] }，完是几天前做完的；没开「进度」的是 null
 //   说          连不上、断了、什么都没有时顶上写的一句话，平时是空的
 import { beijing, colorOf, looksOf } from '../../../办公楼/office/feed.js';
-import { 在那天, 日 } from '../共用/写法.js';
+import { 在那天, 日 } from '../../共用/写法.js';
 
 const 几天前 = (写的, 今天) => (写的 ? Math.max(0, 今天.日序 - Math.floor(Date.parse(`${写的}T00:00:00Z`) / 日)) : null);
 

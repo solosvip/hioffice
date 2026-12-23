@@ -9,7 +9,7 @@
 //   不在(天)             你离开的几段 [{ 从, 到 }]：两次回答之间隔了一个半小时以上
 import { beijing, colorOf, looksOf } from '../../../办公楼/office/feed.js';
 import { 话 } from './话.js';
-import { esc, 时分, 多久, 最后, 不在, 叫哪天, 分, 时, 日 } from './写法.js';
+import { esc, 时分, 多久, 最后, 不在, 叫哪天, 分, 时, 日 } from '../../共用/写法.js';
 
 const 北京 = (月, 号, 几点, 几分 = 0) => Date.UTC(2026, 月 - 1, 号, 几点 - 8, 几分);
 export const 现在 = 北京(12, 22, 22, 10), 上次看 = 北京(12, 22, 18, 40);

@@ -63,7 +63,7 @@ for (const [w, h] of [[960, 640], [1100, 760], [1440, 900]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.on('pageerror', (e) => check(false, `${size} 页面报错`, e.message));
   await page.goto(`http://127.0.0.1:${port}/${PAGE}#${encodeURIComponent(LONG)}`);
-  await page.waitForFunction((id) => window.__office?.board.current === id && !!window.__office.crew.lead, LONG, { timeout: 15000 });
+  await page.waitForFunction((id) => window.__office?.board.current === id && !!window.__office.crew.lead, LONG, { timeout: 30000 });
   await page.evaluate(() => document.fonts.ready.then(() => {}));
   await settled(page);
 

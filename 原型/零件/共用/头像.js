@@ -2,7 +2,7 @@
 // 头像([形状, 颜色], { px, 状态, 转 }) → 图片地址；px 是显示多大（自动按屏幕清晰度放大）
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
-import { Figure, PALETTE } from '../../../办公楼/figure.js';
+import { Figure, PALETTE } from '../../办公楼/figure.js';
 
 let 台 = null;
 const 拍过 = new Map();

@@ -1,0 +1,50 @@
+/* A 水箱 */
+.tanks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tanks li { padding: 16px; }
+.tanks header { display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 12px; }
+h3 { font-size: var(--text-title-md-name); font-weight: 650; line-height: 24px; }
+.tank {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--fill-strong), var(--fill) 12%, var(--fill) 88%, var(--fill-strong));
+}
+.water {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(color-mix(in srgb, var(--c) 72%, var(--white)), var(--c));
+  animation: rise 900ms var(--ease-move) backwards;
+}
+@keyframes rise { from { height: 0; } }
+.water svg {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 600px;
+  height: 8px;
+  margin-bottom: -1px;
+  fill: color-mix(in srgb, var(--c) 72%, var(--white));
+  animation: wave 6s linear infinite;
+}
+@keyframes wave { to { transform: translateX(-120px); } }
+.ticks i { position: absolute; left: 0; width: 8px; height: 1px; background: var(--line); }
+.line { position: absolute; right: 0; left: 0; border-top: 2px dashed color-mix(in srgb, var(--ink) 60%, transparent); }
+.line span {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--glass-bg-strong);
+  color: var(--ink-2);
+  font-size: var(--text-label-sm);
+  line-height: 20px;
+}
+.tank img { position: absolute; left: 16px; animation: bob 3.2s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(-2px) rotate(-3deg); } to { transform: translateY(4px) rotate(3deg); } }
+.say { display: flex; align-items: center; gap: 12px; height: 40px; }
+.say b { min-width: 64px; font-size: var(--text-display-lg); font-weight: 700; line-height: 40px; }
+@media (max-width: 760px) { .tanks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .say { display: block; height: auto; } .say b { display: block; } }
+@media (prefers-reduced-motion: reduce) { .water, .water svg, .tank img { animation: none; } }

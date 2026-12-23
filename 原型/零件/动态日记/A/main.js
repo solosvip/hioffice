@@ -1,6 +1,6 @@
 // A 日记本：每天自动写成一页。左边是大日期、一句话小结和最近两周的日历，右边像报纸一样按项目分章
 import { 天们, 现在, 上次看, 新的, 最后, 按项目, 时分, 多久, 哪天, esc } from '../共用/样例.js';
-import { 头像 } from '../共用/头像.js';
+import { 头像 } from '../../共用/头像.js';
 
 const 先露几件 = 3;
 const root = document.getElementById('root');

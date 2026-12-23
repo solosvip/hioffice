@@ -1,0 +1,25 @@
+/* 三个用量方案共用的底子：整页能往下滚，最宽 1200，和我的办公室别的块一样宽；顶上一句总结 */
+html { height: auto; overflow: auto; }
+body { height: auto; min-height: 100vh; overflow: visible; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 32px 16px; }
+h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 16px; }
+.top h2 { font-size: var(--text-headline-md); font-weight: 600; line-height: 28px; }
+.top p { color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
+.card { border-radius: var(--r-l); background: var(--white); box-shadow: var(--shadow-1); }
+.big { font-size: var(--text-title-md); font-weight: 600; line-height: 20px; }
+.small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+[data-s="over"] .big, [data-s="out"] .big, [data-s="wait"] .big { color: var(--color-error-strong); }
+[data-s="spare"] .big { color: var(--ink-heed); }
+.five {
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: var(--text-label-sm);
+  line-height: 20px;
+  white-space: nowrap;
+}
+@media (max-width: 560px) { .wrap { padding: 24px 12px; } }

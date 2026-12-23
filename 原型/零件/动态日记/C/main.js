@@ -1,6 +1,6 @@
 // C 明信片：每做成一件，那个小人就寄来一张。一个项目一叠，最新的在最上面；点一下翻到下一张，「摊开」看这一叠全部
 import { 天们, 新的, 按项目, 时分, 哪天, esc } from '../共用/样例.js';
-import { 头像 } from '../共用/头像.js';
+import { 头像 } from '../../共用/头像.js';
 
 const root = document.getElementById('root');
 let 第几天 = 0, 摊着 = null;

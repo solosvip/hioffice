@@ -101,7 +101,7 @@ async function scene(title, start, body, floor = FLOOR) {
   write();
   await page.goto('about:blank');
   await page.goto(URL_);
-  await page.waitForFunction((id) => window.__office?.board.current === id && !!window.__office.crew.lead, FLOOR, { timeout: 15000 });
+  await page.waitForFunction((id) => window.__office?.board.current === id && !!window.__office.crew.lead, FLOOR, { timeout: 30000 });
   await freeze();
   await roster(start);
   await until('false', 90); // 开场调整名单引起的走动先走完

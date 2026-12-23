@@ -1,0 +1,48 @@
+/* B 跑道 */
+.tracks { display: grid; gap: 4px; padding: 16px 20px; }
+.tracks li { display: grid; grid-template-columns: 136px minmax(0, 1fr) 232px; align-items: center; gap: 32px; height: 88px; }
+.who { display: grid; justify-items: start; gap: 4px; }
+h3 { font-size: var(--text-title-md-name); font-weight: 650; line-height: 20px; }
+.track { position: relative; height: 24px; margin-top: 24px; border-radius: var(--radius-full); background: var(--fill); }
+.track > i { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--line); }
+.track > i:last-of-type { border: 0; }
+.run {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+  background: var(--c);
+  animation: run 900ms var(--ease-move) backwards;
+}
+@keyframes run { from { width: 0; } }
+.gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 40%, transparent) 0 4px, transparent 4px 8px);
+}
+[data-s="over"] .gap { background: var(--color-error); }
+.flag { position: absolute; top: -24px; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); } /* 间距例外：2 宽的线压在正中 */
+.flag span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 8px;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--text-label-sm);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.flag.back span { right: 0; left: auto; border-radius: var(--radius-full) 0 0 var(--radius-full); } /* 快到头了、或小人跑到前面了，牌子往回翻，不被挡 */
+.track img { position: absolute; bottom: 4px; margin-left: -28px; animation: hop 700ms ease-in-out infinite alternate; }
+@keyframes hop { to { transform: translateY(-4px); } }
+.say { display: grid; gap: 4px; }
+@media (max-width: 900px) {
+  .tracks li { grid-template-columns: 1fr auto; gap: 4px 16px; height: auto; padding: 12px 0; }
+  .track { grid-row: 2; grid-column: 1 / -1; margin: 32px 24px 0; }
+  .say { grid-row: 3; grid-column: 1 / -1; margin-top: 8px; }
+  .who { grid-column: 1 / -1; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .run, .track img { animation: none; } }
