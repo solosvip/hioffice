@@ -8,6 +8,7 @@ import { 规则 } from './早会规则.mjs';
 import { 忙闲规则, 忙闲的段 } from './早会忙闲.js';
 import { 名字牌的段 } from './名字牌压人.js';
 import { 画几帧的段 } from './会场画几帧.js';
+import { 忙闲右边的段 } from './早会忙闲右边.js';
 
 const 字 = (f) => f.evaluate(() => document.body.innerText);
 const 栏头 = (f) => f.evaluate(() => [...document.querySelectorAll('.side .col h3')].map((h) => h.textContent.trim()));
@@ -247,6 +248,7 @@ else {
       从通知点进来: [{ 后缀: `#${encodeURIComponent('查看')}=20261222-111000-cccc` }, 从通知点进来],
       交得慢: [{}, 交得慢],
     }),
+    ...成段(忙闲右边的段),
     规则,
     忙闲规则,
   }, 一起);

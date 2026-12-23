@@ -54,6 +54,7 @@
 .side .st[data-state="you"] { --c: var(--gs-you); }
 .side .st[data-state="stall"] { --c: var(--gs-stall); }
 .side .st[data-state="done"] { --c: var(--gs-done); }
+.side .st[data-state="stuck"] { --c: var(--st-error); }
 .side .st::before { content: none; } /* shell.css 的 .st 前面带个小圆点，侧栏里不要 */
 @keyframes feed-in { from { opacity: 0; transform: translateY(-6px); } }
 
