@@ -1,0 +1,62 @@
+/* A 发车牌 */
+.board {
+  --dim: color-mix(in srgb, var(--white) 64%, transparent);
+  overflow: hidden;
+  padding: 8px 24px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+  box-shadow: var(--shadow-2);
+  color: var(--white);
+}
+.line {
+  display: grid;
+  grid-template-columns: 40px 104px minmax(0, 1fr) 96px 136px 120px;
+  align-items: center;
+  gap: 24px;
+  min-height: 60px;
+  border-top: 1px solid color-mix(in srgb, var(--white) 10%, transparent);
+  font-size: var(--text-body-md);
+  line-height: 20px;
+}
+.line.head { min-height: 36px; border: 0; color: var(--dim); font-size: var(--text-label-sm); }
+.line.head span:first-child { white-space: nowrap; }
+.day, .how { color: var(--dim); }
+.flap { display: flex; align-items: center; gap: 4px; font-family: var(--font-num); font-size: var(--text-headline-md); font-weight: 700; }
+.flap s { color: var(--dim); text-decoration: none; }
+.flap i {
+  position: relative;
+  width: 44px;
+  border-radius: 8px; /* 令牌例外：翻牌的形状 */
+  background: color-mix(in srgb, var(--white) 14%, var(--ink));
+  font-style: normal;
+  line-height: 40px;
+  text-align: center;
+  transform-origin: center;
+  animation: flap 420ms calc(var(--i) * 50ms) var(--ease-move) backwards;
+}
+.flap i::after { content: ''; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--ink); }
+@keyframes flap { from { transform: perspective(200px) rotateX(-90deg); } }
+.job p { color: var(--dim); font-size: var(--text-body-sm); line-height: 16px; }
+.last::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--color-working); }
+.last.miss { color: color-mix(in srgb, var(--color-error) 64%, var(--white)); font-weight: 600; }
+.last.miss::before { background: var(--color-error); }
+.left { font-size: var(--text-title-md); font-weight: 600; text-align: right; }
+.line.head span:last-child { text-align: right; }
+[data-next] .flap i { background: var(--color-waiting); color: var(--ink); }
+.bus { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; margin-top: 8px; }
+.bus li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--color-working); }
+@media (max-width: 1000px) {
+  .line { grid-template-columns: 40px 104px minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 0; }
+  .line.head, .how { display: none; }
+  .last { grid-row: 2; grid-column: 3; font-size: var(--text-body-sm); }
+}
+@media (max-width: 560px) {
+  .board { padding: 4px 16px 8px; }
+  .line { grid-template-columns: 104px minmax(0, 1fr) auto; }
+  .head + .line { border: 0; }
+  .day { grid-row: 2; grid-column: 1; font-size: var(--text-body-sm); }
+  .last { grid-column: 2 / -1; }
+  .left { align-self: start; font-size: var(--text-body-md); }
+  .bus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

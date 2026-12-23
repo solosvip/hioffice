@@ -1,0 +1,6 @@
+/* 三个定时任务方案共用的：谁没成标红、任务的名字 */
+@import '../../共用/题头.css';
+.sum { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.sum b { color: var(--color-error-strong); font-weight: 600; }
+h3 { font-size: var(--text-title-md); font-weight: 600; line-height: 20px; }
+.bad { color: var(--color-error-strong); font-weight: 600; }
