@@ -9,15 +9,16 @@ export function covered() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
   const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
-  const v = meeting.seats[0].pos.clone(), 落在 = new Map(); // 网格 → 每个顶点在屏幕上哪儿：一个网格要和十几块牌子比，只算一回
+  const 落在 = new Map(), M = new meeting.stage.THREE.Matrix4(); // 网格 → 每个顶点在屏幕上哪儿：一个网格要和十几块牌子比，只算一回
   const spots = (mesh) => {
     if (落在.has(mesh)) return 落在.get(mesh);
     const a = mesh.geometry.attributes.position, at = new Float64Array(a.count * 2);
     mesh.updateWorldMatrix(true, false);
-    for (let i = 0; i < a.count; i++) {
-      v.fromBufferAttribute(a, i).applyMatrix4(mesh.matrixWorld).project(camera);
-      at[2 * i] = view.left + ((v.x + 1) / 2) * view.width;
-      at[2 * i + 1] = view.top + ((1 - v.y) / 2) * view.height;
+    const m = M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld).elements;
+    for (let i = 0; i < a.count; i++) { // 一个小人两万个点，三步并成一步算
+      const x = a.getX(i), y = a.getY(i), z = a.getZ(i), w = m[3] * x + m[7] * y + m[11] * z + m[15];
+      at[2 * i] = view.left + (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2) * view.width;
+      at[2 * i + 1] = view.top + ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2) * view.height;
     }
     落在.set(mesh, at);
     return at;
@@ -125,7 +126,7 @@ const 长名 = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g
 // 换一份快照、换一种窗口大小，都停稳了再量。窗口先变，快照后到
 const 摆上 = async ({ page, f, 推 }, 快照, [width, height]) => {
   await page.setViewportSize({ width, height });
-  await f.evaluate(async (宽) => { while (Math.abs(innerWidth - 宽) > 40) await window.__真帧(); }, width);
+  await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); }, width);
   await 推(快照);
 };
 const 几组 = (组数们) => async (场) => {
