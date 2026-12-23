@@ -91,7 +91,7 @@ await 分段走({
       await p.keyboard.press(键);
       翻到.push(await p.waitForSelector(`#page-${号}.on.ready iframe`, { timeout: 60000 }).then((x) => x.getAttribute('title'), () => '没装出来'));
     }
-    check(翻到.join() === 'AI 用量,出问题了,定时任务', '我的办公室：按 3～5 翻到右边另外三页，都装得出来', 翻到.join('、'));
+    check(翻到.join() === 'AI 用量,出问题了,定时', '我的办公室：按 3～5 翻到右边另外三页，都装得出来', 翻到.join('、'));
     await p.keyboard.press('1');
     const 回来 = await p.waitForFunction(() => !document.querySelector('.page.on'), null, { timeout: 5000 }).then(() => true, () => false);
     check(回来, '我的办公室：按 1 翻回「进行中」');

@@ -32,7 +32,9 @@ export function 说话框(host, 总, { 提示 = '跟总控说' } = {}) {
   }
 
   box.addEventListener('input', () => { 合身(); 说明(''); 等它来 = false; 总.记着(box.value); });
-  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); 发(); } });
+  box.addEventListener('keydown', (e) => { // 按住不放连出来的回车不发：别处按下的回车可能带进框里
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat) 发(); }
+  });
   选('form').addEventListener('submit', (e) => { e.preventDefault(); 发(); });
   看.onclick = () => 办(总.去看());
   叫.onclick = async () => {

@@ -60,10 +60,19 @@ const 翻一圈 = (宽, 高) => [
     ['等到', () => document.querySelectorAll('.page.ready').length === 3],
     ['该', '会场里的人都到了', () => 会场().querySelectorAll('.seat').length >= 5 || `只有 ${会场().querySelectorAll('.seat').length} 组`],
     ...翻一圈(1951, 1308),
-    ['点', () => document.querySelector('#page-定时 iframe')],
+    ['点', () => document.querySelector('#page-定时 iframe').contentDocument.querySelector('h2')], // 点标题：正中间是一行样例，点了会开话筒
     ['该', '点进里面那一页，焦点跟着进去', () => document.activeElement.tagName === 'IFRAME' || document.activeElement.tagName],
     ['按', '3'], ['该', '焦点在里面时按 3 照样翻', `看页('用量')`],
     ['按', 'Escape'], ['该', '按 Esc 回到「进行中」', `看页('早会')`],
+    // 「定时」任务空着时的样例行：应用的内核里点一下，那句话进话筒、光标跟过去；Esc 先收话筒，再一下才回「进行中」
+    ['按', '5'], ['该', '再翻到「定时」', `看页('定时')`],
+    ['点', () => document.querySelector('#page-定时 iframe').contentDocument.querySelector('.take')],
+    ['该', '点一行样例：那句话进了话筒，光标在框里', () => {
+      const 话 = document.querySelector('.mic textarea');
+      return (document.activeElement === 话 && 话.value.startsWith('每天晚上八点')) || `焦点 ${document.activeElement.tagName}，框里「${话.value.slice(0, 8)}」`;
+    }],
+    ['按', 'Escape'], ['该', 'Esc 先收话筒，还停在「定时」', () => (!document.querySelector('.mic').hasAttribute('data-open') && 看页('定时'))],
+    ['按', 'Escape'], ['该', '再按才回「进行中」', `看页('早会')`],
     ...翻一圈(1440, 900), ['按', 'Escape'], ['该', '1440×900：按 Esc 回到「进行中」', `看页('早会')`],
     ...翻一圈(960, 640),
     ['该', '960×640：内容多到放不下，也滚得到底', () => (window.撑过 ??= 撑高('定时'), 看页('定时'))],

@@ -111,7 +111,9 @@ struct Plan {
   /// 每一层网页都先跑这一段：记下报错；钟拨到样例快照那一刻，「几分钟前」每次都一样
   private static let everyFrame = """
     window.__错 = [];
-    addEventListener('error', (e) => __错.push(e.message || `没读到 ${e.target.src || e.target.href}`), true);
+    // ResizeObserver 这一句是苹果内核自己的提醒（这一帧没来得及通知，下一帧补上），不是网页出错：只放过这一句
+    addEventListener('error', (e) => { if (e.message?.startsWith('ResizeObserver loop completed with undelivered notifications')) return;
+      __错.push(e.message || `没读到 ${e.target.src || e.target.href}`); }, true);
     addEventListener('unhandledrejection', (e) => __错.push(String(e.reason)));
     { const 说 = console.error; console.error = (...话) => { __错.push(话.join(' ')); 说(...话); }; }
     { const 钟 = Date, 差 = 1797919200000 - (window === top ? 钟.now() : top.__开始 ?? 钟.now());
