@@ -46,7 +46,7 @@ jobs:
             ~/walk
             ~/.local/share/fonts/zh
             ~/.cache/fontconfig
-          key: walk-7fb5a425
+          key: walk-2f965521
       - name: 等代码取好，没有存着的浏览器才现备一份
         env:
           READY: ${{ steps.kit.outputs.cache-hit == 'true' || !startsWith(matrix.parts, '走查') }}

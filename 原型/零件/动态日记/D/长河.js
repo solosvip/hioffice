@@ -129,8 +129,8 @@ export function 长河(root, { 点了 } = {}) {
     const g = 料.项目们.find((x) => x.项目 === 名), 图 = $('.route'), 滑到 = 名 === 看着 ? 图.querySelector('ol')?.scrollLeft : null;
     看着 = 名;
     图.hidden = !g;
-    图.style.minHeight = g && !料.进度(名) && 图.offsetHeight ? `${图.offsetHeight}px` : ''; // 没开进度的只有一句话，卡片照样留这么高，上面的河不跟着跳
-    图.innerHTML = g ? 路线图(g, 料.进度(名), 头像(g.组长, { px: 40 })) : '';
+    图.style.minHeight = g && !料.进度(名) && 图.childElementCount ? `${图.offsetHeight}px` : ''; // 没开进度的，卡片照样留原来那么高，上面的河不跟着跳
+    图.innerHTML = g ? 路线图(g, 料.进度(名), 头像(g.组长, { px: 40 }), 数.最近做成(料, g)) : '';
     if (滑到 == null) 对准(); else 图.querySelector('ol')?.scrollTo(滑到, 0); // 只是料变了重画：停在原处
   }
   function 对准() { // 路线图窄得要横着滑时，先露出走到的那一段

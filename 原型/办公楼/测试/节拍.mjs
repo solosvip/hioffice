@@ -1,10 +1,11 @@
 // 画面的钟由测试一拍一拍推，一拍就是屏幕刷新一下：数一秒画几帧，机器忙不忙都一样；小人走三秒的路，几百毫秒就推完。
 // 用法：await 页.addInitScript(节拍)；页面开好以后在页面里 await __接拍()，再 await __走拍(推几下, 屏幕一秒刷新几下)。
 //   __接拍({ 连定时: true })  往后新定的 setTimeout、setInterval 也归这只钟（隔一会儿看一眼、过半秒收走这类），不写就照真时间走
-//   __真帧()                  等屏幕真的刷新两下：窗口变了大小，要真刷新过页面才收到通知
+//   __真帧()                  等屏幕真的刷新完一下：窗口变了大小，要真刷新过页面才收到通知。一下要几十毫秒，能推钟就别等它
 // 接手以后别再用 playwright 的 page.clock 钉时钟，两边会打架；也别用它的 waitForFunction 等，那个靠画面循环来看，钟不推就一直不看。
 export function 节拍() {
   const 帧 = window.requestAnimationFrame.bind(window), 撤帧 = window.cancelAnimationFrame.bind(window), 几点 = performance.now.bind(performance);
+  const 真等 = window.setTimeout.bind(window);
   let 钟 = null, 等着 = new Map(), 这批 = new Map(), 闹钟 = null, 号 = 0; // 号往负里数，和浏览器自己发的不重
   performance.now = () => 钟 ?? 几点();
   window.requestAnimationFrame = (f) => {
@@ -22,8 +23,8 @@ export function 节拍() {
     };
     window[撤] = (n) => { if (!闹钟?.delete(n)) 真撤(n); };
   }
-  window.__真帧 = () => new Promise((好) => 帧(() => 帧(好)));
-  // 接过来以后要的帧都先记着。手头已经要出去的那一帧得等它真的走完（机器忙时可能好几秒），所以等两个真帧
+  window.__真帧 = () => new Promise((好) => 帧(() => 真等(好, 0))); // 刷新时先叫这些，再排版、再说谁变了大小：等到下一件事，这一下才算完
+  // 接过来以后要的帧都先记着。手头已经要出去的那一帧得等它真的走完（机器忙时可能好几秒）：它排在前面，等到我们这一下它就走完了
   window.__接拍 = ({ 连定时 = false } = {}) => {
     钟 = 几点();
     if (连定时) 闹钟 = new Map();

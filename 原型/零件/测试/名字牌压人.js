@@ -8,22 +8,31 @@ import { 样例, 大小们 } from './早会底子.mjs';
 export function covered() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
-  const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
-  const v = meeting.seats[0].pos.clone(), 落在 = new Map(); // 网格 → 每个顶点在屏幕上哪儿：一个网格要和十几块牌子比，只算一回
+  const camera = meeting.stage.camera, { left, top, width, height } = document.querySelector('#people').getBoundingClientRect();
+  // 网格 → 每个顶点在屏幕上哪儿、一共占了哪一块：一个网格要和十几块牌子比，只算一回。一个小人两万个点，三步并成一步，不在里头问浏览器
+  const 落在 = new Map(), M = new meeting.stage.THREE.Matrix4();
   const spots = (mesh) => {
     if (落在.has(mesh)) return 落在.get(mesh);
     const a = mesh.geometry.attributes.position, at = new Float64Array(a.count * 2);
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
     mesh.updateWorldMatrix(true, false);
+    const m = M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld).elements;
     for (let i = 0; i < a.count; i++) {
-      v.fromBufferAttribute(a, i).applyMatrix4(mesh.matrixWorld).project(camera);
-      at[2 * i] = view.left + ((v.x + 1) / 2) * view.width;
-      at[2 * i + 1] = view.top + ((1 - v.y) / 2) * view.height;
+      const x = a.getX(i), y = a.getY(i), z = a.getZ(i), w = m[3] * x + m[7] * y + m[11] * z + m[15];
+      const px = left + (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2) * width;
+      const py = top + ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2) * height;
+      at[2 * i] = px; at[2 * i + 1] = py;
+      if (px < l) l = px;
+      if (px > r) r = px;
+      if (py < t) t = py;
+      if (py > b) b = py;
     }
-    落在.set(mesh, at);
-    return at;
+    落在.set(mesh, { at, l, r, t, b });
+    return 落在.get(mesh);
   };
   const inside = (mesh, box, edge) => { // 这个网格有没有顶点落进框里（离框边 edge 像素以内不算）
-    const at = spots(mesh), l = box.left + edge, r = box.right - edge, t = box.top + edge, b = box.bottom - edge;
+    const 占 = spots(mesh), { at } = 占, l = box.left + edge, r = box.right - edge, t = box.top + edge, b = box.bottom - edge;
+    if (占.r <= l || 占.l >= r || 占.b <= t || 占.t >= b) return false; // 整块都碰不着，不用一个一个点看
     for (let i = 0; i < at.length; i += 2) if (at[i] > l && at[i] < r && at[i + 1] > t && at[i + 1] < b) return true;
     return false;
   };
@@ -125,7 +134,7 @@ const 长名 = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g
 // 换一份快照、换一种窗口大小，都停稳了再量。窗口先变，快照后到
 const 摆上 = async ({ page, f, 推 }, 快照, [width, height]) => {
   await page.setViewportSize({ width, height });
-  await f.evaluate(async (宽) => { while (Math.abs(innerWidth - 宽) > 40) await window.__真帧(); }, width);
+  await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); }, width);
   await 推(快照);
 };
 const 几组 = (组数们) => async (场) => {
@@ -175,17 +184,18 @@ async function 走了又回来({ f, eq, 推 }) {
   eq(见过[3], 见过[1], '同样这 8 组走掉再回来，画面里的形状数和原来一样');
 }
 
-const 只要会场 = true; // 这几段只看会场
+const 看牌子 = { 只要会场: true, 只摆: true };
 export const 名字牌的段 = {
-  '名字牌：14 组': [{ 只要会场 }, 几组([14])],
-  '名字牌：12 组': [{ 只要会场 }, 几组([12])],
-  '名字牌：10 组': [{ 只要会场 }, 几组([10])],
-  '名字牌：8 组': [{ 只要会场 }, 几组([8])],
-  '名字牌：1、4、5 组': [{ 只要会场 }, 几组([1, 4, 5])],
-  '长名字：14 组': [{ 只要会场 }, 长名几组([14])],
-  '长名字：12 组': [{ 只要会场 }, 长名几组([12])],
-  '长名字：8、10 组': [{ 只要会场 }, 长名几组([8, 10])],
-  '停稳以后一动不动：8 组长名字': [{ 只要会场 }, 一动不动('8 组长名字', 长名(many(样例(), 8)), 大小们[0])],
-  '停稳以后一动不动：14 组': [{ 只要会场 }, 一动不动('14 组', many(样例(), 14), 大小们[3])],
-  组走了又回来: [{ 只要会场 }, 走了又回来],
+  '名字牌：14 组': [看牌子, 几组([14])],
+  '长名字：14 组': [看牌子, 长名几组([14])],
+  '名字牌：12 组': [看牌子, 几组([12])],
+  '长名字：12 组': [看牌子, 长名几组([12])],
+  '名字牌：4、5 组': [看牌子, 几组([4, 5])],
+  '长名字：10 组': [看牌子, 长名几组([10])],
+  '名字牌：10 组': [看牌子, 几组([10])],
+  '长名字：8 组': [看牌子, 长名几组([8])],
+  '名字牌：1、8 组': [看牌子, 几组([1, 8])],
+  '停稳以后一动不动：14 组': [看牌子, 一动不动('14 组', many(样例(), 14), 大小们[3])],
+  '停稳以后一动不动：8 组长名字': [看牌子, 一动不动('8 组长名字', 长名(many(样例(), 8)), 大小们[0])],
+  组走了又回来: [{ 只要会场: true }, 走了又回来],
 };

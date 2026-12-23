@@ -43,6 +43,14 @@ function 假画笔() {
   };
 }
 
+// 玻璃底下的磨砂也省掉：画面每动一下，那片模糊都要处理器重算一遍，几段同时走就全堵在这上面。
+// 模糊改成 0，不是整个去掉：去掉了，玻璃里固定定位的东西会换参照物，摆的位置就和真的不一样了
+function 不磨砂() {
+  const 样 = new CSSStyleSheet();
+  样.replaceSync(':root { --glass-filter: blur(0px) !important; }');
+  document.adoptedStyleSheets = [样];
+}
+
 export async function 开浏览器({ 真画 = false, ...参数 } = {}) {
   const { chromium, webkit } = createRequire(`${夹}/package.json`)('playwright-core');
   if (process.env.ENGINE === 'webkit') return webkit.launch();
@@ -52,6 +60,7 @@ export async function 开浏览器({ 真画 = false, ...参数 } = {}) {
   b.newContext = async (...话) => {
     const 间 = await 开一间(...话);
     await 间.addInitScript(假画笔);
+    await 间.addInitScript(不磨砂);
     return 间;
   };
   return b;
