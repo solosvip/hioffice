@@ -11,6 +11,9 @@ export function moodOf(p) {
   return { st, text };
 }
 
+// 快照说「等你」，问着的事却已经撤下了（刚交上去快照还没跟上，或者看不到问答台）：退回它本来忙不忙
+export const calmed = (p) => (p.忙 === true ? '在忙' : p.忙 === false ? '闲着' : '在岗');
+
 // 几个人里忙着几个：{ busy, known }；known 是看得出忙不忙的有几个，一个都看不出时别写「0 个在忙」
 export function busyOf(people) {
   const known = people.filter((p) => p.忙 !== null && p.忙 !== undefined);

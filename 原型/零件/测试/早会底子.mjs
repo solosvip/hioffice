@@ -16,7 +16,8 @@ import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 import { 节拍 } from '../../办公楼/测试/节拍.mjs';
 
-export const 样例 = () => JSON.parse(readFileSync(new URL('../../../看板/测试/样例快照.json', import.meta.url), 'utf8'));
+const 读 = (名) => () => JSON.parse(readFileSync(new URL(`../../../看板/测试/${名}.json`, import.meta.url), 'utf8'));
+export const 样例 = 读('样例快照'), 忙闲样例 = 读('样例快照-忙闲'); // 前一份看不出谁在忙，都写在岗；后一份七种样子各有人
 export const 大小们 = [[1440, 900], [1728, 1080], [1100, 760], [900, 900], [960, 640], [1951, 1308]]; // 900 那个是右半边挪到下面的版式；960×640 是应用最小窗口；1951 是用户平时开的
 export const 照抄 = (check) => (得, 要, 条) => { // 两样东西写出来一模一样才算对
   const [a, b] = [JSON.stringify(得), JSON.stringify(要)];

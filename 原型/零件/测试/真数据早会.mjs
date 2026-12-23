@@ -5,6 +5,7 @@
 import { 分段走 } from '../../办公楼/测试/分段.mjs';
 import { 成段, 样例, 大小们 } from './早会底子.mjs';
 import { 规则 } from './早会规则.mjs';
+import { 忙闲规则 } from './早会忙闲.js';
 import { 名字牌的段 } from './名字牌压人.js';
 import { 画几帧的段 } from './会场画几帧.js';
 
@@ -232,7 +233,7 @@ async function 特殊画面({ f, check, eq, 推, 走, 拍 }) {
 
 const 有 = (参) => process.argv.includes(参);
 const 一起 = { 同时: 8 }; // 开一页有一多半时间在等文件，只照几个核开几页的话，核都闲着
-if (有('--只规则')) await 分段走({ 规则 });
+if (有('--只规则')) await 分段走({ 规则, 忙闲规则 });
 else if (有('--画几帧')) await 分段走(成段(画几帧的段), 一起);
 else {
   await 分段走({ // 久的写在前面
@@ -246,5 +247,6 @@ else {
       交得慢: [{}, 交得慢],
     }),
     规则,
+    忙闲规则,
   }, 一起);
 }

@@ -34,7 +34,7 @@ class 摆的:
     def 名单(self, 旧的也行=False):
         self.问过 += 1
         if self.坏:
-            raise self.坏
+            raise self.坏.with_traceback(None)                                  # 同一个错再抛一遍，来路会越接越长，看着就不是同一个了
         return self.有
 
     def 记录(self, 编号):

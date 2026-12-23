@@ -7,7 +7,7 @@
 //   newAsks(记过的, 数据, { first })  这次新冒出来的在等你（第一次打开不算）
 //   pickFloor / keepFloor / stateOf  该看哪一层；正看着的层没人了；画面上要不要盖一句话
 import { beijing, looksOf } from './feed.js';
-import { moodOf } from './moods.js';
+import { calmed, moodOf } from './moods.js';
 
 const STEP = { 做完: 'done', 在做: 'doing', 没做: 'todo' };
 const KIND = { 问: ['waiting', '问你：'], 答: ['duty', '你答了：'], 做完: ['done', '做完：'] };
@@ -23,9 +23,6 @@ const when = (t, now) => {
 
 // 带「去」的是停在终端里等点头的那一下：问答台上没有这件，只能切过去
 const toAsk = (x) => ({ 号: x.号, 版本: x.版本, raw: x.问, 高危: x.高危, 急: x.急, since: x.从, 去: x.去 });
-
-// 快照说「等你」、问着的事却已经撤下了（刚交上去快照还没跟上，或者看不到问答台）：退回它本来忙不忙
-const calmed = (p) => (p.忙 === true ? '在忙' : p.忙 === false ? '闲着' : '在岗');
 
 // 在等你的人：这个状态从那件事问起，「在做」写成问的那句话。问答台上问的排前面，终端里等点头的排后面（它另有「切过去」）。
 // status 是神态（小人、圆点照它），text 是那几个字（office/moods.js）；忙是 true / false / null（看不出来）
