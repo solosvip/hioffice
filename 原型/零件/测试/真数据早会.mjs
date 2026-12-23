@@ -114,7 +114,7 @@ const dh = demo.byId('hioffice');
 eq([stateOf(dh), Math.round(progress(dh) * 1000), demo.groups.length], ['need', 550, 7], '示例数据的状态和进度和以前一样');
 
 // —— 二、走查 ——
-// 假的推送：替掉 EventSource，脚本自己决定什么时候来哪份快照、什么时候断
+// 假的推送：替掉 EventSource，脚本自己决定什么时候来哪份快照、什么时候断；连着推送的是最外面那页，往那页塞
 function fakeFeed() {
   window.__真数据 = { 答题: 0 };
   const all = [];
@@ -191,7 +191,7 @@ async function walk() {
     await f.waitForFunction(() => window.__m);
     return { ctx, page, f };
   }
-  const push = async (f, snap, wait = 300) => { await f.evaluate((s) => window.__推(s), snap); await f.waitForTimeout(wait); };
+  const push = async (f, snap, wait = 300) => { await f.page().evaluate((s) => window.__推(s), snap); await f.waitForTimeout(wait); };
   const still = (f) => f.waitForFunction(() => window.__m.meeting.seats.every((s) => !s.boss.path));
   // 等到名字牌不再挪地方（走完、镜头也停了）
   const settled = async (f) => {
@@ -435,7 +435,7 @@ async function walk() {
   eq((await heads(f))[0], '在等你看不到', '连不上问答台：「在等你」那栏标题也不写 0');
   await shot(page, '5-连不上问答台');
   await push(f, sample());
-  await f.evaluate(() => window.__断());
+  await f.page().evaluate(() => window.__断());
   await f.waitForTimeout(700); // 会场褪色有 0.3 秒过渡
   eq([...await screen(), await f.evaluate(() => document.querySelector('#board').dataset.link)],
     ['和看板断开了，正在重连', true, 'lost'], '和看板断开：写明，旧的在等你不摆，会场褪色');
