@@ -1,13 +1,14 @@
 // 总计划走一遍：展开 → 从计划里点「查看」答两件 → 那一项过一会儿做完 → 答 8F 的 CI，下一件先整理中、再出页面。
 // 自己开一个只读的静态服务（端口随机），不用开预览。只在 GitHub 上跑：python3 工具/云上跑.py 走查总计划
 // 页面里的事靠「等到它真的发生」，不数秒：机器忙的时候数秒不够，点早了答题网页还没加载完，点的那一下会白点。
-// 「过一会儿」是页面自己的钟，长短见 office/sample-source.js 开头：拨过去（fastForward 让到点的事各发生一次），不干等
+// 「过一会儿」是页面自己的钟，长短见 office/sample-source.js 开头：拨过去（fastForward 让到点的事各发生一次），不干等。
+// 要多拨两秒：机器忙的时候 playwright 的假钟会往回退一小截，正好拨那么久会差几毫秒没到点；到点的事只发生一次，多拨不会多做什么
 import { 起小服务 } from './小服务.mjs';
 import { 开浏览器 } from './开浏览器.mjs';
 import { 分段走 } from './分段.mjs';
 import { 在一间里, 走到头 } from './一间页.mjs';
 
-const ITEM_DONE = 9000, NEXT_ASK = 7000, PAGE_MADE = 4500;
+const SLACK = 2000, ITEM_DONE = 9000 + SLACK, NEXT_ASK = 7000 + SLACK, PAGE_MADE = 4500 + SLACK;
 const [browser, server] = await Promise.all([开浏览器(), 起小服务()]);
 const PAGE = `${server.根}/${encodeURIComponent('办公楼')}/office.html`;
 
