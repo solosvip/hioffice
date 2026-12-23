@@ -78,7 +78,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   }
   const 框住 = (w, h) => { renderer.setViewport(0, 布高 - h, w, h); renderer.setScissor(0, 布高 - h, w, h); renderer.setScissorTest(true); };
   // 换画布会把它清空：不等下一帧，当场补画上，不然会闪一下白。画之前先让名字牌、圆牌照新镜头站好，不然会场在变宽变窄时它们慢半拍
-  const 补一帧 = () => { if (framing) { for (const h of hooks) h(0, last / 1000); renderer.render(scene, camera); labels.render(scene, camera); } };
+  const 补一帧 = () => { if (framing) { for (const h of hooks) h(0, last / 1000); renderer.render(scene, camera); 挪牌子(); } };
   function resize(补画 = true) {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h || (w === 宽 && h === 高)) return;
@@ -96,7 +96,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   // centered：左右对准 x = 0，不写就对准这些点的正中
   // rims：谁也不许被左右两边切掉的东西 [{ at 正中, half 往两边各多宽, px 挂着的名字牌往两边各多少像素（可不写） }]。
   //   不用像 pts 那样留 margin，离两边至少 inset 像素就行；名字牌最多算到 half 的 TAG_MAX 倍，再长的由名字牌自己往里挪（名字牌让位.js）
-  let framing = null, glide = null;
+  let framing = null, glide = null, 动到 = 0; // 动到：上一次有动静是什么时候（见「多久画一回」）
   const _p = new THREE.Vector3(), _c = new THREE.Vector3();
   // elev（可选）：镜头从多高往下看（弧度），也可以给个函数 (宽, 高) → 弧度，格子变了按新形状重算
   function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, centered = false, rims = [], inset = 12, top: headroom = 0 } = {}) {
@@ -106,7 +106,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     if (from) { glide = { pos: camera.position.clone(), look: target.clone() }; camera.position.copy(from.pos); target.copy(from.look); camera.lookAt(target); }
   }
   function refit() {
-    glide = null;
+    glide = null; 动到 = performance.now();
     const w = host.clientWidth, h = host.clientHeight;
     camera.clearViewOffset();
     if (!framing || !w || !h) { camera.aspect = w / h || 1; camera.updateProjectionMatrix(); return; }
@@ -237,7 +237,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     const r = host.getBoundingClientRect(); // 不量画布：会场正变宽变窄时画布比会场大（见 铺）
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   };
-  host.addEventListener('pointermove', (e) => { pointerIn = true; toNdc(e); ray.setFromCamera(ndc, camera); hoverAt(); });
+  host.addEventListener('pointermove', (e) => { pointerIn = true; 动到 = performance.now(); toNdc(e); ray.setFromCamera(ndc, camera); hoverAt(); });
   host.addEventListener('pointerleave', () => { pointerIn = false; if (hovered) { hovered = null; host.style.cursor = ''; onHover?.(null); } });
   let hovered = null;
   function hit() {
@@ -263,16 +263,40 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   const hooks = new Set();
   let last = performance.now(), 下一帧 = 0;
   const ctx = { camera, pointerRay: null };
-  // 不是当前窗口时降到 20 帧（办法和数字照楼层页）：装进应用后只是被盖住一部分，系统仍当它看得见、照满帧画。
+  // —— 多久画一回（秒）：一直跟着屏幕满帧画的话，窗口摆着不动也要占大半个处理器核（工单 36） ——
+  //   有动静（有人在走、在蹦、从天上落，镜头在挪，鼠标在这块上动；停下后再顺半秒，落地还要弹两下）：0，屏幕刷新一下就画一下
+  //   放着不动（只剩呼吸、眨眼、转头、等你的人踮踮脚，幅度都小，看不出稀了）：隔一下画一下，60 的屏幕 30 帧，72 的 36 帧
+  //   不是当前窗口（只被盖住一部分时，系统仍当它看得见、照满帧叫它画）：20 帧，数字照楼层页
+  //   册子把会场整个盖住了：不画。被别的窗口整个盖住、收起来时不用管，系统自己就不叫它画了
+  const 稀 = 1 / 40, 更稀 = 1 / 20, 顺 = 500, 踮脚 = 0.15; // 跳得比「踮脚」低的不算动静（figure.js 里踮脚是 0.08～0.13）
   // 问最外层页面有没有焦点——早会嵌在「我的办公室」的框里，焦点在外层或答题框时，这个框自己会说没有
-  const FRAME_AWAY = 1 / 20;
   const away = () => { try { return !window.top.document.hasFocus(); } catch { return false; } }; // 读不到最外层（问答台里看方案）就照常画
+  const 看得见 = () => window.frameElement?.checkVisibility?.({ opacityProperty: true }) ?? true;
+  function 隔多久(t) {
+    if (away()) return 更稀;
+    if (tweens.size || glide || [...figs].some((f) => f.path || f.jump?.height > 踮脚)) 动到 = t;
+    return t - 动到 < 顺 ? 0 : 稀;
+  }
+  // 名字牌和头顶的牌子是网页元素，挪一回，网页就要把它们重画一回。一呼一吸只动几丝：攒到四分之一像素再挪，看不出差别
+  let 挪过 = [];
+  function 挪牌子() {
+    const 在 = [];
+    scene.traverseVisible((o) => {
+      if (!o.isCSS2DObject) return;
+      _p.setFromMatrixPosition(o.matrixWorld).project(camera);
+      在.push([o, ((_p.x + 1) / 2) * 宽, ((1 - _p.y) / 2) * 高]);
+    });
+    if (在.length === 挪过.length && 在.every(([o, x, y], i) => o === 挪过[i][0] && Math.hypot(x - 挪过[i][1], y - 挪过[i][2]) < 0.25)) return;
+    挪过 = 在;
+    labels.render(scene, camera);
+  }
+  // 不画的那几下也照样要下一帧、醒来看一眼：试过用闹钟睡过去，应用里花的一样多，帧却隔得忽长忽短
   function loop(t) {
     下一帧 = requestAnimationFrame(loop);
-    const idle = away(), gap = (t - last) / 1000;
-    if (idle && gap < FRAME_AWAY - 0.002) return;
+    const 隔 = 隔多久(t), gap = (t - last) / 1000;
+    if (gap < 隔 - 0.002 || !看得见()) return;
     // 画得稀了每步就得迈大些，走路、转身、镜头才不变慢；当前窗口照旧一步最多 0.05 秒，切回来第一下不会猛跳
-    const dt = Math.min(idle ? 1 / 15 : 0.05, gap);
+    const dt = Math.min(隔 === 更稀 ? 1 / 15 : 0.05, gap);
     resize(false);
     last = t;
     for (const tw of tweens) {
@@ -293,7 +317,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
       f.root.scale.setScalar((f.lead ? LEAD : 1) * f.size);
     }
     renderer.render(scene, camera);
-    labels.render(scene, camera);
+    挪牌子();
   }
   下一帧 = requestAnimationFrame(loop);
 

@@ -184,6 +184,27 @@ await 走几段({
     check(里外 === '4,4', '刚答掉一件：快照还没跟上，标签和会场一起减到 4', 里外);
   }],
 
+  // 头一组的事都答完了，它那张卡从「在等你」挪到「在岗」，再挪回来
+  卡片换栏: async ({ p, 会, 写, check }) => {
+    const { 等你的数 } = 手(p), 几件 = 样例.组.flatMap((g) => g.在等你).length;
+    const 等到 = (数) => 等你的数.filter({ hasText: new RegExp(`^${数}$`) }).waitFor({ timeout: 30000 });
+    await 等到(几件);
+    await 会.locator('body').evaluate(() => {
+      const 真的 = Element.prototype.animate;
+      window.__滑了 = 0;
+      Element.prototype.animate = function 数着(...参) { if (this.matches('.card')) window.__滑了++; return 真的.apply(this, 参); };
+    });
+    const 滑了 = () => 会.locator('body').evaluate(() => { const 几张 = window.__滑了; window.__滑了 = 0; return 几张; });
+    写({ 组: 样例.组.map((g) => (g === 头一组 ? { ...g, 在等你: [] } : g)) });
+    await 等到(几件 - 头一组.在等你.length);
+    const 平常 = await 滑了();
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    写({ 组: 样例.组 });
+    await 等到(几件);
+    const 少动画 = await 滑了();
+    check(平常 > 0 && 少动画 === 0, '侧栏的卡片换栏时滑过去；系统设了「减弱动态效果」就直接到位', `平常滑了 ${平常} 张，减弱以后 ${少动画} 张`);
+  },
+
   // 问不到的时候照实说
   问不到: async ({ p, 写, check }) => {
     const { 标签, 等标签 } = 手(p);
@@ -204,4 +225,4 @@ await 走几段({
     check(!早.数 && (await 等你的数.textContent()) === '—', '和看板断开了：早会的件数里外都不留旧的', 印(早));
     check(坏.补.startsWith('断开前：') && 坏.数 === String(await 里面(p, '出问题').locator('.rows .row').count()), '另外几张先说断了，再说断开前，和页里还摆着的一样', 印(坏));
   },
-}, { 先, 同时: 5 });
+}, { 先, 同时: 6 });

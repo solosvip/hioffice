@@ -173,7 +173,9 @@ export function 长河(root, { 点了 } = {}) {
     const 去 = 在 < 0 ? (步 > 0 ? 0 : 顺.length - 1) : Math.min(顺.length - 1, Math.max(0, 在 + 步));
     牌.冒(河.querySelector(`[data-id="${CSS.escape(顺[去].号)}"]`));
   });
-  new ResizeObserver(() => { if (河.clientWidth && 河.clientWidth !== 宽过) { 宽过 = 河.clientWidth; 画(); 对准(); } }).observe(河);
+  // 下一帧再重画：就在回调里画的话，它自己的高矮跟着变，Mac 的网页内核会报一句「ResizeObserver loop」
+  const 跟宽 = () => { if (河.clientWidth && 河.clientWidth !== 宽过) { 宽过 = 河.clientWidth; 画(); 对准(); } };
+  new ResizeObserver(() => requestAnimationFrame(跟宽)).observe(河);
 
   return {
     说, 匀开, 看项目: 选,

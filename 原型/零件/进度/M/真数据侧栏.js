@@ -128,6 +128,7 @@ function detail(model, g, expanded) {
 export function createLiveSide(el, model, { onSelect, onLook, onHover }) {
   let id = null, hoverId = null;
   const expanded = new Set(); // 哪几个人的「在做」展开着
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   function render() {
     const g = id && model.byId(id);
@@ -139,8 +140,8 @@ export function createLiveSide(el, model, { onSelect, onLook, onHover }) {
       const tx = li.querySelector('.pp-do');
       li.classList.toggle('over', !tx.hasAttribute('data-open') && tx.scrollHeight > tx.clientHeight + 1);
     }
-    // 卡片换栏时从旧位置滑过去
-    for (const c of el.querySelectorAll('.card')) {
+    // 卡片换栏时从旧位置滑过去；系统里设了「减弱动态效果」的，直接到位
+    if (!calm.matches) for (const c of el.querySelectorAll('.card')) {
       const a = before.get(c.dataset.id), b = c.getBoundingClientRect();
       if (a && Math.abs(a.left - b.left) + Math.abs(a.top - b.top) > 2) {
         const from = { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` };
