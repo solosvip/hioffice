@@ -1,0 +1,63 @@
+// 比样式.mjs 用的两样：收样式 在网页里跑，把每个元素算出来的样式记下来；差在哪 拿三份来比（主线两遍、这条分支一遍）。
+
+// 参.只看：只收认得上的（按钮）。一份 = { 名们: 样式名, 值们: 出现过的值, 件们: [{ 路, 谁, 字, 值: 每样是 值们 里第几个 }] }，值重复得多，存号省地方。
+// 路：从 body 往下第几个孩子，一层层写；::before、::after 有内容的单算一件。画布和图标里头的不收，跟着外面那个走
+export function 收样式({ 只看 }) {
+  const 值们 = [], 号们 = new Map(), 件们 = [];
+  const 记 = (值) => { if (!号们.has(值)) { 号们.set(值, 值们.length); 值们.push(值); } return 号们.get(值); };
+  // 按书写方向又写一遍的（inline、block）和照宽高算出来的不收：同一处差别会报两三遍
+  const 名们 = [...getComputedStyle(document.body)].filter((名) => !/(^|-)(inline|block)(-|$)|^(perspective|transform)-origin$/.test(名));
+  const 顺色 = (值) => 值.replace(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g, (_, r, g, b, a) => { // 混出来的颜色写法不一样，看着是同一个
+    const 三 = [r, g, b].map((x) => Math.round(x * 255)).join(', ');
+    return a === undefined || a === '1' ? `rgb(${三})` : `rgba(${三}, ${+(+a).toFixed(3)})`;
+  });
+  const 收 = (e, 路, 谁, 假) => {
+    const 样 = getComputedStyle(e, 假);
+    if (假 && ['none', 'normal'].includes(样.content)) return;
+    件们.push({ 路: 路 + (假 ?? ''), 谁: 谁 + (假 ?? ''), 字: e.textContent.trim().replace(/\s+/g, ' ').slice(0, 16), 值: 名们.map((名) => 记(顺色(样.getPropertyValue(名)))) });
+  };
+  const 半 = (x) => Math.round(x * 2) / 2;
+  const 走 = (e, 路, 外) => {
+    const 框 = e.getBoundingClientRect(), 类 = typeof e.className === 'string' && e.className ? `.${e.className.trim().replace(/\s+/g, '.')}` : '';
+    if (!只看 || e.matches(只看)) {
+      const 谁 = e.tagName.toLowerCase() + 类;
+      收(e, 路, 谁);
+      件们.at(-1).摆 = [框.x - 外.x, 框.y - 外.y, 框.width, 框.height].map(半).join(' '); // 摆在外面那个的哪儿：只看自己挪没挪，不跟着外面的一起报
+      收(e, 路, 谁, '::before'); 收(e, 路, 谁, '::after');
+    }
+    if (/^(svg|canvas|iframe)$/i.test(e.tagName)) return;
+    [...e.children].forEach((x, i) => { if (!/^(script|style|link|template)$/i.test(x.tagName)) 走(x, `${路}/${i}`, 框); });
+  };
+  走(document.body, '', document.body.getBoundingClientRect());
+  return { 名们, 值们, 件们 };
+}
+
+// 三份各是一串（一层框一份）。→ { 差: [{ 谁, 哪样, 原, 新, 字, 几处 }], 比了: 几个元素, 底噪: 主线自己两遍就不一样的有几项 }
+export function 差在哪(甲们, 乙们, 新们) {
+  const 差 = new Map(), 报 = (谁, 哪样, 原, 新, 字) => {
+    const 键 = [谁, 哪样, 原, 新].join('\n'), 有 = 差.get(键);
+    if (有) 有.几处 += 1; else 差.set(键, { 谁, 哪样, 原, 新, 字, 几处: 1 });
+  };
+  let 比了 = 0, 底噪 = 0;
+  if (甲们.length !== 新们.length) 报('整页', '几层框', 甲们.length, 新们.length, '');
+  新们.forEach((新, 层) => {
+    const [甲, 乙] = [甲们[层], 乙们[层]].map((份) => ({ 份, 按路: new Map(份?.件们.map((x) => [x.路, x])) }));
+    const 值 = (份, 件, i) => 份.值们[件.值[i]], 色 = 新.名们.indexOf('color');
+    for (const 件 of 新.件们) {
+      const 原 = 甲.按路.get(件.路), 又 = 乙.按路.get(件.路);
+      if (!原 || !又) { if (原 || 又) 底噪 += 1; else 报(件.谁, '有没有', '没有', '有', 件.字); continue; }
+      比了 += 1;
+      if (原.摆 !== 又.摆) 底噪 += 1; else if (原.摆 !== 件.摆) 报(件.谁, '摆在哪', 原.摆, 件.摆, 件.字);
+      新.名们.forEach((名, i) => {
+        const [旧, 旧2, 现] = [值(甲.份, 原, i), 值(乙.份, 又, i), 值(新, 件, i)];
+        if (旧 !== 旧2) { 底噪 += 1; return; }
+        if (旧 === 现) return;
+        if (i !== 色 && 旧 === 值(甲.份, 原, 色) && 现 === 值(新, 件, 色)) return; // 跟着字的颜色走的（边线、光标、描边），报字的颜色就够
+        报(原.谁 === 件.谁 ? 件.谁 : `${件.谁}（原来 ${原.谁}）`, 名, 旧, 现, 件.字);
+      });
+    }
+    const 现有 = new Set(新.件们.map((x) => x.路));
+    for (const x of 甲.份?.件们 ?? []) if (!现有.has(x.路)) { if (乙.按路.has(x.路)) 报(x.谁, '有没有', '有', '没有', x.字); else 底噪 += 1; }
+  });
+  return { 差: [...差.values()], 比了, 底噪 };
+}
