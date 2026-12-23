@@ -124,15 +124,24 @@
 .bus .past i { width: 8px; height: 8px; border-radius: 2px; } /* 令牌例外：方块太小，圆角 2 */
 [data-bad] .kind { color: var(--color-error-strong); font-weight: 600; }
 .embed, .embed body { overflow: hidden; }
-/* 一件任务都没有时的样例行：和真的一个样，只是淡；指上去、键盘停上去就亮起来。整行能点 */
-.river ol .row.eg { position: relative; height: auto; min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+/* 一件任务都没有时的样例行：和真的一个样，只是淡；指上去、键盘停上去，白的那半垫一块圆角灰、字亮起来。整行能点 */
+.river ol .row.eg { position: relative; z-index: 1; height: auto; min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+.eg::before { /* 离卡边、离牌子各 8，字在里头不贴边 */
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px calc(var(--board) + 8px) 4px calc(8px - var(--pad));
+  border-radius: var(--radius-sm);
+  transition: background var(--duration-state-change) var(--ease-move);
+}
 .eg .who h3, .eg .who .kind { color: var(--ink-3); transition: color var(--duration-state-change) var(--ease-move); }
-.eg .who .kind { overflow: visible; white-space: normal; }
-.eg .day::after { background: var(--color-idle); } /* 「现在」那条线也跟着淡 */
+.eg .who .kind { overflow: visible; white-space: normal; text-wrap: balance; } /* 两行就两行匀着，末行不剩一两个字 */
+.river ol .eg .day::after { background: var(--color-idle); } /* 「现在」那条线也跟着淡 */
 .eg .flap i { background: color-mix(in srgb, var(--white) 8%, var(--ink)); color: color-mix(in srgb, var(--white) 56%, transparent); }
-.take { position: absolute; z-index: 2; inset: 0; width: 100%; padding: 0; border-radius: var(--radius-sm); }
-.take:focus-visible { outline-offset: -2px; }
-.eg:is(:hover, :focus-within) { background: var(--fill); }
+.take { position: absolute; z-index: 2; inset: 0; width: 100%; padding: 0; }
+.take:focus-visible { outline: none; } /* 焦点圈画在那块圆角灰上 */
+.eg:has(.take:focus-visible)::before { outline: 2px solid var(--st-done); outline-offset: -2px; }
+.eg:is(:hover, :focus-within)::before { background: var(--fill); }
 .eg:is(:hover, :focus-within) .who h3 { color: var(--ink); }
 .eg:is(:hover, :focus-within) .who .kind { color: var(--ink-2); }
 .eg:is(:hover, :focus-within) .flap i { color: var(--white); }
