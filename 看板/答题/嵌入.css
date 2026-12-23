@@ -1,18 +1,18 @@
 /* 问答台嵌在看板「查看」面板里的样子：只剩一件事的卡片，接上看板的玻璃面板。
-   排在问答台自己的样式和 base.css 后面；颜色、圆角、阴影只引用 base.css 的令牌。
+   排在问答台自己的样式和 base.css 后面；颜色、圆角、阴影、字号只引用令牌。
    问答台的类名变了，这里对不上只会露出原样，不影响答题。 */
 
 :root {
   color-scheme: light;
   --line-2: color-mix(in srgb, var(--ink) 14%, transparent);
   --ring: color-mix(in srgb, var(--ink) 12%, transparent);
-  --accent: color-mix(in srgb, var(--st-waiting) 58%, var(--ink));
+  --accent: var(--ink-heed);
   --rec: var(--st-done);
   --on-ink: var(--white);
   --on-accent: var(--white);
 }
 html, body { background: transparent; }   /* 透出外面那块玻璃；两边的 color-scheme 都是 light 才透得出来 */
-body { font: 14px/1.6 var(--font); color: var(--ink); }
+body { font: var(--text-body-lg)/1.6 var(--font); color: var(--ink); }
 
 /* 只留中间那一列：左栏、页头、手机细栏、额度、别的事都不要 */
 .app { display: block; position: static; overflow: visible; height: 100%; }
@@ -28,7 +28,7 @@ body { font: 14px/1.6 var(--font); color: var(--ink); }
 .feed .brief { padding: 0 4px; }
 .feed .bhead { flex-wrap: wrap; row-gap: 8px; }
 .feed .brief .bside { width: auto; max-width: 100%; flex-flow: row wrap; } /* 小窗口里两块牌放不下一行就换行，不被切掉 */
-.feed .btitle { margin-top: 8px; font-size: 19px; line-height: 28px; }
+.feed .btitle { margin-top: 8px; font-size: var(--text-headline-md); line-height: 28px; }
 .feed .cards { margin: 16px 4px 0; } /* 和上面的标题、红框对齐到同一条线 */
 .feed .card { box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1); }
 .feed .resbox { margin-top: 16px; }
@@ -38,18 +38,24 @@ body { font: 14px/1.6 var(--font); color: var(--ink); }
 .feed .batch:not(:has(.bfoot)) { padding-bottom: 16px; }
 /* 面板窄时问答台按手机排版，输入框放大到 16px 是给手机防缩放的；用鼠标的不用，和面板宽时一样大 */
 @media (pointer: fine) {
-  body .composer textarea, body .npop textarea { font-size: 14px; }
+  body .composer textarea, body .npop textarea { font-size: var(--text-body-lg); }
 }
 
 /* 放大看原型、批注、贴图时是整层盖住的，要实底 */
 .viewer { background: var(--paper); }
 .toasts { top: 12px; right: 12px; left: auto; }
 
+/* 黑按钮和 hioffice 别处一样（用户 2026-12-22 定）：两头全圆；提交是单独的大按钮，44 高 */
+.app .primary { border-radius: var(--radius-full); font-weight: 600; }
+.app .primary:hover { opacity: 1; background: var(--color-primary-hover); }
+.app .primary:active { transform: scale(0.97); }
+.feed .bfoot .primary, .feed .bfoot .ghost { height: 44px; padding: 0 16px; border-radius: var(--radius-full); }
+
 /* 已经答过的：照问答台「已提交」里的样子摆，上面说一句 */
 .dback { justify-content: flex-end; margin: 0 0 12px; }
 .dback .vback, .dback:not(:has(.seg)) { display: none; }
 body[data-hio="答过"] #feedIn::before, body[data-hio="撤回"] #feedIn::before {
-  display: block; margin: 0 0 16px; padding: 12px 16px; border-radius: var(--r-s); font-size: 13px; font-weight: 600; line-height: 20px;
+  display: block; margin: 0 0 16px; padding: 12px 16px; border-radius: var(--r-s); font-size: var(--text-label-lg); font-weight: 600; line-height: 20px;
   background: color-mix(in srgb, var(--st-working) 14%, var(--white)); color: color-mix(in srgb, var(--st-working) 38%, var(--ink));
 }
 body[data-hio="答过"] #feedIn::before { content: "这件已经答过了，下面是当时的回答"; }
@@ -64,8 +70,8 @@ body[data-hio="交了"] .toasts, body[data-hio="没了"] .toasts { display: none
 .hio-card i { width: 56px; height: 56px; margin-bottom: 12px; border-radius: 50%; display: grid; place-items: center;
   background: color-mix(in srgb, var(--st-working) 16%, var(--white)); color: color-mix(in srgb, var(--st-working) 70%, var(--ink)); }
 .hio-card i svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.hio-card b { font-size: 17px; font-weight: 650; line-height: 24px; }
-.hio-card span { font-size: 13px; line-height: 20px; color: var(--ink-3); }
+.hio-card b { font-size: var(--text-title-lg); font-weight: 650; line-height: 24px; }
+.hio-card span { font-size: var(--text-body-md); line-height: 20px; color: var(--ink-3); }
 body[data-hio="找不到"] .hio-card i { background: var(--fill); color: var(--ink-3); }
 
 @media (prefers-reduced-motion: no-preference) {

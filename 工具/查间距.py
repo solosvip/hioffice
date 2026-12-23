@@ -43,7 +43,7 @@ def 遮(配):
 
 def 不算尺寸(名):
     """这个自定义变量存的是圆角、字号、阴影或模糊（看名字）。字号按整段认 fs：--offset 里也有这两个字母。"""
-    return 名.startswith('--r-') or bool({'fs', 'font', 'radius'} & set(名[2:].split('-'))) or bool(re.search('shadow|blur|filter', 名))
+    return 名.startswith(('--r-', '--text-')) or bool({'fs', 'font', 'radius'} & set(名[2:].split('-'))) or bool(re.search('shadow|blur|filter', 名))
 
 
 def 查文(文):

@@ -1,12 +1,11 @@
 /* 进度方案共用的外壳：方案自己加的令牌、玻璃、演示按钮、格子、飘字、状态小牌 */
 :root {
   /* 组的颜色：和小人调色板一致（原型/办公楼/figure.js 的 PALETTE） */
-  --c-coral: #ec7d52; --c-apricot: #f39b45; --c-lemon: #f1c347; --c-matcha: #9cc25c; --c-mint: #3dbd8a;
-  --c-teal: #2fb3c4; --c-ocean: #4a8de6; --c-haze: #8ea8d8; --c-grape: #8d72e4; --c-lavender: #b79deb;
-  --c-peach: #f09aa6; --c-cherry: #e35d5f; --c-cocoa: #a8764f; --c-oat: #e5d2b2; --c-cloud: #f3f1ec;
-  /* 状态的字色：浅底上的深一号，保证对比度 */
-  --ink-need: #8a4f00;
-  --ink-stuck: #4b5059;
+  --c-coral: var(--color-group-coral); --c-apricot: var(--color-group-apricot); --c-lemon: var(--color-group-lemon);
+  --c-matcha: var(--color-group-matcha); --c-mint: var(--color-group-mint); --c-teal: var(--color-group-teal);
+  --c-ocean: var(--color-group-ocean); --c-haze: var(--color-group-haze); --c-grape: var(--color-group-grape);
+  --c-lavender: var(--color-group-lavender); --c-peach: var(--color-group-peach); --c-cherry: var(--color-group-cherry);
+  --c-cocoa: var(--color-group-cocoa); --c-oat: var(--color-group-oat); --c-cloud: var(--color-group-cloud);
   --focus: var(--st-done);
 }
 
@@ -26,31 +25,35 @@ body.bare #room { inset: 0; }
 
 /* 演示按钮 */
 .demo { position: fixed; left: 12px; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
-.demo .ttl { font-size: 13px; font-weight: 650; color: var(--ink-2); margin-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.demo .ttl { font-size: var(--text-label-lg); font-weight: 650; color: var(--ink-2); margin-right: 4px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; min-width: 0; }
 .demo button, .demo select {
-  flex: none; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
-  font: 600 13px var(--font); color: var(--ink); background: var(--glass-bg-strong); box-shadow: var(--shadow-1);
+  flex: none; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--radius-full); cursor: pointer;
+  font: 600 var(--text-label-lg) var(--font); color: var(--ink); background: var(--glass-bg-strong); box-shadow: var(--shadow-1);
 }
 .demo button:hover, .demo select:hover { background: var(--white); }
 .demo button[aria-pressed="false"] { color: var(--ink-3); }
 .demo button[aria-pressed="true"]::before { content: "● "; color: var(--st-working); }
-.demo label { flex: none; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.demo label { flex: none; display: flex; align-items: center; gap: 8px; font-size: var(--text-label-lg); font-weight: 600; color: var(--ink-2);
+  white-space: nowrap; }
 
 /* 飘字：有进展时冒一句 */
 .toast {
   position: absolute; left: 50%; bottom: 16px; z-index: 30; transform: translateX(-50%); max-width: calc(100% - 24px);
-  padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 8px 16px; border-radius: var(--radius-full); font-weight: 600; font-size: var(--text-label-lg); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--ink); color: var(--white); box-shadow: var(--shadow-2);
   animation: toast 2.5s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; pointer-events: none;
 }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } 10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 4px); } }
 
 /* 状态小牌：在等你 / 停了 / 在动 / 做完了 */
-.st { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; line-height: 20px; border-radius: 999px; font-size: 12px;
+.st { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; line-height: 20px; border-radius: var(--radius-full);
+  font-size: var(--text-label-md);
   font-weight: 650; white-space: nowrap; }
 .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.st.need { background: color-mix(in srgb, var(--st-waiting) 24%, transparent); color: var(--ink-need); }
-.st.stuck { background: var(--fill-hover); color: var(--ink-stuck); }
+.st.need { background: color-mix(in srgb, var(--st-waiting) 24%, transparent); color: var(--ink-heed); }
+.st.stuck { background: var(--fill-hover); color: var(--ink-2); }
 .st.stuck::before { background: var(--st-idle); }
 .st.moving { background: color-mix(in srgb, var(--st-working) 16%, transparent); color: var(--ink-2); }
 .st.moving::before { background: var(--st-working); }

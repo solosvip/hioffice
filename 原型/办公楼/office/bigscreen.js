@@ -64,7 +64,7 @@ export function showPlan(floor, needOf) {
 }
 
 const INK = '#f3f4f6', INK2 = '#a9afb8', INK3 = '#6b727c', LINE = 'rgba(255,255,255,0.1)';
-const GREEN = '#2fbf78', ORANGE = '#f4a21f';
+const GREEN = '#23b26d', ORANGE = '#f4a21f'; // 和 DESIGN.md 的 working、waiting 同一个颜色（画布里引用不了令牌）
 function fit(g, text, max) {
   if (g.measureText(text).width <= max) return text;
   while (text.length > 1 && g.measureText(text + '…').width > max) text = text.slice(0, -1);

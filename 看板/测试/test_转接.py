@@ -127,7 +127,7 @@ class 转得过去(起一对):
         self.assertEqual(int(头['Content-Length']), len(体))
 
     def test_嵌入用的三个文件给得出来(self):
-        for 名, 种 in (('base.css', 'text/css'), ('embed.css', 'text/css'), ('embed.js', 'text/javascript')):
+        for 名, 种 in (('base.css', 'text/css'), ('tokens.css', 'text/css'), ('embed.css', 'text/css'), ('embed.js', 'text/javascript')):
             码, 头, 体 = self.要(f'/__hioffice__/{名}')
             self.assertEqual((码, 头['Content-Type'].split(';')[0]), (200, 种), 名)
             self.assertTrue(体, 名)

@@ -13,7 +13,7 @@
 .waits[hidden] { display: none; }
 @media (max-width: 760px) { .waits { width: calc(100% - 24px); margin-top: 12px; } } /* 手机宽：离边和楼层页一样，都是 12 */
 .w-card { position: absolute; left: 0; right: 0; bottom: 0; height: var(--w-card-h);
-  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 99px; cursor: pointer;
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--radius-full); cursor: pointer;
   background: var(--glass-bg-strong); border: 1px solid color-mix(in srgb, var(--st-waiting) 40%, transparent); box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
   transform-origin: top center; transform: translateY(calc(var(--k, 0) * -1 * var(--peek))) scale(calc(1 - var(--k, 0) * var(--shrink)));
@@ -33,27 +33,29 @@
   display: inline-block;
   margin-right: 8px;
   padding: 0 8px;
-  border-radius: 99px;
-  font: 600 11px/16px var(--font);
+  border-radius: var(--radius-full);
+  font: 600 var(--text-label-sm)/16px var(--font);
   vertical-align: 1px;
   color: var(--white);
   background: color-mix(in srgb, var(--st-error) 76%, var(--ink));
 }
 .w-card .dot { width: 8px; height: 8px; }
 /* 圆点和名字在同一行，下面那行小字和名字对齐（用户 11-07） */
-.w-tx { flex: 1; min-width: 0; display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px; align-items: center; font-size: 13px;
+.w-tx { flex: 1; min-width: 0; display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px; align-items: center; font-size: var(--text-body-md);
   line-height: 20px; color: var(--ink); }
 .w-tx > small { grid-column: 2; }
 .w-tx b { font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.w-tx b small { font-size: 12px; line-height: 1; font-weight: 500; color: var(--ink-3); }
-.w-tx > small { font-size: 12px; line-height: 16px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.w-n { flex: none; padding: 0 8px; line-height: 20px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--ink-heed);
+.w-tx b small { font-size: var(--text-body-sm); line-height: 1; font-weight: 500; color: var(--ink-3); }
+.w-tx > small { font-size: var(--text-body-sm); line-height: 16px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-n { flex: none; padding: 0 8px; line-height: 20px; border-radius: var(--radius-full); font-size: var(--text-label-md); font-weight: 650;
+  color: var(--ink-heed);
   background: color-mix(in srgb, var(--st-waiting) 22%, var(--white)); }
-.w-go, .w-next { position: relative; flex: none; margin-right: -1px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 99px;
-  font: 650 13px var(--font); cursor: pointer; white-space: nowrap; }
+.w-go, .w-next { position: relative; flex: none; margin-right: -1px; min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--radius-full);
+  font: 650 var(--text-label-lg) var(--font); cursor: pointer; white-space: nowrap; }
 .w-go::after, .w-next::after { content: ''; position: absolute; inset: -4px 0; } /* 看着 36 高，能点到的有 44 */
 .w-go { background: var(--ink); color: var(--white); }
-.w-go:hover { background: var(--ink-2); }
+.w-go:hover { background: var(--color-primary-hover); }
+.w-go:active, .w-next:active { transform: scale(0.97); }
 /* 「下一个」保持灰色（用户 11-07 定）：它是「这件先跳过、等会儿再说」，属于次要操作，和查看面板里的「切过去」「原话」一样用灰色；不改黑 */
 .w-next { background: var(--fill); color: var(--ink); }
 .w-next:hover { background: var(--fill-hover); }
@@ -66,10 +68,11 @@
 #ask [data-status="waiting"], .waits [data-status="waiting"] { --st: var(--st-waiting); }
 #ask [data-status="working"] { --st: var(--st-working); }
 #ask .dot, .waits .dot { flex: none; border-radius: 50%; background: var(--st, var(--st-idle)); }
-#ask .go { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--ink); color: var(--white);
-  font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+#ask .go { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--white);
+  font-size: var(--text-label-lg); font-weight: 650; cursor: pointer; white-space: nowrap; }
 #ask .go:hover { background: color-mix(in srgb, var(--ink) 82%, var(--white)); }
-#ask .ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--fill); font-size: 13px;
+#ask .ghost-s { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-full); background: var(--fill);
+  font-size: var(--text-label-lg);
   font-weight: 600; cursor: pointer; }
 #ask .ghost-s:hover { background: var(--fill-hover); }
 #ask .x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }

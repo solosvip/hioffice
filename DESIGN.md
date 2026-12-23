@@ -1,0 +1,401 @@
+---
+version: alpha
+name: 我的办公室
+description: 一个人的总控台：3D 办公室在底，毛玻璃面板浮在上面，颜色主要用来说状态。
+colors:
+  primary: "#1b1d22"
+  primary-hover: "color-mix(in srgb, #1b1d22 82%, #ffffff)"
+  on-primary: "#ffffff"
+  surface: "#f6f5f2"
+  surface-dim: "#e9e7e2"
+  surface-container: "#ffffff"
+  surface-container-low: "rgba(255, 255, 255, 0.78)"
+  surface-glass-day: "rgba(246, 245, 242, 0.62)"
+  surface-glass-night: "rgba(222, 230, 246, 0.72)"
+  surface-answer: "color-mix(in srgb, #f6f5f2 93%, transparent)"
+  glass-rim: "rgba(255, 255, 255, 0.7)"
+  on-surface: "#1b1d22"
+  on-surface-variant: "#50555e"
+  on-surface-muted: "#6f747d"
+  outline: "rgba(24, 26, 32, 0.08)"
+  fill: "rgba(24, 26, 32, 0.05)"
+  fill-hover: "rgba(24, 26, 32, 0.08)"
+  fill-strong: "rgba(24, 26, 32, 0.12)"
+  working: "#23b26d"
+  on-working-container: "#1e563e"
+  working-container: "color-mix(in srgb, #23b26d 14%, #ffffff)"
+  working-container-high: "color-mix(in srgb, #23b26d 35%, #ffffff)"
+  waiting: "#f4a21f"
+  on-waiting-container: "#7d5921"
+  waiting-container: "color-mix(in srgb, #f4a21f 20%, #ffffff)"
+  waiting-container-low: "color-mix(in srgb, #f4a21f 12%, #ffffff)"
+  done: "#2f7cf6"
+  idle: "#b8bdc6"
+  stalled: "#8a8f99"
+  error: "#ef4d4d"
+  on-error: "#ffffff"
+  error-strong: "#bc4143"
+  on-error-container: "#90373a"
+  error-container: "color-mix(in srgb, #ef4d4d 10%, #ffffff)"
+  group-coral: "#ec7d52"
+  group-apricot: "#f39b45"
+  group-lemon: "#f1c347"
+  group-matcha: "#9cc25c"
+  group-mint: "#3dbd8a"
+  group-teal: "#2fb3c4"
+  group-ocean: "#4a8de6"
+  group-haze: "#8ea8d8"
+  group-grape: "#8d72e4"
+  group-lavender: "#b79deb"
+  group-peach: "#f09aa6"
+  group-cherry: "#e35d5f"
+  group-cocoa: "#a8764f"
+  group-oat: "#e5d2b2"
+  group-cloud: "#f3f1ec"
+typography:
+  display-lg:
+    fontFamily: '"SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 30px
+    fontWeight: 700
+    lineHeight: 32px
+    letterSpacing: 0em
+  display-md:
+    fontFamily: '"SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 26px
+    fontWeight: 700
+    lineHeight: 28px
+    letterSpacing: 0em
+  headline-md:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 20px
+    fontWeight: 600
+    lineHeight: 28px
+    letterSpacing: -0.01em
+  title-lg:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    fontWeight: 600
+    lineHeight: 24px
+    letterSpacing: 0em
+  title-md:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 20px
+    letterSpacing: 0em
+  title-md-name:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 15px
+    fontWeight: 650
+    lineHeight: 20px
+    letterSpacing: 0em
+  title-sm-name:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 13px
+    fontWeight: 650
+    lineHeight: 20px
+    letterSpacing: 0em
+  body-lg:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+    letterSpacing: 0em
+  body-md:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 20px
+    letterSpacing: 0em
+  body-sm:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 16px
+    letterSpacing: 0em
+  label-lg:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 13px
+    fontWeight: 600
+    lineHeight: 20px
+    letterSpacing: 0em
+  label-md:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 12px
+    fontWeight: 600
+    lineHeight: 16px
+    letterSpacing: 0.02em
+  label-sm:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 11px
+    fontWeight: 600
+    lineHeight: 16px
+    letterSpacing: 0em
+rounded:
+  sm: 10px
+  md: 14px
+  lg: 20px
+  xl: 24px
+  full: 999px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 20px
+  2xl: 24px
+  3xl: 32px
+  gutter: 8px
+  margin: 16px
+  margin-narrow: 12px
+  column-width: 320px
+  sidebar-min: 360px
+  sidebar-max: 520px
+  content-max: 820px
+  panel-max: 680px
+  control-height: 44px
+  control-height-compact: 36px
+  sheet-height: 236px
+motion:
+  duration:
+    state-change: 180ms
+    surface-enter: 280ms
+    surface-exit: 300ms
+  timingFunction:
+    surface-enter: "cubic-bezier(0.2, 1.1, 0.4, 1)"
+    move: "cubic-bezier(0.2, 0.9, 0.3, 1)"
+    pop: "cubic-bezier(0.3, 1.5, 0.5, 1)"
+components:
+  panel:
+    backgroundColor: "{colors.surface-glass-day}"
+    rounded: "{rounded.lg}"
+    padding: 12px
+  dialog:
+    backgroundColor: "{colors.surface-answer}"
+    rounded: "{rounded.xl}"
+    width: "{spacing.content-max}"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label-lg}"
+    rounded: "{rounded.full}"
+    height: "{spacing.control-height-compact}"
+    padding: 12px
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+  button-primary-large:
+    height: "{spacing.control-height}"
+    padding: 16px
+  button-secondary:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label-lg}"
+    rounded: "{rounded.full}"
+    height: "{spacing.control-height-compact}"
+    padding: 12px
+  button-secondary-hover:
+    backgroundColor: "{colors.fill-hover}"
+  button-glass:
+    backgroundColor: "{colors.surface-glass-day}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label-lg}"
+    rounded: "{rounded.full}"
+    height: "{spacing.control-height}"
+    padding: 16px
+  button-glass-pressed:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+  button-close:
+    textColor: "{colors.on-surface-muted}"
+    rounded: "{rounded.full}"
+    size: "{spacing.control-height-compact}"
+  button-close-hover:
+    backgroundColor: "{colors.fill-hover}"
+    textColor: "{colors.on-surface}"
+  list-row:
+    typography: "{typography.title-sm-name}"
+    rounded: "{rounded.md}"
+    height: "{spacing.control-height}"
+    padding: 8px
+  list-row-hover:
+    backgroundColor: "{colors.fill-hover}"
+  list-row-selected:
+    backgroundColor: "{colors.fill}"
+  card:
+    backgroundColor: "{colors.surface-container}"
+    rounded: "{rounded.md}"
+    padding: 12px
+  status-dot:
+    rounded: "{rounded.full}"
+    size: 8px
+  pill-waiting:
+    backgroundColor: "{colors.waiting-container}"
+    textColor: "{colors.on-waiting-container}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.full}"
+    height: 20px
+    padding: 8px
+  pill-risk:
+    backgroundColor: "{colors.error-strong}"
+    textColor: "{colors.on-error}"
+    rounded: "{rounded.full}"
+    height: 16px
+  pill-count:
+    backgroundColor: "{colors.fill-strong}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.full}"
+    height: 20px
+  need-card:
+    backgroundColor: "{colors.waiting-container-low}"
+    rounded: "{rounded.lg}"
+    padding: 12px
+  need-card-risk:
+    backgroundColor: "{colors.error-container}"
+  banner:
+    backgroundColor: "{colors.surface-glass-day}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.full}"
+    height: "{spacing.control-height}"
+    padding: 16px
+  state-card:
+    backgroundColor: "{colors.surface-glass-day}"
+    typography: "{typography.title-lg}"
+    rounded: "{rounded.xl}"
+    padding: 24px
+  input-reply:
+    backgroundColor: "{colors.surface-container}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.full}"
+    height: "{spacing.control-height}"
+    padding: 12px
+  name-tag:
+    backgroundColor: "{colors.surface-container}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.full}"
+    height: 24px
+    padding: 8px
+  head-badge:
+    rounded: "{rounded.full}"
+    size: 32px
+  bubble:
+    backgroundColor: "{colors.surface-glass-day}"
+    rounded: "{rounded.lg}"
+    padding: 16px
+    width: 248px
+  toast:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.full}"
+    padding: 8px
+---
+
+# 我的办公室 · 视觉规范
+
+> 界面风格的唯一真源：先改这里，再跑 `python3 工具/生成令牌.py`，页面引用的 `原型/办公楼/tokens.css` 就跟着变。
+> 用户 2026-12-22 看过样张定下（问答台事号 20261222-193926-18ad 的 9 题、20261222-205315-1c02 的样张和提交按钮）。
+> 格式是 `@google/design.md` 0.4.0。lint 会报几条对比度警告（灰胶囊、关闭叉悬停、件数牌）：它把半透明的底当成实色算，
+> 真叠在玻璃或白底上都够深；没被 components 引用的颜色也会报，那是给页面直接用的。
+
+## Overview
+
+一屏就是一个办公室：3D 画面铺底，信息浮在毛玻璃面板上，面板之间露出场景。安静、轻、暖白；
+颜色几乎只用来回答一个问题，「现在要不要我管」：橙是在等你，绿是在干活（进度里做完的那截也是绿），蓝是刚做完、可以看了，红是出错或高危，灰是没动静。
+用大白话写字，不出现工程用语。
+
+## Colors
+
+- **墨 `primary`**：正文和强调按钮（黑色胶囊）。每件事只放一个，同一件事里别的按钮用灰的。
+- **纸 `surface` / `surface-dim`**：页面底；天色会在它上面渐变（`daylight.js`，四组天空色不进令牌）。
+- **回答框 `surface-answer`**：几乎不透（用户定），看不清背后的人，字好读。
+- **玻璃 `surface-glass-day` / `-night`**：其余浮层只用这一套，底色按光照在两者之间渐变；模糊 `blur(30px) saturate(1.6)`。
+- **状态色** `working` `waiting` `done` `idle` `stalled` `error`：只做圆点、图标、底色块，**不直接当小字颜色**。`done` 的蓝也是键盘选中的框和回答框里「推荐」的颜色。
+  要写字用配套的 `on-*-container` 深色；跟着 `--st` 变的字统一写「状态色 45% 兑墨」，橙色那档正好等于 `on-waiting-container`。橙底上只用这一种深浅。
+- **组色** `group-*`：和小人调色板一一对应，只表示「哪一组」，不表示状态。
+- 3D 场景里家具、墙地、灯光的颜色是美术，不进令牌。场景里表达状态的颜色跟页面一致（画布里引用不了令牌，墙上大屏的绿和橙抄在 `office/bigscreen.js`，改颜色时一起改）。
+
+## Typography
+
+- 中文字重最多 **600**；只有夹英文的名字（项目名、窗口名）用 **650**（`title-*-name`）。再往上 Mac 应用里会换成更粗的苹方。
+- 纯数字（时钟、件数、楼层号）可以用 700，走数字字体 `"SF Pro Display"`，并开等宽数字。
+- 名字两种大小（用户定）：名单里 `title-sm-name` 13，卡片和弹框顶上 `title-md-name` 15。这两个名字是命名词表外按同一构词法补的。
+- 网页里「没内容」的卡片标题一律 `title-lg` 17（用户定）；Mac 应用自己画的那页 22。
+- 页面默认 `body-lg`。时间戳和次要说明 `label-sm`。不用半像素字号。
+- 圆圈和圆牌里的数字（楼层号、几分之几）可以小到 10，那是记号，不是要读的字；用的地方写「令牌例外」。
+
+## Layout
+
+- 间距和尺寸只用 4 的倍数：4 / 8 / 12 / 16 / 20 / 24 / 32（用户定）。`工具/查间距.py` 会查，真有理由的在那一行写「间距例外：为什么」。
+- 同一块里从上到下的左边、右边各落在一条线上；行高也写成 4 的倍数，不留半个像素。
+- 浮层离窗口边 `margin` 16，两页一样（用户定）；同一栏里上下两块之间 `gutter` 8。窄屏（760 以下）离边 12。
+- 楼层页：左右两栏各 320，中间留给场景；总计划在底部正中；提醒条在顶栏下面正中。
+- 早会：场景在左、右栏 360–520；格子竖的时候上下摆。
+- 弹框摆在两栏中间，最宽 820，高度跟着内容走。
+- 窗口最小 960×640（Mac 应用）；浏览器里窄于 760 时两栏合成底部抽屉。
+- Mac 应用里左上角 78×28 是系统按钮，左上那组控件让开 72；顶上 28 高的带子用来拖窗口。
+
+## Elevation & Depth
+
+| 名字 | 值 | 用途 |
+| --- | --- | --- |
+| `shadow-1` | `0 1px 2px rgba(24,26,32,.05), 0 6px 20px rgba(24,26,32,.07)` | 玻璃上的白卡、名字牌 |
+| `shadow-2` | `0 2px 6px rgba(24,26,32,.08), 0 14px 40px rgba(24,26,32,.1)` | 悬停抬起、飘字 |
+| `shadow-glass` | `0 0 0 1px rgba(24,26,32,.05), 0 2px 6px rgba(24,26,32,.08), 0 14px 40px rgba(24,26,32,.12)` | 浮在场景上的面板 |
+| `shadow-badge` | `0 1px 2px rgba(24,26,32,.12), 0 6px 14px rgba(24,26,32,.12)` | 头顶状态牌 |
+
+玻璃面板另带 1px `glass-rim` 亮边。层级从低到高：场景 → 两栏 → 顶栏 → 气泡和总计划 → 提醒条 → 弹框 → 铺满查看。
+
+## Shapes
+
+行内小按钮和小方块 `sm`，行和卡片 `md`；大框两种（用户定）：固定摆着的面板 `lg` 20，弹出来盖在上面的 `xl` 24；按钮、小牌、横条一律胶囊 `full`，圆点和关闭叉正圆。
+
+## Motion
+
+| 场合 | 时长 | 缓动 |
+| --- | --- | --- |
+| 悬停、变色、按下 | `state-change` 180ms | `move` |
+| 弹框、面板、提醒条出现（淡入加上移 10px 左右） | `surface-enter` 280ms | `surface-enter` |
+| 收起 | `surface-exit` 300ms | `move` |
+| 状态牌、打勾弹一下 | 340–420ms | `pop` |
+| 卡片换位置 | 520ms | `move` |
+
+呼吸和转圈是循环动画，只给「正在进行」用。系统开了减少动态效果时全部关掉。
+
+## Components
+
+判据：重复两次以上、带交互状态、或以后明显会反复用。样子以上面 `components` 和现有页面为准；两页各写一份的正在收成一份，见工单 23。
+
+| 零件 | 用途 | 状态 | 说明 |
+| --- | --- | --- | --- |
+| `panel` 玻璃面板 | 两栏的卡、早会右栏 | 默认、收起/展开、空、加载 | — |
+| `dialog` 弹框 | 查看并回答 | 默认、加载、错误、交出后 | — |
+| `button-primary` 黑胶囊 | 查看、提交 | 默认、悬停、按下、焦点 | 按下缩到 0.97；禁用整体 40% 透明。回答框的「提交给 AI」也是它，44 高（用户定） |
+| `button-secondary` 灰胶囊 | 下一个、次要操作 | 默认、悬停、焦点 | 按下、禁用同上 |
+| `button-glass` 玻璃胶囊 | 回我的办公室、顶栏 | 默认、悬停、选中 | 按下、禁用同上 |
+| `button-close` 圆关闭叉 | 关弹框、气泡 | 默认、悬停、焦点 | 看着 36，能点的范围补到 44 |
+| `list-row` 列表行 | 楼层、人、流水 | 默认、悬停、选中、不可点 | — |
+| `card` 白卡 | 早会项目卡 | 默认、悬停抬起、按下、焦点 | — |
+| `status-dot` / `head-badge` | 状态圆点、头顶牌 | 干活、等你、做完、空闲、出错 | — |
+| `pill-waiting` / `pill-risk` / `pill-count` | 小牌 | 默认、数字为 0 时变淡 | — |
+| `need-card` 等你的事 | 浅橙块加查看 | 默认、高危 | — |
+| `banner` 顶上提示条 | 连不上、断开、提醒 | 提醒、错误、连接中 | — |
+| `state-card` 状态卡 | 没人、没项目、打不开 | 加载、空、错误 | — |
+| 进度条 / 圆点 / 圆环 | 总计划做到哪 | 做完、在做、没做 | 写法见下 |
+| `input-reply` 回复框 | 写一句话 | 默认、焦点 | 禁用整体 40% 透明 |
+| `name-tag` / 座位牌 | 3D 里的名字 | 默认、悬停、发言中、在等你 | — |
+| `bubble` 小人气泡 | 点小人看它在干嘛 | 默认、带按钮、跟着走 | — |
+| 一叠「在等你」 | 早会顶上 | 单张、多张、高危、离开 | — |
+| 底部抽屉（窄屏） | 两栏合一 | 收起、拉开、页签选中 | — |
+| `toast` 飘字 | 有进展冒一句 | 出现、消失 | — |
+
+进度：一项一段（或一点）。做完 `working` 实色；在做 `working-container-high` 浅绿；没做 `fill-strong`。圆环、圆点、分段条都一样。
+
+## Do's and Don'ts
+
+- 颜色、圆角、阴影、字号只引用令牌，不在页面里写数（`工具/查令牌.py` 会拦）；真有理由的在那一行写「令牌例外：为什么」。
+- 灰只有三档：底 `fill`、鼠标放上去 `fill-hover`、要看得见的 `fill-strong`。
+- 新的浮层直接用玻璃那一套，不另调透明度和模糊。
+- 可点的东西至少 44px 高；看着小的按钮（36）用透明区域把点击范围补到 44。
+- 状态色不直接当小字颜色；蓝色小字在白底上偏浅，长文字别用。
+- 中文不写超过 600 的字重。
+- 拿不到真数据时说清楚「没有 / 连不上」，不放示例内容顶替。
+- 不从没人用的旧样式里抄（清单见 `盘点.md` 第九节）。
