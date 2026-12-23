@@ -19,7 +19,7 @@ from pathlib import Path          # 别的用到时才载入：每问一句都�
 
 空状态 = {'Rex开着': True, 'Rex开于': 0, '会话': [], '数': 0, '客户端': [{'client_id': 'client:app', 'info': {'kind': 'app'}, 'connection_state': 'connected',
                                                     'principal': {'transport': 'unix', 'pid': 999999}}],
-         '规矩': {'开要几秒': 0, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': '',
+         '规矩': {'开要几秒': 0, '一开就忙': False, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': '',
               '脚本': ''}, '别人': [], '翻到过': []}
 
 
@@ -93,13 +93,14 @@ def 睡着的():
 
 def 新格(样, 命令, 夹里, 名='shell'):
     """命令是 claude …：起一个真的 sleep 当它的进程，进程没了就是它退了。最后单着的那个参数是带进去的头一句话。"""
-    参 = dict(zip(命令[1::2], 命令[2::2]))
+    对 = [x for x in 命令 if x != '--strict-mcp-config']         # 它后面不跟值，别的都是一对一对的
+    参 = dict(zip(对[1::2], 对[2::2]))
     样['数'] += 1
     格 = {'id': f'block:{样["数"]}', '名': 名, '死了': 样['规矩']['一开就退'] or 样['规矩']['接不上'] and '--resume' in 参, '命令': 命令}
     if not 格['死了']:
         格['claude'] = {'pid': 睡着的(), '编号': 参.get('--resume') or 参.get('--session-id'), 'cwd': 夹里, '开于': int(time.time() * 1000),
-                       '态': 'idle', '等': '', '头': '❯', '框': '', '收起': '', '收头': '❯', '名': 参.get('--name', 'x-1')}
-        if len(命令) % 2 == 0:
+                       '态': 'busy' if 样['规矩']['一开就忙'] else 'idle', '等': '', '头': '❯', '框': '', '收起': '', '收头': '❯', '名': 参.get('--name', 'x-1')}
+        if len(对) % 2 == 0:
             写记录(os.environ['HOME'], 格['claude'], 人说(命令[-1]))
     return 格
 
