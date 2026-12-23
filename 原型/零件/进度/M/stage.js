@@ -92,6 +92,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   // 取景：镜头只看这一块盒子（host）多大，不看整个窗口——让 pts 这些点都落进画面、四周留 margin。
   // room < 1：只用左边那一截取景（右边留给浮在上面的卡片），画面照样铺满整块
   // top：顶上空出这么多像素（上面叠着别的东西），只在下面那块里取景，画面照样铺到顶
+  // over()：谁的头还顶在上面那东西里、顶进去多少像素；顶进去了就再往下让，让到刚好不碰
   // foot()、clear()：底下也叠着东西时用。先照没有它取景，clear() 说碰到了才在底下空出来，
   //   空到刚好不碰，最多空 foot() 像素
   // glide：镜头慢慢挪过去（队伍变长变短时）；格子大小变了就直接到位
@@ -101,26 +102,32 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   let framing = null, glide = null, 动到 = 0; // 动到：上一次有动静是什么时候（见「多久画一回」）
   const _p = new THREE.Vector3(), _c = new THREE.Vector3();
   // elev（可选）：镜头从多高往下看（弧度），也可以给个函数 (宽, 高) → 弧度，格子变了按新形状重算
-  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, centered = false, rims = [], inset = 12, top: headroom = 0, foot, clear } = {}) {
-    framing = { pts, room, margin, elev, centered, rims, inset, headroom, foot, clear };
+  function frame(pts, { room = 1, margin = 0.07, smooth = false, elev = null, centered = false, rims = [], inset = 12,
+    top: headroom = 0, over, foot, clear } = {}) {
+    framing = { pts, room, margin, elev, centered, rims, inset, headroom, above: 0, over, foot, clear };
     const from = smooth && { pos: camera.position.clone(), look: target.clone() };
     refit();
     if (from) { glide = { pos: camera.position.clone(), look: target.clone() }; camera.position.copy(from.pos); target.copy(from.look); camera.lookAt(target); }
   }
   function refit() {
     glide = null; 动到 = performance.now();
-    aim(0);
+    if (framing) framing.above = 0;
+    duck(0);
     const most = framing?.foot?.() ?? 0;
     if (!most || framing.clear()) return;
     let lo = 0, hi = most; // 一点点让，不是一碰就让满：拖着窗口变大小时，人才不会忽地跳一下
     for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; aim(mid); if (framing.clear()) hi = mid; else lo = mid; }
-    aim(hi);
+    duck(hi);
+  }
+  function duck(below) { // 让开顶上的：让一点人就小一点、又差一丝，再补两回就准了
+    aim(below);
+    for (let i = 0, deep; i < 3 && (deep = framing?.over?.() ?? 0) > 0.5; i++) { framing.above += deep; aim(below); }
   }
   function aim(below) { // 底下空出 below 像素
     const w = host.clientWidth, h = host.clientHeight;
     camera.clearViewOffset();
     if (!framing || !w || !h) { camera.aspect = w / h || 1; camera.updateProjectionMatrix(); return; }
-    const { pts, room, margin, elev, centered, rims, inset, headroom } = framing;
+    const { pts, room, margin, elev, centered, rims, inset } = framing, headroom = framing.headroom + framing.above;
     const H = Math.max(1, h - headroom - below); // 取景用的高：顶上、底下留出的不算
     if (elev != null) { const e = typeof elev === 'function' ? elev(w, h) : elev; viewDir.set(0, Math.sin(e), Math.cos(e)); }
     camera.aspect = (w * room) / H;

@@ -57,24 +57,25 @@ export function covered() {
   return out;
 }
 
-// 最上面那排有没有被「在等你」那一叠压着头或头顶的牌子：回被压着的组名
+// 谁的头或头顶的牌子被「在等你」那一叠压着：回被压着的人
 export function underBar() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
   const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
   const cards = [...document.querySelectorAll('.waits > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 20);
-  const bar = Math.max(0, ...cards.map((r) => r.bottom));
+  const 压 = (l, r, t, b) => cards.some((c) => Math.min(r, c.right) - Math.max(l, c.left) > 1 && Math.min(b, c.bottom) - Math.max(t, c.top) > 1);
   const v = meeting.seats[0].pos.clone();
-  return meeting.seats.filter((s) => {
-    const { body, badge, badgeEl } = s.boss, a = body.geometry.attributes.position;
-    if (badge.visible && badgeEl.getBoundingClientRect().top < bar - 1) return true;
+  return meeting.seats.flatMap((s) => [s.boss, ...s.members]).filter(({ body, badge, badgeEl }) => {
+    const a = body.geometry.attributes.position, 牌 = badge.visible && badgeEl.getBoundingClientRect();
+    if (牌 && 压(牌.left, 牌.right, 牌.top, 牌.bottom)) return true;
     body.updateWorldMatrix(true, false);
     for (let i = 0; i < a.count; i += 7) {
       v.fromBufferAttribute(a, i).applyMatrix4(body.matrixWorld).project(camera);
-      if (view.top + ((1 - v.y) / 2) * view.height < bar - 1) return true;
+      const x = view.left + ((1 + v.x) / 2) * view.width, y = view.top + ((1 - v.y) / 2) * view.height;
+      if (压(x - 1, x + 1, y - 1, y + 1)) return true;
     }
     return false;
-  }).map((s) => s.g.id);
+  }).map((f) => f.person.name);
 }
 
 // 名字牌之间、和画面的边、和头顶标记有没有叠，离自己的组远不远：回 { count 几块牌子, out 哪儿不对 }
@@ -149,7 +150,7 @@ const 几组 = (组数们) => async (场) => {
       const bad = await f.evaluate(crowded);
       eq([bad.count, bad.out], [n, []], `${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
-      if (n > 10) eq(await f.evaluate(underBar), [], `${n} 组 ${w}×${h}：最上排小人的头和头顶牌子没被「在等你」那一叠压着`);
+      eq(await f.evaluate(underBar), [], `${n} 组 ${w}×${h}：谁的头和头顶牌子都没被「在等你」那一叠压着`);
       await 拍(`7-${String(n).padStart(2, '0')}组-${w}`);
     }
   }

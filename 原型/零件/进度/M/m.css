@@ -12,6 +12,7 @@
 @media (prefers-reduced-motion: reduce) { .waits { transition: none; } }
 #people .labels > * { pointer-events: none; }
 #people .labels .seat { pointer-events: auto; }
+#people .labels { isolation: isolate; } /* 牌子们按远近排层级，只在它们自己里头排：指着冒的小条（.point）才盖得住它们 */
 #content { grid-area: content; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px 12px 0; z-index: 3; }
 #board[data-layout="tb"] #content { padding: 0 12px 12px; }
 /* 飘字摆在会场那块的底下正中（顶上正中是「在等你」那一叠） */
@@ -21,6 +22,23 @@
   font-size: var(--text-label-lg); font-weight: 650; white-space: nowrap; pointer-events: none;
   animation: bubble 1.7s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
 @keyframes bubble { 0% { opacity: 0; transform: translateY(8px) scale(0.8); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+
+/* 组员头顶的牌子小一号：人小，牌子也小，组长的才醒目 */
+#people .fig-badge.mini .b-face { width: 20px; height: 20px; border-width: 2px; }
+#people .fig-badge.mini svg { width: 12px; height: 12px; stroke-width: 3; }
+#people .fig-badge.mini .b-z { width: 12px; height: 12px; font-size: 8px; } /* 令牌例外：图标里的 z，不是字 */
+#people .fig-badge.mini .b-z i:first-child { left: 1px; top: 4px; } /* 间距例外：图标里的两个 z，不是版面 */
+#people .fig-badge.mini .b-z i:last-child { left: 6px; top: 0; font-size: 6px; } /* 令牌例外：图标里的小 z，不是字 */
+
+/* 指着一个小人冒的那一小条（指着.js）：黑底白字，和圆牌的小提示一个样 */
+.point { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: min(320px, calc(100% - 16px)); padding: 8px 12px;
+  border-radius: var(--radius-md); background: var(--ink); color: var(--white); box-shadow: var(--shadow-2); pointer-events: none; }
+.point > * { display: block; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.point b { font-size: var(--text-label-lg); line-height: 20px; font-weight: 600; }
+.point .dot { display: inline-block; margin-right: 8px; vertical-align: 1px; }
+.point b span { margin-left: 8px; font-size: var(--text-label-md); }
+.point p { font-size: var(--text-body-sm); line-height: 16px; }
+.point small { font-size: var(--text-body-sm); line-height: 16px; opacity: 0.7; }
 
 /* 桌边的名字牌：一行白胶囊，左边黑圆底的楼层、右边项目名（用户 11-06）；按钮，点了请这组发言
    胶囊只有 28px 高，点的范围靠透明的边往上下扩到 44px */
