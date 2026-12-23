@@ -134,7 +134,7 @@
 .miss b { margin-right: 8px; font-weight: 600; }
 
 /* 它答的：分段、列表、小标题、代码、小表格（答的.js） */
-.ans { font-size: var(--text-body-lg); line-height: 24px; overflow-wrap: anywhere; }
+.ans { font-size: var(--text-body-lg); line-height: 24px; overflow-wrap: anywhere; text-wrap: pretty; } /* pretty：段落最后一行不只剩一个字 */
 .turn .ans > * { margin: 0; }
 .turn .ans > * + * { margin-top: 12px; }
 .ans h4 { font-size: var(--text-title-md); font-weight: 600; line-height: 24px; }
