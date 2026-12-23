@@ -54,6 +54,7 @@ class MainCommitTest(unittest.TestCase):
             "bash -c 'git commit -m x'", 'git add -A && git commit -m x', f'cd {REPO} && git commit -m x',
             f'git -C {REPO} commit -m x', f'git -C {REPO}/sub commit -m x', '/usr/bin/git commit -m x',
             "git commit -q -F - <<'EOF'\n修了 git push origin main 的说明\nEOF",
+            'if git add -A; then git commit -m x; fi', 'for i in 1 2; do git commit -m x; done', '{ git commit -m x; }', '! git merge feature-a',
         ]:
             with self.subTest(command=command):
                 verdict = judge_command(command, FakeEnv('main'))
@@ -149,6 +150,29 @@ class ScopeTest(unittest.TestCase):
         self.assertIsNone(kind_of('cd ~/elsewhere && git status'))
 
 
+class HooksOffTest(unittest.TestCase):
+    """换掉 git 找钩子的目录，等于一句话关掉所有关口：在 main 上提交、行数、密钥、提交前拷问"""
+
+    def test_moving_the_hooks_away_is_blocked(self):
+        for command in [
+            'git -c core.hooksPath=/dev/null commit -m x', 'git -c core.hookspath= commit -m x', 'git -c core.hooksPath=/dev/null push',
+            'git config core.hooksPath /dev/null', 'git config --local core.hooksPath ""', 'git config set core.hooksPath .git/hooks',
+            'git config --unset core.hooksPath', 'git config unset core.hooksPath', f'git -C {REPO} config core.hooksPath x',
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(kind_of(command, 'feat/x'), 'hooks-off')
+        self.assertEqual(kind_of('cd "$X" && git config core.hooksPath x', 'feat/x'), 'unknown-dir', '认不出在哪个仓库，先写明路径')
+
+    def test_reading_and_turning_on_are_allowed(self):
+        for command in [
+            'git config core.hooksPath', 'git config --get core.hooksPath', 'git config get core.hooksPath 2>/dev/null',
+            'git config core.hooksPath .githooks', 'git -c core.hooksPath=.githooks commit -m x', 'git -c user.name=x commit -m x',
+            f'git -C {OTHER} config core.hooksPath /dev/null', 'git commit -m "core.hooksPath 不许换"', 'git config user.name x',
+        ]:
+            with self.subTest(command=command):
+                self.assertIsNone(kind_of(command, 'feat/x'))
+
+
 class GithubWriteTest(unittest.TestCase):
     def test_settings_writes_are_blocked(self):
         for command in [
@@ -160,6 +184,7 @@ class GithubWriteTest(unittest.TestCase):
             'gh repo edit --visibility public', 'gh repo delete x/y --yes', 'gh repo archive x/y', 'gh repo unarchive x/y',
             'gh repo rename new-name', 'gh repo deploy-key add key.pub', 'gh ruleset create', 'gh ruleset delete 3',
             'gh secret set TOKEN', 'gh secret delete TOKEN', 'gh variable set NAME', 'gh variable delete NAME',
+            'for n in 1 2; do if gh api -X DELETE repos/a/b/rulesets/$n; then echo 好了; fi; done',
         ]:
             with self.subTest(command=command):
                 verdict = judge_command(command, FakeEnv())

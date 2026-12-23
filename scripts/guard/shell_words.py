@@ -1,8 +1,8 @@
-"""读懂一条 shell 命令里的 git / gh 调用。主线守卫和提交前拷问两个会话钩子共用。
+"""读懂一条 shell 命令里的 git / gh 调用。主线守卫这个会话钩子用。
 
 按 shell 的引号、转义、heredoc 规则切词，再按 && || ; | & 换行和括号分段，逐段认出 cd 和 git / gh 调用。
 所以提交说明里写了「git add」「-a」「git push origin main」不会被误判；git -c、--no-pager、
--C "带空格的路径"、cd ~/x、bash -c '...'、env X=1 git ... 都认得。
+-C "带空格的路径"、cd ~/x、bash -c '...'、env X=1 git ...、写在判断和循环里的，都认得。
 认不出的写法（路径里有变量或命令替换）目录记为 None，由钩子按「宁可拦下」处理。
 
 只防手滑和没读规则，不防存心绕过：换个写法总能绕开，真正兜底的是 GitHub 上的锁。
@@ -15,28 +15,19 @@ from typing import List, NamedTuple, Optional
 
 
 class Call(NamedTuple):
-    """一次 git / gh 调用。git 的 subcommand 是 commit、push 这类（全局选项已跳过）；gh 的是 api、repo、pr 这类。
-    dir 是执行时所在的绝对路径，认不出时为 None。"""
+    """一次 git / gh 调用。git 的 subcommand 是 commit、push 这类；gh 的是 api、repo、pr 这类。
+    dir 是执行时所在的绝对路径，认不出时为 None。options 是 git 写在子命令前面的全局选项（-c 名=值 这类）。"""
     program: str
     dir: Optional[str]
     subcommand: str
     args: List[str]
+    options: List[str]
 
 
-STAGING_SUBCOMMANDS = {'add', 'rm', 'mv', 'stage'}
 # git 全局选项里，值单独占一个词的
 _GIT_GLOBAL_WITH_VALUE = {'-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env'}
-# git commit 的选项里，值单独占一个词的（短选项写在一串里时，只有排在最后才会去取下一个词）
-_COMMIT_SHORT_WITH_VALUE = set('mFCct')
-_COMMIT_LONG_WITH_VALUE = {
-    '--message', '--file', '--template', '--author', '--date', '--reuse-message', '--reedit-message',
-    '--fixup', '--squash', '--cleanup', '--trailer', '--pathspec-from-file',
-}
-# 会把工作区内容直接提交进去、不看暂存区的写法；另外 commit 后面跟了文件路径也算
-_BYPASS_SHORT = set('aoip')
-_BYPASS_LONG = {'--all', '--only', '--include', '--interactive', '--patch'}
-# 命令前面可能套着的前缀；bash -c "..." 里面的命令也要看
-_PREFIX_COMMANDS = {'env', 'command', 'sudo', 'time', 'nohup', 'exec', 'nice'}
+# 命令前面可能套着的前缀：别的命令、判断和循环的关键字；bash -c "..." 里面的命令也要看
+_PREFIX_COMMANDS = {'env', 'command', 'sudo', 'time', 'nohup', 'exec', 'nice', 'if', 'then', 'elif', 'else', 'while', 'until', 'do', '{', '!'}
 _SHELLS = {'bash', 'sh', 'zsh'}
 _ENV_ASSIGNMENT = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 
@@ -61,55 +52,8 @@ def list_calls(command: str, cwd: Optional[str]) -> List[Call]:
             if call is not None:
                 calls.append(call)
         elif program == 'gh' and len(segment) > 1:
-            calls.append(Call('gh', current, segment[1], segment[2:]))
+            calls.append(Call('gh', current, segment[1], segment[2:], []))
     return calls
-
-
-class CommitAnalysis(NamedTuple):
-    commit_dirs: List[Optional[str]]
-    staging_dirs: List[Optional[str]]
-    bypasses_staging: bool
-
-
-def analyze_commit(command: str, cwd: Optional[str]) -> CommitAnalysis:
-    """提交前拷问用：在哪些目录提交、同一条命令里有没有先暂存、提交时会不会绕过暂存区"""
-    commit_dirs, staging_dirs, bypass = [], [], False
-    for call in list_calls(command, cwd):
-        if call.program != 'git':
-            continue
-        if call.subcommand == 'commit':
-            commit_dirs.append(call.dir)
-            bypass = bypass or commit_bypasses_staging(call.args)
-        elif call.subcommand in STAGING_SUBCOMMANDS:
-            staging_dirs.append(call.dir)
-    return CommitAnalysis(commit_dirs, staging_dirs, bypass)
-
-
-def commit_bypasses_staging(args: List[str]) -> bool:
-    i = 0
-    while i < len(args):
-        token = args[i]
-        if token == '--':
-            return i + 1 < len(args)
-        if token.startswith('--'):
-            name, has_value, _ = token.partition('=')
-            if name in _BYPASS_LONG:
-                return True
-            if name in _COMMIT_LONG_WITH_VALUE and not has_value:
-                i += 1
-        elif token.startswith('-') and len(token) > 1:
-            flags = token[1:]
-            for j, flag in enumerate(flags):
-                if flag in _BYPASS_SHORT:
-                    return True
-                if flag in _COMMIT_SHORT_WITH_VALUE:
-                    if j == len(flags) - 1:
-                        i += 1
-                    break
-        else:
-            return True  # 不是选项、也不是选项的值：是要提交的文件路径
-        i += 1
-    return False
 
 
 def resolve_dir(token: Optional[str], current: Optional[str]) -> Optional[str]:
@@ -147,7 +91,7 @@ def _parse_git_call(tokens: List[str], cwd: Optional[str]) -> Optional[Call]:
         i += 2 if tokens[i] in _GIT_GLOBAL_WITH_VALUE else 1
     if i >= len(tokens):
         return None
-    return Call('git', current, tokens[i], tokens[i + 1:])
+    return Call('git', current, tokens[i], tokens[i + 1:], tokens[:i])
 
 
 def split_segments(text: str) -> List[List[str]]:

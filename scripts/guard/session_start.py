@@ -19,14 +19,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # 用 python3 -I
 
 try:  # 自己的模块坏了也不能让开会话报错：记下错误，main 里说出来，照样退出 0
     import github_lock
-    from guard_git import run_git, toplevel, try_git
+    from guard_git import HOOKS_DIR, run_git, toplevel, try_git
     from hook_runtime import REMINDER, ROOT, safe_log
     IMPORT_ERROR = None
 except Exception as import_error:  # noqa: BLE001
     IMPORT_ERROR = import_error
 
 HOOK_NAME = 'GitHub 锁体检'  # 和 docs/agents/钩子登记册.md 里的标题一致，复盘时按它数触发次数
-HOOKS_DIR = '.githooks'
 GIT_HOOKS = ('pre-commit', 'prepare-commit-msg', 'pre-push')
 
 
