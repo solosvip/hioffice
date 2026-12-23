@@ -85,18 +85,78 @@ def 来一下(夹, 谁, 参):
     return 0, 得 if isinstance(得, str) else '' if 得 is None else json.dumps(得, ensure_ascii=False) + '\n', ''
 
 
-def 开一个(样, 命令, 夹里):
-    """命令是 claude …：起一个真的 sleep 当它的进程，进程没了就是它退了。"""
+def 睡着的():
     import subprocess
+    return subprocess.Popen(['/bin/sleep', '600'], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid
+
+
+def 新格(样, 命令, 夹里, 名='shell'):
+    """命令是 claude …：起一个真的 sleep 当它的进程，进程没了就是它退了。最后单着的那个参数是带进去的头一句话。"""
     参 = dict(zip(命令[1::2], 命令[2::2]))
     样['数'] += 1
-    格 = {'id': f'block:{样["数"]}', '死了': 样['规矩']['一开就退'] or 样['规矩']['接不上'] and '--resume' in 参, '命令': 命令}
+    格 = {'id': f'block:{样["数"]}', '名': 名, '死了': 样['规矩']['一开就退'] or 样['规矩']['接不上'] and '--resume' in 参, '命令': 命令}
     if not 格['死了']:
-        睡 = subprocess.Popen(['/bin/sleep', '600'], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        格['claude'] = {'pid': 睡.pid, '编号': 参.get('--resume') or 参.get('--session-id'), 'cwd': 夹里, '开于': int(time.time() * 1000),
-                       '态': 'idle', '等': '', '头': '❯', '框': '', '收起': '', '收头': '❯'}
+        格['claude'] = {'pid': 睡着的(), '编号': 参.get('--resume') or 参.get('--session-id'), 'cwd': 夹里, '开于': int(time.time() * 1000),
+                       '态': 'idle', '等': '', '头': '❯', '框': '', '收起': '', '收头': '❯', '名': 参.get('--name', 'x-1')}
+        if len(命令) % 2 == 0:
+            写记录(os.environ['HOME'], 格['claude'], 人说(命令[-1]))
+    return 格
+
+
+def 开一页(样, 名, 格):
+    """窗是 Rex 的一个标签。排：里面几格怎么摆，一棵树，样子和真的 Rex 说的一样，只是不带大小（见 量）。"""
     样['数'] += 1
-    return {'id': f'window:{样["数"]}', '格': [格]}
+    return {'id': f'window:{样["数"]}', '名': 名, '格': [格], '排': {'block_id': 格['id']}}
+
+
+def 量(点, 左=0, 上=0, 宽=1, 高=1):
+    """给每一块算上占多大：rect 是左、上、宽、高，整页是 0 0 1 1。"""
+    if 'split' not in 点:
+        return {**点, 'rect': [左, 上, 宽, 高]}
+    刀, 占 = 点['split'], 点['split']['ratio']
+    横 = 刀['direction'] == 'horizontal'
+    前 = 量(刀['before'], 左, 上, 宽 * 占 if 横 else 宽, 高 if 横 else 高 * 占)
+    后 = 量(刀['after'], 左 + 宽 * 占 if 横 else 左, 上 if 横 else 上 + 高 * 占, 宽 * (1 - 占) if 横 else 宽, 高 if 横 else 高 * (1 - 占))
+    return {'rect': [左, 上, 宽, 高], 'split': {**刀, 'before': 前, 'after': 后}}
+
+
+def 有它(点, 号):
+    return 点.get('block_id') == 号 or 'split' in 点 and (有它(点['split']['before'], 号) or 有它(点['split']['after'], 号))
+
+
+def 改排(点, 号, 换成):
+    """把树上那一格换成别的；换成 None 是关掉它，旁边那块占满空出来的。"""
+    if 点.get('block_id') == 号:
+        return 换成
+    if 'split' not in 点:
+        return 点
+    前, 后 = (改排(点['split'][边], 号, 换成) for 边 in ('before', 'after'))
+    return {'split': {**点['split'], 'before': 前, 'after': 后}} if 前 and 后 else 前 or 后
+
+
+def 拆开(样, 窗, 号, 往, 百分, 格):
+    """rex split：新的那格占百分之几，只收整数。"""
+    if not re.fullmatch(r'\d+', 百分):
+        退(2, f'invalid argument "{百分}" for "--ratio" flag')
+    新, 旧, 在后 = {'block_id': 格['id']}, {'block_id': 号}, 往 in ('right', 'below')
+    刀 = {'direction': 'horizontal' if 往 in ('left', 'right') else 'vertical', 'ratio': (100 - int(百分) if 在后 else int(百分)) / 100,
+          'before': 旧 if 在后 else 新, 'after': 新 if 在后 else 旧}
+    窗['格'].append(格)
+    窗['排'] = 改排(窗['排'], 号, {'split': 刀})
+
+
+def 挪边线(样, 料):
+    """session.resize_pane：两格中间的那条边线。"""
+    点 = 找格(样, 料['before_block_id'])[1]['排']
+    while 'split' in 点:
+        刀 = 点['split']
+        if 有它(刀['before'], 料['before_block_id']) and 有它(刀['after'], 料['after_block_id']):
+            if 刀['direction'] != 料['direction']:
+                break
+            刀['ratio'] = 料['ratio']
+            return {'revision': 1}
+        点 = 刀['before'] if 有它(刀['before'], 料['before_block_id']) else 刀['after']
+    退(1, 'no such border')
 
 
 def 放回(克):
@@ -153,9 +213,11 @@ def 演rex(样, 参):
     for x in 走:
         if x.startswith('--autostart='):
             选['顺手开'] = x.endswith('true')
-        elif x in ('-b', '-s', '-c', '-C', '--window'):
+        elif x in ('-b', '-s', '-c', '-C', '--window', '--label', '--ratio'):
             选[x] = next(走)
-        elif x not in ('--json', '--format=vt'):
+        elif x.startswith('--split='):
+            选['往'] = x[8:]
+        elif x not in ('--json', '--format=vt', '--focus=false'):
             余.append(x)
     if not 样['Rex开着']:
         if not 选.get('顺手开'):
@@ -169,15 +231,44 @@ def 演rex(样, 参):
     if 余 == ['ls']:
         return {'sessions': [{'session_id': 会['id'], 'label': 会['名']} for 会 in 样['会话']]}
     if 余[0] == 'new':
-        窗 = 开一个(样, 命令, 选['-c'])
+        窗 = 开一页(样, 选['--window'], 新格(样, 命令, 选['-c']))
         样['会话'].append({'id': f'session:{样["数"]}', '名': 余[1], '窗': [窗]})
         return {'session_id': 样['会话'][-1]['id'], 'initial_windows': [{'window_id': 窗['id'], 'block_ids': [窗['格'][0]['id']]}]}
     if 余[:2] == ['window', 'new']:
         会 = next((x for x in 样['会话'] if x['id'] == 选['-s']), None) or 退(3, 'session not found')
-        会['窗'].append(开一个(样, 命令, 选['-c']))
+        会['窗'].append(开一页(样, 余[2], 新格(样, 命令, 选['-c'])))
         return {'window_id': 会['窗'][-1]['id'], 'block_ids': [会['窗'][-1]['格'][0]['id']]}
-    if 余[:2] == ['block', 'ls']:
-        return {'blocks': [{'block_id': g['id'], 'window_id': w['id']} for s, w, g in 格们(样) if s['id'] == 选['-s']]}
+    if 余 == ['run']:                                        # 开一个新标签，标签先叫「Window 几」，格的名字是 --label
+        会 = next((x for x in 样['会话'] if x['id'] == 选['-s']), None) or 退(3, 'session not found')
+        会['窗'].append(开一页(样, f'Window {样["数"]}', 新格(样, 命令, 选['-c'], 选['--label'])))
+        return {'window_id': 会['窗'][-1]['id'], 'block_ids': [会['窗'][-1]['格'][0]['id']]}
+    if 余 == ['split']:
+        新 = 新格(样, 命令, 选['-c'], 选['--label'])
+        拆开(样, 窗, 格['id'], 选['往'], 选['--ratio'], 新)
+        return {'anchor_id': 格['id'], 'block_ids': [新['id']]}
+    if 余[:2] in (['window', 'rename'], ['window', 'inspect']):
+        会, 窗 = next(((s, w) for s in 样['会话'] for w in s['窗'] if w['id'] == 余[2]), None) or 退(3, 'window not found')
+        if 余[1] == 'rename':
+            窗['名'] = 余[3]
+            return None
+        return {'session_id': 会['id'], 'window_id': 窗['id'], 'label': 窗['名'], 'layers': [{'kind': 'tiled', 'layout': 量(窗['排'])}]}
+    if 余[:2] == ['block', 'rename']:
+        (找格(样, 余[2]) or 退(3, 'block not found'))[2]['名'] = 余[3]
+        return None
+    if 余[:3] == ['api', 'call', 'session.resize_pane'] and not 样['规矩'].get('不让调'):
+        return 挪边线(样, json.loads(余[3]))
+    if 余 == ['window', 'ls']:
+        return {'windows': [{'window_id': w['id'], 'label': w.get('名', '')} for s in 样['会话'] if s['id'] == 选['-s'] for w in s['窗']]}
+    if 余[:2] == ['block', 'ls']:                            # 单拎出来、没放在标签里的也列，只是没有 window_id
+        单拎 = [(s, {'id': None}, g) for s in 样['会话'] for g in s.get('单拎', [])]
+        return {'blocks': [{'block_id': g['id'], 'window_id': w['id'], 'label': g.get('名', 'shell')}
+                           for s, w, g in 格们(样) + 单拎 if '-A' in 余 or s['id'] == 选['-s']]}
+    if 余[:2] == ['session', 'kill'] and not 样['规矩'].get('不让收'):          # 里面有什么都跟着没，它不问一声
+        会 = next((x for x in 样['会话'] if x['id'] == 余[2]), None) or 退(3, 'session not found')
+        for _, _, 格 in [三 for 三 in 格们(样) if 三[0] is 会]:
+            关格(样, 格)
+        样['会话'].remove(会)
+        return None
     if 余[:2] == ['block', 'inspect']:
         return {'session_id': 会['id'], 'block': {'block_id': 格['id'], 'window_id': 窗['id']}}
     if 余[:2] == ['block', 'close']:
@@ -185,6 +276,8 @@ def 演rex(样, 参):
         return None
     if 余 == ['block', 'call', 'process']:
         克 = 格.get('claude')
+        if 格.get('只剩命令行'):
+            return {'last_exit': None, 'child': None, 'foreground': {'pid': 2, 'name': 'zsh', 'cwd': '/'}, 'ancestors': []}
         if 格['死了'] or not 克:
             return {'last_exit': {'code': 1}, 'child': None, 'foreground': None, 'ancestors': []}
         return {'last_exit': None, 'child': {'pid': 1, 'name': 'login'}, 'ancestors': [{'pid': 1, 'name': 'login'}],
@@ -218,9 +311,9 @@ def 演claude(样, 参):
     出 = list(样['别人'])
     for _, _, 格 in 格们(样):
         克 = 格.get('claude')
-        if not 克 or 格['死了'] or 样['规矩']['要信任']:
+        if not 克 or 格['死了'] or 样['规矩']['要信任'] or 格.get('只剩命令行'):
             continue
-        一 = {'pid': 克['pid'], 'cwd': 克['cwd'], 'kind': 'interactive', 'startedAt': 克['开于'], 'sessionId': 克['编号'], 'name': 'x-1'}
+        一 = {'pid': 克['pid'], 'cwd': 克['cwd'], 'kind': 'interactive', 'startedAt': 克['开于'], 'sessionId': 克['编号'], 'name': 克['名']}
         if time.time() * 1000 - 克['开于'] >= 样['规矩']['开要几秒'] * 1000:
             一['status'] = 克['态']
             if 克['等']:
@@ -230,15 +323,15 @@ def 演claude(样, 参):
 
 
 def 关格(样, 格):
-    """这一格关了：里面的进程跟着没，空了的窗、会话也没。"""
+    """这一格关了：里面的进程跟着没，空了的窗也没。会话空了还留着，真的 Rex 就是这样。"""
     if 格.get('claude'):
         with contextlib.suppress(ProcessLookupError):
             os.kill(格['claude']['pid'], signal.SIGKILL)
     for 会 in 样['会话']:
         for 窗 in 会['窗']:
             窗['格'] = [g for g in 窗['格'] if g['id'] != 格['id']]
+            窗['排'] = 改排(窗.get('排') or {}, 格['id'], None)
         会['窗'] = [w for w in 会['窗'] if w['格']]
-    样['会话'] = [s for s in 样['会话'] if s['窗']]
 
 
 # ── 测试里用的那一半 ──
@@ -282,29 +375,52 @@ class 台面:
         with 状态(self.夹) as 样:
             样.update(改)
 
-    def 克(self):
-        """最后开的那一格里的 claude。"""
-        return 格们(self.看())[-1][2]['claude']
+    @staticmethod
+    def _哪格(样, 名):
+        """名：那一格的名字，或者那一页的；不写就是最后开的那一格。"""
+        return next(格 for _, 窗, 格 in reversed(格们(样)) if not 名 or 名 in (格.get('名'), 窗['名']))
 
-    def 改克(self, **改):
+    def 克(self, 名=''):
+        """那一格里的 claude。"""
+        return self._哪格(self.看(), 名)['claude']
+
+    def 克格(self, 名=''):
+        """那一格的编号。"""
+        return self._哪格(self.看(), 名)['id']
+
+    def 改克(self, 名='', **改):
         with 状态(self.夹) as 样:
-            格们(样)[-1][2]['claude'].update(改)
+            self._哪格(样, 名)['claude'].update(改)
 
-    def 关掉(self):
+    def 关掉(self, 名=''):
         """用户在 Rex 里把它那一格关了。"""
         with 状态(self.夹) as 样:
-            关格(样, 格们(样)[-1][2])
+            关格(样, self._哪格(样, 名))
 
-    def 它答(self, *行们):
-        写记录(self.家, self.克(), *行们)
+    def Rex重启(self, 换号=False, 丢名=False, 接回=True):
+        """照官方文档写的演：会话、页、格都回来，Claude Code 在原来那格接着原来那段，进程号变了。文档没说格的编号变不变，两样都演得了。"""
+        with 状态(self.夹) as 样:
+            for _, 窗, 格 in 格们(样):
+                if 格.get('claude'):
+                    with contextlib.suppress(ProcessLookupError):
+                        os.kill(格['claude']['pid'], signal.SIGKILL)
+                    格['claude']['pid'] = 睡着的()
+                    格['只剩命令行'] = not 接回
+                if 换号:
+                    窗['排'], 格['id'] = 改排(窗['排'], 格['id'], {'block_id': 格['id'] + '新'}), 格['id'] + '新'
+                if 丢名:
+                    窗['名'] = 格['名'] = ''
+
+    def 它答(self, *行们, 名=''):
+        写记录(self.家, self.克(名), *行们)
 
     def 答完(self, 话, 毫秒=2000):
         self.它答({'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 话}], 'stop_reason': 'end_turn'}},
                  {'type': 'system', 'subtype': 'turn_duration', 'durationMs': 毫秒})
 
-    def 等记录变旧(self, 秒=60):
+    def 等记录变旧(self, 秒=60, 名=''):
         """把已经写下的那几行都往前挪，当是老早说的。"""
-        文件 = 记录文件(self.家, self.克())
+        文件 = 记录文件(self.家, self.克(名))
         行们 = [json.loads(x) for x in 文件.read_text(encoding='utf-8').splitlines()]
         早 = lambda 写的: 刻(datetime.datetime.fromisoformat(写的.replace('Z', '+00:00')).timestamp() * 1000 - 秒 * 1000)
         文件.write_text(''.join(json.dumps({**x, 'timestamp': 早(x['timestamp'])}, ensure_ascii=False) + '\n' for x in 行们), encoding='utf-8')
@@ -317,7 +433,8 @@ class 台面:
 
     def 动过手(self):
         """往那一格里按过、打过、开过、关过什么（只看的命令不算）。"""
-        return [参 for _, 参, _ in self.流水('rex') if 参[0] in ('send', 'send-key', 'new') or 参[:2] in (['window', 'new'], ['block', 'close'])]
+        return [参 for _, 参, _ in self.流水('rex')
+                if 参[0] in ('send', 'send-key', 'new', 'run', 'split') or 参[:2] in (['window', 'new'], ['block', 'close'], ['session', 'kill'])]
 
 
 def 主():
