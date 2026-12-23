@@ -1,7 +1,7 @@
 // 「AI 用量」接真数据（工单 26、37）：在「我的办公室」里翻到这一块看一遍：每家用自己的图标、方块数对得上、几种少见情形照实说、
 // 方块细、不描边、左右几句对得齐（用户 2026-12-23 嫌原来又大又粗），四种窗口大小互不压不出格（要先装浏览器控制工具，见 README）。怎么算、怎么说在 用量规则.mjs，不用开浏览器。
 // 用法：node 原型/零件/测试/用量真数据.mjs [--拍 <放图的文件夹>]
-import { 走查, 停稳 } from './走查底子.mjs';
+import { 走查 } from './走查底子.mjs';
 
 const 分 = 6e4, 时 = 36e5, 日 = 864e5;
 const 圆 = (色) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${色}"/></svg>`;
@@ -12,9 +12,9 @@ const 平常 = () => [家('claude', 76, 25.5 * 时, { 五时: { 用: 31, 止: Da
   家('codex', 22, 12.4 * 日, { 天数: 30, 图标: null })];
 const 要量 = 'h2, h3, .top p, .key li, .off, .small, .say > *, .left > *, .logo, .grid';
 
-await 走查('用量', { 额度: 平常() }, async ({ w, p, f, 写, 等, 量, 拍, check }) => {
-  const 一开始 = 平常(), 没变 = 一开始.slice(1);
-  写({ 额度: 一开始 });
+const 一开始 = 平常(), 没变 = 一开始.slice(1);
+
+await 走查('用量', { 额度: 一开始 }, async ({ w, f, 写, 等, 量, 拍, check }) => {
   await 等('.four > li:nth-child(4)');
   const 看 = async () => ({ ...await 量(要量, '.four', 19), ...await f.locator('html').evaluate((d) => {
     const r = (e) => e.getBoundingClientRect(), 家们 = [...d.querySelectorAll('.four > li')], 块们 = [...d.querySelectorAll('.grid i')];
@@ -39,7 +39,6 @@ await 走查('用量', { 额度: 平常() }, async ({ w, p, f, 写, 等, 量, �
       态: 家们.map((li) => li.dataset.s).join(), 牌: [...d.querySelectorAll('.five')].map((x) => `${x.textContent}·${x.dataset.s}`).join(),
     };
   }) });
-  await 停稳(p);                       // 方块弹完
   let 样 = await 看();
   check(!样.压.length && 样.横 <= 0 && 样.切 < 1, `${w}：互不压、不出格、不横滚，内容没被切掉`, [...样.压, 样.横, 样.切].join('；'));
   check(样.排 === '50、2', `${w}：一家一条，两行、一行五十个`, 样.排);

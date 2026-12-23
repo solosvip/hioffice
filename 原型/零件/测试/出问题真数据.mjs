@@ -95,8 +95,4 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   写({ 出问题: undefined });
   await 等('.off:not([hidden])', '还没查完');
   check(await f.locator('h2').textContent() === '有没有出问题' && !(await f.locator('.calm').isVisible()), `${w}：问不到系统、还没查完，照实说，不装作都好着`);
-}, async (b, viewport) => {
-  const 场 = await b.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
-  await 场.clock.setFixedTime(现在);
-  return 场.newPage();
-});
+}, { 间: { permissions: ['clipboard-read', 'clipboard-write'] }, 先: (p) => p.clock.setFixedTime(现在) });
