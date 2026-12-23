@@ -1,6 +1,7 @@
 // 「早会」几份走查共用的底子：在「我的办公室」里开一页，快照由测试塞，会场的钟由测试推（节拍.mjs），推到停稳就量，不干等。
 // 写成一张表 { 段名: [选项, async (场) => { … }] }，成段(表) 交给 分段.mjs 去走，每段各开一页，走完马上关。
-// 选项：大小 [宽, 高]；后缀 接在网址后面；只要会场（右边那几块不装，省下的处理器给会场）；连定时（默认是，见 节拍.mjs）；不接钟（要照真时间看的）
+// 选项：大小 [宽, 高]；后缀 接在网址后面；只要会场（右边那几块不装，省下的处理器给会场）；只摆（只看位置的：东西照样摆，不走画的那一遍）；
+//   连定时（默认是，见 节拍.mjs）
 //   场.page 最外面那页；场.f 早会那个框
 //   场.推(快照)          塞一份快照，推到会场停稳
 //   场.停稳()            没人在走在跳、名字牌不挪了、淡入淡出走完了
@@ -99,7 +100,7 @@ const 开场 = () => (共用 ??= Promise.all([开浏览器(), 起小服务(替�
   .then(([浏览器, 全, 会场]) => ({ 浏览器, 全, 会场 })));
 const 秒 = (从) => ((performance.now() - 从) / 1000).toFixed(1);
 
-async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场 = false, 连定时 = true, 不接钟 = false }, 做) {
+async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场 = false, 只摆 = false, 连定时 = true }, 做) {
   const { 浏览器, 全, 会场 } = await 开场(), 从 = performance.now(), { 根 } = 只要会场 ? 会场 : 全;
   const 间 = await 浏览器.newContext({ viewport: { width: 大小[0], height: 大小[1] } });
   try {
@@ -117,7 +118,13 @@ async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场
     await page.goto(`${根}/${encodeURIComponent('我的办公室')}/index.html${后缀}`, { waitUntil: 'commit' });
     const f = await (await page.waitForSelector('iframe')).contentFrame();
     await f.waitForFunction(() => window.__m);
-    if (!不接钟) await f.evaluate((连定时) => window.__接拍({ 连定时 }), 连定时);
+    await f.evaluate((连定时) => window.__接拍({ 连定时 }), 连定时);
+    if (只摆) {
+      await f.evaluate(() => {
+        const { renderer, scene, camera } = window.__m.meeting.stage;
+        renderer.render = () => { scene.updateMatrixWorld(); camera.updateMatrixWorld(); }; // 画之前先把每样东西的位置算好，牌子跟着它走
+      });
+    }
     t.说(`（开页 ${秒(从)} 秒）`);
     const 停稳 = () => f.evaluate(() => window.__停稳());
     const 走 = (几秒) => f.evaluate(async (几下) => { await window.__真帧(); await window.__走拍(几下, 20); }, Math.round(几秒 * 20));
