@@ -72,9 +72,12 @@ await 走几段({
     await p.keyboard.press('Escape');
     await p.locator('.mic:not([data-open])').waitFor({ timeout: 10000 });
     await 点(2).focus();
-    await p.keyboard.press('Enter');
+    await p.keyboard.down('Enter');
     await 等框(句.join('\n'));
     check(await 框.inputValue() === 句.join('\n') && await 在打字(框), '键盘停在那一行按回车，一样放进去', await 框.inputValue());
+    await p.keyboard.down('Enter'); // 手没松，连出来的这下落在框里：不能当成发送
+    await p.keyboard.up('Enter');
+    check(await 框.inputValue() === 句.join('\n'), '回车按住不放，连出来的那下不发', await 框.inputValue());
     check(!发过.length && !(await p.locator('.mic .turn').count()) && !(await p.locator('.mic .note').isVisible()), '一句都没发出去', 发过.join());
   }],
 
