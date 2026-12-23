@@ -199,10 +199,12 @@ async function 特殊画面({ f, check, eq, 推, 走, 拍 }) {
   const screen = () => f.evaluate(() => [
     document.querySelector('.link-banner span').textContent, document.querySelector('.waits').hidden,
   ]);
+  const 边 = (选) => f.evaluate((选) => { const s = getComputedStyle(document.querySelector(选)); return `${s.border} ${s.boxShadow}`; }, 选);
   await 推(样例());
   await 推({ ...样例(), 组: [], 动态: [], 今天: { 定了: 0, 做完: 0 } });
   check(await f.evaluate(() => !document.querySelector('.empty-card').hidden && !document.querySelectorAll('.seat').length),
     '一组都没有：写明现在没有人在岗');
+  eq(await 边('.empty-card'), await 边('.side'), '没人在岗那张卡片，亮边和阴影跟侧栏那块玻璃一样');
   await 拍('4-没人在岗');
   const down = 样例();
   down.连上 = false;
@@ -210,6 +212,7 @@ async function 特殊画面({ f, check, eq, 推, 走, 拍 }) {
   await 推(down);
   eq([...await screen(), await f.evaluate(() => document.querySelector('.b-kpis .k .v').textContent)],
     ['连不上问答台', true, '—'], '连不上问答台：写明，不摆在等你，不写 0 冒充');
+  eq(await 边('.link-banner'), await 边('.side'), '顶上那条，亮边和阴影跟侧栏那块玻璃一样');
   eq((await 栏头(f))[0], '在等你看不到', '连不上问答台：「在等你」那栏标题也不写 0');
   await 拍('5-连不上问答台');
   await 推(样例());
