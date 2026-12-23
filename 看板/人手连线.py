@@ -22,9 +22,9 @@ from 总控连线 import 不成, 模型们, 没这一格, 连Claude, 连Rex
 class 连人手(连Rex):
     def 刚重启(self, 秒, 开于=0):
         """Rex 是不是刚起来（开于：比那一刻还晚才起来的才算）。它更新自己时也会重启，会话、格、里面的人是一样一样慢慢回来的，这时看不见的不等于没了。"""
-        写的 = str(self._问('server', 'status', '--json').get('started_at'))[:19]
-        with contextlib.suppress(ValueError):
-            起于 = 毫秒(写的 + 'Z')
+        写的 = str(self._问('server', 'status', '--json').get('started_at'))
+        with contextlib.suppress(ValueError):                  # 秒后面补成六位：系统自带的 Python 3.9 只认三位、六位的
+            起于 = 毫秒(re.sub(r'\.(\d+)', lambda m: f'.{m[1]:0<6.6}', 写的))
             return 开于 < 起于 and 此刻() - 起于 < 秒 * 1000
         return False
 
