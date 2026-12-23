@@ -84,7 +84,7 @@ class CommitReviewTest(unittest.TestCase):
         self.assertEqual(len(sheets), 1, '收成一份；问题和回答两个草稿不留着')
         self.assertIn(str(sheets[0]), passed.stderr, '放行时说清收在哪')
         self.assertIn('只说要紧的', passed.stderr)
-        self.assertRegex(sheets[0].name, r'^\d{4} 改了 a 多几行 换个写法\.md$', '文件名是几点几分加提交标题，去掉不能用的符号')
+        self.assertRegex(sheets[0].name, r'^\d{4} 改了 a：多几行 换个写法\.md$', '文件名是几点几分加提交标题，斜杠这类不能用的符号换成空格')
         text = sheets[0].read_text(encoding='utf-8')
         for words in ['# 改了 a：多几行/换个写法', '分支 feat/x', 'src/a.py：100 → 101 行', '## 5. 新功能和修的 bug', '对应 test_a 那一条']:
             self.assertIn(words, text)
@@ -150,8 +150,8 @@ class CommitReviewTest(unittest.TestCase):
         self.assertPassed(self.commit(), '照新内容答过')
 
     def test_nothing_new_is_not_asked(self):
-        self.assertPassed(self.commit('--allow-empty', '-m', '空的提交'), '什么都没改')
         self.assertPassed(self.commit('--amend', '-m', '只换说明'), '只改提交说明')
+        self.assertPassed(self.commit('--allow-empty', '-m', '空的提交'), '什么都没改')
         self.assertFalse(self.folder().exists())
 
     def test_ui_files_deletions_and_project_questions(self):
