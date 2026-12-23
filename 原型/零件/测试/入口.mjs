@@ -6,7 +6,15 @@ import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 import { 分段走 } from '../../办公楼/测试/分段.mjs';
 
-const [台, 览] = await Promise.all([起小服务(), 开浏览器()]), 根 = `${台.根}/`;
+// 「等拿完」那段用的小页面：左框早早静下来，过一会儿又拿一样东西，那时右框还在忙
+const 晚一样 = "<script>setTimeout(() => fetch('/index.html?晚来的'), 900)</script>";
+const 一直忙 = `<script>(async () => {
+  for (let i = 0; i < 12; i++) { await fetch('/index.html?' + i); await new Promise((好) => setTimeout(好, 150)); }
+})()</script>`;
+const 两个框 = '<iframe src="/晚一样.html"></iframe><iframe src="/一直忙.html"></iframe>';
+const 小页面 = { '/两个框.html': 两个框, '/晚一样.html': 晚一样, '/一直忙.html': 一直忙 };
+
+const [台, 览] = await Promise.all([起小服务(小页面), 开浏览器()]), 根 = `${台.根}/`;
 const 办公室 = '我的办公室/index.html', 几份 = 7, 一段几页 = 3;
 const 名 = (u) => decodeURIComponent(new URL(u).pathname).slice(1);
 // 3D 的页面一直在画，十几页一起开，光画就把处理器占满了。只看它开不开得起来的，一秒画八下
@@ -14,16 +22,30 @@ const 慢点画 = () => {
   window.requestAnimationFrame = (画) => setTimeout(() => 画(performance.now()), 125);
   window.cancelAnimationFrame = (号) => clearTimeout(号);
 };
-// 打开一页，等到东西都拿完了（半秒没有新的要拿）：记下报错和没拿到的文件，含 iframe 里的
+// 打开一页，等到东西都拿完了（装好以后，连着半秒没有在拿的）：记下报错和没拿到的文件，含 iframe 里的。
+// 自己数，不用 playwright 的 networkidle（1.56.1）：它给每个框各记一个「静了」，哪个框静了以后又拿一样东西，它就不再给那个框计时，
+// 整页永远等不到，卡满 60 秒报红。好几个框的页面偶尔撞上（2026-12-23 查实；下面「等拿完」那段每回都撞得上）
 async function 开(网址, 先 = 慢点画) {
-  const p = await 览.newPage({ viewport: { width: 1440, height: 900 } }), 坏 = [];
+  const p = await 览.newPage({ viewport: { width: 1440, height: 900 } }), 坏 = [], 在拿 = new Set(), 到 = performance.now() + 60000;
+  let 上回 = performance.now();
+  const 拿完 = (r) => { 在拿.delete(r); 上回 = performance.now(); };
   if (先) await p.addInitScript(先);
   p.on('pageerror', (e) => 坏.push(`报错：${e.message}`));
   p.on('response', (r) => { if (r.status() >= 400) 坏.push(`缺 ${名(r.url())}（${r.status()}）`); });
+  p.on('request', (r) => 在拿.add(r));
+  p.on('requestfinished', 拿完);
   p.on('requestfailed', (r) => { // 「中断」是浏览器自己不要了：框换走了、对比页用 HEAD 探方案在不在。真没有这个文件是 404，上面记着
+    拿完(r);
     if (r.failure()?.errorText !== 'net::ERR_ABORTED') 坏.push(`没拿到 ${名(r.url())}`);
   });
-  await p.goto(网址, { waitUntil: 'networkidle', timeout: 60000 }).catch((e) => 坏.push(`打不开：${e.message}`));
+  const 开了 = await p.goto(网址, { timeout: 60000 }).then(() => true, (e) => { 坏.push(`打不开：${e.message}`); });
+  while (开了 && (在拿.size || performance.now() - 上回 < 500)) {
+    if (performance.now() > 到) {
+      坏.push(`一分钟了还没拿完：${[...在拿].slice(0, 3).map((r) => 名(r.url())).join('、') || '一直有新的要拿'}`);
+      break;
+    }
+    await p.waitForTimeout(50);
+  }
   return { p, 坏 };
 }
 
@@ -83,4 +105,9 @@ await 分段走({
   },
   ...Object.fromEntries(Array.from({ length: 几份 }, (_, i) => [`链接第 ${i + 1} 份`, 开链接(i)])),
   入口页: async ({ check }) => { for (const { 页, 坏 } of await 入口们) check(!坏.length, `${页} 打得开`, 坏.join('；')); },
-}, { 同时: 几份 + 2 });
+  等拿完: async ({ check }) => {
+    const { p, 坏 } = await 开(根 + encodeURI('两个框.html'));
+    await p.close();
+    check(!坏.length, '一个框静下来以后又拿了一样东西：照样等得到拿完，不会卡满一分钟', 坏.join('；'));
+  },
+}, { 同时: 几份 + 3 });
