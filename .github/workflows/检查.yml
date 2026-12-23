@@ -35,7 +35,7 @@ jobs:
       - name: 跑检查
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash 工具/跑检查.sh 规则 间距 令牌 工具 电梯 排队 在等你 长河 用量 出问题 定时 整页 清单 楼层页 早会 包 全部检查
+        run: bash 工具/跑检查.sh 规则 间距 令牌 工具 看板 电梯 排队 在等你 长河 用量 出问题 定时 整页 清单 楼层页 早会 包 全部检查
 
   others:
     name: ${{ matrix.parts }}
@@ -45,7 +45,6 @@ jobs:
         # 一行一台机器；一行里写几份，就在那一台上同时跑。一份走不快的分给几台：写 走查早会:1/2、走查早会:2/2
         parts:
           - 护栏
-          - 看板
           - 走查楼层:1/2
           - 走查楼层:2/2
           - 走查总计划
@@ -91,7 +90,7 @@ jobs:
             ~/walk
             ~/.local/share/fonts/zh
             ~/.cache/fontconfig
-          key: walk-ceeac55b
+          key: walk-be216e65
       - name: 等代码取好，没有存着的浏览器才现备一份
         env:
           READY: ${{ steps.kit.outputs.cache-hit == 'true' || !startsWith(matrix.parts, '走查') }}

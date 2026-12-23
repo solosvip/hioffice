@@ -10,7 +10,8 @@ rm -rf "$kit" "$fonts"
 mkdir -p "$kit/lib" "$fonts"
 (
   cd "$(mktemp -d)"
-  apt-get download fonts-noto-cjk || { sudo apt-get update -qq && apt-get download fonts-noto-cjk; }
+  quick='-o Acquire::http::Timeout=10 -o Acquire::Retries=5' # 系统的软件源偶尔半天不动：十秒没动静就重来，不然一台能卡满四分钟
+  apt-get $quick download fonts-noto-cjk || { sudo apt-get $quick update -qq && apt-get $quick download fonts-noto-cjk; }
   dpkg -x fonts-noto-cjk_*.deb .
   cp usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc "$fonts/"
 ) &

@@ -120,13 +120,13 @@ fi
 # 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 for part in "$@"; do
   log=$logs/${part//\//-}
-  ( 一份 "$part" >"$log" 2>&1; echo $? >"$log.code" ) &
+  ( SECONDS=0; 一份 "$part" >"$log" 2>&1; echo $? >"$log.code"; echo $SECONDS >"$log.sec" ) &
 done
 wait
 failed=
 for part in "$@"; do
-  echo "━━ $part"
   log=$logs/${part//\//-}
+  echo "━━ $part（$(cat "$log.sec") 秒）"
   cat "$log"
   [ "$(cat "$log.code")" = 0 ] || { failed="$failed $part"; 批注 "$part" "$log"; }
 done

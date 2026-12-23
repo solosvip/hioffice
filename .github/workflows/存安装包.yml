@@ -27,6 +27,6 @@ jobs:
             ~/walk
             ~/.local/share/fonts/zh
             ~/.cache/fontconfig
-          key: walk-ceeac55b
+          key: walk-be216e65
       - if: steps.kit.outputs.cache-hit != 'true'
         run: bash 工具/备走查料.sh
