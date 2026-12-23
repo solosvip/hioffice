@@ -69,7 +69,7 @@ cd "$(dirname "$0")/.." || exit 1
     走查总计划) node 原型/办公楼/测试/总计划.mjs ;;
     走查窄窗) node 原型/办公楼/测试/窄窗样子.mjs ;;
     走查牌子) node 原型/办公楼/测试/墙上的牌子.mjs ;;
-    走查电梯) node 原型/办公楼/测试/电梯换人.mjs ;;
+    走查电梯) node 原型/办公楼/测试/电梯换人.mjs $share ;;
     走查电梯屏) node 原型/办公楼/测试/电梯屏和标题.mjs ;;
     走查圆角) node 原型/办公楼/测试/圆角.mjs ;;
     走查早会) node 原型/零件/测试/真数据早会.mjs $share ;;
@@ -106,7 +106,15 @@ if [ "${GITHUB_ACTIONS-}" != true ]; then
   exit 2
 fi
 logs=$(mktemp -d)
-trap 'rm -rf "$logs"' EXIT
+# 收尾时说一句处理器忙了几成（只有 Linux 看得到）：忙不满的，检查.yml 里可以两份并到一台，少占机器、少排队
+cpu() { [ ! -r /proc/stat ] || awk '/^cpu /{ print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8 }' /proc/stat; }
+start=($(cpu))
+收尾() {
+  local now=($(cpu))
+  rm -rf "$logs"
+  [ -z "${now-}" ] || echo "处理器忙了 $((100 * (now[0] - start[0]) / (now[1] - start[1] + 1)))%"
+}
+trap 收尾 EXIT
 if [ $# = 1 ]; then
   一份 "$1" 2>&1 | tee "$logs/log"
   code=${PIPESTATUS[0]}
@@ -116,13 +124,13 @@ fi
 # 各部分互不相干，同时跑；每部分说的话先记下，再一段一段印，不混在一起
 for part in "$@"; do
   log=$logs/${part//\//-}
-  ( 一份 "$part" >"$log" 2>&1; echo $? >"$log.code" ) &
+  ( SECONDS=0; 一份 "$part" >"$log" 2>&1; echo $? >"$log.code"; echo $SECONDS >"$log.sec" ) &
 done
 wait
 failed=
 for part in "$@"; do
-  echo "━━ $part"
   log=$logs/${part//\//-}
+  echo "━━ $part（$(cat "$log.sec") 秒）"
   cat "$log"
   [ "$(cat "$log.code")" = 0 ] || { failed="$failed $part"; 批注 "$part" "$log"; }
 done

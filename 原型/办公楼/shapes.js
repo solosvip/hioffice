@@ -14,8 +14,8 @@ const revolve = (b, R) => (x, y, z) => {
 };
 // 平滑最大值（log-sum-exp）：几个面平滑地合起来，转角处圆润且曲率连续
 function softMax(terms, s) {
-  const m = Math.max(...terms);
-  let sum = 0;
+  let m = terms[0], sum = 0;
+  for (const t of terms) if (t > m) m = t;
   for (const t of terms) sum += Math.exp(s * (t - m));
   return m + Math.log(sum) / s;
 }
@@ -105,12 +105,26 @@ const DEFS = {
 
 export const SHAPE_KEYS = Object.keys(DEFS);
 
-// 沿方向 d 从中心往外找表面（二分），返回距离
-function radiusAlong(F, dx, dy, dz) {
+// 沿方向 d 从中心往外找表面（二分 30 回），返回距离。near 是旁边那一点的距离：从它起步，几下就能把表面夹在 inner 和 outer 之间，
+// 二分时落在夹缝外面的那些回，在里在外已经知道，不用再算公式。结果和每回都算一个数也不差（原型/零件/测试/会场画几帧.js 核对），十种全捏一遍少花三分之一多的时间
+function radiusAlong(F, dx, dy, dz, near) {
+  let inner = 0, outer = 1.8;
+  const at = (r) => {
+    const f = F(dx * r, dy * r, dz * r);
+    if (f < 0) inner = Math.max(inner, r); else outer = Math.min(outer, r);
+    return f;
+  };
+  let a = near, fa = at(a), b = near + (fa < 0 ? 0.01 : -0.01), fb = at(b);
+  for (let i = 0; i < 6 && Math.abs(b - a) > 1e-8 && fb !== fa; i++) {
+    const c = b - (fb * (b - a)) / (fb - fa); // 两点连一条直线，看它在哪儿穿过表面
+    if (!(c > inner && c < outer)) break;
+    a = b; fa = fb; b = c; fb = at(c);
+  }
+  at(fb < 0 ? b + 4e-9 : b - 4e-9); // 现在离表面极近，再往另一边探一下，两边就都夹住了
   let lo = 0, hi = 1.8;
   for (let i = 0; i < 30; i++) {
     const m = (lo + hi) / 2;
-    if (F(dx * m, dy * m, dz * m) < 0) lo = m; else hi = m;
+    if (m <= inner || (m < outer && F(dx * m, dy * m, dz * m) < 0)) lo = m; else hi = m;
   }
   return lo;
 }
@@ -124,15 +138,18 @@ function gradient(F, x, y, z, out) {
   ).normalize();
 }
 
+let grid = null; // 细分立方体，每种形状都从它的一份拷贝开始
 function buildGeometry(F) {
   // 细分立方体投到表面上，网格疏密均匀
-  const g = new THREE.BoxGeometry(2, 2, 2, 56, 56, 56);
-  g.deleteAttribute('uv');
+  grid ??= new THREE.BoxGeometry(2, 2, 2, 56, 56, 56).deleteAttribute('uv');
+  const g = grid.clone();
   const pos = g.attributes.position, nor = g.attributes.normal;
   const v = new THREE.Vector3(), n = new THREE.Vector3();
+  let r = 0.5;
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).normalize();
-    v.multiplyScalar(radiusAlong(F, v.x, v.y, v.z));
+    r = radiusAlong(F, v.x, v.y, v.z, r);
+    v.multiplyScalar(r);
     gradient(F, v.x, v.y, v.z, n);
     pos.setXYZ(i, v.x, v.y, v.z);
     nor.setXYZ(i, n.x, n.y, n.z);

@@ -67,7 +67,10 @@ def 先核对(份们):
 
 
 def 开跑(流程, 支, 台们):
-    只跑 = ['-f', f'parts={json.dumps(台们, ensure_ascii=False)}'] if 台们 else []
+    单 = json.dumps(台们, ensure_ascii=False)
+    if len(f'只跑几份-refs/heads/{支}-{单}'.encode()) > 400:   # 只跑几份.yml 拿它当排队的组名，GitHub 只收 400 个字节：超了一台都不开，只说「流程文件有问题」
+        sys.exit('一次叫得太多，GitHub 收不下：分两回叫；要全跑就什么都不写。')
+    只跑 = ['-f', f'parts={单}'] if 台们 else []
     找到 = re.search(r'/runs/(\d+)', 问('gh', 'workflow', 'run', 流程, '--ref', 支, *只跑))
     if not 找到:
         sys.exit(f'叫了 GitHub 开跑，但没拿到是哪一轮。看这里：gh run list --branch {支}')
@@ -84,19 +87,18 @@ def 打叉的(份):
     return [行 for 注 in 份['annotations']['nodes'] if 注['annotationLevel'] == 'FAILURE' for 行 in 注['message'].splitlines()][:20]
 
 
-def 看(要的轮):
+def 看(号, 要的轮):
     """这个提交上的哪几轮、每轮各台怎样；要的轮 不写就是全部"""
-    号 = 问('git', 'rev-parse', 'HEAD')
     答 = json.loads(问('gh', 'api', 'graphql', '-F', 'owner={owner}', '-F', 'name={repo}', '-f', f'sha={号}', '-f', f'query={查法}'))
     们 = [x for x in 答['data']['repository']['object']['checkSuites']['nodes'] if x['workflowRun']]
     return [x for x in 们 if not 要的轮 or str(x['workflowRun']['databaseId']) in 要的轮]
 
 
-def 等(要的轮=()):
-    """等这几轮都跑完 → (没过的那几份, 到哪个网页看)"""
+def 等(号, 要的轮):
+    """等这个提交上的这几轮都跑完 → (没过的那几份, 到哪个网页看)"""
     说过, 没过 = set(), []
     while True:
-        轮们 = 看(要的轮)
+        轮们 = 看(号, 要的轮)
         for 轮 in 轮们:
             for 份 in 轮['checkRuns']['nodes']:
                 这份 = (轮['workflowRun']['databaseId'], 份['name'])
@@ -115,11 +117,11 @@ def 等(要的轮=()):
 
 def main():
     份们 = [x for x in sys.argv[1:] if x != '--看']
-    支 = 先核对(份们)
+    支, 提交 = 先核对(份们), 问('git', 'rev-parse', 'HEAD')      # 等的时候本机可能又提交了新的，一直问开跑的这一个
     从 = time.monotonic()
     号们 = [] if '--看' in sys.argv else [开跑(流程, 支, 台们) for 流程, 台们 in 分台(份们).items()]
     print(f"GitHub 上开跑了（{支}：{'、'.join(份们) or '全部'}），第 {'、'.join(号们)} 轮" if 号们 else f'等 {支} 这个提交已经在跑的几轮', flush=True)
-    没过, 网页们 = 等(号们)
+    没过, 网页们 = 等(提交, 号们)
     用了 = f'从叫到完 {time.monotonic() - 从:.0f} 秒'
     if 网页们:
         sys.exit(f"━━ 没通过：{'、'.join(没过) or '中途停了'}（{用了}）  {'  '.join(网页们)}")

@@ -36,11 +36,13 @@ class 等大家(unittest.TestCase):
         self.assertEqual(看([台('护栏', 'success', run_attempt=1), 老], 两台, 第几次=2), ('等', ['走查长河']))
         self.assertEqual(看([台('护栏', 'success', run_attempt=1), 台('走查长河', 'success', run_attempt=2)], 两台, 第几次=2), ('过', []))
 
-    def test_还有台在排队_问得稀_都开跑了才问得勤(self):
+    def test_还有台在排队_问得稀_都开跑了问得勤_只剩几台了更勤(self):
         排队 = {'name': '走查长河', 'conclusion': None, 'steps': []}
         没轮到 = {'name': '走查长河', 'conclusion': None, 'steps': [{'name': '跑检查', 'status': 'queued', 'conclusion': None}]}
         在跑 = {'name': '走查长河', 'conclusion': None, 'steps': [{'name': '跑检查', 'status': 'in_progress', 'conclusion': None}]}
-        self.assertEqual([隔([台('护栏', 'success'), 这台, 台('全部检查')], 两台) for 这台 in (排队, 没轮到, 在跑)], [4, 4, 1])
+        self.assertEqual([隔([台('护栏', 'success'), 这台, 台('全部检查')], 两台) for 这台 in (排队, 没轮到)], [4, 4])
+        一堆 = [f'走查{i}' for i in range(9)]
+        self.assertEqual([隔([{**在跑, 'name': 名} for 名 in 一堆[:剩]] + [台(名, 'success') for 名 in 一堆[剩:]], 一堆) for 剩 in (9, 7, 6, 1)], [1, 1, 0.2, 0.2])
 
 
 if __name__ == '__main__':

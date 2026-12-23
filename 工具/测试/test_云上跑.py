@@ -15,14 +15,19 @@ import 云上跑 as 工  # noqa: E402
 
 本机 = {k: v for k, v in os.environ.items() if k != 'GITHUB_ACTIONS'}
 假的gh = '''#!/usr/bin/env python3
-import json, os, sys
+import json, os, subprocess, sys
 话 = sys.argv[1:]
 with open(os.environ['记'], 'a', encoding='utf-8') as f:
     f.write(json.dumps(话) + '\\n')
 if 话[:2] == ['workflow', 'run']:
     print('https://github.com/a/b/actions/runs/42')
 elif 话[:2] == ['api', 'graphql']:
-    print(os.environ['一轮'])
+    if '等着又提交' in os.environ and not os.path.exists('又提交了'):   # 头一回来问，还没跑完；这时本机又提交了一笔
+        open('又提交了', 'w').close()
+        subprocess.run(['git', '-c', 'user.name=a', '-c', 'user.email=a@example.com', 'commit', '-q', '--allow-empty', '-m', '二'], check=True)
+        print(os.environ['一轮'].replace('"COMPLETED"', '"IN_PROGRESS"'))
+    else:
+        print(os.environ['一轮'])
 else:
     sys.exit(f'没想到会这么问：{话}')
 '''
@@ -59,9 +64,9 @@ class 云上跑(unittest.TestCase):
     def git(self, *话):
         subprocess.run(['git', '-c', 'user.name=a', '-c', 'user.email=a@example.com', '-c', 'core.hooksPath=/dev/null', *话], cwd=self.仓, check=True)
 
-    def 跑(self, *份, 轮们=()):
+    def 跑(self, *份, 轮们=(), **另外):
         答 = {'data': {'repository': {'object': {'checkSuites': {'nodes': list(轮们)}}}}}
-        境 = {**本机, 'PATH': f"{self.夹 / 'bin'}:{os.environ['PATH']}", '记': str(self.记), '一轮': json.dumps(答), '云上跑_隔几秒': '0', 'PYTHONIOENCODING': 'utf-8'}
+        境 = {**本机, 'PATH': f"{self.夹 / 'bin'}:{os.environ['PATH']}", '记': str(self.记), '一轮': json.dumps(答), '云上跑_隔几秒': '0', 'PYTHONIOENCODING': 'utf-8', **另外}
         果 = subprocess.run([sys.executable, '-B', '工具/云上跑.py', *份], cwd=self.仓, env=境, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return 果.returncode, 果.stdout.decode('utf-8')
 
@@ -98,6 +103,21 @@ class 云上跑(unittest.TestCase):
         self.assertEqual(码, 0, 话)
         self.assertIn('✓ 走查长河', 话)
         self.assertNotIn('"workflow", "run"', self.记.read_text(encoding='utf-8'))
+
+
+    def test_等的时候本机又提交了_还是问开跑的那个提交(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        码, 话 = self.跑('走查长河', 轮们=[一轮(42, 一份('走查长河', 'SUCCESS'))], 等着又提交='1')
+        self.assertEqual(码, 0, 话)
+        问的 = [x for 行 in self.记.read_text(encoding='utf-8').splitlines() for x in json.loads(行) if x.startswith('sha=')]
+        self.assertEqual((len(问的), len(set(问的))), (2, 1), 问的)
+
+    def test_一次叫得太多_不闷头叫_说怎么办(self):
+        self.git('push', '-q', 'origin', 'fix/a')
+        码, 话 = self.跑(*(x for x in 工.有哪些份() if x.startswith('走查') and '内核' not in x))
+        self.assertEqual(码, 1)
+        self.assertIn('分两回叫', 话)
+        self.assertFalse(self.记.exists())
 
 
 class 本机拦下(unittest.TestCase):
