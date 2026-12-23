@@ -12,6 +12,8 @@
       const 几个 = (选) => 会场().querySelectorAll(选).length;
       return `画布 ${几个('#people canvas')}，层 ${几个('.look-layer')}，长河 ${长河()?.querySelectorAll('.lane').length ?? 0} 条`;
     };
+    window.几条 = () => 长河()?.querySelectorAll('.lane').length;
+    window.藏着的 = () => `${几条()} 条，${长河()?.querySelector('.hid')?.innerText.trim() ?? '一条没藏'}`;
     // 长河铺满了没有：不横着多出来，里面的内容没被框截掉
     window.看河 = () => {
       const d = 长河()?.documentElement;
@@ -35,10 +37,16 @@
     ['按', 'Escape'], ['该', 'Esc 关掉那件事', () => !document.querySelector('#scene iframe').contentWindow.__m.answer?.current || '还开着'],
     ['点', () => 长河().querySelectorAll('.lane .water')[1]],
     ['该', '点长河里的一条，右边换成那个项目', () => 会场().getElementById('content').dataset.mode === 'group' || 会场().getElementById('content').dataset.mode],
+    ['问', () => { window.原来 = 几条(); return `${原来} 条河，藏头一条`; }],
+    ['点', () => 长河().querySelector('.lane .eye')],
+    ['该', '点名字旁边的眼睛：那条河收走，底下留一句', () => 藏着的() === `${原来 - 1} 条，藏了 1 个` || 藏着的()],
+    ['等', 0.6], ['拍', '极简-藏了一个'],
     ...[[1440, 900], [960, 640], [900, 1250]].flatMap(([宽, 高]) => [
       ['大小', 宽, 高], ['等', 1], ['该', `${宽}×${高}：长河没被截、不横着多出来`, () => 看河()], ['拍', `极简-${宽}`],
     ]),
     ['大小', 1951, 1308], ['等', 0.6],
+    ['点', () => 长河().querySelector('.hid-n')], ['点', () => 长河().querySelector('.back button')],
+    ['该', '点开那句、点它的名字：回来了', () => 藏着的() === `${原来} 条，一条没藏` || 藏着的()], ['等', 0.6],
     ['录', '拨回标准的样子', ['点', () => document.querySelector('#mode [data-mode="标准"]')], 1500],
     ['该', '拨回标准：小人回来，长河收走', () => 左边() === '画布 1，层 1，长河 0 条' || 左边()],
     ['该', '窗口拉窄又拉宽过，标签上的字还是竖着一列', () => [...document.querySelectorAll('.tab .name b')].every((b) => b.offsetWidth < 24) || '折成两列了'],
