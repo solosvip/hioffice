@@ -1,9 +1,9 @@
 // 那栋楼（3D）：从正面切开的白模型，住着人的屋子亮着灯，别的窗拉着卷帘。和楼层页是同一栋：材质、绿植、小人都从那边拿。
 // 一个单位就是一个像素，楼的正面（z = 0）和网页严丝合缝：网页上的字、按钮直接按 格.js 的数摆，不用每帧跟着算。
 // 镜头左右挪一点时正面不动、屋里动（像隔着真窗户看）。字挂在屋子半深的地方：不管从哪头看，都在后墙露出来那一块的正中。
-// 盖楼(host, { 等 }) → {
+// 盖楼(host) → {
 //   好了                    头一帧画出来了（Promise）
-//   亮相()                  盖楼时写了 等 的，先黑着灯、拉着卷帘等着；叫这一句才从下往上一层层亮起来
+//   亮相()                  盖好先黑着灯、拉着卷帘等着；叫这一句才从下往上一层层亮起来（第几层几时亮：几时亮）
 //   摆(排法, 局)             照这个排法、这个局摆：搬了家的走过去，有人来了走了当场换
 //   指(格, 谁)              拖着谁指着哪一格：那格卷帘卷起来、灯亮；给 null 就收
 //   拎(名, x, y)、放下(名)   把这个项目的人拎到楼外面跟着手走；放下以后回到他该在的屋
@@ -24,7 +24,9 @@ const 静 = matchMedia('(prefers-reduced-motion: reduce)');
 const 顺 = (k) => 1 - (1 - k) ** 3, 挨 = (现, 要, 率, dt) => 现 + (要 - 现) * (1 - Math.exp(-率 * dt));
 const 态 = { 在忙: 'working', 等你: 'waiting', 等准: 'waiting', 停住: 'error', 刚忙完: 'done', 闲着: 'done' };
 
-export function 盖楼(host, { 等: 黑着 = false } = {}) {
+export const 几时亮 = (第几层) => 160 + 第几层 * 55; // 从底下数，头一层是 0；毫秒
+
+export function 盖楼(host) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -44,13 +46,25 @@ export function 盖楼(host, { 等: 黑着 = false } = {}) {
   日.castShadow = true;
   日.shadow.mapSize.set(4096, 4096);
   renderer.shadowMap.autoUpdate = false; // 影子要画得细，只在有东西动的时候重画
-  日.shadow.radius = 4;
   补.position.set(800, 900, 1400);
   scene.add(日, 日.target, 补);
+  // 影子的格子和楼的横竖对齐：照寻常的摆法，格子跟着光斜过去，横平竖直的楼板，影子边上全是小锯齿
+  const 光 = new THREE.Vector3(), 前 = 420, 后 = -420; // 前、后：影子管到正面前头多远、后头多远
+  日.shadow.updateMatrices = function 摆正() {
+    const [左, 右, 下, 上] = [-90, 宽 + 90, -高 - 110, 110], 斜 = [光.x / 光.z, 光.y / 光.z], [宽2, 高2] = [2 / (右 - 左), 2 / (上 - 下)];
+    this.camera.projectionMatrix.set(
+      宽2, 0, -斜[0] * 宽2, -(右 + 左) / (右 - 左),
+      0, 高2, -斜[1] * 高2, -(上 + 下) / (上 - 下),
+      0, 0, -2 / (前 - 后), (前 + 后) / (前 - 后),
+      0, 0, 0, 1,
+    );
+    this.getFrustum().setFromProjectionMatrix(this.camera.projectionMatrix);
+    this.matrix.makeScale(0.5, 0.5, 0.5).setPosition(0.5, 0.5, 0.5).multiply(this.camera.projectionMatrix);
+  };
   const camera = new THREE.PerspectiveCamera(30, 1, 近面, 远 + 2000);
 
   const 砖 = 砌料(地盘), 饰 = 点缀(地盘);
-  let 宽 = 1, 高 = 1, 滚着 = 0, 法 = null, 局 = null, 看 = [0, 0], 看要 = [0, 0], 墙变 = () => {}, 停着 = false;
+  let 宽 = 1, 高 = 1, 滚着 = 0, 法 = null, 局 = null, 看 = [0, 0], 看要 = [0, 0], 墙变 = () => {}, 停着 = false, 黑着 = true;
   const 格们 = new Map(); // `楼|类` → { 开, 亮, 开要, 亮要 }：卷帘卷起几成、灯亮几成
   const 家们 = new Map(); // 项目名 → { 人们: [Figure], 楼, 类, 搬, 拎着 }
   let 指着 = null, 车 = 0, 车要 = 0;
@@ -71,8 +85,7 @@ export function 盖楼(host, { 等: 黑着 = false } = {}) {
     renderer.domElement.style.cssText = `width:${w}px;height:${h}px`;
     日.position.set(w / 2 - 760, 240, 1700);
     日.target.position.set(w / 2, -h / 2, 0);
-    Object.assign(日.shadow.camera, { left: -w * 0.62, right: w * 0.62, top: h * 0.62, bottom: -h * 0.62, near: 100, far: 3200 });
-    日.shadow.camera.updateProjectionMatrix();
+    光.subVectors(日.position, 日.target.position);
     对镜头();
   }
 
@@ -85,7 +98,7 @@ export function 盖楼(host, { 等: 黑着 = false } = {}) {
     for (const 楼 of 法.楼们) for (const 类 of 法.列.keys()) {
       const k = 钥(楼, 类), 谁 = 住.get(k), 对着 = 指着?.楼 === 楼 && 指着.类 === 类;
       要的.add(k);
-      const g = 格们.get(k) ?? { 开: 0, 亮: 0, 等: 头回 ? 160 + (法.楼们.length - 法.楼们.indexOf(楼)) * 55 : 0 }; // 头一回从下往上一层层亮
+      const g = 格们.get(k) ?? { 开: 0, 亮: 0, 等: 头回 ? 几时亮(法.楼们.length - 1 - 法.楼们.indexOf(楼)) : 0 };
       const 走了 = 谁 && 家们.get(谁.名)?.拎着;
       Object.assign(g, { 楼, 类, 开要: 谁 || 对着 ? 1 : 0, 亮要: 对着 ? 1 : 走了 ? 0.35 : 谁?.在 ? 1 : 0 });
       格们.set(k, g);

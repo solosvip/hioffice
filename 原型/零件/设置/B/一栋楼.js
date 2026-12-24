@@ -1,28 +1,27 @@
 // 那栋楼的正面：上下是几楼，左右是哪一类，亮着灯的窗里住着那个项目的小人。3D 在 楼.js，怎么排在 格.js；这里管把字对上、指着和点。
 // 抓起小人换一扇窗在 搬家.js；招牌（改名、调先后、删掉、加一类）在 招牌.js；点一间冒出来的是 共用/小卡.js。
-// 一栋楼({ 本, 左, 冒, 等 }) → { 好了, 亮相(), 收(), 楼, 法, 几个 }
+// 一栋楼({ 本, 左, 冒 }) → { 好了, 亮相(), 收(), 楼, 法, 几个 }
 //   本 记账的（共用/真账本.js，编的数据用 楼类.js 的 记事本）；左 画在哪；冒(话, 怎么冒) 说一句（共用/冒一句.js）
-//   等：先黑着灯等着，叫 亮相() 才一层层亮起来；好了：头一帧画出来了
+//   好了：头一帧画出来了，这时还黑着灯；亮相()：从下往上一层层亮，名字跟着自己那一层的灯出来
 import { esc } from '../../共用/写法.js';
 import { 造 } from '../../共用/造.js';
 import { 小卡 } from '../共用/小卡.js';
 import { 从高到低, 在类, 没分类, 说不通 } from '../共用/楼类.js';
 import { 写在, 底下那句, 掺, 排, 板 } from './格.js';
-import { 盖楼 } from './楼.js';
+import { 几时亮, 盖楼 } from './楼.js';
 import { 搬家 } from './搬家.js';
 import { 招牌 } from './招牌.js';
 
 const 叉 = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
 const 静 = matchMedia('(prefers-reduced-motion: reduce)');
 
-export function 一栋楼({ 本, 左, 冒, 等 = false }) {
+export function 一栋楼({ 本, 左, 冒 }) {
   左.innerHTML = `<div class="yard"><div class="view"></div><div class="site"><div class="wall" aria-hidden="true"></div>
-    <div class="front"><i class="spot"></i><div class="nos"></div><div class="rooms"></div><div class="signs"></div>
+    <div class="front"><i class="spot"></i><div class="nos"></div><div class="rooms"></div>
     <button class="plus" aria-label="加一类"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>加一类</span></button>
-    <p class="hint">抓起小人换扇窗：上下是楼层，左右是分类</p></div></div></div>`;
+    <p class="hint">抓起小人换扇窗：上下是楼层，左右是分类</p></div></div></div><div class="signs"></div>`;
   const 找 = (x) => 左.querySelector(x), 院 = 找('.yard'), 场地 = 找('.site'), 墙 = 找('.wall'), 加 = 找('.plus');
-  const 楼 = 盖楼(找('.view'), { 等 });
-  左.classList.toggle('in', !等);
+  const 楼 = 盖楼(找('.view'));
   楼.墙((t) => { 墙.style.transform = t; });
   // 没成就冒一句为什么，那栋楼原样不动
   const 试 = async (...步) => {
@@ -92,7 +91,7 @@ export function 一栋楼({ 本, 左, 冒, 等 = false }) {
       const el = 留(找('.signs'), `牌${类}`, () => 造(附 ? `<div class="sign rest"><span>${没分类}</span><small></small></div>`
         : `<div class="sign" data-kind="${esc(类)}"><button class="kd" aria-label="${esc(类)}，改名">${esc(类)}</button><small></small>
           <button class="x" data-nodrag aria-label="删掉「${esc(类)}」">${叉}</button></div>`));
-      const 低 = 附 && 法.总高 <= 左.clientHeight ? 51 : 67; // 附楼的牌子搁在屋顶上；楼要滚的时候招牌都停在窗口顶上，就排成一行
+      const 低 = 附 && 法.总高 <= 左.clientHeight ? 51 : 67; // 附楼的牌子搁在屋顶上；楼要滚的时候招牌停在窗口顶上不动，就排成一行
       Object.assign(el.style, { left: `${(a + b) / 2}px`, top: `${顶 - 低}px`, maxWidth: `${法.列宽 - 8}px` });
       el.querySelector('small').textContent = 数 || '';
     }
@@ -132,12 +131,22 @@ export function 一栋楼({ 本, 左, 冒, 等 = false }) {
     重排(true); 卡.摆();
     if (!滚过) 院.scrollTop = 1e6; // 比窗口高的楼，一上来先看底下几层
   }).observe(左);
-  院.addEventListener('scroll', () => 楼.滚(院.scrollTop));
+  院.addEventListener('scroll', () => {
+    楼.滚(院.scrollTop);
+    院.style.setProperty('--veil', Math.min(1, 院.scrollTop / 64)); // 滚上去的楼层，到招牌那儿就淡掉
+  });
   // 自己滚：浏览器自带的滚动，字先动、3D 晚一拍，看着会抖
   院.addEventListener('wheel', (e) => { e.preventDefault(); 滚过 = true; 院.scrollTop += e.deltaY; }, { passive: false });
 
   return {
     好了: 楼.好了, 收: 楼.收, 停: 楼.停, 楼, 几个, get 法() { return 法; },
-    亮相() { 左.classList.add('in'); 楼.亮相(); },
+    亮相() {
+      左.classList.add('in');
+      楼.亮相();
+      if (!静.matches) for (const x of 本.局.楼们) {
+        const 晚 = 几时亮(到.楼们.length - 1 - 到.楼们.indexOf(x.楼));
+        几个.get(`字${x.名}`)?.animate([{ opacity: 0, offset: 0 }], { duration: 280, delay: 晚, fill: 'backwards', easing: 'ease-out' });
+      }
+    },
   };
 }

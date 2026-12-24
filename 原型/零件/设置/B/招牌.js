@@ -4,7 +4,7 @@ import { 能拖 } from '../共用/拖.js';
 import { 改名框, 起个名 } from '../共用/改名框.js';
 
 export function 招牌(场) {
-  const { 本, 左, 加, 几个, 试, 重排, 楼里, 场地 } = 场;
+  const { 本, 左, 加, 几个, 试, 重排, 楼里 } = 场;
   const 牌们 = 左.querySelector('.signs'), 牌 = (类) => 几个.get(`牌${类}`);
   const 焦 = (el) => el?.focus({ preventScroll: true });
   let 手 = null; // { 类, 位 } 拖着哪块、要排第几（还没挪动时是空的）
@@ -51,7 +51,7 @@ export function 招牌(场) {
     async 放() {
       const { 类, 位 } = 手;
       if (位 == null || !await 试('挪类', 类, 位)) return null;
-      const 段 = 场.到.列.get(类), r = 场地.getBoundingClientRect();
+      const 段 = 场.到.列.get(类), r = 牌们.getBoundingClientRect();
       return 段 && { left: r.left + (段[0] + 段[1]) / 2 - 牌(类).offsetWidth / 2, top: r.top + 场.到.顶 - 67 };
     },
     完() { 手 = null; 重排(); },

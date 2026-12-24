@@ -1,0 +1,71 @@
+/* 齿轮和设置那一层（设置.js） */
+
+/* 齿轮：「标准／极简」上面，同一列、一样宽；开着时是一片白、图转 45°，和开关里选中的那格一个样 */
+#gear {
+  position: fixed;
+  z-index: 3;
+  right: 16px;
+  bottom: 100px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--fill);
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+  transition: var(--duration-state-change) var(--ease-move);
+  transition-property: background, color, box-shadow;
+}
+#gear::after { content: ''; position: absolute; inset: -4px; } /* 看着 40，点得到的有 48 */
+#gear:hover { background: var(--fill-hover); color: var(--ink); }
+#gear:active { background: var(--fill-strong); }
+#gear[aria-pressed="true"] { background: var(--white); box-shadow: var(--shadow-1); color: var(--ink); }
+#gear:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+#gear > svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  transition: transform 520ms var(--ease-move);
+}
+#gear[aria-pressed="true"] > svg { transform: rotate(45deg); }
+/* 停上去冒的那一条和标签的一样（标签.css 的 .tip）；⌘, 只在 Mac 应用里有，网页里不带键帽，也不留它那一格 */
+#gear:is(:hover, :focus-visible):not([aria-pressed="true"]) .tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition-delay: 240ms, 240ms, 240ms;
+}
+html:not(.in-app) #gear .tip { grid-template-columns: auto; padding-right: 16px; }
+html:not(.in-app) #gear .tip kbd { display: none; }
+
+/* 上下排：站进底下那一条，在开关左边，和开关同一条中线 */
+[data-form="tall"] #gear { right: var(--gear-right); bottom: var(--gear-bottom); }
+@media (max-width: 599px) { #gear { display: none; } } /* 手机那么窄，和开关一样收起来：见 摆.js 的 齿轮 */
+
+/* 设置那一层盖在会场那一块上（摆.js 的 左边）。框的底是透明的，早会淡完只剩同一张底色，玻璃的影子也还在 */
+#settings { position: fixed; z-index: 1; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+#settings:is(.on, .out) { visibility: visible; }
+#settings iframe { opacity: 0; transition: opacity 280ms, transform 420ms var(--ease-move); }
+#settings.ready iframe { opacity: 1; pointer-events: auto; }
+#settings.out iframe { transform: translateY(16px); }
+/* 点开时还没装好：过一小会儿还没好，才说一声（和翻页那一页一样，样子.css） */
+#settings.on::before {
+  content: '正在打开';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+  font-size: var(--text-body-md);
+  animation: say 160ms linear 400ms backwards;
+}
+#settings.ready::before { content: none; }
+
+@media (prefers-reduced-motion: reduce) { #gear, #gear > svg, #settings iframe { transition: none; } }
