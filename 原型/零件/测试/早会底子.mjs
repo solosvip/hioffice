@@ -100,26 +100,47 @@ let 共用 = null; // 浏览器一份走查只开一个；静态服务两个，�
 const 开场 = () => (共用 ??= Promise.all([开浏览器(), 起小服务(替身), 起小服务({ ...替身, [头一块]: null })])
   .then(([浏览器, 全, 会场]) => ({ 浏览器, 全, 会场 })));
 const 秒 = (从) => ((performance.now() - 从) / 1000).toFixed(1);
+const 歇 = (毫秒) => new Promise((好) => { setTimeout(好, 毫秒); });
+
+// 开一页最多等 30 秒，等不到就说停在哪一步：只写「超时」，下回还是不知道它卡在哪。
+// 从脚本这边隔一会儿问一句，不用 playwright 的 waitForFunction：它靠画面循环来看，那一页要是一直不刷新，开好了也等不到
+async function 等会场(f, 连定时) {
+  let 步 = '会场那一页还没装起来', 过了 = false;
+  const 问 = (做, 参) => f.evaluate(做, 参).catch(() => null); // 正换页的那一下问不了，下回再问
+  const 等 = async () => {
+    while (!await 问(() => !!window.__m)) { if (过了) return false; await 歇(50); }
+    步 = '会场装起来了，画面一下都没刷新';
+    await f.evaluate((连定时) => window.__接拍({ 连定时 }), 连定时);
+    return true;
+  };
+  if (await Promise.race([等(), 歇(30e3)])) return;
+  过了 = true;
+  const 样 = await Promise.race([问(() => `${document.readyState}，取来 ${performance.getEntriesByType('resource').length} 个文件`), 歇(2e3)]);
+  throw new Error(`等了 30 秒：${步}（${样 ?? '那一页不答话'}）`);
+}
+
+const 拍一张 = async (page, 名) => { mkdirSync(图夹, { recursive: true }); return page.screenshot({ path: `${图夹}/${名}.png` }); };
 
 async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场 = false, 只摆 = false, 连定时 = true }, 做) {
   const { 浏览器, 全, 会场 } = await 开场(), 从 = performance.now(), { 根 } = 只要会场 ? 会场 : 全;
-  const 间 = await 浏览器.newContext({ viewport: { width: 大小[0], height: 大小[1] } });
+  const 间 = await 浏览器.newContext({ viewport: { width: 大小[0], height: 大小[1] } }), 错 = [], 没拿到 = [], 图们 = [];
+  let page;
   try {
     await 间.addInitScript(假推送);
     await 间.addInitScript(节拍);
     await 间.addInitScript(会停稳);
     await 间.addInitScript(钉日子, 样例().时间 + 60e3); // 快照后一分钟
-    const page = await 间.newPage(), 错 = [], 图们 = [];
+    page = await 间.newPage();
     page.on('pageerror', (e) => 错.push(e.message));
-    const 照 = (名) => { mkdirSync(图夹, { recursive: true }); return page.screenshot({ path: `${图夹}/${名}.png` }); };
+    page.on('requestfailed', (q) => 没拿到.push(`${decodeURI(new URL(q.url()).pathname)} ${q.failure()?.errorText}`));
+    const 照 = (名) => 拍一张(page, 名);
     const check = (对, 条, 附) => {
       if (!t.check(对, 条, 附)) 图们.push(照(`没过-${叫}-${图们.length + 1}`).catch(() => {}));
       return !!对;
     };
     await page.goto(`${根}/${encodeURIComponent('我的办公室')}/index.html${后缀}`, { waitUntil: 'commit' });
     const f = await (await page.waitForSelector('iframe')).contentFrame();
-    await f.waitForFunction(() => window.__m);
-    await f.evaluate((连定时) => window.__接拍({ 连定时 }), 连定时);
+    await 等会场(f, 连定时);
     if (只摆) {
       await f.evaluate(() => {
         const { renderer, scene, camera } = window.__m.meeting.stage;
@@ -144,8 +165,14 @@ async function 在场(t, 叫, { 大小 = 大小们[0], 后缀 = '', 只要会场
       },
       拍: (名) => (截图到 ? 照(名) : null),
     };
-    try { await 做(场); } catch (e) { 图们.push(照(`没走完-${叫}`).catch(() => {})); throw e; } finally { await Promise.all(图们); }
+    await 做(场);
+    await Promise.all(图们);
     场.eq(错, [], '页面没有报错');
+  } catch (e) { // 没走完：拍一张，网页自己报的错、没拿到的文件一起写进日志
+    图们.push(拍一张(page, `没走完-${叫}`).catch(() => {}));
+    await Promise.all(图们);
+    e.stack += `\n    网页报的错：${错.join('；') || '没有'}\n    没拿到的文件：${没拿到.join('；') || '没有'}`;
+    throw e;
   } finally { await 间.close(); }
 }
 
