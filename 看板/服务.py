@@ -264,7 +264,10 @@ def 改楼层(改, 出口, 重推):
             if 出口.快照 is None:
                 raise 不成('看板还在接上，过一会儿再点', 503)
             果 = 改.办(料, 出口.快照)
-            重推()
+            try:
+                重推()
+            except Exception:                                 # noqa: BLE001  已经存下了，不能说没成；新画面下一轮会补上
+                记(traceback.format_exc())
         return 果
     return 办
 
