@@ -52,9 +52,9 @@
 .side .pb-need[data-risk] .pb-mk svg { stroke: var(--color-error-strong); }
 .side .pb-need b { overflow-wrap: anywhere; }
 .side .pb-need .tag { vertical-align: top; } /* 和旁边的字同高 16，按顶对齐才不把这一行撑高 */
-/* 谁在等、等了多久：放不下就整个「21 分钟前」折到下一行，不从中间断开。中间那个点画在时间左边的空当里（0.8em，
-   和别处的「 · 」一样宽），折下去就落在框外、看不见，不会剩一个点吊在行尾 */
-.side .pb-need small { display: flex; flex-wrap: wrap; column-gap: 0.8em; overflow: hidden; }
+/* 谁在等、等了多久：放不下就整个「21 分钟前」折到下一行，不从中间断开。中间那个点画在时间左边的空当里，
+   折下去就落在框外、看不见，不会剩一个点吊在行尾 */
+.side .pb-need small { display: flex; flex-wrap: wrap; column-gap: 0.8em; overflow: hidden; } /* 间距例外：别处「 · 」两个空格加一个点就这么宽 */
 .side .pb-need small span { min-width: 0; overflow-wrap: anywhere; }
 .side .pb-need time { position: relative; white-space: nowrap; }
 .side .pb-need time::before { content: '·'; position: absolute; right: 100%; width: 0.8em; text-align: center; }
