@@ -299,13 +299,31 @@ class 真数据模式(unittest.TestCase):
         self.assertEqual([(g['名'], g['楼']) for g in 服.快照()['组']], [('相册', 8)])
         self.assertEqual(json.loads((self.家 / '资料/楼层表.json').read_text(encoding='utf-8')), {'相册': {'楼': 8, '分类': '没分类'}})
 
-    def test_改动正好撞上一轮存回去_改的还在(self):
-        资料 = self.家 / '资料'
-        源 = 来源.来源(self.问台.网址, 资料, 登记夹=self.家 / 'AI在岗登记', 占用夹=self.家 / '占用', 家=self.家)
+    def 接上(self, 重推=服务.合一次):
+        """不起服务，直接拿里面那几样来用 → (源, 出口, 办)。"""
+        源 = 来源.来源(self.问台.网址, self.家 / '资料', 登记夹=self.家 / 'AI在岗登记', 占用夹=self.家 / '占用', 家=self.家)
         self.addCleanup(源.停)
         出口 = 服务.发布()
-        办 = 服务.改楼层(楼和分类.改表(源.楼层, 源.分类), 出口, lambda: 服务.合一次(源, 出口))
         服务.合一次(源, 出口)
+        return 源, 出口, 服务.改楼层(楼和分类.改表(源.楼层, 源.分类), 出口, lambda: 重推(源, 出口))
+
+    def 存的楼(self):
+        return json.loads((self.家 / '资料/楼层表.json').read_text(encoding='utf-8'))['相册']['楼']
+
+    def test_已经存下_只是推新画面出错_不说没成_下一轮补上(self):
+        def 推不出去(*_):
+            raise RuntimeError('推的时候坏了')
+        源, 出口, 办 = self.接上(推不出去)
+        with unittest.mock.patch.object(服务, '记') as 记下:
+            果 = 办({'做': '换楼', '项目': '相册', '楼': 8})
+        self.assertTrue(果['话'] and 果['撤'], 果)
+        self.assertEqual(self.存的楼(), 8)
+        self.assertIn('推的时候坏了', 记下.call_args.args[0])
+        服务.合一次(源, 出口)
+        self.assertEqual(出口.快照['组'][0]['楼'], 8)
+
+    def test_改动正好撞上一轮存回去_改的还在(self):
+        源, 出口, 办 = self.接上()
         原, 读完, 放行 = 服务.快照.合成, threading.Event(), threading.Event()
 
         def 慢(*参):
@@ -323,7 +341,7 @@ class 真数据模式(unittest.TestCase):
             放行.set()
             一轮.join(30)
             改.join(30)
-        self.assertEqual(json.loads((资料 / '楼层表.json').read_text(encoding='utf-8'))['相册']['楼'], 8)
+        self.assertEqual(self.存的楼(), 8)
         self.assertEqual(出口.快照['组'][0]['楼'], 8)
 
 
