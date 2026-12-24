@@ -15,9 +15,12 @@ const 齿轮图 = (() => { // 八个齿：外沿、内沿轮着走一圈
   const 边 = Array.from({ length: 8 }, (_, i) => [[6.9, -0.27], [9.4, -0.17], [9.4, 0.17], [6.9, 0.27]].map(([r, d]) => 点(r, i * 步 + d))).flat();
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M${边.join('L')}Z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
 })();
-const 标签上的 = {
-  早会: { 句: '1 件在等你', 补: '', 数: 1, 色: 'waiting' }, 动态: { 句: '今天做完 9 件', 补: '' }, 用量: { 句: '都够用', 补: '' },
-  出问题: { 句: '都好着', 补: '' }, 定时: { 句: '还没有定时任务', 补: '' },
+const 标签上的 = ({ 等你几件: 等 = 0, 今天, 出问题 }) => {
+  const 坏 = 出问题?.毛病 ?? [], 写 = (句, 数 = 0, 色 = '') => ({ 句, 补: '', 数, 色 });
+  return {
+    早会: 等 ? 写(`${等} 件在等你`, 等, 'waiting') : 写('没有在等你的'), 动态: 写(`今天做完 ${今天?.做完 ?? 0} 件`), 用量: 写('用量'), 定时: 写('定时'),
+    出问题: 坏.length ? 写(`${坏.length} 样要管`, 坏.length, 坏.some((x) => x.急) ? 'error' : 'waiting') : 写('都好着'),
+  };
 };
 
 export function 办公室({ 快照, 占右边 = false, 收人 = false, 挪 = false }) {
@@ -39,7 +42,7 @@ export function 办公室({ 快照, 占右边 = false, 收人 = false, 挪 = fal
     + `&mic=0&lay=${版式(innerWidth, innerHeight)}&look=会场${挪 ? '&挪' : ''}`;
   框.title = '早会';
   框.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
-  const 发 = (话) => 框.contentWindow?.postMessage(话, '*');
+  const 发 = (话) => { 框.contentWindow?.postMessage(话, '*'); }; // 花括号不能省：不然 Mac 应用里收不到
   const 喂 = () => 发({ 快照: 到快照(本.局, 快照, { 全来: 挪 && 开 }) });
   let 开 = true;
   const 听着 = new Set();
@@ -64,7 +67,7 @@ export function 办公室({ 快照, 占右边 = false, 收人 = false, 挪 = fal
 
   // —— 标签：哪张都是关上设置，回「进行中」 ——
   const 签们 = 摆标签(找('#tabs'), () => 开关(false));
-  签们.左边是('会场'); 签们.选('早会'); 签们.写(标签上的);
+  签们.左边是('会场'); 签们.选('早会'); 签们.写(标签上的(快照));
   齿.onclick = () => 开关(!开);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && 开) 开关(false); });
 

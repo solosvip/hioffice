@@ -17,7 +17,7 @@ const 字宽 = (s, 汉, 洋) => [...s].reduce((n, c) => n + (c === ' ' ? 汉 * 0
 // 屋里先放得下名字，剩下的地方才站得下别的人：露得出几个
 export function 露几个(x, 里, 宽) {
   const { 一人, 字左 } = 屋里(里, 宽), 字 = Math.max(字宽(x.名, 15, 8.8), 字宽(x.说.split('，').at(-1), 12, 7));
-  return 夹(Math.floor((宽 - 板 - 字左 - 字) / (一人 * 0.68)), 0, x.伴.length);
+  return 夹(Math.floor((宽 - 板 * 2 - 字左 - 字) / (一人 * 0.68)), 0, x.伴.length);
 }
 
 export function 排(局, 宽, 高, { 类们 = 局.类们 } = {}) {

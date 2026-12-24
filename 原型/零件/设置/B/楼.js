@@ -1,12 +1,12 @@
 // 那栋楼（3D）：从正面切开的白模型，住着人的屋子亮着灯，别的窗拉着卷帘。和楼层页是同一栋：材质、绿植、小人都从那边拿。
 // 一个单位就是一个像素，楼的正面（z = 0）和网页严丝合缝：网页上的字、按钮直接按 格.js 的数摆，不用每帧跟着算。
-// 镜头左右挪一点时正面不动、屋里动（像隔着真窗户看），后墙上的字跟着后墙走。
+// 镜头左右挪一点时正面不动、屋里动（像隔着真窗户看）。字挂在屋子半深的地方：不管从哪头看，都在后墙露出来那一块的正中。
 // 盖楼(host) → {
 //   摆(排法, 局, { 一下 })   照这个排法、这个局摆；一下：不要动画
 //   指(格, 谁)              拖着谁指着哪一格：那格卷帘卷起来、灯亮；给 null 就收
 //   拎(名, x, y)、放下(名)   把这个项目的人拎到楼外面跟着手走；放下以后回到他该在的屋
 //   蹦(名)                  那个项目的人跳一下
-//   墙(fn)                  后墙挪了：fn(css 的 transform)
+//   墙(fn)                  挂字的那一层挪了：fn(css 的 transform)
 //   滚(y)、大小(宽, 高)、停(要) }
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
@@ -60,7 +60,7 @@ export function 盖楼(host, { 人们 = () => [] } = {}) {
     camera.projectionMatrix.makePerspective(-cx * n, (宽 - cx) * n, -cy * n, (-高 - cy) * n, 近面, 远 + 2000);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
-    const s = 远 / (远 + 深);
+    const s = 远 / (远 + 深 / 2);
     墙变(`translate(${(cx * (1 - s)).toFixed(2)}px, ${((滚着 - cy) * (1 - s)).toFixed(2)}px) scale(${s.toFixed(5)})`);
   }
   function 大小(w, h) {

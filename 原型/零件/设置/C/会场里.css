@@ -12,6 +12,19 @@
 .carrying, .carrying * { cursor: grabbing !important; user-select: none; }
 .seat { transition: opacity 180ms; }
 .seat.away { opacity: 0.3; }
+/* 名字截短了的，指着时写全（指着谁.js）：底下垫一块更宽的同色胶囊，牌子自己占多大不变 */
+.arranging .seat[data-full] { z-index: 1; box-shadow: none; translate: calc(var(--back) * -1) 0; isolation: isolate; }
+.arranging .seat[data-full]::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--more) * -1) 0 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+  box-shadow: var(--shadow-2);
+}
+.arranging .seat[data-full] b { overflow: visible; }
+.arranging .seat[data-full] i { translate: var(--more) 0; }
 
 .hang { left: 0; top: 0; pointer-events: none; }
 

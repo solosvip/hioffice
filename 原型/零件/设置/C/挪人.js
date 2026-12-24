@@ -10,16 +10,17 @@ import { esc } from '../../共用/写法.js';
 import { 起个名 } from '../共用/改名框.js';
 import { 地上 } from './地上.js';
 import { 圆牌们 } from './圆牌们.js';
+import { 指着谁 } from './指着谁.js';
 
 const 起步 = 5, 抬 = 0.72, 重 = 24; // 挪过几个像素才算拎；拎多高；放手后掉得多快
 const 旁边 = [[-0.72, 0.1], [0.72, 0.1], [0, -0.7]]; // 组员跟着跑，围在他底下
 const 不理 = () => {};
-const 说 = (话) => parent.postMessage(话, '*');
+const 说 = (话) => { parent.postMessage(话, '*'); }; // 花括号不能省：不然 Mac 应用里收不到
 
 export function 挪人() {
   document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${new URL('./会场里.css', import.meta.url).href}">`);
   const 会 = window.__m.meeting, 场 = 会.stage, { THREE, camera } = 场, 台 = document.querySelector('#people'), 根 = document.documentElement;
-  let 开 = false, 局 = { 类们: [], 楼们: [] }, 手 = null, 指 = null;
+  let 开 = false, 局 = { 类们: [], 楼们: [] }, 手 = null;
   const 掉着 = new Set();
 
   // —— 屏幕上一点 ↔ 地上、人身上 ——
@@ -87,7 +88,7 @@ export function 挪人() {
     f.setStatus('waiting', { quiet: true }); f.badge.visible = false; // 被拎起来就醒了，睁着眼看你
     手.底 = 多低(f);
     根.classList.add('carrying');
-    s.el.classList.add('away');
+    s.el.classList.add('away'); 指.算了();
     看看();
   }
   function 看看() { // 手底下是哪一片
@@ -142,8 +143,8 @@ export function 挪人() {
 
   // —— 每一帧 ——
   const 座们 = () => Object.fromEntries(会.seats.filter((s) => !是空座(s)).map((s) => {
-    const r = s.el.getBoundingClientRect();
-    return [s.g.id, { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) }];
+    const r = s.el.getBoundingClientRect(), 让 = 指.让了(s.el);
+    return [s.g.id, { left: Math.round(r.left + 让), top: Math.round(r.top), right: Math.round(r.right + 让), bottom: Math.round(r.bottom) }];
   }));
   let 上回 = '', 隔 = 0;
   场.onFrame((dt) => {
@@ -162,12 +163,7 @@ export function 挪人() {
     if (记 !== 上回) { 上回 = 记; 说({ 会场: '座', 座们: 现 }); }
   });
 
-  // 指着谁，右边那一行跟着亮：会场自己会给他那组的名字牌标上 hover
-  new MutationObserver(() => {
-    if (!开 || 手?.拎) return;
-    const 现 = 台.querySelector('.seat.hover')?.dataset.id ?? null;
-    if (现 !== 指) { 指 = 现; 说({ 会场: '指着', 名: 指?.startsWith(空座) ? null : 指 }); }
-  }).observe(台, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  const 指 = 指着谁(台, { 行: () => 开 && !手?.拎, 变: (名) => 说({ 会场: '指着', 名: 名?.startsWith(空座) ? null : 名 }) });
 
   // 整理的时候，点人、点牌子不再是「打开这个项目」：那一下不让会场听见。键盘按的（detail 是 0）照样开小卡
   document.addEventListener('click', (e) => {

@@ -61,7 +61,7 @@ function 对字() {
     放好(房, [a + 板 / 2, b - 板 / 2], [上 + 板 / 2, 下 - 板 / 2]);
     房.setAttribute('aria-label', `${x.名}，${x.楼} 楼，${x.类 || 没分类}，${x.说}`);
     const 字 = 留(墙, `字${x.名}`, () => 造(`<p class="nm"><b>${esc(x.名)}</b><small></small></p>`));
-    放好(字, [a + 字左, b - 板 - 露几个(x, 里, b - a) * 一人 * 0.68], [上 + 板 / 2, 下 - 板 / 2]);
+    放好(字, [a + 字左, b - 板 * 2 - 露几个(x, 里, b - a) * 一人 * 0.68], [上 + 板 / 2, 下 - 板 / 2]);
     字.toggleAttribute('data-off', !x.在); 字.toggleAttribute('data-one', 里 < 44); 字.toggleAttribute('data-slim', 窄);
     字.lastElementChild.textContent = x.说.split('，').at(-1);
   }
@@ -95,10 +95,13 @@ const 亮楼 = (层, 类) => { // 拖着的时候，要去的那一层、那一�
   左.querySelectorAll('.sign').forEach((el) => el.toggleAttribute('data-on', !!类 && el.dataset.k === `牌${类}`));
 };
 院.addEventListener('pointerover', (e) => {
-  const 名 = e.target.closest('.room')?.dataset.name, x = 名 && 本.局.楼们.find((y) => y.名 === 名);
+  const 房 = e.target.closest('.room'), 名 = 房?.dataset.name, x = 名 && 本.局.楼们.find((y) => y.名 === 名);
   if (拖着) return;
   亮楼(x?.楼);
-  if (x) { 楼.电梯(x.楼); 楼.蹦(名); }
+  if (!x) return;
+  const 字 = 几个.get(`字${名}`).firstElementChild;
+  房.title = 字.scrollWidth > 字.clientWidth ? 名 : ''; // 截短了的停上去看得到全名
+  楼.电梯(x.楼); 楼.蹦(名);
 });
 const 房间 = (名) => 几个.get(`房${名}`);
 const 卡 = 小卡(本, { 锚: (名) => 房间(名)?.getBoundingClientRect() });
