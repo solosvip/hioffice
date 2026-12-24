@@ -15,7 +15,8 @@ import hashlib
 import json
 
 from 北京时间 import 日, 零点
-from 快照 import 人话, 答过
+from 人话 import 人话
+from 快照 import 答过
 
 几天 = 14
 
