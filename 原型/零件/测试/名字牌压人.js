@@ -134,6 +134,59 @@ export function namesCut() {
   }).map((e) => e.dataset.id);
 }
 
+// 哪个组员的小牌盖在名字牌上面（垫在名字牌底下的不算：牌子照样读得全）。整个函数交给页面去跑
+export function 小牌压牌() {
+  const 层 = (e) => Number(e.style.zIndex), out = [];
+  for (const 牌 of document.querySelectorAll('.fig-badge.mini')) {
+    const b = 牌.offsetParent && 牌.querySelector('.b-face').getBoundingClientRect();
+    if (!b?.width) continue;
+    for (const tag of document.querySelectorAll('.seat')) {
+      const a = tag.getBoundingClientRect();
+      const 叠着 = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      if (叠着 && 层(牌) > 层(tag)) out.push(tag.dataset.id);
+    }
+  }
+  return out;
+}
+
+// 项目多：12 组，组组有组员举着小牌（人人闲着）
+function 组员都挂牌() {
+  const s = many(样例(), 12);
+  for (const g of s.组) {
+    g.人 = [0, 1, 2, 3].map((k) => ({ ...structuredClone(g.人[0]), 名: `${g.名}-${k}`, 组长: !k, 状态: '闲着', 忙: false, 话: '' }));
+    g.在等你 = [];
+  }
+  return s;
+}
+async function 小牌不压名字({ f, eq, 换大小, 拍 }) {
+  for (const [w, h] of [[1440, 900], [1100, 760], [900, 900], [960, 640]]) {
+    await 换大小([w, h], 组员都挂牌());
+    const [挂着, 压] = [await f.evaluate(() => document.querySelectorAll('.fig-badge.mini .b-face').length), await f.evaluate(小牌压牌)];
+    eq([挂着 >= 36, 压], [true, []], `12 组 ${w}×${h}：组员的小牌不盖在名字牌上`);
+    await 拍(`10-小牌-${w}`);
+  }
+}
+
+// 五个组都没分类、各带一条总计划；楼层最低那组摆在左下角，名字长，牌子比估的宽
+function 左下角长名() {
+  const s = 样例(), 人 = structuredClone(s.组[0].人[0]);
+  const 段 = () => Array.from({ length: 7 }, (_, i) => ({ 名: `第${i + 1}段`, 说: '', 态: i < 4 ? '做完' : '没做', 做完: 0, 一共: 1, 完: null }));
+  s.组 = s.组.sort((a, b) => a.楼 - b.楼).slice(0, 5);
+  s.组.forEach((g, i) => Object.assign(g, {
+    分类: '没分类', 总计划: 段(), 在等你: [], 人: Array.from({ length: i === 4 ? 1 : 3 }, (_, k) => ({ ...structuredClone(人), 名: `${g.名}-${k}`, 组长: !k })),
+  }));
+  s.组[0].名 = '读书笔记归类';
+  return s;
+}
+async function 都在屏幕里({ f, eq, 换大小, 拍 }) {
+  for (const [w, h] of [...大小们, [1000, 640], [1010, 660]]) {
+    await 换大小([w, h], 左下角长名());
+    const bad = await f.evaluate(crowded);
+    eq([bad.count, bad.out], [5, []], `名字牌都在屏幕里 ${w}×${h}：左下角名字长又带进度，也不掉出去、不钻到话筒底下`);
+    await 拍(`11-左下角长名-${w}`);
+  }
+}
+
 const 长名 = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g.名}和老客户端后台` })) });
 
 const 几组 = (组数们) => async (场) => {
@@ -196,4 +249,6 @@ export const 名字牌的段 = {
   '长名字：10、8 组': [看牌子, 长名几组([10, 8])],
   '名字牌：4、1 组': [看牌子, 几组([4, 1])],
   组走了又回来: [{ 只要会场: true }, 走了又回来],
+  '组员小牌不压名字牌：12 组': [看牌子, 小牌不压名字],
+  名字牌都在屏幕里: [看牌子, 都在屏幕里],
 };
