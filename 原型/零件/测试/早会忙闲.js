@@ -271,7 +271,8 @@ function 小条不对() {
   const el = document.querySelector('.point');
   if (el.hidden) return null;
   const { seats, stage } = window.__m.meeting, { left, top, width, height } = document.querySelector('#people').getBoundingClientRect();
-  const r = el.getBoundingClientRect(), 名 = el.querySelector('b').textContent, out = [];
+  const r = el.getBoundingClientRect(), out = [];
+  const 名 = [...el.querySelector('b').childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
   const 叠 = document.querySelector('.waits').getBoundingClientRect();
   if (r.left < 7 || r.right > innerWidth - 7 || r.top < 7 || r.bottom > innerHeight - 7) out.push(`${名}的小条出画面`);
   if (叠.height && Math.min(r.right, 叠.right) > Math.max(r.left, 叠.left) && Math.min(r.bottom, 叠.bottom) > Math.max(r.top, 叠.top)) out.push(`${名}的小条碰着在等你那一叠`);
@@ -317,9 +318,10 @@ async function 停住和换人({ page, f, eq, 推, 走 }) {
     const b = [s.boss, ...s.members].find((x) => x.person.name === 选).badgeEl.querySelector('.b-face').getBoundingClientRect();
     return [b.left + b.width / 2, b.top + b.height / 2];
   }, 选); return [o.x + r[0], o.y + r[1]]; };
-  const 条 = () => f.evaluate(() => { // 冒着的小条说的是谁
+  // 冒着的小条说的是谁：黑体那一行里直接写着的那几个字（后面跟的「怎样多久了」另套着一层）
+  const 条 = () => f.evaluate(() => {
     const el = document.querySelector('.point');
-    return el.hidden ? null : el.querySelector('b').textContent;
+    return el.hidden ? null : [...el.querySelector('b').childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
   });
 
   // 点牌子就是点他：大牌翻到组长那一格，小牌开那个组员问的那件
