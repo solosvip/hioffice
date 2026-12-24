@@ -1,5 +1,5 @@
 // 「设置」的外层：齿轮开和关的各种走法、从哪一页开回哪一页、`#设置`、早会让位停住不画、开着的题收起来、几种窗口大小里齿轮不压着别的。
-// 设置那一页自己（那栋楼）这里拿一张占位页顶着，只照约定发话、收话：它自己的规矩另有走查。
+// 设置那一页自己（那栋楼）这里拿一张占位页顶着，只照约定发话、收话：它自己的规矩另有走查（设置真数据.mjs）；只有键盘进出那一段用真页面。
 // node 原型/零件/测试/整页设置.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查设置」会跑它）
 import { 样例, 走几段, 停稳 } from './走查底子.mjs';
 
@@ -204,6 +204,25 @@ await 走几段({
     const 在 = await p.evaluate(() => { document.getElementById('gear').click(); return !!document.querySelector('#settings iframe'); });
     check(!在, '关上的当下框就拿掉了');
   }],
+
+  // 这一段用真的那栋楼，不顶占位页：手能不能进得去、出得来，要看真页面
+  只用键盘开关: async ({ p, check }) => {
+    await 会场好了(p);
+    await p.focus('#gear');
+    await p.keyboard.press('Enter');
+    const 灯亮了 = () => document.querySelector('#settings iframe')?.contentDocument.getElementById('left')?.classList.contains('in');
+    await p.waitForFunction(灯亮了, null, { timeout: 30000 });
+    await p.keyboard.press('Tab');
+    const 手在 = () => p.evaluate(() => {
+      const 框 = document.querySelector('#settings iframe'), 里 = document.activeElement === 框 ? 框.contentDocument.activeElement : null;
+      return 里 ? `楼里 ${里.tagName} ${里.className}` : `外面 ${document.activeElement.id || document.activeElement.tagName}`;
+    });
+    const 在 = await 手在();
+    check(在.startsWith('楼里 BUTTON room'), '齿轮上按回车打开：Tab 第一下就落在楼里一扇窗上', 在);
+    await p.keyboard.press('Escape');
+    await 收完(p);
+    check(await p.evaluate(() => document.activeElement.id) === 'gear', '在楼里按 Esc 关上：手回到齿轮上', await 手在().catch(() => ''));
+  },
 
   几种窗口大小: [顶上(), async ({ p, check }) => {
     await 会场好了(p);
