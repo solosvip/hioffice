@@ -21,12 +21,13 @@ const 大 = { px: 15, 粗: 650, 行高: 20 }, 小 = { px: 13, 粗: 650, 行高: 
 const 估 = (字, { px }) => [...字].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.62), 0) * px;
 export const 底下那句 = (x) => x.说.split('，').at(-1);
 // 名字从哪断成两行：先挑空格、连字号后面，再挑词和词之间，再挑汉字之间；同一种里挑两行最匀的（底下不剩孤零零一个字），一样匀的头一行长一点。
-// 两行都要放得下，断不开给 null
+// 两行都要放得下，断不开给 null。切词不认识的词会切成一个个单字，挨着的单字当一个词看，不从它中间断（天气｜调研，不是 天气调｜研）
 const 切词 = new Intl.Segmenter('zh', { granularity: 'word' });
 function 断开(名, 多宽, 地方) {
   if (多宽(名) <= 地方) return [名];
   const 后面 = (式) => [...名.matchAll(式)].map((m) => m.index + m[0].length);
-  const 词头 = [...切词.segment(名)].filter((x) => x.isWordLike).map((x) => x.index);
+  const 词们 = [...切词.segment(名)].filter((x) => x.isWordLike), 单 = (x) => x?.segment.length === 1;
+  const 词头 = 词们.filter((x, i) => !(单(x) && 单(词们[i - 1]))).map((x) => x.index);
   for (const 处们 of [后面(/[\s-]+/g), 词头, 后面(/[\u2e80-\u{10ffff}]/gu)]) {
     let 好 = null;
     for (const i of 处们.filter((i) => i > 0 && i < 名.length)) {

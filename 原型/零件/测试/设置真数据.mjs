@@ -384,8 +384,7 @@ await 走几段({
     await 查话(场, '这会儿不让改');
     check(await 原样() && JSON.stringify(await 账(场)) === 原, '服务不答应：那栋楼原样，存的也没变');
     await p.unroute('**/api/floors');
-    断开();
-    await p.waitForFunction(() => fetch('/api/board').then(() => false, () => true));
+    await 断开(); // 等它真走了：收工那一会儿，早先连着的还能办最后一件事
     await 拖(p, await 中(p, 房('读书笔记')), await 格中(p, 8, '知识库'));
     await 查话(场, '和看板断开了，没改成');
     check(await 原样(), '够不着服务：那栋楼原样');
