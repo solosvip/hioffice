@@ -7,9 +7,12 @@
 .side .b-when { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .side .brief .t-clock { font: 700 var(--text-display-md)/28px var(--font-num); font-variant-numeric: tabular-nums; }
 .side .brief .t-date { font-size: var(--text-label-md); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.side .b-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.side .b-kpis .k { min-width: 0; padding-left: 12px; border-left: 1px solid var(--line); }
+/* 四格平分；小窗里「13 /14」一格装不下就自己长宽一点，不压到右边那道竖线 */
+.side .b-kpis { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.side .b-kpis .k { padding: 0 8px 0 12px; border-left: 1px solid var(--line); }
 .side .b-kpis .k:first-child { padding-left: 0; border-left: 0; }
+.side .b-kpis .k:last-child { padding-right: 0; }
 .side .b-kpis .v { display: block; white-space: nowrap; line-height: 28px; }
 .side .b-kpis .v b { font: 750 var(--text-display-md)/28px var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
 .side .b-kpis .v i { margin-left: 4px; font-style: normal; font-size: var(--text-label-md); font-weight: 600; color: var(--ink-2); }

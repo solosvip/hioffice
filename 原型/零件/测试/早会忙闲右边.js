@@ -20,6 +20,11 @@ const 折行的 = (f) => f.evaluate(() => [...document.querySelectorAll('.side .
   if (时.top < 谁.bottom - 1) return [];
   return [Math.abs(时.left - 框.left) < 0.5 && getComputedStyle(s).overflowX === 'hidden' && !s.textContent.includes('·')];
 }));
+// 顶上四个数（和底下那几个字）各离自己右边那道竖线多远
+const 离竖线 = (f) => f.evaluate(() => [...document.querySelectorAll('.side .b-kpis .k')].map((k) => {
+  const 字右 = ['.v', '.l'].map((q) => { const r = new Range(); r.selectNodeContents(k.querySelector(q)); return r.getBoundingClientRect().right; });
+  return Math.round((k.getBoundingClientRect().right - Math.max(...字右)) * 10) / 10;
+}));
 const 新添的 = (f) => f.evaluate(() => ['.c-dots', '[data-go]', '[data-live]', '[data-hollow]', '.pp-why', '.pp-miss']
   .map((q) => document.querySelectorAll(q).length));
 
@@ -78,6 +83,15 @@ async function 右边怎么写({ f, eq, check, 推, 停稳, 换大小, 拍 }) {
     return [点们.map((d) => (getComputedStyle(d).backgroundColor === 'rgba(0, 0, 0, 0)' ? '空' : '实')).join(''), c.querySelector('.c-dots em')?.textContent];
   });
   eq(多, ['实实实实空实', '+2'], '最多画六个，再多写 +N；看不出忙闲的那个画空心的');
+
+  // 人都在忙、数都到两位：最窄的窗口里也不压到旁边的竖线
+  await 换大小([960, 640], 拷((s) => {
+    for (const g of s.组) for (const p of [...g.人]) { Object.assign(p, { 状态: '在忙', 忙: true }); if (g.名 === '相册') g.人.push({ ...p, 名: `${p.名}-又`, 组长: false }); }
+    s.今天 = { 定了: 28, 做完: 28 };
+  }));
+  const 离 = await 离竖线(f);
+  check(离.length === 4 && 离.every((n, i) => n >= (i < 3 ? 7.5 : -0.5)), `窄窗里「${await 第二个数(f)}」和旁边几个数都不压到竖线`, 离);
+  await 换大小([1440, 900]);
 }
 
 async function 老样例照旧({ page, f, eq, check, 推, 停稳 }) {
