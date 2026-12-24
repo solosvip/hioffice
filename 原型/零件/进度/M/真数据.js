@@ -33,7 +33,8 @@ function personOf(p, waits, look, live) {
   const state = nod ? '等准' : ask ? '等你' : /^等/.test(p.状态) ? calmed(p) : p.状态, pose = moodOf({ 状态: state }).st;
   const { st, text } = moodOf(live ? { 状态: state } : {});
   return {
-    name: p.名, tool: p.工具, lead: p.组长, look, doing: p.在做, canGo: live && !!p.能去, st, text, why: nod || (live && state === p.状态) ? p.话 : '',
+    name: p.名, tool: p.工具, lead: p.组长, look, doing: p.在做, canGo: live && !!p.能去, st, text, 忙: p.忙 ?? null,
+    why: nod || (live && state === p.状态) ? p.话 : '',
     since: ask && !nod ? ask.从 : state === p.状态 ? p.从 : null, // 退回去的那种，不知道从什么时候起
     mood: pose === 'duty' ? 'done' : pose, badge: pose !== 'duty' && pose !== 'working', // 在忙的组员低着头敲字，看得出来，不再挂牌子
   };
@@ -51,7 +52,9 @@ function wordOf(state, people) {
 function groupOf(g, shown, hidden, live) {
   const waits = g.在等你.filter((w) => shown(w) && !hidden.has(`${w.号}:${w.版本}`));
   const looks = looksOf(g);
-  const plan = g.总计划.map((s) => ({ t: s.名, note: s.说, st: PLAN_ST[s.态] ?? 'doing', at: s.完, n: s.做完, total: s.一共, step: s.做完, steps: s.一共 || 1, who: [] }));
+  const plan = g.总计划.map((s) => ({ // you：问答台上这一段是「等你」的，几件事在等你；0 是没在等（st 照旧，会场那边只认做完没做完）
+    t: s.名, note: s.说, st: PLAN_ST[s.态] ?? 'doing', you: s.问答态 === '等你' ? s.等你 : 0, at: s.完, n: s.做完, total: s.一共, step: s.做完, steps: s.一共 || 1, who: [],
+  }));
   const state = waits.length ? 'need' : plan.length && plan.every((p) => p.st === 'done') ? 'done' : 'moving';
   const people = g.人.map((p) => personOf(p, waits, looks.get(p.名), live)), boss = people.find((p) => p.lead);
   const [stateText, tone] = wordOf(state, people);
@@ -75,7 +78,7 @@ export function translate(快照, { hidden = new Set() } = {}) {
     far: !!w.去, to: (w.去 && g.people.find((p) => p.name === w.去)?.canGo && w.去) || null,
   }))).sort((a, b) => b.urgent - a.urgent || a.since - b.since);
   const duty = groups.reduce((n, g) => n + g.people.length, 0);
-  const { busy, known } = busyOf(link === 'lost' ? [] : 快照.组.flatMap((g) => g.人));
+  const { busy, known } = busyOf(link === 'lost' ? [] : groups.flatMap((g) => g.people));
   const today = { need: fresh ? waits.length : null, duty, busy, known, decided: fresh ? 快照.今天.定了 : null, done: fresh ? 快照.今天.做完 : null };
   const table = 快照.楼层表 ?? {};
   const news = (快照.动态 ?? []).map((n) => ({ // 来多少给多少，写几条侧栏定

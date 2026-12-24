@@ -336,7 +336,7 @@ segments.打开某一层 = on(async ({ page, check, open, crewNow, text, shown, 
   const loud = c.filter((m) => !m.quiet).map((m) => m.name);
   await check(same(loud, ['相册-a1', '相册-c3']) && c.filter((m) => m.quiet).every((m) => m.status === 'working'), '等你的挂「!」，在岗的头顶什么都不挂');
   await check(await text('#floorTitle') === '相册 · 3F', '标题是项目和楼层', await text('#floorTitle'));
-  await check(await text('#stats') === '4 等你 10 在岗', '顶部只写等你和在岗', await text('#stats'));
+  await check(await text('#stats') === '4 等你 6 在岗', '顶部只写等你和在岗，一个人只算一处', await text('#stats'));
   const [sky, wall, sun] = await page.evaluate(() => ['lightInfo', 'clock', 'lightClock'].map((id) => document.getElementById(id).textContent));
   const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), apart = Math.abs(minutes(wall) - minutes(sun)) % 1439;
   await check(sky.startsWith('北京') && apart <= 1, '窗外的天色和页面上的钟是同一个时间', `钟 ${wall} 天色 ${sun} ${sky}`);
@@ -350,7 +350,8 @@ segments.打开某一层 = on(async ({ page, check, open, crewNow, text, shown, 
   // 列表只带最近 12 件，不能拿它的长度当件数
   await check(await text('[data-sec="finished"] .count') === '今天 1 件', '已完成：标题后面写今天几件', await text('[data-sec="finished"] .count'));
   const rows = await page.$$eval('[data-sec="floor"] .row small', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-  await check(rows.every((t) => t.split(' · ').length === 2) && await text('.fl-big') === '4 在岗', '看不出忙闲：每行只写状态和在做什么', rows.join('｜'));
+  const 大小字 = `${await text('.fl-big')} / ${await text('.fl-sub')}`;
+  await check(rows.every((t) => t.split(' · ').length === 2) && 大小字 === '2 等你 / 2 在岗', '看不出忙闲：每行只写状态和在做什么，问着你的不再算进在岗', 大小字);
   const calls = await jumps();
   await tap('相册-b2');
   await check((await settled(calls, 0)).length === 0 && await text('#bubble .name b') === '相册-b2' && await shown('[data-go]') === 0,

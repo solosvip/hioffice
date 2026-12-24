@@ -56,12 +56,68 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
   const body = await 字(f);
   eq(banned.filter((w) => body.includes(w)), [], '画面上没有猜出来的状态、工时和示例内容');
   await 拍('1-进来');
+  const 环 = await f.evaluate(() => {
+    const i = document.body.appendChild(document.createElement('i'));
+    i.style.color = 'var(--st-waiting)';
+    const 橙色 = getComputedStyle(i).color, 段 = document.querySelector('.side .card[data-id="相册"] .ring circle[data-s="you"]');
+    i.remove();
+    return 段 ? getComputedStyle(段).stroke === 橙色 : '卡片的环上没有等你那一段';
+  });
+  eq(环, true, '卡片上的环：等你的那一段是橙的');
+
+  // 环里的字不挤到环上：换一个十二段做完十段的项目（上下都是两位数），和一位数的几个一起量
+  const 长计划 = 样例(), 长组 = 长计划.组.find((g) => g.名 === '相册'), 头段 = 长组.总计划[0];
+  长组.总计划 = Array.from({ length: 12 }, (_, i) => ({ ...头段, 名: `第 ${i + 1} 段`, 态: i < 10 ? '做完' : '没做', 问答态: null, 等你: 0 }));
+  await 推(长计划);
+  await 停稳();
+  const 环们 = await f.evaluate(() => [...document.querySelectorAll('.side .card .c-ring')].map((c) => {
+    const s = c.querySelector('svg'), o = s.querySelector('circle'), 字 = c.querySelector('.ring-n');
+    const 内 = (2 * o.r.baseVal.value - parseFloat(getComputedStyle(o).strokeWidth)) * (s.getBoundingClientRect().width / s.viewBox.baseVal.width);
+    return [字.textContent, Math.round((内 - 字.getBoundingClientRect().width) * 5) / 10, getComputedStyle(o).strokeLinecap];
+  }));
+  check(环们.some(([字]) => 字 === '10/12') && 环们.every(([, 边, 头]) => 边 >= 3 && 头 === 'butt'),
+    '环里的字离环两边都至少 3 像素（两位数也不挤），段和段之间的缝不被圆头盖住', JSON.stringify(环们));
+  await 推(样例());
+  await 停稳();
 
   await 点开(f, '相册'); // 点一组看项目看板
   await 停稳();
   const rows = await f.evaluate(() => [...document.querySelectorAll('.side .pb-it')].map((r) => (
     `${r.querySelector('b').textContent} ${r.querySelector('.pb-r').textContent}`)));
-  eq(rows, ['能存照片 2/2 件', '找得到 1/3 件', '分享出去 0/2 件'], '总计划一段一行，写做完几件/一共几件');
+  eq(rows, ['能存照片 2/2 件', '找得到 等你 1 件', '分享出去 0/2 件'], '总计划一段一行，写做完几件/一共几件；问答台上在等你的那段写「等你 N 件」');
+  const 橙 = await f.evaluate(() => {
+    const c = (e) => getComputedStyle(e), 行 = document.querySelector('.side .pb-it[data-s="you"]');
+    const 色 = (令牌) => {
+      const i = document.body.appendChild(document.createElement('i'));
+      i.style.color = `var(${令牌})`;
+      const v = c(i).color;
+      i.remove();
+      return v;
+    };
+    return [c(行.querySelector('.pb-r')).color === 色('--ink-heed'), document.querySelector('.side .track i[data-s="you"]') !== null];
+  });
+  eq(橙, [true, true], '等你的那段是橙的：行尾的字、分段进度条');
+  const 快满 = 样例();
+  Object.assign(快满.组.find((g) => g.名 === '相册').总计划[1], { 问答态: '在做', 等你: 0, 做完: 38, 一共: 39 });
+  await 推(快满);
+  await 停稳();
+  // 照画出来的像素数：最右边那一截和最左边（做完的颜色）不一样的有几个像素
+  const 图 = (await f.locator('.side .track i').nth(1).screenshot()).toString('base64');
+  const 浅 = await page.evaluate(async (图) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${图}`;
+    await img.decode();
+    const 布 = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
+    布.drawImage(img, 0, 0);
+    const 行 = 布.getImageData(0, Math.floor(img.height / 2), img.width, 1).data, 点 = (x) => [...行.slice(x * 4, x * 4 + 3)];
+    const 满 = 点(8), 差 = (x) => 点(x).reduce((n, v, i) => n + Math.abs(v - 满[i]), 0);
+    let n = 0;
+    for (let x = img.width - 1; x > 8 && 差(x) > 24; x -= 1) n += 1; // 从右头往左数和做完那一截颜色不一样的
+    return n / devicePixelRatio;
+  }, 图);
+  check(浅 >= 4.5, '快做完的那一格也留得出一截浅色（至少 6 像素）', `${浅}`);
+  await 推(样例());
+  await 停稳();
   const board = await f.evaluate(() => {
     const count = (q) => document.querySelectorAll(`.side ${q}`).length, go = document.querySelector('.side .pb-go');
     return {
@@ -69,6 +125,14 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
       go: go.textContent.trim(), href: decodeURIComponent(go.getAttribute('href')), target: go.target,
     };
   });
+  const 长话 = 样例();
+  长话.组.find((g) => g.名 === '相册').定过的事[0].话 = `${'导出照片时要不要顺手带上拍摄地点和时间：'.repeat(4)}选了「都带上」`;
+  await 推(长话);
+  await 停稳();
+  const 定 = await f.evaluate(() => [...document.querySelectorAll('.side .pb-dec li span')].map((s) => [s.offsetHeight, s.title === s.textContent])[0]);
+  check(定[0] <= 42 && 定[1], '「最近定过的事」一条最多两行，停上去看全', `${定}`);
+  await 推(样例());
+  await 停稳();
   eq(board, { waits: 2, risk: 1, people: 4, decided: 1, recent: 3, go: '去 3F 看看 →', href: '../../../办公楼/office.html#相册', target: '_top' },
     '项目看板：两件在等你（一件高危）、四个人、定过的事、最近做好的、去那一层楼在最外层打开');
   eq((await 现在(f)).speaker, '相册', '点哪组哪组上台');
