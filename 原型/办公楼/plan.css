@@ -11,7 +11,7 @@ html.live .plan { container-type: inline-size; }
    段多时先缩圆点之间的缝（4 → 1），再缩圆点（8 → 最小 4），一段一颗、一样大、一样的缝；再窄（浏览器里才缩得到）条子按自己最窄的样子居中，东西不出框 */
 @container (max-width: 396px) {
   .plan-bar:not(.empty) { display: grid; grid-auto-flow: column; min-width: min-content;
-    grid-template-columns: auto minmax(calc(var(--n) * 5px - 1px), calc(var(--n) * 12px - 4px)) auto auto; }
+    grid-template-columns: auto minmax(calc(var(--n) * 5px - 1px), calc(var(--n) * 12px - 4px)) auto auto; } /* 间距例外：最窄是每点 4 加缝 1 */
   .plan-bar:not(.empty) :is(.pl-name, .pl-now, .pl-need) { display: none; }
   /* 点和缝都只取整像素：带小数的话，浏览器画的时候有的取大有的取小，一排点看着不一样大。这一格多宽，cqw 量它自己（缝写成左边距，量得到；+0.1px 是免得刚好整除时差零点零几被抹掉 1） */
   .plan-bar .pl-dots { container-type: inline-size; justify-content: center; align-items: center; min-width: 0; gap: 0; }
