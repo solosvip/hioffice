@@ -84,7 +84,7 @@ const 别处 = (p, 料) => p.evaluate(async (料) => (await (await fetch('/api/f
 })).json()), 料);
 const 等说 = (p, 名, 含) => p.waitForFunction(([名, 含]) => document.querySelector(`.room[data-name="${名}"]`)?.getAttribute('aria-label').includes(含), [名, 含]);
 
-// 字不压字、不出窗口；楼再高，最高最低那层都滚得到
+// 字不压字、不出窗口，每一列的字和人都离柱子一样远；楼再高，最高最低那层都滚得到
 async function 看排版(场) {
   const { p, check, w, h } = 场;
   await 开(场);
@@ -94,7 +94,12 @@ async function 看排版(场) {
     const 压 = (们) => 们.flatMap((a, i) => 们.slice(i + 1).filter((b) => 碰(r(a), r(b))).map((b) => `${a.textContent}×${b.textContent}`));
     const 取 = (选) => [...document.querySelectorAll(选)].filter((e) => r(e).width && !e.hidden);
     const 字 = 取('.nm b, .nm small, .no b'), 招 = 取('.sign'); // 招牌滚的时候浮在楼上头，只和招牌比
+    const { 家们, camera, renderer } = window.__楼.楼.看看, 宽 = renderer.domElement.clientWidth;
+    const 柱 = (名) => r(document.querySelector(`.room[data-name="${名}"]`)).left, 差 = (数们) => Math.max(...数们) - Math.min(...数们);
+    const 字离 = 取('.nm b').map((e) => r(e).left - 柱(e.textContent.replaceAll('\n', '')));
+    const 人离 = [...家们].map(([名, 家]) => ((家.人们[0].root.position.clone().project(camera).x + 1) / 2) * 宽 - 柱(名));
     return {
+      齐: Math.min(...字离) > 7 && 差(字离) < 0.5 && 差(人离) < 0.5 ? '' : `字离柱子 ${字离.map((x) => x.toFixed(1))}；人 ${人离.map((x) => x.toFixed(1))}`,
       压: [...压(字), ...压(招)],
       出: [...取('.nm b'), ...招].filter((e) => r(e).left < 0 || r(e).right > innerWidth).map((e) => e.textContent),
       截: 取('.nm b').filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
@@ -103,6 +108,7 @@ async function 看排版(场) {
   const 查 = async (处) => {
     const x = await 量();
     check(!x.压.length && !x.出.length && !x.截.length, `${w}×${h} ${处}：字不压字、不出窗口、不截`, JSON.stringify(x));
+    check(!x.齐, `${w}×${h} ${处}：每一列的字和人都离柱子一样远`, x.齐);
   };
   const 滚到 = async (上) => {
     await p.mouse.move(w / 2, h / 2);
