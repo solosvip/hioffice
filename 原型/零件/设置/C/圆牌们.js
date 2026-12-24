@@ -1,12 +1,12 @@
 // 会场里那几块分类圆牌上能点的：点名字改名、指着冒出叉来删掉、按住拖到别处调先后；台子中间那块「加一类」也在这儿点。
 // 圆牌本身画在 3D 里（会场的 圆牌.js、这边的 地上.js），这里只在它上面盖一层看不见的按钮，每帧跟着它走。
 // 圆牌们(会, 台, { 局(), 做(...步), 地, 落(x, y) → 屏幕上这一点落在地上哪儿 }) → { 对() 类变了, 每帧(), 等着改(名) 这一类一露面就开着框等你起名, 开(要不要) }
+import { 造 } from '../../共用/造.js';
 import { esc } from '../../共用/写法.js';
 import { 能拖 } from '../共用/拖.js';
 import { 改名框, 起个名 } from '../共用/改名框.js';
 
 const 叉 = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
-const 造 = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
 export function 圆牌们(会, 台, { 局, 做, 地, 落 }) {
   const { THREE, camera, scene } = 会.stage, _v = new THREE.Vector3();

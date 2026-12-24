@@ -1,6 +1,7 @@
 /* 玻璃边上的标签。没翻到的像塞在玻璃后面、只露出一截；翻到的那张（.ear）和玻璃是同一片。
    每张自己记着第几格（--i），整列从多高起（--top）也算在自己身上；换页时滑过去的只有 .ear，只动 transform，电脑忙的时候也不卡 */
-#tabs { --step: calc(var(--each) + 4px); position: fixed; z-index: 3; top: 0; left: var(--left); width: var(--wide); }
+#tabs { --step: calc(var(--each) + 4px); --gap: 8px; position: fixed; z-index: 3; top: 0; left: var(--left); width: var(--wide); }
+#tabs[data-tight] { --gap: 4px; } /* 件数离名字多远：窗口矮、标签收矮了，挨近些，三个字带件数上下才不顶边 */
 .tab, .ear { position: absolute; top: 0; left: 0; width: 100%; height: var(--high); }
 .tab {
   padding: 0;
@@ -28,8 +29,9 @@
 .name > span { position: relative; transition: transform var(--flip) var(--ease-move); }
 /* 写死成字那一列的宽：苹果内核刚装出来时会把这层量成 0，没件数的那几张字就偏右半个字 */
 [data-form="wide"] .name > span { width: 16px; }
-[data-form="wide"] .name > span:has(> .n[data-on]) { transform: translateY(8px); }
-[data-form="wide"] .name > span:has(> .n[data-on]:not(:empty)) { transform: translateY(14px); } /* 间距例外：件数 20 高、离名字 8，两样加起来的一半 */
+/* 往下让的是一半：色点 8 高、件数 20 高，再加上离名字那一段 */
+[data-form="wide"] .name > span:has(> .n[data-on]) { transform: translateY(calc((8px + var(--gap)) / 2)); }
+[data-form="wide"] .name > span:has(> .n[data-on]:not(:empty)) { transform: translateY(calc((20px + var(--gap)) / 2)); }
 /* 不许折行：窗口拉窄成横排再拉宽，苹果内核会照横排时的宽窄把竖着的字折成两列 */
 .name b {
   display: block;
@@ -48,7 +50,7 @@
 /* 件数、色点：从没有到有时轻轻冒出来；数变了只换字，不闪、不挪 */
 .n {
   position: absolute;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + var(--gap));
   left: 50%;
   width: 8px;
   height: 8px;

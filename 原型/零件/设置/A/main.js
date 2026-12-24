@@ -1,6 +1,7 @@
 // 设置 A · 分类盒子：右边玻璃里翻出一页，一类一个盒子，把项目的名字牌拖进哪个盒子就归哪一类；左边真会场当场跟着换座位。
 // 盒子里点名字改名、右上角删、抓着盒头调先后；最后一个虚线框加一类；点牌子冒小卡（归哪一类、搬到几楼、收掉）。
 import { esc } from '../../共用/写法.js';
+import { 造 } from '../../共用/造.js';
 import { 办公室 } from '../共用/办公室.js';
 import { 小卡 } from '../共用/小卡.js';
 import { 起个名 } from '../共用/改名框.js';
@@ -11,12 +12,11 @@ import { 能排 } from './排类.js';
 import { 能拖牌 } from './拖牌.js';
 import { 造牌, 写牌 } from './牌.js';
 
-const { 本, 叶 } = 办公室({ 快照, 占右边: true });
+const { 本, 叶 } = 办公室({ 快照 });
 叶.innerHTML = `<div class="wrap"><header class="top"><h2>设置</h2><p></p></header><div class="boxes"></div></div>`;
 const 版 = 叶.querySelector('.wrap'), 句 = 叶.querySelector('.top p'), 栏 = 叶.querySelector('.boxes');
 
 const 叉 = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>';
-const 造 = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const 盒们 = new Map(), 牌们 = new Map(); // 同一个项目、同一类一直是同一个元素：滑得过去，焦点也不丢
 const 槽 = 造(`<section class="box tray" data-slide="box" data-kind="${没分类}" aria-label="${没分类}">
   <header class="khead plain"><h3 class="kname">${没分类}</h3><span class="kn"></span></header><div class="tags"></div></section>`);

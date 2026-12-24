@@ -1,3 +1,7 @@
+/* 拖着东西的时候（拖.js）：整页都是「抓着」的手，字不会被选中，也不会掉进嵌着的页里 */
+.dragging, .dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.dragging iframe { pointer-events: none; }
+
 /* 手里拎着一个小人时，他脚下挂的那块牌子：几楼、叫什么、放下去会怎样 */
 .hang {
   position: fixed;

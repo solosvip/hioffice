@@ -5,7 +5,7 @@ import { 小卡 } from '../共用/小卡.js';
 import { 快照 } from '../共用/样例.js';
 import { 楼层牌 } from './楼层牌.js';
 
-const { 本, 叶, 左, 会, 发, 冒, 开着, 听开关 } = 办公室({ 快照, 占右边: true, 挪: true });
+const { 本, 叶, 左, 会, 发, 冒, 开着, 听开关 } = 办公室({ 快照, 挪: true });
 左.innerHTML = '<p class="hint">抓起小人，放到哪一片就归哪一类；圆牌点一下能改名</p>';
 
 let 从 = '右', 座们 = {}; // 小卡是从哪边点出来的，就跟着哪边的牌子站
@@ -22,7 +22,7 @@ addEventListener('message', ({ source, data }) => {
   if (source !== 会.contentWindow) return;
   const 事 = data?.会场;
   if (事 === '能挪了') 告诉();
-  else if (事 === '做') try { 本.做(...data.步); } catch (e) { 冒(e.message); }
+  else if (事 === '做') 本.做(...data.步).catch((e) => 冒(e.message));
   else if (事 === '座') { 座们 = data.座们; if (从 === '左') 卡.摆(); }
   else if (事 === '点') {
     从 = '左';

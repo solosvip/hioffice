@@ -51,16 +51,17 @@ const 样子 = [
 ];
 const 窗们 = [[1951, 1308], [1440, 900], [960, 640], [980, 1250]]; // 最后一个是上下排
 
-// 有没有挤出格：话筒在会场里、正中，没伸到册子上（和标签、开关排在一条里时，右边和册子对齐；册子从那圈 1 像素的亮线里面量起）；里面的都在这一张里头；横着没多出来
+// 有没有挤出格：话筒在会场里、正中，没伸到册子上（和标签、齿轮、开关排在一条里时，右边和册子对齐；册子从那圈 1 像素的亮线里面量起）；里面的都在这一张里头；横着没多出来
 const 量 = () => {
   const r = (e) => e.getBoundingClientRect(), 筒 = document.querySelector('.mic'), 框 = r(筒), 段 = 筒.querySelector('.turns'), 出 = [];
   const [正中, 会场] = ['--mic-x', '--stage-w'].map((x) => parseFloat(document.documentElement.style.getPropertyValue(x)));
   if (框.left < 0 || 框.right > 会场 || 框.top < 0 || 框.bottom > innerHeight) 出.push('话筒出了会场');
-  const 并着 = document.documentElement.hasAttribute('data-row'), [册, 签, 关] = ['leaf', 'tabs', 'mode'].map((x) => r(document.getElementById(x)));
+  const 并着 = document.documentElement.hasAttribute('data-row'), [册, 签, 齿, 关] = ['leaf', 'tabs', 'gear', 'mode'].map((x) => r(document.getElementById(x)));
   if (Math.abs(并着 ? 框.right - 册.right - 1 : (框.left + 框.right) / 2 - 正中) > 1) 出.push(并着 ? '右边没和册子对齐' : '没在正中');
   if (并着 && !筒.hasAttribute('data-open')) {
-    if (Math.abs(关.left - 签.right - 8) > 1 || Math.abs(框.left - 关.right - 8) > 1) 出.push('标签、开关、话筒之间隔的不是 8');
-    if (Math.abs(关.top + 关.bottom - 框.top - 框.bottom) > 1) 出.push('开关没和话筒对着同一条中线');
+    const 一排 = [签, 齿, 关, 框];
+    if (一排.slice(1).some((x, i) => Math.abs(x.left - 一排[i].right - 8) > 1)) 出.push('标签、齿轮、开关、话筒之间隔的不是 8');
+    if ([齿, 关].some((x) => Math.abs(x.top + x.bottom - 框.top - 框.bottom) > 1)) 出.push('齿轮、开关没和话筒对着同一条中线');
   }
   if (段.scrollWidth > 段.clientWidth) 出.push(`对话横着多出 ${段.scrollWidth - 段.clientWidth}`);
   for (const e of 筒.querySelectorAll('.turn > *, .ans > *, .shut > *, header > *, .note')) {

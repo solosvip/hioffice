@@ -23,6 +23,7 @@ const people = board.querySelector('#people'), sideEl = board.querySelector('#co
 const banner = board.querySelector('.link-banner'), empty = board.querySelector('.empty-card');
 const BANNER = { wait: '正在接上看板…', down: '连不上问答台', lost: '和看板断开了，正在重连' };
 
+let 歇着 = false, 停下来 = 0; // 外面开着设置（见下面的 歇）；会场装好之前就可能知道了
 meeting = await 画板(people, model, {
   画法: shell.look, 给: {
     onPick: (id, 名) => (名 ? pickPerson(id, 名) : open(id)), onLook: (no) => look(no),
@@ -30,6 +31,7 @@ meeting = await 画板(people, model, {
   },
   换了(画法) { board.dataset.draw = 画法; answer?.place(); }, // 顶上那一叠、侧栏、开着的答题面板跟着换
 });
+meeting.停住(歇着);
 // 「切过去」没切成时说一句：从右边「谁在做」那一行点的，写在那一行底下；点小人、点那一叠、点通知来的，用飘字说，比平常的多留几秒
 const fromRow = new Set();
 const jumps = setupJumps({
@@ -51,11 +53,21 @@ const waits = createWaits(board, {
   })),
 });
 
-function layout({ w, h, side: own, lay, look }) {
+function layout({ w, h, side: own, lay, look, rest }) {
   board.dataset.layout = 怎么排({ w, h, side: own, lay });
+  歇(rest);
   meeting?.换(look);
   // 版式定下来之后会场那块才是新的大小：镜头重新取景，开着的答题面板跟着挪
   requestAnimationFrame(() => { meeting?.frame(); answer?.place(); });
+}
+// 外面开着设置：左边那一块淡掉（真数据.css），开着的题收起来（填到一半的字它自己留着），淡完了小人停住不画；回来先画好一帧再淡进来
+function 歇(要) {
+  if (要 === 歇着) return;
+  歇着 = 要;
+  clearTimeout(停下来);
+  if (!要) return meeting?.停住(false);
+  if (answer?.current) { answer.close(); waits.opened(null); }
+  停下来 = setTimeout(() => meeting?.停住(true), 280);
 }
 board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');
 
@@ -106,6 +118,7 @@ answer = await import('../../../办公楼/office/answer.js')
 function look(no) {
   const w = model.waits.find((x) => x.id === no);
   if (!w) return;
+  if (歇着) tellOuter({ 早会: '看组' }); // 开着设置时点通知进来：请外面关上设置，题才看得见
   waits.front(no);
   if (meeting.speaker !== w.group) open(w.group);
   if (w.far) { if (w.to) go(w.to); return; } // 停在终端里等你点头：这里答不了，翻到他那一格去

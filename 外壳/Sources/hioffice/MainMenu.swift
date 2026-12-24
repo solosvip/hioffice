@@ -6,6 +6,7 @@ import AppKit
     let bar = NSMenu()
     add(to: bar, "hioffice", [
       item("关于 hioffice", #selector(NSApplication.orderFrontStandardAboutPanel(_:))), .separator(),
+      item("设置…", #selector(OfficeWindow.openSettings(_:)), ",", target: target), .separator(),
       item("隐藏 hioffice", #selector(NSApplication.hide(_:)), "h"),
       item("隐藏其他", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
       item("全部显示", #selector(NSApplication.unhideAllApplications(_:))), .separator(),

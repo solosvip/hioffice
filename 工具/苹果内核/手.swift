@@ -22,19 +22,21 @@ final class BackWindow: NSWindow {
   init(window: BackWindow, web: WKWebView) { (self.window, self.web) = (window, web) }
 
   private static let keys: [String: (code: UInt16, text: String)] = [
-    "1": (18, "1"), "2": (19, "2"), "3": (20, "3"), "4": (21, "4"), "5": (23, "5"), "/": (44, "/"), "a": (0, "a"),
+    "1": (18, "1"), "2": (19, "2"), "3": (20, "3"), "4": (21, "4"), "5": (23, "5"), "/": (44, "/"), "a": (0, "a"), "z": (6, "z"),
     "Escape": (53, "\u{1b}"), "Tab": (48, "\t"), "Enter": (36, "\r"), "Space": (49, " "),
     "ArrowUp": (126, "\u{F700}"), "ArrowDown": (125, "\u{F701}"), "ArrowLeft": (123, "\u{F702}"), "ArrowRight": (124, "\u{F703}"),
   ]
 
-  /// 按一下。返回这一下会不会「咚」。
+  /// 按一下。返回这一下会不会「咚」。⌘ 开头的（⌘z），系统先问窗口里的网页接不接，网页不要才轮到菜单：这里也走那条路。
   func press(_ name: String) async -> Bool {
-    guard let key = Self.keys[name] else { fatalError("不认识的键：\(name)，在 手.swift 的 keys 里加") }
-    let before = window.thuds
+    let command = name.hasPrefix("⌘")
+    guard let key = Self.keys[command ? String(name.dropFirst()) : name] else { fatalError("不认识的键：\(name)，在 手.swift 的 keys 里加") }
+    let before = window.thuds, flags: NSEvent.ModifierFlags = command ? .command : name.hasPrefix("Arrow") ? [.function, .numericPad] : []
     for type in [NSEvent.EventType.keyDown, .keyUp] {
-      window.sendEvent(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: name.hasPrefix("Arrow") ? [.function, .numericPad] : [],
+      let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags,
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: key.text,
-        charactersIgnoringModifiers: key.text, isARepeat: false, keyCode: key.code)!)
+        charactersIgnoringModifiers: key.text, isARepeat: false, keyCode: key.code)!
+      if command, type == .keyDown { _ = web.performKeyEquivalent(with: event) } else { window.sendEvent(event) }
     }
     await pause(0.15)   // 网页说「没接住」要绕一圈才回来
     return window.thuds > before
@@ -54,6 +56,20 @@ final class BackWindow: NSWindow {
     web.mouseUp(with: mouse(.leftMouseUp, point))
   }
 
+  /// 按住拖过去：一路走二十步，到了停一下才松手。
+  func drag(from start: CGPoint, to end: CGPoint) async {
+    move(to: start)
+    clicks += 1
+    web.mouseDown(with: mouse(.leftMouseDown, start))
+    for step in 1...20 {
+      let part = Double(step) / 20
+      await pause(0.016)
+      web.mouseDragged(with: mouse(.leftMouseDragged, CGPoint(x: start.x + (end.x - start.x) * part, y: start.y + (end.y - start.y) * part)))
+    }
+    await pause(0.15)
+    web.mouseUp(with: mouse(.leftMouseUp, end))
+  }
+
   /// 两指滑一下：手指放上、走几步、抬起。dx 往右为正，和网页里的 deltaX 一样。
   func swipe(at point: CGPoint, dx: Double, dy: Double) async {
     let steps = 8, top = NSScreen.screens[0].frame.maxY
@@ -71,7 +87,7 @@ final class BackWindow: NSWindow {
   private func mouse(_ type: NSEvent.EventType, _ point: CGPoint) -> NSEvent {
     NSEvent.mouseEvent(with: type, location: NSPoint(x: point.x, y: window.frame.height - point.y), modifierFlags: [],
       timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: clicks,
-      clickCount: type == .mouseMoved ? 0 : 1, pressure: type == .leftMouseDown ? 1 : 0)!
+      clickCount: type == .mouseMoved ? 0 : 1, pressure: type == .leftMouseDown || type == .leftMouseDragged ? 1 : 0)!
   }
 }
 

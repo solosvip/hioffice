@@ -11,7 +11,9 @@ const 一米 = 36; // 零件箱里一个单位画成多少像素
 
 export function 点缀(地盘) {
   const 件 = (造) => { const g = group(地盘); 造(g); mergeStatic(g); g.scale.setScalar(一米); return g; };
-  const 树 = [件((g) => puffTree(g, 0, 0, 0, 1, 2)), 件((g) => puffTree(g, 0, 0, 0, 0.8, 5))];
+  // 树冠不投影子（最后那九团）：落不到地上，只在楼角柱子上露半个圆，像块脏印。盆和树干的影子留着，树才站得住
+  const 种 = (大, 样) => 件((g) => puffTree(g, 0, 0, 0, 大, 样).children.slice(-9).forEach((团) => { 团.castShadow = false; }));
+  const 树 = [种(1, 2), 种(0.8, 5)];
   const 盆 = 件((g) => leafyPlant(g, 0, 0, 0, 0.8, 3));
   const 前台 = 件((g) => {
     box(g, 2.4, 0.9, 0.6, mat(C.oak), 0, 0, 0, 0.06);
@@ -41,21 +43,22 @@ export function 点缀(地盘) {
   let 门在 = null;
 
   function 摆(法) {
-    const { 列, 井, 顶, 地: 底, 总高 } = 法, 附 = 列.get(没分类), 中 = (井[0] + 附[1]) / 2, 长 = 附[1] - 井[0] + 2 * 44;
+    const { 列, 井, 顶, 地: 底, 总高 } = 法, 附 = 列.get(没分类), 左 = 井[0] - 44, 右 = 附[1] + 32, 中 = (左 + 右) / 2, 长 = 右 - 左;
     地.scale.set(长, 10, 深 + 120); 地.position.set(中, -底 - 5, -深 / 2 + 44);
-    纸.scale.set(长 * 3, 总高 * 2, 1); 纸.position.set(中, -底 + 总高 - 2, -深 - 60); // 只到地为止，地台底下不漏影子
+    纸.scale.set(长 * 3, 总高 * 2, 1); 纸.position.set(中, -底 + 总高 - 2, -深 - 90); // 只到地为止，地台底下不漏影子。离这么远，影子的右边才伸得到玻璃底下，不贴着它的边
     // 大堂一跨一样东西：门在正中间那一跨，前台在最后一跨，盆栽在头一跨。跨多了少了，门自己滑过去
     const 跨 = [...列].filter(([类]) => 类 !== 没分类).map(([, 段]) => 段), 正 = 跨[(跨.length - 1) >> 1], 末 = 跨.at(-1);
     门.visible = 盆.visible = !!正; 前台.visible = 跨.length > 1 && 末[1] - 末[0] > 一米 * 3.4;
     if (正) { const x = (正[0] + 正[1]) / 2; 门.position.set(门在 === null ? x : 门在 + (x - 门在) * 0.2, -底, -14); 门在 = 门.position.x; }
     if (末) 前台.position.set((末[0] + 末[1]) / 2, -底, -深 + 30);
     盆.position.set(井[1] + 26, -底, -深 + 36);
-    树[0].position.set(井[0] - 24, -底, 26); 树[1].position.set(附[1] + 28, -底, 18); 树[1].visible = !法.挤;
+    树[0].position.set(井[0] - 24, -底, 26); 树[1].position.set(附[1] + 20, -底, 18); 树[1].visible = !法.挤;
     水箱.position.set((井[0] + 井[1]) / 2 + 4, -顶 + 13, -深 + 40); 水箱.visible = !正 || 正[1] - 正[0] > 130; // 单元窄了，招牌会伸到它跟前
     let n = 0;
     for (const [类, [a, b]] of 列) { // 招牌腿：没分类那栋的牌子直接搁在屋顶上，不立腿
       if (类 === 没分类) continue;
-      for (const x of [(a + b) / 2 - 28, (a + b) / 2 + 28]) { M.makeScale(3, 18, 3).setPosition(x, -顶 + 13 + 9, -20); 腿们.setMatrixAt(n++, M); }
+      const 撑 = Math.max(4, Math.min(28, 法.牌.get(类) / 2 - 14)); // 站在牌子底边直的那一截里：圆角 10，腿粗 3
+      for (const x of [(a + b) / 2 - 撑, (a + b) / 2 + 撑]) { M.makeScale(3, 18, 3).setPosition(x, -顶 + 13 + 9, -20); 腿们.setMatrixAt(n++, M); }
     }
     腿们.count = n; 腿们.instanceMatrix.needsUpdate = true;
   }

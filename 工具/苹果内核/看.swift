@@ -97,6 +97,7 @@ struct Plan {
     case "拍": if let image = Camera.shoot(window: window.windowNumber) { Camera.save(image, to: file(text(1))) } else { check("拍 \(text(1))", false, "系统没给图") }
     case "按": if await hands.press(text(1)) { print("  按 \(text(1))：网页没说接住了，应用的窗口要是不管，系统会「咚」一声") }
     case "点": if let point = await spot(text(1)) { await hands.click(at: point) }
+    case "拖": if let start = await spot(text(1)), let end = await spot(text(2)) { await hands.drag(from: start, to: end) }
     case "移": if let point = await spot(text(1)) { hands.move(to: point) }
     case "滑": if let point = await spot(text(1)) { await hands.swipe(at: point, dx: number(2), dy: number(3)) }
     case "大小": window.setFrame(NSRect(x: 0, y: 0, width: number(1), height: number(2)), display: true)
