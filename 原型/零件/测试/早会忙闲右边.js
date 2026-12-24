@@ -45,7 +45,7 @@ async function 右边怎么写({ f, eq, check, 推, 停稳, 换大小, 拍 }) {
   const 点 = () => f.evaluate(() => Object.fromEntries([...document.querySelectorAll('.side .card')].map((c) => (
     [c.dataset.id, [...c.querySelectorAll('.c-dots .dot')].map((d) => d.dataset.status).join(' ')]))));
   eq(await 点(), {
-    音乐盒: 'waiting working', 相册: 'waiting working waiting waiting', 读书笔记: 'waiting', 小工具: 'idle', 记账本: 'error', 天气调研: 'done',
+    音乐盒: 'waiting working', 相册: 'waiting working waiting waiting', 读书笔记: 'waiting', 记账本: 'error', 小工具: 'idle', 天气调研: 'done',
   }, '卡片上项目名旁边一人一个点，照状态上色');
   const 栏们 = await f.evaluate(() => [...document.querySelectorAll('.side .cols .col')].map((c) => (
     [c.querySelector('h3 b').textContent, [...c.querySelectorAll('.card')].map((x) => x.dataset.id).sort().join()])));
