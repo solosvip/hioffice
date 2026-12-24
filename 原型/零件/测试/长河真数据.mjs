@@ -99,6 +99,14 @@ await 走查('动态', 今(), async ({ w, p, f, 写, 等, 指, 量, 拍, check }
   await 写({ 日记: { ...多单, 印: `多两张单${w}` } });
   await 等('.route .key', '做完5');
   check(原数 === '3 / 7 件' && (await 左下()) === 原数, `${w}：项目名下数的是几件事，不是几张工单`, `${原数} → ${await 左下()}`);
+  // 段多、摞大的项目挤在一张卡里：圆圈底下那行还是一行
+  const 挤 = 挪(日记), 一摞 = Array.from({ length: 40 }, (_, k) => ({ 名: `单 ${k}`, 态: '做完', 完: '2026-12-01' }));
+  const 按事 = (i) => ({ 态: i % 2 ? '等你' : '一半', 好: 45, 等: 20, 共: 46 });
+  挤.进度.相册 = Array.from({ length: 12 }, (_, i) => ({ 名: `第 ${i + 1} 段`, 态: '在做', 按事: 按事(i), 件: 一摞 }));
+  await 写({ 日记: { ...挤, 印: `挤${w}` } });
+  await 等('.route .key', '做完480');
+  const 高们 = await f.locator('html').evaluate((d) => [...d.querySelectorAll('.route .name small')].map((e) => e.offsetHeight));
+  check(高们.length === 12 && 高们.every((h) => h <= 21), `${w}：路线图圆圈底下的小字都只有一行`, 高们.join());
   await 写({ 日记: { ...挪(日记), 印: `还原${w}` } });
   await 等('.route .key', '做完3');
   await 指('.fish', '.tip:not([hidden])');
