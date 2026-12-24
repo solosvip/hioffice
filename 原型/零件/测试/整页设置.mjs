@@ -34,6 +34,7 @@ const 样子 = (p) => p.evaluate(() => ({
 const 画了几帧 = (p) => p.evaluate(() => document.querySelector('#scene iframe').contentWindow.__m.meeting.stage.renderer.info.render.frame);
 const 说 = (x) => JSON.stringify(x);
 const 开 = async (p) => { await p.click('#gear'); await 亮了(p); };
+const 首 = '早会'; // 「进行中」那张标签的号
 const 关着在 = (s, 页) => s.现 === 页 && s.签 === 页 && !s.齿 && !s.歇;
 
 await 走几段({
@@ -43,7 +44,7 @@ await 走几段({
     await 开(p);
     await 看得见左边(p, false);
     let s = await 样子(p);
-    check(s.现 === '设置' && s.签 === '进行中' && s.齿 && s.框 && s.筒让 && s.歇, '点齿轮：开着设置，右边是「进行中」，左边的会场让开，话筒让到底下', 说(s));
+    check(s.现 === '设置' && s.签 === 首 && s.齿 && s.框 && s.筒让 && s.歇, '点齿轮：开着设置，右边是「进行中」，左边的会场让开，话筒让到底下', 说(s));
     const 址 = await p.getAttribute('#settings iframe', 'src');
     check(decodeURIComponent(址).endsWith('设置/B/index.html?embed&nopolish&等'), '框的网址带着约定的三样', 址);
     check(await p.evaluate(() => document.querySelector('#settings iframe').contentWindow.__亮相) === 1, '露出来时叫它亮相，只叫一次');
@@ -51,18 +52,18 @@ await 走几段({
     await 收完(p);
     s = await 样子(p);
     check(关着在(s, '用量') && !s.筒让, '再点齿轮：回到开之前的「用量」，框拿掉', 说(s));
-    await p.click('#tab-进行中');
+    await p.click(`#tab-${首}`);
     await 开(p);
     await p.keyboard.press('Escape');
     await 收完(p);
     await 看得见左边(p, true);
     s = await 样子(p);
-    check(关着在(s, '进行中'), '按 Esc 关上，会场回来', 说(s));
+    check(关着在(s, 首), '按 Esc 关上，会场回来', 说(s));
     await 开(p);
     await p.frameLocator('#settings iframe').locator('#里面').click();
     await p.keyboard.press('Escape');
     await 收完(p);
-    check(关着在(await 样子(p), '进行中'), '焦点在设置那一页里：它没用掉的 Esc 捎出来，照样关上');
+    check(关着在(await 样子(p), 首), '焦点在设置那一页里：它没用掉的 Esc 捎出来，照样关上');
   }],
 
   点别处也关上: [顶上(), async ({ p, check }) => {
@@ -74,16 +75,16 @@ await 走几段({
     await 开(p);
     await p.keyboard.press('1');
     await 收完(p);
-    check(关着在(await 样子(p), '进行中'), '数字键和点标签一样');
+    check(关着在(await 样子(p), 首), '数字键和点标签一样');
     await 开(p);
-    await p.click('#tab-进行中');
+    await p.click(`#tab-${首}`);
     await 收完(p);
-    check(关着在(await 样子(p), '进行中'), '点「进行中」也关上');
+    check(关着在(await 样子(p), 首), '点「进行中」也关上');
     await 开(p);
     await p.click('#mode [data-mode="极简"]');
     await 收完(p);
     const 极简 = () => p.evaluate(() => window.__办公室.版.极简);
-    check(await 极简() && 关着在(await 样子(p), '进行中'), '拨「极简」：左边照常换，设置关上');
+    check(await 极简() && 关着在(await 样子(p), 首), '拨「极简」：左边照常换，设置关上');
     await 开(p);
     await 看得见左边(p, false);
     check((await 样子(p)).歇, '极简里开设置：长河也让开');
@@ -93,14 +94,15 @@ await 走几段({
     await 开(p);
     await p.click('#tab-动态');
     await 收完(p);
-    check(!(await 极简()) && 关着在(await 样子(p), '进行中'), '点第二张标签（这会儿写着「会场」）：换回标准，设置关上');
+    check(!(await 极简()) && 关着在(await 样子(p), 首), '点第二张标签（这会儿写着「会场」）：换回标准，设置关上');
   }],
 
   网址带设置: [{ ...顶上(), 井号: '设置' }, async ({ p, check }) => {
     await 亮了(p);
+    await 会场好了(p);
     const 井 = () => p.evaluate(() => location.hash);
     let s = await 样子(p);
-    check(s.现 === '设置' && s.齿 && s.签 === '进行中', '带着 #设置 打开：一上来就开着', 说(s));
+    check(s.现 === '设置' && s.齿 && s.签 === 首, '带着 #设置 打开：一上来就开着', 说(s));
     check(await 井() === '', '认过就把 # 清掉');
     await p.evaluate(() => { document.querySelector('#settings iframe').dataset.记 = '原来那张'; location.hash = '设置'; });
     await p.waitForFunction(() => location.hash === '');
@@ -112,7 +114,7 @@ await 走几段({
     check((await 样子(p)).齿 && await 井() === '', '网页开着时改 #：打开设置');
     await p.reload();
     await 会场好了(p);
-    check(关着在(await 样子(p), '进行中'), '重新载入不会又开');
+    check(关着在(await 样子(p), 首), '重新载入不会又开');
   }],
 
   会场停住不画: [顶上(), async ({ p, check, 写 }) => {
@@ -141,27 +143,28 @@ await 走几段({
     check(回.盖满 && !回.还在走, '回来时画布照新窗口铺好，没有人还走在半路上', 说(回));
   }],
 
-  开着的题收起来: [顶上(), async ({ p, check }) => {
+  右边的卡和开着的题: [顶上(), async ({ p, check }) => {
     await 会场好了(p);
     const 会 = p.frameLocator('#scene iframe');
     const 题 = () => p.evaluate(() => document.querySelector('#scene iframe').contentWindow.__m.answer.current);
-    await 会.locator('.waits [data-look]:visible, .waits button:visible', { hasText: '查看' }).first().click();
-    await p.waitForFunction(() => document.querySelector('#scene iframe').contentWindow.__m.answer.current !== null);
+    const 等题 = () => p.waitForFunction(() => document.querySelector('#scene iframe').contentWindow.__m.answer.current !== null);
+    await 开(p);
+    const 卡 = 会.locator('#content .card').last(), 组 = await 卡.getAttribute('data-id');
+    await 卡.click({ position: { x: 20, y: 20 } });
+    await 收完(p);
+    const 看着 = await p.evaluate(() => document.querySelector('#scene iframe').contentWindow.__m.side.current);
+    check(看着 === 组 && 关着在(await 样子(p), 首), '点右边一张卡：关上设置，看那一组', `${组} / ${看着}`);
+    await 会.locator('#content [data-back]').click();
+    await 会.locator('.waits button:visible', { hasText: '查看' }).first().click();
+    await 等题();
     const 件 = await 题();
     await p.evaluate(() => { location.hash = '设置'; });
     await 亮了(p);
     check(await 题() === null, '开设置时，开着的题收起来');
     await p.evaluate((件) => { location.hash = `查看=${件}`; }, 件); // 点系统通知进来
     await 收完(p);
-    await p.waitForFunction(() => document.querySelector('#scene iframe').contentWindow.__m.answer.current !== null);
-    check(await 题() === 件 && !(await 样子(p)).齿, '开着设置时点通知进来：关上设置，那道题打开', `${件} / ${await 题()}`);
-    await p.click('#gear');
-    await 亮了(p);
-    const 卡 = 会.locator('#content .card').last(), 组 = await 卡.getAttribute('data-id');
-    await 卡.click({ position: { x: 20, y: 20 } });
-    await 收完(p);
-    const 看着 = await p.evaluate(() => document.querySelector('#scene iframe').contentWindow.__m.side.current);
-    check(看着 === 组 && 关着在(await 样子(p), '进行中'), '点右边一张卡：关上设置，看那一组', `${组} / ${看着}`);
+    await 等题();
+    check(await 题() === 件 && 关着在(await 样子(p), 首), '开着设置时点通知进来：关上设置，那道题打开', `${件} / ${await 题()}`);
   }],
 
   还没装好就点开: [顶上(1500), async ({ p, check }) => {
