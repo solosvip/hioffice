@@ -43,8 +43,7 @@ html.live .lead-bar .title h1 { margin: 0; overflow: hidden; text-overflow: elli
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); pointer-events: none;
 }
 .state-card svg { width: 40px; height: 40px; fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.state-card[data-kind="loading"] svg { stroke: var(--st-working); stroke-width: 2.2; animation: spin 1s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.state-card[data-kind="loading"] svg { stroke: var(--st-working); stroke-width: 2.2; animation: spin 1s linear infinite; } /* spin 在 parts.css */
 .state-card b { font-size: var(--text-title-lg); font-weight: 650; }
 .state-card p { margin: 0; font-size: var(--text-body-md); color: var(--ink-2); line-height: 20px; }
 

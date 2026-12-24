@@ -112,7 +112,8 @@ function needs(g, ctx) {
     const act = to ? goButton('go', ctx.jumps.going(to), ` data-to="${esc(to)}"`) : w.去 ? '' : `<button class="go" data-look="${w.号}">查看</button>`;
     return `<div class="pb-row pb-need" data-key="${w.号}"${w.高危 ? ' data-risk' : ''}>
     <span class="pb-mk">${HEED}</span>
-    <span class="pb-tx"><small>${w.高危 ? '<em class="tag risk">高危</em>' : ''}${esc(w.谁)} ${w.去 ? '等你点头' : '在等你'} · <time>${ago(w.从)}</time></small>
+    <span class="pb-tx"><small><span>${w.高危 ? '<em class="tag risk">高危</em>' : ''}${esc(w.谁)} ${w.去 ? '等你点头' : '在等你'}</span>
+      <time>${ago(w.从)}</time></small>
       <b>${esc(w.问)}</b></span>${act}${w.去 ? miss(g, w.去, 'need', ctx) : ''}</div>`;
   };
   return `<section class="pb-waits" data-key="waits">${g.waits.map(row).join('')}</section>`;

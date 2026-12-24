@@ -13,7 +13,13 @@ const 小牌 = (f) => f.evaluate(() => { const s = document.querySelector('.side
 const 行 = (f) => f.evaluate(() => [...document.querySelectorAll('.side .pb-pp')].map((li) => (
   [li.dataset.key, ...['.pb-r', '.pp-why', '[data-go]'].map((q) => li.querySelector(q)?.textContent ?? '')])));
 const 等你行 = (f) => f.evaluate(() => [...document.querySelectorAll('.side .pb-need')].map((r) => (
-  [r.querySelector('small').textContent.replace(/\s+/g, ' ').trim(), r.querySelector('.go')?.textContent ?? ''])));
+  [[...r.querySelector('small').children].map((e) => e.textContent).join(' · '), r.querySelector('.go')?.textContent ?? ''])));
+// 时间放不下、折到了下一行的那几行：中间那个点画在时间左边，要落在框外面、被裁掉，不能吊在上一行的末尾
+const 折行的 = (f) => f.evaluate(() => [...document.querySelectorAll('.side .pb-need small')].flatMap((s) => {
+  const [谁, 时] = [...s.children].map((e) => e.getBoundingClientRect()), 框 = s.getBoundingClientRect();
+  if (时.top < 谁.bottom - 1) return [];
+  return [Math.abs(时.left - 框.left) < 0.5 && getComputedStyle(s).overflowX === 'hidden' && !s.textContent.includes('·')];
+}));
 const 新添的 = (f) => f.evaluate(() => ['.c-dots', '[data-go]', '[data-live]', '[data-hollow]', '.pp-why', '.pp-miss']
   .map((q) => document.querySelectorAll(q).length));
 
@@ -28,7 +34,7 @@ async function 拦下(page) {
   };
 }
 
-async function 右边怎么写({ f, eq, 推, 停稳, 拍 }) {
+async function 右边怎么写({ f, eq, check, 推, 停稳, 换大小, 拍 }) {
   await 推(忙闲样例());
   eq(await 第二个数(f), '4/10AI在忙', '看得出忙闲：第二个数写几个在忙、一共几个');
   const 点 = () => f.evaluate(() => Object.fromEntries([...document.querySelectorAll('.side .card')].map((c) => (
@@ -55,6 +61,11 @@ async function 右边怎么写({ f, eq, 推, 停稳, 拍 }) {
   const 宽 = await f.evaluate(() => [...document.querySelectorAll('.side .pb-need .go')].map((b) => b.offsetWidth));
   eq(宽, [80, 80, 80], '这几个按钮一样宽');
   await 拍('忙闲-相册');
+  eq(await 折行的(f), [], '平常的窗口：谁在等、等了多久写在一行里');
+  await 换大小([960, 640]);
+  const 折 = await 折行的(f);
+  check(折.length > 0 && 折.every(Boolean), '窄窗里时间折到下一行，行尾不剩一个孤零零的点', 折);
+  await 换大小([1440, 900]);
 
   // 超过六个人、里面有看不出忙闲的
   await 回全部(f);

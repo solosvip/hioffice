@@ -48,11 +48,16 @@
 /* —— 项目看板 —— */
 .side .pb-waits { display: grid; gap: var(--pb-sp-2); margin-top: var(--pb-sp-4); }
 .side .pb-waits .pb-need { margin-top: 0; }
-.side .pb-need .tag { vertical-align: top; } /* 和旁边的字同高 16，按顶对齐才不把这一行撑高 */
 .side .pb-need[data-risk] { background: color-mix(in srgb, var(--st-error) 10%, var(--white)); }
 .side .pb-need[data-risk] .pb-mk svg { stroke: var(--color-error-strong); }
 .side .pb-need b { overflow-wrap: anywhere; }
-.side .pb-need time { white-space: nowrap; } /* 要折行就整个「21 分钟前」下去，不从中间断开 */
+.side .pb-need .tag { vertical-align: top; } /* 和旁边的字同高 16，按顶对齐才不把这一行撑高 */
+/* 谁在等、等了多久：放不下就整个「21 分钟前」折到下一行，不从中间断开。中间那个点画在时间左边的空当里（0.8em，
+   和别处的「 · 」一样宽），折下去就落在框外、看不见，不会剩一个点吊在行尾 */
+.side .pb-need small { display: flex; flex-wrap: wrap; column-gap: 0.8em; overflow: hidden; }
+.side .pb-need small span { min-width: 0; overflow-wrap: anywhere; }
+.side .pb-need time { position: relative; white-space: nowrap; }
+.side .pb-need time::before { content: '·'; position: absolute; right: 100%; width: 0.8em; text-align: center; }
 .side .pb-it .pb-tx small { overflow-wrap: anywhere; }
 .side .track i[data-s="doing"] { background: linear-gradient(90deg, var(--st-working) calc(var(--p, 0) * 100%), var(--pb-doing) 0); }
 /* 谁在做：「在做」可能是一百多字，收成三行，能展开看全；记号对着名字那一行 */
