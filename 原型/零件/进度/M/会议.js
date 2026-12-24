@@ -21,8 +21,8 @@ import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { PALETTE } from '../../../办公楼/figure.js';
 import { setupStage, LEAD } from './stage.js';
 import { current, counts, progress, stateOf, lineStats, lead } from './model.js';
-import { layoutFor, onGround, shapeAt, tightFor, SPOT_R, ZONE_IN } from './摆法.js';
-import { badgeR } from './圆牌摆位.js';
+import { layoutFor, onGround, shapeAt, tightFor, SPOT_R, STAGE_RIM, ZONE_IN } from './摆法.js';
+import { placeBadges } from './圆牌摆位.js';
 import { createTags } from './名字牌.js';
 import { girth } from './小人占位.js';
 import { createZone } from './分区.js';
@@ -69,7 +69,8 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
 
   // —— 每个工作分类一片分区：地上一块很淡的底 + 中线上一块圆牌（圆牌.js；位置摆法.js 给，定死不动：不躲人，人蹦它也不跟着跳） ——
   // 圆牌画在 3D 里（人走过时挡住它）；同一个地方再放一块看不见的网页块，只给读屏和测试用（写着名字和几成）
-  const BADGE_PX = 84; // 圆牌直径（用户 11-07 加大：字和外圈之间宽松点）
+  const BADGES = [84, 72, 66]; // 圆牌直径（用户 11-07 加大到 84：字和外圈之间宽松点）；窗口小、类又多，错不开时几块一起小一号
+  let badgePx = BADGES[0]; // 眼下用的是多大
   const badgeColors = { white: tok('--white'), ink: tok('--ink'), go: tok('--st-working'), font: tok('--font') }; // 绿：和侧栏卡片的环一样
   let zones = [], zonesKey = null;
   function buildZones() {
@@ -82,7 +83,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
       el.innerHTML = `${esc(l.name)}<span class="tip"></span>`;
       const label = new CSS2DObject(el);
       scene.add(label);
-      const badge = createBadge(THREE, scene, l.name, { px: BADGE_PX, colors: badgeColors });
+      const badge = createBadge(THREE, scene, l.name, { px: BADGES[0], colors: badgeColors });
       return { l, el, label, badge, shape: null, vis: null, dn: 0, p: 0, want: [0, 0] };
     });
   }
@@ -191,19 +192,26 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
     if (arcs.length) {
       const hr = host.getBoundingClientRect();
       const tags = seats.map((s) => { const r = s.el.getBoundingClientRect(); return { left: r.left - hr.left, right: r.right - hr.left, top: r.top - hr.top, bottom: r.bottom - hr.top }; });
-      for (const a of arcs) {
-        const phi = (a.shape.a0 + a.shape.a1) / 2;
-        const r = badgeR({ px, phi, rIn: ZONE_IN, rSide: L.labelR, rMax: L.labelR * 1.6, radius: BADGE_PX / 2 + 6, tags, wide: L.wide, deep: L.deep });
-        a.r = a.r == null ? r : a.r + (r - a.r) * (1 - Math.exp(-6 * dt));
-        onGround(a.shape.labelAt, phi, a.r, L.wide, L.deep);
+      const mids = arcs.map((a) => ({ phi: (a.shape.a0 + a.shape.a1) / 2, was: a.goal }));
+      const { size, spots } = placeBadges(mids, {
+        px, sizes: BADGES, now: badgePx, tags, wide: L.wide, deep: L.deep,
+        rIn: ZONE_IN, rSide: L.labelR, rMax: L.labelR * 1.6, rStage: STAGE_RIM,
+      });
+      badgePx = size;
+      arcs.forEach((a, i) => {
+        const { r, phi } = spots[i], off = phi - mids[i].phi, e = a.r == null ? 1 : 1 - Math.exp(-6 * dt); // off：往旁边让了一点点
+        a.goal = r;
+        a.r = e === 1 ? r : a.r + (r - a.r) * e; a.off = e === 1 ? off : a.off + (off - a.off) * e;
+        onGround(a.shape.labelAt, mids[i].phi + a.off, a.r, L.wide, L.deep);
         a.label.position.copy(a.shape.labelAt); // 读屏和测试用的网页块跟着
-      }
-    }
+      });
+    } else badgePx = BADGES[0];
     for (const a of zones) {
       a.badge.visible = !!a.shape && !small;
       if (!a.shape || small) continue;
       const e = 1 - Math.exp(-2.5 * dt);
       a.dn += (a.want[0] - a.dn) * e; a.p += (a.want[1] - a.p) * e;
+      a.badge.px = badgePx;
       a.badge.set(a.dn, a.p);
       a.badge.place(stage.camera, a.shape.labelAt, host.clientHeight - headroom);
     }
@@ -298,7 +306,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
   function frame(opts = {}) {
     if (!framed) { framed = true; tight = wantTight(); } // 刚打开：直接站好
     squeeze();
-    if (!opts.smooth) for (const a of zones) a.r = null; // 会场变了大小：圆牌直接到新地方，慢慢挪会飘在台子边上
+    if (!opts.smooth) { badgePx = BADGES[0]; for (const a of zones) a.r = a.goal = null; } // 会场变了大小：圆牌直接到新地方，慢慢挪会飘在台子边上；多大也从头挑
     const c = L.stage, pts = [V(c.x, HERO * 1.9, c.z), V(c.x - 0.8, 0, c.z + 0.9), V(c.x + 0.8, 0, c.z + 0.9), ...L.span];
     for (const a of zones) if (a.shape) pts.push(a.shape.labelAt.clone().add(V(0, 0, 0.45)), a.shape.labelAt.clone().add(V(0, 0, -0.45))); // 圆牌上下沿
     for (const a of zones) if (a.shape?.kind === 'bar') pts.push(V(a.shape.x0, 0, a.shape.z), V(a.shape.x1, 0, a.shape.z)); // 一排时分区的两头
@@ -388,7 +396,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
     const r = host.getBoundingClientRect();
     for (const a of zones) {
       let on = false;
-      if (a.shape && !overFig) { const [x, y] = px(a.shape.labelAt); on = Math.hypot(e.clientX - r.left - x, e.clientY - r.top - y) <= BADGE_PX / 2; }
+      if (a.shape && !overFig) { const [x, y] = px(a.shape.labelAt); on = Math.hypot(e.clientX - r.left - x, e.clientY - r.top - y) <= a.badge.px / 2; }
       a.el.classList.toggle('on', on);
     }
   });
@@ -401,7 +409,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
     get speaker() { return speaker; },
     get layout() { return L; }, // 现在的摆法（测试用）
     seats, stage, // stage 只给测试用
-    badges: () => zones.filter((a) => a.shape).map((a) => ({ name: a.l.name, want: a.want, shown: a.badge.shown, at: a.shape.labelAt })), // 测试用
+    badges: () => zones.filter((a) => a.shape).map((a) => ({ name: a.l.name, want: a.want, shown: a.badge.shown, at: a.shape.labelAt, px: a.badge.px })), // 测试用
     where: (id) => { const s = seatOf(id); return s && stage.screenOf(s.boss); },
   };
 }

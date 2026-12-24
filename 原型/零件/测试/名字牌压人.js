@@ -1,5 +1,5 @@
-// 早会名字牌的走查，真数据早会.mjs 的几段：组多组少、几种窗口大小下不叠、不出框、认得出是哪组的、不压别组的人。
-// covered、underBar、crowded、watchTags、namesCut 整个函数交给页面去跑（f.evaluate），里面不能引用外面的东西。
+// 早会名字牌的走查，真数据早会.mjs 的几段：组多组少、几种窗口大小下不叠、不出框、认得出是哪组的、不压别组的人；地上的分类圆牌也不叠。
+// covered、underBar、crowded、watchTags、namesCut、圆牌叠着 整个函数交给页面去跑（f.evaluate），里面不能引用外面的东西。
 import { 样例, 大小们 } from './早会底子.mjs';
 
 // 哪块名字牌压住了别组的组长：按小人真实的轮廓量（网格顶点投到屏幕上），和摆牌子的代码各算各的。
@@ -102,6 +102,16 @@ export function crowded() {
   return { count: tags.length, out: [...out, ...far] };
 }
 
+// 哪两块分类圆牌叠在一起（刚好挨着、差不到 2 像素的不算；算不出位置的也报）。摆法本身对不对由 圆牌规则.mjs 管，这里看页面真照着摆了
+export function 圆牌叠着() {
+  const { meeting } = window.__m, { width, height } = document.querySelector('#people').getBoundingClientRect();
+  const 们 = meeting.badges().map(({ name, at, px }) => {
+    const q = at.clone().project(meeting.stage.camera);
+    return { name, px, x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
+  });
+  return 们.flatMap((a, i) => 们.slice(0, i).filter((b) => !(Math.hypot(a.x - b.x, a.y - b.y) > a.px - 2)).map((b) => `${b.name}×${a.name}`));
+}
+
 // 样例里的项目不够多时照着添到 n 组
 export function many(snap, n) {
   const base = snap.组, names = ['照片整理', 'recipe-box', '旅行手账', 'pocket-radio', '植物日记', 'travel-planner', '单词本', '天气预报站'];
@@ -198,6 +208,7 @@ const 几组 = (组数们) => async (场) => {
       eq([bad.count, bad.out], [n, []], `${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
       eq(await f.evaluate(underBar), [], `${n} 组 ${w}×${h}：谁的头和头顶牌子都没被「在等你」那一叠压着`);
+      eq(await f.evaluate(圆牌叠着), [], `${n} 组 ${w}×${h}：地上的分类圆牌不叠`);
       await 拍(`7-${String(n).padStart(2, '0')}组-${w}`);
     }
   }

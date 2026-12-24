@@ -188,4 +188,4 @@ function arc(order, eye, elev, wide, deep) {
   return { kind: 'arc', wide, deep, stage: V(0, 0, 0), reach: r, labelR: r - LABEL_IN, size, seats, lines, span: [] };
 }
 
-export { SPOT_R, ZONE_IN };
+export { SPOT_R, STAGE_RIM, ZONE_IN };
