@@ -130,6 +130,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
     const label = new CSS2DObject(el);
     label.center.set(0.5, 0); // 每一帧按屏幕摆到组长正下方（名字牌.js）
     scene.add(label);
+    if (spread) stage.hang(el); // 一建好就挂上页面，取景时量得着它有多宽（名字牌.js 的 clear）
     const s = { g, pos: V(0, 0, 0), yaw: 0, crewK: 1, rim: SPOT_R, boss: null, members: [], ring, el, label };
     cast(s);
     return s;
@@ -161,7 +162,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
       frame();
     }
     plates.place(seats, speaker);
-    for (const s of seats) for (const f of [s.boss, ...s.members]) if (f.badge.visible) plates.badge(s, f);
+    plates.badges(seats);
     point.place(plates.top);
     const ef = eagerId && seatOf(eagerId)?.boss;
     if (ef && !ef.jump && !ef.path && t >= eagerNext) ef.hop({ height: EAGER_HOP, onLand: () => { eagerNext = clock + EAGER_REST; } });
@@ -217,7 +218,9 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
   function sync(s) {
     const g = s.g, st = stateOf(g), c = current(g), { done, total } = counts(g);
     for (const f of [s.boss, ...s.members]) f.person = g.people.find((p) => p.name === f.person.name) ?? f.person; // 座位没重排，人的状态也是新的
-    look(s.boss, g.mood ?? STATUS[st], speaker !== g.id && g.badge !== false); // 台上的人不挂牌子：侧栏的项目看板里写着
+    // 组长头顶：他自己停住了就照他自己的「×」，组里谁在问看组员的小牌和变黄的名字牌；他没事才替全组举着（g.mood）
+    const own = s.boss.person.st === 'error' ? s.boss.person.mood : null;
+    look(s.boss, own ?? g.mood ?? STATUS[st], speaker !== g.id && g.badge !== false); // 台上的人不挂牌子：侧栏的项目看板里写着
     for (const f of s.members) look(f, f.person.mood ?? (st === 'moving' && c && !c.who.includes(f.person.name) ? 'idle' : STATUS[st]), !!f.person.badge);
     s.el.dataset.state = st;
     s.el.classList.toggle('speaking', speaker === g.id);

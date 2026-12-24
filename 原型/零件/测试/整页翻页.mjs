@@ -1,4 +1,4 @@
-// 「我的办公室」右边翻来翻去，别的都不动：三页的白卡片离玻璃都是 16；窗口拉宽拉窄，标签和早会是同一种排法；翻一页会场的画布一次都不换大小；
+// 「我的办公室」右边翻来翻去，别的都不动：三页的名字、那句话、白卡都在原处，白卡离玻璃都是 16；窗口拉宽拉窄，标签和早会是同一种排法；翻一页会场的画布一次都不换大小；
 // 翻着别的页点会场里的小人，翻回来看的就是他那一组。标签上写的对不对在 整页真数据.mjs，两版换来换去在 两版真数据.mjs。
 // node 原型/零件/测试/整页翻页.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查翻页」会跑它）
 import { 走几段, 里面, 框在, 场框, 停稳, 到头 } from './走查底子.mjs';
@@ -8,16 +8,22 @@ const 会场好了 = (会) => Promise.all(['#people canvas', '#content .card'].m
 await 走几段({
   // 三页都站在侧栏那块玻璃上：内容多高就多高，长出来的在玻璃里面滚，白卡离玻璃边都是 16
   三页的白卡: async ({ p, check }) => {
+    const 高们 = [];
     for (const 号 of ['用量', '出问题', '定时']) {
       await p.click(`#tab-${号}`); await 里面(p, 号).locator('.card').first().waitFor({ timeout: 30000 }); await 到头(p);
-      const 离 = await 框在(p, 号).evaluate((框) => {
+      const { 离, 高 } = await 框在(p, 号).evaluate((框) => {
         const 外 = 框.getBoundingClientRect(), 叶 = document.getElementById('leaf').getBoundingClientRect(), 比 = 外.width / 框.offsetWidth;
         const 卡们 = [...框.contentDocument.querySelectorAll('.card')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()); // 藏着的不算
         const 左 = 外.left + Math.min(...卡们.map((r) => r.left)) * 比, 右 = 外.left + Math.max(...卡们.map((r) => r.right)) * 比;
-        return [左 - 叶.left, 叶.right - 右].map((x) => Math.round(x * 10) / 10);
+        const 圆 = (x) => Math.round(x * 10) / 10;
+        const 见 = (选) => [...框.contentDocument.querySelectorAll(选)].find((e) => e.getClientRects().length)?.getBoundingClientRect();
+        const 高 = ['.top h2', '.sum', '.card'].map(见).map((r) => (r ? 圆(外.top - 叶.top + r.top * 比) : '没有')).join();
+        return { 离: [左 - 叶.left, 叶.right - 右].map(圆), 高 };
       });
       check(离.every((x) => Math.abs(x - 16) <= 0.5), `${号}：白卡离玻璃左右都是 16，和「进行中」的卡片对齐`, 离.join());
+      高们.push(高);
     }
+    check(高们.every((高) => 高 === '16,64,100'), '翻来翻去，三页的名字、那句话、白卡都在同一个高度', 高们.join('；'));
   },
 
   // 外面和早会自己是同一种排法。1000～1047 宽时出过岔子——标签到了底下，早会却还是左右排

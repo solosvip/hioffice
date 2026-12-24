@@ -1,8 +1,9 @@
 // 会场里名字牌挤在一起时怎么让（真数据里项目多、名字长）：撞上了就在自己脚下近处找空位——
-// 往边上让不过半张、往下最多一格、往上最多提一点（贴进自己脚下那圈），挑挪得最少的；出画面的往回收。只算挪多少，不碰网页和 3D。
-// 对外：spreadTags(spots, blocks, W, { gentle }) → [[spot, [往右几像素, 往下几像素]]]
+// 往边上让不过半张、往下最多一格、往上最多提一点（贴进自己脚下那圈），挑挪得最少的；出画面的往回收，往下绝不出画面。
+// 只算挪多少，不碰网页和 3D。
+// 对外：spreadTags(spots, blocks, W, { gentle, H }) → [[spot, [往右几像素, 往下几像素]]]
 //   spots   每张牌 { id, x 正中, y 上沿, w 宽, h 高, last 上回挪了多少（没有就不写）}，别的键原样带回去
-//   blocks  先占着位、挪不动的框 [{ l, r, t, b, of, give }]（头顶的「!」「✓」、组长的脸和身子）；W 画面多宽
+//   blocks  先占着位、挪不动的框 [{ l, r, t, b, of, give }]（头顶的「!」「✓」、组长的脸和身子）；W 画面多宽；H 画面多高（不写就不管）
 //           of 是哪组自己的（不挡他自己的牌子）；give 是实在没空位时肯不肯让压：不写＝绝不（头顶标记、别的牌子），
 //           2＝身子先让，1＝脸最后让
 //   gentle  组少时（版面是用户逐个定过的）：先当小人不存在排一遍，只挪真盖到别组的人的那几张（框上带的 pts：人身上的取样点）
@@ -22,7 +23,7 @@ const COST = 12; // 实在要压时：挪远一像素顶多压住这么多平方
 const FACE = 1e6; // 脸比身子贵这么多倍：有压身子就够的地方，绝不压脸
 
 // 按给的先后一张张放（keep：上回的位置还放得下就尽量不换）。回每张挪多少、这一轮没放舒服的那些，和有多糟
-function lay(order, blocks, W, keep) {
+function lay(order, blocks, W, H, keep) {
   const taken = [...blocks], moves = [], tight = [];
   let bad = 0;
   for (const spot of order) {
@@ -34,7 +35,8 @@ function lay(order, blocks, W, keep) {
     // over：肯让到第几级的框当它不在（3＝一个都不让）
     const slackFor = (p, slack) => (p.give ? 0 : p.tag ? Math.min(slack, SPACE) : slack); // 小人一点不让；名字牌之间只让到贴着
     const hits = (dx, dy, p, slack, over) => !near(p) && !(p.give >= over) && clash(at(dx, dy), p, slackFor(p, slack));
-    const fits = ([dx, dy], slack = 0, over = 3) => inside(dx) && !taken.some((p) => hits(dx, dy, p, slack, over));
+    const floor = H - spot.y - spot.h; // 最多往下挪这么多，再下就出画面了
+    const fits = ([dx, dy], slack = 0, over = 3) => inside(dx) && dy <= floor && !taken.some((p) => hits(dx, dy, p, slack, over));
     const covered = (dx, dy) => taken.reduce((sum, p) => sum + (near(p) || !p.give ? 0 : area(at(dx, dy), p) * (p.give === 1 ? FACE : 1)), 0);
     const spots = MOVES.map(([n, dy]) => [edge + n, dy]);
     let best = spots.find((m) => fits(m));
@@ -51,8 +53,13 @@ function lay(order, blocks, W, keep) {
     }
     if (!best) {
       bad += 10000;
+      const blocked = (dy) => taken.some((p) => !near(p) && !p.give && clash(at(edge, dy), p, 0));
       let dy = DROP;
-      while (dy < 3 * DROP && taken.some((p) => !near(p) && !p.give && clash(at(edge, dy), p, 0))) dy += DROP;
+      while (dy < 3 * DROP && blocked(dy)) dy += DROP;
+      if (dy > floor) { // 往下没地方了就往上让：压着自己脚下，总比掉到画面外头看不见强
+        dy = Math.min(DROP, floor);
+        while (spot.y + dy > 0 && blocked(dy)) dy -= 4;
+      }
       best = [edge, dy];
     }
     moves.push([spot, best]);
@@ -63,24 +70,24 @@ function lay(order, blocks, W, keep) {
 // 这张牌有没有盖到别组小人身上的点（贴边 1 像素不算；取样点比真身稀，所以比检查那边严一档）
 const covers = ([{ id, x, y, w, h }, [dx, dy]], blocks) => blocks.some((p) => p.of !== id
   && p.pts?.some(([px, py]) => Math.abs(px - x - dx) < w / 2 - 1 && py > y + dy + 1 && py < y + dy + h - 1));
-export function spreadTags(spots, blocks, W, { gentle = false } = {}) {
+export function spreadTags(spots, blocks, W, { gentle = false, H = Infinity } = {}) {
   if (gentle) {
-    const plain = arrangeTags(spots, blocks.filter((p) => !p.give), W).moves;
+    const plain = arrangeTags(spots, blocks.filter((p) => !p.give), W, H).moves;
     const hit = plain.filter((move) => covers(move, blocks));
     if (!hit.length) return plain;
     // 只挪真盖到人的那几张，别的原地当固定的牌子；这样摆不舒服才整个重排
     const rest = plain.filter((move) => !hit.includes(move)), fixed = rest.map(([spot, m]) => ({ ...boxOf(spot, ...m), tag: true }));
-    const moved = arrangeTags(hit.map(([spot]) => spot), [...blocks, ...fixed], W);
+    const moved = arrangeTags(hit.map(([spot]) => spot), [...blocks, ...fixed], W, H);
     if (!moved.bad) return [...rest, ...moved.moves];
   }
-  return arrangeTags(spots, blocks, W).moves;
+  return arrangeTags(spots, blocks, W, H).moves;
 }
 // 从上往下放；有没放舒服的，扔掉上回的位置重排：先当第一次摆，再让放不下的先挑，取最不糟的那一轮（一样糟就不换，免得来回跳）
-function arrangeTags(spots, blocks, W) {
-  let order = [...spots].sort((a, b) => a.y - b.y || a.x - b.x), done = lay(order, blocks, W, true), prev = done;
+function arrangeTags(spots, blocks, W, H) {
+  let order = [...spots].sort((a, b) => a.y - b.y || a.x - b.x), done = lay(order, blocks, W, H, true), prev = done;
   for (let round = 0; round < 5 && done.bad; round++) {
     if (round) order = [...prev.tight, ...order.filter((o) => !prev.tight.includes(o))];
-    prev = lay(order, blocks, W, false);
+    prev = lay(order, blocks, W, H, false);
     if (prev.bad < done.bad) done = prev;
   }
   return done;

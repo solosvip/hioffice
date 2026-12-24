@@ -5,11 +5,16 @@
 // 对外：
 // createCrown(THREE, camera) → (小人) → 他这一刻头顶的轮廓在画面里多高（-1 底边 ～ 1 顶边），头顶的牌子照它挂
 // createTop(THREE, camera) → (小人, 站哪, 朝哪, 多大) → 他坐定以后头顶在画面里多高。取景时问：顶没顶进「在等你」那一叠
+// createSole(THREE, camera) → (小人) → 他这一刻脚底在画面里多高。指着他冒的小条，头顶上放不下时摆到这下面
+// createEyes(THREE, camera) → (小人) → 两只眼睛在画面里哪儿 [[x, y], [x, y]]（-1～1），照「眼珠不动、身子朝着座位正面」算：眼珠跟着
+//   鼠标转，拿实时的眼睛当「脸」，躲着脸的牌子会跟着鼠标来回跳
 // girth(小人) → [身子最宽的地方离正中多远, 那儿有多高]（大小是 1 时；他转来转去、一呼一吸都不超出它）
 // createFigureBlocks(THREE, camera, sizeOf) → (seats, W, H, { exact, gap }) → [{ l, r, t, b, of: 组 id, give, pts }]
 //   gap    头顶的牌子挂在头顶轮廓上面几像素。有牌子的另给一个框（排在最前面；不带 of、give：谁的名字牌都不能压它）
 //   exact：脸那个框另带 pts——他能转到的几个朝向下身上几百个点，判断牌子是不是真盖到了他（用到才算）
 //   sizeOf(seat) 他坐定时放大几倍；give 是实在没地方时肯让压的先后（名字牌让位.js）。台上那组不要传进来，他的座位空着。
+import { surfacePoint } from '../../../办公楼/shapes.js';
+
 const SIDE = 0.18; // 脸和头顶那一截比身子两边各窄几成：小人是圆的，框的四个角是空的
 const PAD = 1; // 框四周多留几像素：小人一呼一吸
 const SWAY = 3; // 头顶牌子的框往下多留几像素：它跟着头顶的呼吸起伏（左右是算准的，不留）
@@ -79,6 +84,33 @@ export function createTop(THREE, camera) {
     body.updateMatrix();
     pose.compose(at, turn.setFromAxisAngle(UP, yaw), grow.setScalar(size * BREATH)).multiply(body.matrix);
     return Math.max(...outline(THREE, body.geometry).map((p) => v.copy(p).applyMatrix4(pose).project(camera).y));
+  };
+}
+
+export function createEyes(THREE, camera) {
+  const rest = new WeakMap(), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), pose = new THREE.Matrix4(), turn = new THREE.Quaternion();
+  function local({ shape, eyeStyle }) { // 眼珠不动时两只眼睛在身子上的位置：照 figure.js 的 placeEyes
+    if (!rest.has(shape)) {
+      const { pitch, spread } = shape.face, n = new THREE.Vector3();
+      rest.set(shape, [-1, 1].map((side) => {
+        const yaw = side * spread * (eyeStyle === 'pill' ? 1.3 : 1), at = new THREE.Vector3();
+        surfacePoint(shape, new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), at, n);
+        return at;
+      }));
+    }
+    return rest.get(shape);
+  }
+  return (f) => {
+    pose.compose(f.root.position, turn.setFromAxisAngle(UP, f.baseYaw), f.root.scale);
+    return local(f).map((p) => { v.copy(p).applyMatrix4(pose).project(camera); return [v.x, v.y]; });
+  };
+}
+
+export function createSole(THREE, camera) {
+  const v = new THREE.Vector3();
+  return ({ body }) => {
+    body.updateWorldMatrix(true, false);
+    return Math.min(...outline(THREE, body.geometry).map((p) => v.copy(p).applyMatrix4(body.matrixWorld).project(camera).y));
   };
 }
 
