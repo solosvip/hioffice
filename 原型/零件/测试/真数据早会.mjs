@@ -65,6 +65,21 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
   });
   eq(环, true, '卡片上的环：等你的那一段是橙的');
 
+  // 环里的字不挤到环上：换一个十二段做完十段的项目（上下都是两位数），和一位数的几个一起量
+  const 长计划 = 样例(), 长组 = 长计划.组.find((g) => g.名 === '相册'), 头段 = 长组.总计划[0];
+  长组.总计划 = Array.from({ length: 12 }, (_, i) => ({ ...头段, 名: `第 ${i + 1} 段`, 态: i < 10 ? '做完' : '没做', 问答态: null, 等你: 0 }));
+  await 推(长计划);
+  await 停稳();
+  const 环们 = await f.evaluate(() => [...document.querySelectorAll('.side .card .c-ring')].map((c) => {
+    const s = c.querySelector('svg'), o = s.querySelector('circle'), 字 = c.querySelector('.ring-n');
+    const 内 = (2 * o.r.baseVal.value - parseFloat(getComputedStyle(o).strokeWidth)) * (s.getBoundingClientRect().width / s.viewBox.baseVal.width);
+    return [字.textContent, Math.round((内 - 字.getBoundingClientRect().width) * 5) / 10, getComputedStyle(o).strokeLinecap];
+  }));
+  check(环们.some(([字]) => 字 === '10/12') && 环们.every(([, 边, 头]) => 边 >= 3 && 头 === 'butt'),
+    '环里的字离环两边都至少 3 像素（两位数也不挤），段和段之间的缝不被圆头盖住', JSON.stringify(环们));
+  await 推(样例());
+  await 停稳();
+
   await 点开(f, '相册'); // 点一组看项目看板
   await 停稳();
   const rows = await f.evaluate(() => [...document.querySelectorAll('.side .pb-it')].map((r) => (
