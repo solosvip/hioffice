@@ -41,7 +41,7 @@ async function 拦下(page) {
 
 async function 右边怎么写({ f, eq, check, 推, 停稳, 换大小, 拍 }) {
   await 推(忙闲样例());
-  eq(await 第二个数(f), '4/10AI在忙', '看得出忙闲：第二个数写几个在忙、一共几个');
+  eq(await 第二个数(f), '2/10AI在忙', '看得出忙闲：第二个数写几个在忙、一共几个；问着你的只算「等你」，不重复算进在忙');
   const 点 = () => f.evaluate(() => Object.fromEntries([...document.querySelectorAll('.side .card')].map((c) => (
     [c.dataset.id, [...c.querySelectorAll('.c-dots .dot')].map((d) => d.dataset.status).join(' ')]))));
   eq(await 点(), {
@@ -89,6 +89,7 @@ async function 右边怎么写({ f, eq, check, 推, 停稳, 换大小, 拍 }) {
     for (const g of s.组) for (const p of [...g.人]) { Object.assign(p, { 状态: '在忙', 忙: true }); if (g.名 === '相册') g.人.push({ ...p, 名: `${p.名}-又`, 组长: false }); }
     s.今天 = { 定了: 28, 做完: 28 };
   }));
+  eq(await 第二个数(f), '10/14AI在忙', '全报在忙的时候，问着你的那四个还是只算「等你」');
   const 离 = await 离竖线(f);
   check(离.length === 4 && 离.every((n, i) => n >= (i < 3 ? 7.5 : -0.5)), `窄窗里「${await 第二个数(f)}」和旁边几个数都不压到竖线`, 离);
   await 换大小([1440, 900]);

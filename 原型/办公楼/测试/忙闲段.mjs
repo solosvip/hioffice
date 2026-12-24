@@ -4,19 +4,19 @@ import { 忙闲样例 } from './样例看板.mjs';
 
 export const 忙闲段 = (on, same) => ({
   // —— 忙闲：这一层和各块的字照真状态写，没有的那种不露 ——
-  忙闲怎么写: on(async ({ page, check, open, crewNow, frames, text }) => {
+  忙闲怎么写: on(async ({ page, check, open, wait, crewNow, frames, text, push, group }) => {
     await open('相册');
-    await check(await text('#stats') === '5 等你 4 在忙 1 闲着 1 停住', '顶上照真状态数；在忙数的是忙不是状态', await text('#stats'));
+    await check(await text('#stats') === '5 等你 2 在忙 1 刚忙完 1 闲着 1 停住', '顶上数的是人：一个人只算一处，几样加起来是总人数', await text('#stats'));
     // 一行：项目名、几件等你（小圆牌，没有就不写）、几分之几或几个人
     const floors = await page.$$eval('[data-sec="floors"] .floor', (l) => l.map((f) => {
       const pip = f.querySelector('.pip')?.textContent ?? '-';
       const ratio = [...f.querySelector('.ratio').childNodes].filter((n) => !n.classList?.contains('pip')).map((n) => n.textContent).join('').trim();
       return `${f.querySelector('b').textContent} ${pip} ${ratio}`;
     }));
-    await check(same(floors, ['小工具 - 1 人', '音乐盒 1 2/2', '记账本 - 1 人', '天气调研 - 1 人', '相册 3 2/4', '读书笔记 1 1 人']),
+    await check(same(floors, ['小工具 - 1 人', '音乐盒 1 1/2', '记账本 - 1 人', '天气调研 - 1 人', '相册 3 1/4', '读书笔记 1 1 人']),
       '楼层行：有人在忙写几分之几，没人写几个人', floors.join('｜'));
     const big = await text('.fl-big'), sub = await text('.fl-sub');
-    await check(big === '2 在忙' && sub === '3 等你', '这一层的大字和小字，没有的那种不写', `${big} / ${sub}`);
+    await check(big === '1 在忙' && sub === '3 等你', '这一层的大字和小字，没有的那种不写；加起来是这一层的人数', `${big} / ${sub}`);
     const row = (n) => text(`[data-sec="floor"] .row[data-name="${n}"] small`);
     const rows = [await row('相册-a1'), await row('相册-b2'), await row('相册-d4')];
     await check(/^等你 · [^·]+ · /.test(rows[0]) && /^在忙 · [^·]+ · /.test(rows[1]) && /^等你点头 · [^·]+ · 想做一件事，等你准不准$/.test(rows[2]),
@@ -27,6 +27,15 @@ export const 忙闲段 = (on, same) => ({
     }));
     await check(same(need, ['读书笔记-j0 查看 可看', '音乐盒-f6 查看 可看', '相册-a1 查看 可看', '相册-c3 查看 可看', '相册-d4 切过去']),
       '在等你：终端里等点头的只能切过去', need.join('｜'));
+    // 同一个人问着两件：顶上的「等你」还是按人数，「在等你」那张卡数件
+    const 原 = group('相册').在等你.slice();
+    group('相册').在等你.push({ ...原.find((x) => x.谁 === '相册-a1'), 号: '又一件', 问: '另外一件事' });
+    push();
+    await wait(() => document.querySelector('[data-sec="need"] .count').textContent === '6');
+    await check((await text('#stats')).startsWith('5 等你 ') && (await text('[data-sec="need"] .count')) === '6', '两个数法各归各的：人和件', await text('#stats'));
+    group('相册').在等你 = 原;
+    push();
+    await wait(() => document.querySelector('[data-sec="need"] .count').textContent === '5');
     const c = await crewNow(), moods = c.map((m) => `${m.name} ${m.status}${m.quiet ? ' 不挂牌' : ''}`);
     await check(same(moods, ['相册-a1 waiting', '相册-b2 working', '相册-c3 waiting', '相册-d4 waiting']), '小人照真状态站，头顶挂牌子', moods.join('｜'));
     // 应用最小的窗口：顶上四样数还居在正中，没把「实时」挤出去
@@ -38,6 +47,16 @@ export const 忙闲段 = (on, same) => ({
       return { live: box('.live-pill').right, mid: (stats.left + stats.right) / 2, title: box('.lead-bar .title').right, stats: stats.left };
     });
     await check(top.live <= 944 && Math.abs(top.mid - 480) <= 1 && top.stats > top.title, '最小窗口：顶上一排放得下、数居中', JSON.stringify(top));
+    // 六种都有人的时候（多一个看不出忙闲的）：上下两层排开，还是居中、不挤掉「实时」
+    group('小工具').人.push({ ...group('小工具').人[0], 名: '看不出的', 状态: '在岗', 忙: null, 组长: false });
+    push();
+    await wait(() => document.querySelectorAll('.stat').length === 6);
+    await frames();
+    const 六 = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect(), s = box('.stats');
+      return { mid: (s.left + s.right) / 2, live: box('.live-pill').right, title: box('.lead-bar .title').right, left: s.left, high: s.height };
+    });
+    await check(六.live <= 944 && Math.abs(六.mid - 480) <= 1 && 六.left > 六.title && 六.high <= 46, '最小窗口六种都有：排得下、居中', JSON.stringify(六));
   }, { snap: 忙闲样例() }),
 
   忙闲各层: on(async ({ page, check, open, wait, crewNow, step, text, push, group }) => {
@@ -56,7 +75,7 @@ export const 忙闲段 = (on, same) => ({
     const done = await look('天气调研');
     await check(done.big === '1 刚忙完' && done.row.startsWith('刚忙完 · ') && done.mood === 'done', '刚忙完的', JSON.stringify(done));
     const unknown = await look('读书笔记');
-    await check(unknown.big === '1 在岗' && unknown.row === '等你 · 请你试一下划线自动归类', '看不出忙闲的层和原来一样，不写多久', JSON.stringify(unknown));
+    await check(unknown.big === '1 等你' && unknown.row === '等你 · 请你试一下划线自动归类', '看不出忙闲的人问着你的算「等你」，不写多久', JSON.stringify(unknown));
     await look('相册');
     // 组员闲下来：起身去休息区；换层再回来直接就在那儿
     Object.assign(group('相册').人.find((p) => p.名 === '相册-b2'), { 状态: '闲着', 忙: false });

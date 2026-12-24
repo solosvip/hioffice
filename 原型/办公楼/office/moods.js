@@ -14,8 +14,11 @@ export function moodOf(p) {
 // 快照说「等你」，问着的事却已经撤下了（刚交上去快照还没跟上，或者看不到问答台）：退回它本来忙不忙
 export const calmed = (p) => (p.忙 === true ? '在忙' : p.忙 === false ? '闲着' : '在岗');
 
-// 几个人里忙着几个：{ busy, known }；known 是看得出忙不忙的有几个，一个都看不出时别写「0 个在忙」
+// 几个人里忙着几个：{ busy, known }。一个人只算一处，照他显示的那个状态（楼层页叫 status，会场叫 st）：问着你、手上又在忙的只算「等你」
+// known 是看得出忙不忙的有几个，一个都看不出时别写「0 个在忙」
 export function busyOf(people) {
-  const known = people.filter((p) => p.忙 !== null && p.忙 !== undefined);
-  return { busy: known.filter((p) => p.忙).length, known: known.length };
+  return {
+    busy: people.filter((p) => (p.status ?? p.st) === 'working').length,
+    known: people.filter((p) => p.忙 !== null && p.忙 !== undefined).length,
+  };
 }

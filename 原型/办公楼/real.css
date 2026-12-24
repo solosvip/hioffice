@@ -21,6 +21,16 @@ html.live .lead-bar .title h1 { margin: 0; overflow: hidden; text-overflow: elli
   html.live .stats:has(.stat:nth-child(3)) .stat { gap: 4px; padding: 0 4px; }
 }
 
+/* 人分成五六种数时，窄窗里一行排不下（顶上中间那块只有两百多宽）：每一种分成上下两层，上面点和数、下面字，照旧居中 */
+@media (min-width: 761px) and (max-width: 1260px) {
+  html.live .stats:has(.stat:nth-child(5)) .stat {
+    display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 4px;
+    height: 40px; min-width: 40px; padding: 0 4px; font-size: var(--text-label-sm); line-height: 16px;
+  }
+  html.live .stats:has(.stat:nth-child(5)) .stat span { grid-column: 1 / -1; text-align: center; }
+  html.live .stats:has(.stat:nth-child(5)) .stat b { line-height: 16px; }
+}
+
 /* 断开和连不上时右上角不再说「实时」 */
 .live-pill.off i { background: var(--st-idle); animation: none; }
 .live-pill.off time { display: none; }

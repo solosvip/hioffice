@@ -17,9 +17,9 @@ const ORDER = { waiting: 0, error: 1, working: 2, done: 3, idle: 4, duty: 5 };
 const ACTIVITY_SHOWN = 5;
 const PHONE = '(max-width: 760px)';
 
-// 真数据这一层有哪几样、各几个，没有的不列。在忙数的是「忙」不是状态：问着你的人多半还在忙别的
-const levels = (members, c, you) => [['working', busyOf(members).busy, '在忙'], ['waiting', you, '等你'], ['error', c.error, '停住'],
-  ['done', c.done, '刚忙完'], ['idle', c.idle, '闲着']].filter(([, n]) => n);
+// 真数据这一层有哪几样、各几个人，没有的不列。一个人只算一处（照他的状态：问着你、手上又在忙的只算「等你」），几样加起来是总人数
+const levels = (c) => [['working', c.working, '在忙'], ['waiting', c.waiting, '等你'], ['error', c.error, '停住'],
+  ['done', c.done, '刚忙完'], ['idle', c.idle, '闲着'], ['duty', c.duty, '在岗']].filter(([, n]) => n);
 
 const WORDS = {
   full: {
@@ -35,11 +35,9 @@ const WORDS = {
   },
   // 看得出忙闲的写几个在忙、闲着、停住；一个都看不出来，照旧只写几个在岗
   duty: {
-    stats: (b, all, c) => {
-      const you = ['waiting', b.blind ? '—' : b.waitingItems, '等你'];
-      const { busy, known } = busyOf(all);
-      if (!known) return [you, ['duty', b.blind === 'wait' ? '—' : all.length, '在岗']];
-      return [you, ...[['working', busy, '在忙'], ['idle', c.idle, '闲着'], ['error', c.error, '停住']].filter(([, n]) => n)];
+    stats: (b, all, c) => { // 顶上那排数的是人（「在等你」那张卡和早会的「N 件在等你」数件）
+      if (b.blind === 'wait') return [['waiting', '—', '等你'], ['duty', '—', '在岗']];
+      return [['waiting', b.blind ? '—' : c.waiting, '等你'], ...levels(c).filter(([s]) => s !== 'waiting')];
     },
     needCount: (b) => b.waitingItems,
     more: (m) => (m.queue?.length ? ` · 共 ${m.queue.length + 1} 件` : ''),
@@ -48,11 +46,11 @@ const WORDS = {
       return busy ? `<span><b>${busy}</b>/${members.length}</span>` : `<b>${members.length}</b> 人`; // 包一层，斜杠两边不被撑开
     },
     // 大字是在忙的个数；没人在忙，下一样顶上来，下面那行小字里就不再重复它
-    big: (members, c, you) => {
-      const top = busyOf(members).known && levels(members, c, you)[0];
+    big: (members, c) => {
+      const top = levels(c)[0];
       return top ? `<b>${top[1]}</b> ${top[2]}` : `<b>${members.length}</b> 在岗`;
     },
-    sub: (c, you, lead, members) => (busyOf(members).known ? levels(members, c, you).slice(1) : [['waiting', you, '等你']]),
+    sub: (c) => levels(c).slice(1),
     calm: (b) => ({ desk: '连不上问答台，看不到谁在等你', lost: '和看板断开了，看不到谁在等你' })[b.blind] ?? '没人在等你',
     missing: (b, floor, name) => !b.member(floor, name),
   },
@@ -171,7 +169,7 @@ export function setupPanels({ board, jumps, onSelect, onGo, onLook, onView, onIn
     $('floorTitle').title = title;
     // 顶部：等你 = 只有你能处理的；等组长 = 组员交了活在等审
     const all = board.all, c = board.counts(all);
-    const stat = ([s, n, t]) => `<span class="stat" data-status="${s}" data-zero="${!n || n === '—'}">${dot(s)}<b>${n}</b>${t}</span>`;
+    const stat = ([s, n, t]) => `<span class="stat" data-status="${s}" data-zero="${!n || n === '—'}">${dot(s)}<b>${n}</b><span>${t}</span></span>`;
     paint($('stats'), words.stats(board, all, c).map(stat).join(''));
 
     // 1. 在等你
