@@ -1,7 +1,7 @@
 // 一个项目的路线图：上面小方块按段堆起来，中间一条路线说走到哪段，下面是段名和图例（画法照问答台的「进度」）
 import { esc, 时分 } from '../../共用/写法.js';
 
-export const 态名 = { done: '做完', today: '今天做完', now: '正在做', wait: '等你', open: '还没开始', vague: '还没说清', no: '不做' };
+export const 态名 = { done: '做完', today: '今天做完', now: '正在做', wait: '等你试或定', open: '还没开始', vague: '还没说清', no: '不做' };
 const 态 = { 做完: 'done', 在做: 'now', 等你: 'wait', 可做: 'open', 没说清: 'vague', 不做: 'no' };
 const 哪态 = (x) => (x.完 === 0 ? 'today' : 态[x.态]);
 
@@ -9,13 +9,16 @@ export const 方块 = (x) => `<i class="tile" data-t="${哪态(x)}" data-n="${es
 
 const 勾 = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5l2.8 2.8L12 5.6"/></svg>';
 
+// 一段走到哪，照问答台的「进度」按事说（不按工单）：它那几种状态 → 圆点的样子、底下那行字
+export const 段样 = { 好了: '做完', 在做: '在做', 等你: '等你', 一半: '一半', 没开始: '没开始' };
+const 段话 = { 好了: () => '做好了', 在做: () => '正在做', 等你: (n) => `等你 ${n.等} 件`, 一半: (n) => `${n.好} / ${n.共} 件`, 没开始: () => '还没开始' };
+
 function 一段(s) {
-  const 等 = s.件.filter((x) => x.态 === '等你').length, 完 = s.件.filter((x) => x.态 === '做完').length, 共 = s.件.filter((x) => x.态 !== '不做').length;
+  const n = s.按事, 样 = 段样[n.态] ?? '在做', 比 = n.共 ? Math.round((n.好 / n.共) * 100) : 0;
   const 几列 = (最高) => Math.max(Math.min(4, s.件.length), Math.ceil(s.件.length / 最高)); // 不到四个就有几个占几列，正对着圆圈
-  const 站 = { 做完: 勾, 等你: `<b class="num">${等}</b>`, 在做: '<u></u>', 没开始: '' }[s.态];
-  const 话 = { 做完: '做好了', 等你: `等你 ${等} 件`, 在做: `${完} / ${共} 件`, 没开始: '还没开始' }[s.态];
-  return `<li data-s="${s.态}"><div class="pile" style="--n:${几列(8)};--m:${几列(14)}">${s.件.map(方块).join('')}</div>
-    <div class="stop">${站}</div><div class="name"><b>${esc(s.名)}</b><small>${话}</small></div></li>`;
+  const 站 = { 做完: 勾, 等你: `<b class="num">${n.等}</b>`, 在做: '<u></u>', 一半: '', 没开始: '' }[样];
+  return `<li data-s="${样}"${样 === '一半' ? ` style="--p:${比}%"` : ''}><div class="pile" style="--n:${几列(8)};--m:${几列(14)}">${s.件.map(方块).join('')}</div>
+    <div class="stop">${站}</div><div class="name"><b>${esc(s.名)}</b><small>${(段话[n.态] ?? 段话.在做)(n)}</small></div></li>`;
 }
 
 // 一件一行。卡片多高早就定了，放得下几行露几行（路线.css）；最高的卡片也放不下十二行，再多的不用写
@@ -30,6 +33,7 @@ export function 路线图(g, p, 脸, 做成 = []) { // p 是空的：这个项�
   }
   const 数 = Object.keys(态名).map((t) => [t, p.件.filter((x) => 哪态(x) === t).length]).filter(([, n]) => n);
   return `${头('走到哪了')}
-      <ul class="key">${数.map(([t, n]) => `<li><i class="tile" data-t="${t}"></i>${态名[t]}<b class="num">${n}</b></li>`).join('')}</ul></header>
+      <ul class="key"><li class="unit">工单</li>${数.map(([t, n]) => `<li><i class="tile" data-t="${t}"></i>${态名[t]}<b class="num">${n}</b></li>`)
+        .join('')}</ul></header>
     <ol>${p.段.map(一段).join('')}</ol>`;
 }
