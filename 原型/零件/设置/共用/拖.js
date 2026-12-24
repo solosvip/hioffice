@@ -3,9 +3,10 @@
 //   选       哪些能拖（选择器）；里面带 data-nodrag 的不算
 //   拿(el, 点) → { 影: 跟着手走的元素, 框: 它从哪起（DOMRect） }；给 null 就不让拖
 //   移(点, el)   手到哪了 { x, y }（屏幕上的），高亮落点用
-//   放(点, el)   松手了：改东西，返回影子该飞去的框 { left, top }；返回 null 就飞回原处
+//   放(点, el)   松手了：改东西，返回影子该飞去的框 { left, top }；返回 null 就飞回原处。要等一等才知道的回 Promise，影子先停在手边
 //   完(el)       飞到了，影子收走之后
 //   滚           手挨着它上下边时自己滚的那个框（可不给）
+// → { 拖着, 再看() 手没动、底下的东西动了：照手停的地方再 移 一次；算了() 不拖了，飞回原处 }
 const 起步 = 5, 飞 = 260;
 const 静 = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -54,23 +55,25 @@ export function 能拖(根, { 选, 拿, 移, 放, 完, 滚 }) {
     手 = { el, id: e.pointerId, 起: [e.clientX, e.clientY], x: e.clientX, y: e.clientY };
   });
   addEventListener('pointermove', (e) => {
-    if (!手 || e.pointerId !== 手.id) return;
+    if (!手 || 手.松了 || e.pointerId !== 手.id) return;
     手.x = e.clientX; 手.y = e.clientY;
     if (!手.影 && Math.hypot(手.x - 手.起[0], 手.y - 手.起[1]) >= 起步) { 根.setPointerCapture?.(e.pointerId); 起(e); }
     if (手?.影) 移?.({ x: 手.x, y: 手.y }, 手.el);
   });
-  addEventListener('pointerup', (e) => {
-    if (!手 || e.pointerId !== 手.id) return;
+  addEventListener('pointerup', async (e) => {
+    if (!手 || 手.松了 || e.pointerId !== 手.id) return;
     if (!手.影) { 手 = null; return; }
     // 拖完那一下不算点。东西换了地方浏览器就不发那一下：过了这一刻就撤，不留着吃掉下一次真点
     const 不算 = (c) => { c.stopPropagation(); c.preventDefault(); };
     addEventListener('click', 不算, { capture: true, once: true });
     setTimeout(() => removeEventListener('click', 不算, true));
-    落(放({ x: 手.x, y: 手.y }, 手.el));
+    手.松了 = true;
+    let 到 = null;
+    try { 到 = await 放({ x: 手.x, y: 手.y }, 手.el); } finally { 落(到); } // 没改成：飞回原处，为什么由外面说
   });
-  const 算了 = () => { if (手?.影) 落(null); else 手 = null; };
+  const 算了 = () => { if (手?.松了) return; if (手?.影) 落(null); else 手 = null; };
   addEventListener('pointercancel', 算了);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && 手?.影) { e.preventDefault(); e.stopImmediatePropagation(); 算了(); } }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && 手?.影 && !手.松了) { e.preventDefault(); e.stopImmediatePropagation(); 算了(); } }, true);
   根.addEventListener('dragstart', (e) => e.preventDefault()); // 图片自带的那种拖不要
-  return { get 拖着() { return !!手?.影; } };
+  return { 算了, 再看() { if (手?.影 && !手.松了) 移?.({ x: 手.x, y: 手.y }, 手.el); }, get 拖着() { return !!手?.影; } };
 }

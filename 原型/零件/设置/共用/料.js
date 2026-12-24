@@ -17,11 +17,11 @@ function 怎样(g) {
 
 export function 从快照(快照) {
   const 组们 = new Map(快照.组.map((g) => [g.名, g]));
-  const 楼们 = Object.entries(快照.楼层表).map(([名, { 楼, 分类 }]) => {
+  const 楼们 = Object.entries(快照.楼层表).map(([名, { 楼, 分类, 能收 }]) => {
     const g = 组们.get(名), 样 = looksOf(g ?? { 人: [{ 名 }] });
     const 次序 = g ? [...g.人].sort((a, b) => b.组长 - a.组长) : [{ 名 }];
     const [头, ...伴] = 次序.map((p) => 样.get(p.名));
-    return { 名, 楼, 类: 分类 === 没分类 ? '' : 分类, 在: !!g, 说: 怎样(g), 能收: !g, 样: 头, 伴 };
+    return { 名, 楼, 类: !分类 || 分类 === 没分类 ? '' : 分类, 在: !!g, 说: 怎样(g), 能收: 能收 ?? !g, 样: 头, 伴, 态: g ? 次序.map((p) => p.状态) : [] };
   });
   const 类们 = [...new Set([...(快照.分类们 ?? 起手三类), ...楼们.map((x) => x.类).filter(Boolean)])];
   return { 类们, 楼们 };

@@ -1,6 +1,7 @@
 // 右边那块楼层牌：和大楼大堂里那种一样，一层一行，高的在上；左边一列是几楼，钉死不动，动的是住在里头的项目。
 // 拖一行到别的楼就搬过去，有人住着的当场让出来（两家对调）；空着的楼画成虚线，最上头总多留一层给你搬。
 // 楼层牌(叶, 本, { 点(名, 元素), 指(名｜null) }) → { 框(名) 那一行在屏幕上哪儿, 亮(名｜null, 去) 左边会场指着谁、要去哪一类 }
+import { 造 } from '../../共用/造.js';
 import { 头像 } from '../../共用/头像.js';
 import { esc } from '../../共用/写法.js';
 import { 在楼, 没分类, 最低, 最高 } from '../共用/楼类.js';
@@ -8,7 +9,6 @@ import { 能拖 } from '../共用/拖.js';
 import { 坐稳 } from '../共用/坐稳.js';
 
 const 行高 = [48, 64]; // 一行最矮、最高（含行间那 4）：窗口高就松一点
-const 造 = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
 export function 楼层牌(叶, 本, { 点, 指 }) {
   叶.innerHTML = `<div class="wrap"><header class="top"><h2>设置</h2><p>拖一行换楼层，那层住着别家就两家对调</p></header>
