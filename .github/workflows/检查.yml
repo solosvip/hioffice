@@ -14,6 +14,7 @@ concurrency:
 permissions:
   contents: read
   actions: read
+  pull-requests: read   # 开 PR 前拷问现取 PR 说明：补好回答，重跑「全部检查」那台就认
 
 jobs:
   # 合并必过的就是这一台（main 的锁里写着「全部检查」），别改名：它跑完几秒的小检查，就盯着下面每一台，都过了它才过（工具/等大家.py）。

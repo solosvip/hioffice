@@ -20,10 +20,10 @@ GUARD = 'scripts/guard'
 KIT_PATHS = ['scripts/guard', 'scripts/github', '.githooks', '.claude', '.codex', '.github/workflows', 'docs/agents/.gitignore']
 REMINDER = '钩子登记册.md 本钩子名下追加一行'
 TRIGGER_LOG = 'docs/agents/钩子触发日志.log'
-REVIEW_FOLDER = '项目测试文件/提交拷问'
 
 ENV = dict(
-    os.environ,
+    # GitHub 上跑测试时，环境里写着正在查哪个 PR；临时仓库不是那个 PR，不带进去
+    {name: value for name, value in os.environ.items() if not name.startswith('GITHUB_')},
     GIT_CONFIG_NOSYSTEM='1',
     GIT_CONFIG_GLOBAL=os.devnull,
     GIT_TERMINAL_PROMPT='0',
@@ -150,20 +150,18 @@ def run_hook(repo_dir, script, payload, cwd=None, env_extra=None):
     return run([sys.executable, os.path.join(repo_dir, GUARD, script)], cwd or repo_dir, json.dumps(data), env_extra)
 
 
-def answer_review(top, changed=None):
-    """把「提交前拷问」写在 问题.md 里的每一问都答上；changed（题号 → 回答，None 是不写）换掉其中几条"""
-    desk = Path(top) / REVIEW_FOLDER / '正在问'
-    lines = (desk / '问题.md').read_text(encoding='utf-8').splitlines()
-    numbers = [int(line.split('.')[0]) for line in lines if line[:1].isdigit()]
-    answers = {number: f'第 {number} 问的回答：查过了，具体情况写在这里' for number in numbers}
-    answers[1] = '改动的文件：' + '、'.join(line[2:] for line in lines if line.startswith('- '))
-    answers.update(changed or {})
-    text = ''.join(f'## {number}\n{words}\n\n' for number, words in answers.items() if words is not None)
-    (desk / '回答.md').write_text(text, encoding='utf-8')
-
-
 def bash(command):
     return {'tool_name': 'Bash', 'tool_input': {'command': command}}
+
+
+def answered(pr, changed=None):
+    """PR 说明里折起来的那一节「拷问」，每一问都答上；changed（题号 → 回答，None 是不写）换掉其中几条"""
+    answers = {number: f'第 {number} 问的回答：查过了，具体情况写在这里' for number in range(1, len(pr.asked) + 1)}
+    if pr.code:
+        answers[1] = '改动的文件：' + '、'.join(pr.code)
+    answers.update(changed or {})
+    parts = [f'### {number}\n{words}\n' for number, words in answers.items() if words is not None]
+    return '\n'.join(['<details>', '<summary>拷问</summary>', '', *parts, '</details>', ''])
 
 
 def make_bare_remote(path):

@@ -55,6 +55,7 @@ class MainCommitTest(unittest.TestCase):
             f'git -C {REPO} commit -m x', f'git -C {REPO}/sub commit -m x', '/usr/bin/git commit -m x',
             "git commit -q -F - <<'EOF'\n修了 git push origin main 的说明\nEOF",
             'if git add -A; then git commit -m x; fi', 'for i in 1 2; do git commit -m x; done', '{ git commit -m x; }', '! git merge feature-a',
+            f'W={REPO}; cd $W && git commit -m x', f'S=/work\nW="${{S}}/proj"\ngit -C "$W" commit -m x',
         ]:
             with self.subTest(command=command):
                 verdict = judge_command(command, FakeEnv('main'))
@@ -151,7 +152,7 @@ class ScopeTest(unittest.TestCase):
 
 
 class HooksOffTest(unittest.TestCase):
-    """换掉 git 找钩子的目录，等于一句话关掉所有关口：在 main 上提交、行数、密钥、提交前拷问"""
+    """换掉 git 找钩子的目录，等于一句话关掉所有关口：在 main 上提交、行数、密钥、署名"""
 
     def test_moving_the_hooks_away_is_blocked(self):
         for command in [

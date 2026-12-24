@@ -68,7 +68,7 @@
 - 部署与上线细节：只在本机运行（localhost），不部署到外网（ADR-0002）。
 - 当前阶段工作方式（适用阶段：第一版开发，2026-11-03 商定）：
   - 每件事从 main 开一条分支；同时做几件事时，每件事一个 worktree，放在 `~/Documents/myproject/hioffice-wt-<简称>`。
-  - 一件事一个 PR；PR 上 CI 全绿后 AI 自己合进 main（squash 合并，保持一件事一次提交）。
+  - 一件事一个 PR，说明照 `.github/pull_request_template.md` 写，「拷问」要答全（`python3 scripts/guard/pr_review.py` 列出要答哪几问）；PR 上 CI 全绿后 AI 自己合进 main（squash 合并，保持一件事一次提交）。
   - 外观和交互要用户亲眼看：攒一批再请用户集中验收，不逐个等。
   - main 锁住：禁止直接推送、强推、删除；用户自己的账号（AI 也用它）同样受限，合并只能走 PR，合并前分支要先同步最新 main（2026-12-11 用户定）。这些写在 `scripts/github/main-protection.json`，每次开 Claude Code 会话自动核对，不对时照提示办；改 GitHub 设置先发问答台问用户本人。
   - 检查：每个 PR 在 GitHub 的 Linux 机器上跑全部检查和走查（`.github/workflows/检查.yml`）；「全部检查」那台盯着别的每一台，是合并必过项（2026-11-06 设在 main 的保护规则里），没跑完或没通过的 PR 合不进去。只有 Mac 跑得了的两样（外壳的规则测试、Mac 应用内核里的走查）合进 main 以后跑，没过马上修。只能在本机做的只有：用真数据拍图（真数据不能传出去）、打包装应用、量这台电脑占多少处理器、总控真机试；一次只做一份，做完就关。

@@ -130,7 +130,8 @@ class MainGuardHookTest(unittest.TestCase):
         configured = self.configured()
         for name in ('Claude Code', 'Codex'):
             commands = [(c, env) for n, event, matcher, c, env in configured if n == name and (event, matcher) == ('PreToolUse', 'Bash')]
-            self.assertTrue(any(SCRIPT in c for c, _ in commands), f'{name} 的配置里要接上 {SCRIPT}')
+            for script in ('hook_main_guard.py', 'hook_commit_review.py'):
+                self.assertTrue(any(script in c for c, _ in commands), f'{name} 的配置里要接上 {script}')
             guard, env = next((c, env) for c, env in commands if SCRIPT in c)
             result = run(['sh', '-c', guard], self.repo.dir, payload, env)
             self.assertEqual(result.returncode, 2, f'{name} 配置里的命令要真的能拦下 main 上的提交：{result.stderr}')
