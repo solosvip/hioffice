@@ -1,0 +1,146 @@
+/* 设置 B：那栋楼上的字。楼、屋子、小人是 3D 画的（楼.js），这里只有楼号、名字、招牌、指着的那一圈 */
+@import '../共用/拎着.css';
+@import '../共用/改名框.css';
+
+.yard {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  transition: opacity 280ms, transform 420ms var(--ease-move);
+}
+#left[data-out] .yard { opacity: 0; pointer-events: none; transform: translateY(16px); }
+.view { position: sticky; top: 0; height: 100%; animation: rise 520ms var(--ease-move); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.site { position: absolute; top: 0; left: 0; overflow: clip; width: 100%; } /* 后墙那层会跟着镜头挪，挪出去的别撑大要滚的长度 */
+.wall { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
+.front { position: absolute; inset: 0; }
+.front :is(.nos, .rooms, .signs) > *, .wall > * { position: absolute; }
+.signs { position: sticky; z-index: 2; top: 0; height: 0; } /* 窗口矮、楼要滚的时候，招牌留在顶上 */
+
+/* 后墙上的名字 */
+.nm { display: flex; flex-direction: column; justify-content: center; margin: 0; white-space: nowrap; transition: opacity 180ms; }
+.nm b { overflow: hidden; font-size: var(--text-title-md-name); font-weight: 650; line-height: 20px; text-overflow: ellipsis; }
+.nm small { overflow: hidden; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; text-overflow: ellipsis; }
+.nm[data-one] small { display: none; }
+.nm[data-slim] b { font-size: var(--text-body-md); }
+.nm[data-slim] small { font-size: var(--text-label-sm); }
+.nm[data-off] b { color: var(--ink-2); }
+.nm[data-away] { opacity: 0.25; }
+.nm[data-under] { opacity: 0; }
+
+.room { padding: 0; border: 0; border-radius: 4px; /* 令牌例外：窗角，跟着楼的棱走 */ background: none; cursor: grab; touch-action: none; }
+.room:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+
+/* 楼号：指着哪层，那层就是黑的 */
+.no { display: grid; margin: 0; place-items: center end; }
+.no b {
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  color: var(--ink-3);
+  font: 500 var(--text-label-sm)/20px var(--font-num);
+  transition: background 160ms, color 160ms;
+}
+.no[data-lived] b { color: var(--ink-2); font-weight: 600; }
+.no[data-on] b { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
+
+/* 招牌 */
+.sign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-s);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  font-size: var(--text-title-md);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: grab;
+  transform: translateX(-50%);
+  transition: background 160ms, color 160ms, box-shadow 160ms;
+}
+.sign small { color: var(--ink-3); font: 600 var(--text-label-md)/16px var(--font-num); }
+.sign.rest { background: linear-gradient(var(--fill) 0 0), var(--paper); box-shadow: none; color: var(--ink-2); cursor: default; }
+.sign[data-on] { background: var(--color-primary); color: var(--color-on-primary); }
+.sign[data-on] small { color: inherit; opacity: 0.7; }
+.sign .kd { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: text; }
+.sign .kd::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(100% - 28px); }
+.sign .kd:focus-visible, .sign .x:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; border-radius: var(--r-s); }
+.sign:hover { box-shadow: var(--shadow-2); }
+.sign.rest:hover { box-shadow: none; }
+.sign input { margin: 0 -8px; border-radius: 8px; /* 令牌例外：招牌圆角 10，里面隔 4，弧才跟得上 */ }
+.sign .x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 180ms, transform 180ms var(--ease-move);
+}
+.sign .x::after { content: ''; position: absolute; inset: -12px; }
+.sign .x svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sign:is(:hover, :focus-within) .x { opacity: 1; transform: none; }
+.sign:is(:has(input), .lifted, .taken) .x { opacity: 0; pointer-events: none; }
+.sign:has(input) small { display: none; }
+.sign.lifted { box-shadow: var(--shadow-2); }
+.sign.taken { opacity: 0.35; }
+
+/* 中间那条缝：下一个单元盖在这儿 */
+.plus {
+  position: absolute;
+  padding: 20px 0;
+  border: 1px dashed var(--ink-3);
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--ink-3);
+  font-size: var(--text-label-md);
+  font-weight: 600;
+  line-height: 16px;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: 180ms var(--ease-move);
+  transition-property: opacity, background, color;
+}
+.plus::after { content: ''; position: absolute; inset: 0 -8px; } /* 窄的时候也好点 */
+.plus span { position: sticky; top: 20px; display: grid; justify-items: center; gap: 8px; width: 1em; margin: 0 auto; line-height: 20px; }
+.plus svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.plus:is(:hover, :focus-visible) { background: var(--fill); color: var(--ink); opacity: 1; }
+.plus:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+
+.hint {
+  position: absolute;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 16px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity 180ms;
+}
+body:has(#say[data-on="1"]) .hint { opacity: 0; }
+
+/* 指着哪一格 */
+.spot {
+  position: absolute;
+  z-index: 1;
+  border-radius: 4px; /* 令牌例外：同窗角 */
+  box-shadow: 0 0 0 3px var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.spot[data-on] { opacity: 1; transition: 160ms var(--ease-move); transition-property: left, top, width, height, opacity; }
+
+@media (prefers-reduced-motion: reduce) { .yard, .view, .spot, .sign .x, .plus { transition: none; animation: none; } }

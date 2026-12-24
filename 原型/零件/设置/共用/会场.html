@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 真的早会那一页（进度 M），只是快照不从看板服务来，由外面那一页喂：设置里改一下，这边小人当场换座位。只给原型用。
+     外面 postMessage：{ 快照 } 换一份；{ 收人: true } 把小人和顶上那一叠淡掉，让左边空出来 -->
+<base href="../../进度/M/">
+<link rel="icon" href="data:,">
+<title>会场（外面喂快照）</title>
+<link rel="stylesheet" href="../../../办公楼/base.css">
+<link rel="stylesheet" href="../../../办公楼/parts.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="m.css">
+<link rel="stylesheet" href="侧栏.css">
+<link rel="stylesheet" href="今天.css">
+<link rel="stylesheet" href="../../../办公楼/ask.css">
+<link rel="stylesheet" href="在等你.css">
+<link rel="stylesheet" href="../../调一调.css">
+<style>
+  :is(#people, .waits, .empty-card) { transition: opacity 280ms; }
+  .away :is(#people, .waits, .empty-card) { opacity: 0; pointer-events: none; }
+</style>
+<script>
+  window.__真数据 = { 答题: 0 };
+  let 接线 = null, 手上 = null;
+  window.EventSource = class extends EventTarget {
+    constructor() { super(); 接线 = this; if (手上) setTimeout(给); }
+    close() {}
+  };
+  const 给 = () => 接线?.dispatchEvent(new MessageEvent('快照', { data: 手上 }));
+  addEventListener('message', (e) => {
+    if (e.source !== parent || !e.data) return;
+    if (e.data.快照) { 手上 = JSON.stringify(e.data.快照); 给(); }
+    if ('收人' in e.data) document.documentElement.classList.toggle('away', !!e.data.收人);
+  });
+  parent.postMessage({ 会场: '在' }, '*');
+</script>
+<script type="importmap">
+{ "imports": { "three": "../../../办公楼/vendor/three.module.js", "three/addons/": "../../../办公楼/vendor/" } }
+</script>
+</head>
+<body>
+<script type="module">
+  await import('./真数据页.js');
+  if (new URLSearchParams(location.search).has('挪')) (await import('../../设置/C/挪人.js')).挪人();
+</script>
+</body>
+</html>

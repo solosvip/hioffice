@@ -1,0 +1,183 @@
+/* 设置 A · 分类盒子 */
+@import '../../共用/题头.css';
+
+/* 题头那份底子带着「整页能往下滚」；这一页嵌在玻璃里，整页不滚 */
+html, body { height: 100%; min-height: 0; overflow: hidden; }
+.wrap { padding: 20px 12px; } /* 和用量、出问题、定时一样：白卡离玻璃边 16 */
+.boxes { display: flex; flex-direction: column; gap: 12px; }
+.box { position: relative; padding: 12px 16px 16px; }
+.box :focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+
+/* 一类一个白盒子 */
+.cat { transition: translate 360ms var(--ease-move), box-shadow 180ms, opacity 180ms; }
+.khead { display: flex; align-items: center; gap: 8px; height: 28px; margin-bottom: 16px; cursor: grab; touch-action: none; user-select: none; }
+.khead.plain { cursor: default; }
+.kslot { display: flex; }
+.khead:has(input) .kn { visibility: hidden; }
+.kname {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-title-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+button.kname { height: 20px; cursor: text; }
+.tray .kname { color: var(--ink-2); }
+.kn { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 20px; font-variant-numeric: tabular-nums; }
+.kx {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 -8px 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 180ms, background 180ms;
+}
+.kx::after { content: ''; position: absolute; inset: -8px; }
+.kx svg { width: 12px; height: 12px; fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-linecap: round; }
+.cat:is(:hover, :focus-within) .kx { opacity: 1; }
+.kx:hover { background: var(--fill-hover); }
+.kx:hover svg { stroke: var(--ink); }
+.dragging .kx { opacity: 0; }
+
+/* 原地改名：字还在原来那个地方，只套上一圈 */
+.kin {
+  width: 6em;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-title-md);
+  font-weight: 600;
+  line-height: 20px;
+}
+.box .kin { outline: 2px solid var(--st-done); outline-offset: 4px; }
+.kerr { margin: -8px 0 16px; color: var(--color-on-error-container); font-size: var(--text-body-sm); line-height: 16px; }
+
+/* 名字牌：和会场里那种一家；小人坐在牌子前头，比牌子高出一点。行距 16：小人冒头 8，离上一行还有 8 */
+.tags { display: flex; flex-wrap: wrap; gap: 16px 8px; min-height: 36px; }
+.tags:empty::before { content: '拖一个项目进来'; align-self: center; color: var(--ink-3); font-size: var(--text-body-sm); }
+.tray .tags:empty::before { content: '都分好类了'; }
+.tag, .shade .tag {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0;
+  padding: 0 12px 0 48px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  transition: background 180ms, box-shadow 180ms, translate 180ms var(--ease-move), scale 180ms var(--ease-move);
+}
+.tag::after { content: ''; position: absolute; inset: -8px 0 0; }
+.who { position: absolute; bottom: 4px; left: 4px; width: 40px; height: 40px; pointer-events: none; }
+.who::before { /* 脚下一小团影子：是坐在这儿的，不是贴上去的 */
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: -4px;
+  left: 4px;
+  height: 8px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 24%, transparent), transparent);
+}
+.who img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; }
+.tag small {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--font-num);
+  font-size: var(--text-label-sm);
+  font-weight: 700;
+}
+.tag b { font-size: var(--text-label-lg); font-weight: 650; line-height: 16px; white-space: nowrap; }
+.who img.bed { display: none; filter: brightness(0) invert(1); }
+.tag.away .who img.bed { display: block; }
+.tag.away .who img:not(.bed) { opacity: 0.55; } /* 淡一档：底下有白影垫着，牌子的边不会从身上透出来 */
+.tag.away b { color: var(--ink-3); }
+.tag:hover { background: var(--white); box-shadow: var(--shadow-1); translate: 0 -1px; }
+.tag:active { scale: 0.97; }
+.tray { border-radius: var(--r-l); background: var(--fill); }
+.tray .tag { background: var(--white); }
+.tray .tag:hover { box-shadow: var(--shadow-2); }
+.dragging .tag:hover { box-shadow: none; translate: none; }
+/* 被拿走的原处留个虚线空位；要落的地方也是 */
+.tag.taken, .tray .tag.taken, .slot {
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  box-shadow: none !important;
+  outline: 2px dashed var(--fill-strong);
+  outline-offset: -2px;
+}
+.tag.taken > * { visibility: hidden; }
+.slot { height: 36px; }
+.shade .tag { background: var(--white); box-shadow: var(--shadow-2); }
+
+/* 拖着的时候：指着的盒子套黑圈，别的退淡 */
+.box.over { box-shadow: 0 0 0 2px var(--ink), var(--shadow-1); }
+.box.dim { opacity: 0.65; }
+.box.held { z-index: 2; box-shadow: var(--shadow-2); transition: box-shadow 180ms; }
+
+/* 加一类 */
+.addbox { padding: 0; border-radius: var(--r-l); }
+.box.addbox.over { box-shadow: none; }
+.add, .ain {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  border: 2px dashed var(--fill-strong);
+  border-radius: var(--r-l);
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-label-lg);
+  font-weight: 600;
+}
+.box .add { color: var(--ink-3); cursor: pointer; }
+.add:hover { background: var(--fill); }
+.box .add:hover { color: var(--ink); }
+.box.addbox.over .add { border-style: solid; border-color: var(--ink); color: var(--ink); }
+.ain { padding: 0 16px; border: 2px solid var(--st-done); background: var(--white); }
+.box .ain:focus-visible { outline: none; } /* 和改名一样只有一圈，框线自己就是焦点圈 */
+.addbox .kerr { margin: 8px 16px 0; }
+
+/* 一屏放不下（窗口小）：整页排紧一号：留白收一档，牌子和小人小一号；字号和题头位置不变 */
+.tight.wrap { padding-bottom: 8px; }
+.tight .top { margin-bottom: 12px; }
+.tight .boxes { gap: 8px; }
+.tight .box:not(.addbox) { padding: 8px 12px 8px; }
+.tight .khead { margin-bottom: 8px; }
+.tight .kerr { margin: -4px 0 8px; }
+.tight .tags { gap: 8px 4px; min-height: 32px; } /* 小人冒头 4，离上一行还有 4 */
+.tight .tag, .shade.tight .tag { gap: 4px; height: 32px; padding: 0 8px 0 40px; }
+.tight .who, .shade.tight .who { width: 32px; height: 32px; }
+.tight .tag small, .shade.tight small { min-width: 20px; height: 20px; }
+.tight .slot { height: 32px; }
+.tight .add, .tight .ain { height: 36px; }
