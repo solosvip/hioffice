@@ -37,6 +37,14 @@ class 额度用完(unittest.TestCase):
         跨年 = "You've hit your weekly limit · resets Jan 2 at 9am (America/Los_Angeles)"
         self.assertEqual(self.说(跨年, 洛城(12, 30, 10)), '这一周的额度用完了，1 月 3 日 01:00 清零')
 
+    def test_清零那一分钟里又被拒的_算已经清零_不说成明天(self):
+        """原话只写到分钟；到点自动接着干、那边还没放行，就是这样。说成明天，画面上会挂一整天。"""
+        话 = "You've hit your 5-hour limit · resets 10:40am (America/Los_Angeles)"
+        周 = "You've hit your weekly limit · resets Dec 10 at 12am (America/Los_Angeles)"
+        self.assertEqual(self.说(话, 洛城(12, 23, 10, 40) + 3000), '5 小时的额度已经清零，还停着，跟它说声继续')
+        self.assertEqual(self.说(周, 洛城(12, 10, 0) + 3000), '这一周的额度已经清零，还停着，跟它说声继续')
+        self.assertEqual(self.说(话, 洛城(12, 23, 10, 51)), '5 小时的额度用完了，明天 02:40 清零')
+
     def test_单算一种模型的额度_写明是哪种(self):
         三点 = 'resets 3pm (Asia/Shanghai)'
         for 名 in ('Opus', 'Sonnet', 'Fable'):

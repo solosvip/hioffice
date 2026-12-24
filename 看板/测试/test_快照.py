@@ -74,6 +74,13 @@ class 组里的人(unittest.TestCase):
         甲 = 组(果, 'marble')['人'][0]
         self.assertEqual((甲['状态'], (现在 - 甲['从']) // 分, 甲['忙'], 甲['能去']), ('等你', 9, True, True))
 
+    def test_问着用户_话已经说完只剩后台在跑的_手上不算忙(self):
+        """发完问答台收工的都这样：后台那条就是在等他回答。"""
+        果 = 做(登记=[人('a', 'marble')], 待处理=[事('1', 'marble', 'a', '选哪个', 9)],
+               忙闲={'a': {'态': '在忙', '从': 现在 - 3 * 分, '忙': True, '说完了': True, '格': 'block:1'}})
+        甲 = 组(果, 'marble')['人'][0]
+        self.assertEqual((甲['状态'], 甲['忙']), ('等你', False))
+
     def test_每组正好一个组长_登记里写主控的优先(self):
         果 = 做(登记=[人('a', 'marble'), 人('b', 'marble', 在做='主控。看代码、合并')])
         self.assertEqual([p['名'] for p in 组(果, 'marble')['人'] if p['组长']], ['b'])

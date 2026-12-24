@@ -20,7 +20,8 @@ export async function 忙闲规则({ check }) {
     ['记账本', '停住了', 'stuck', 'error', true], ['音乐盒', '在等你', 'you', 'waiting', true], ['小工具', '闲着', 'stall', 'idle', true],
   ], '一组写哪几个字、组长头顶挂什么：有事等你最要紧，再照里面的人');
   eq([t.today.need, t.today.busy, t.today.known, t.today.duty], [5, 4, 9, 10], '停在终端里等点头的也算在等你；几个在忙、几个看得出');
-  eq([人('记账本-e5').why, 人('相册-d4').why, 人('相册-b2').why], ['5 小时的额度用完了，16:40 清零', '想做一件事，等你准不准', ''], '停住、等点头的说得出为什么');
+  eq(['记账本-e5', '相册-d4', '小工具-i9', '相册-b2'].map((名) => 人(名).why),
+    ['5 小时的额度用完了，16:40 清零', '想做一件事，等你准不准', '后台还有东西在跑', ''], '停住、等点头的说得出为什么；闲着的，后台还有东西没跑完也写明');
   const 远 = t.waits.filter((w) => w.far);
   eq(远.map((w) => [w.who, w.to]), [['相册-d4', '相册-d4']], '等点头的那件认得出：这里答不了，去找谁');
 
@@ -49,8 +50,8 @@ export async function 忙闲规则({ check }) {
   const down = translate({ ...忙闲样例(), 连上: false }), lost = translate({ ...忙闲样例(), 断了: true });
   eq([down.waits.map((w) => w.who), down.today.need, down.today.busy, 人('相册-a1', down).text], [['相册-d4'], null, 4, '在忙'],
     '连不上问答台：只剩停在终端里等点头的，忙闲照样分得清');
-  eq([lost.waits.length, [lost.today.busy, lost.today.known], [...new Set(lost.groups.flatMap((g) => g.people.map((p) => p.text)))]], [0, [0, 0], ['在岗']],
-    '和看板断开：不拿旧的冒充，都写在岗');
+  const 写着 = new Set(lost.groups.flatMap((g) => g.people.map((p) => p.text + p.why)));
+  eq([lost.waits.length, [lost.today.busy, lost.today.known], [...写着]], [0, [0, 0], ['在岗']], '和看板断开：不拿旧的冒充，都写在岗');
   eq([lost, t].map((d) => d.groups.flatMap((g) => g.people).filter((p) => p.canGo).length), [0, 8], '断开了谁都切不过去；平常能切的八个');
 
   // 点他去哪

@@ -395,14 +395,18 @@ class 连Claude(命令行):
 
     @staticmethod
     def 末一句(文件):
-        """记录里他最后开口的那一条；没有是空的。"""
+        """记录里他最后开口的那一条；没有是空的。那以后又有人跟他说了话、手上的活回了话的，多带一个 后来: True。"""
+        后来 = {}
         if 文件:
             with 文件.open('rb') as f:
                 f.seek(max(0, 文件.stat().st_size - 只读末尾))
                 for 行 in reversed(f.read().splitlines()):
-                    if b'"assistant"' in 行:
+                    if b'"assistant"' in 行 or b'"user"' in 行:
                         with contextlib.suppress(ValueError, AttributeError):      # 开头那行多半是半截的
                             条 = json.loads(行)
-                            if 条.get('type') == 'assistant' and not 条.get('isSidechain'):
-                                return 条
+                            种 = '' if 条.get('isSidechain') else 条.get('type')
+                            if 种 == 'assistant':
+                                return {**条, **后来}
+                            if 种 == 'user':
+                                后来 = {'后来': True}
         return {}

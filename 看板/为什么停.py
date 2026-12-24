@@ -20,6 +20,7 @@ from 北京时间 import 北京
 别的 = '出错停下了，去看看它最后说了什么'
 哪份 = (('5-hour|session', '5 小时的额度'), ('weekly', '这一周的额度'), ('Fable', 'Fable 的额度'), ('Opus', 'Opus 的额度'), ('Sonnet', 'Sonnet 的额度'))
 清零 = re.compile(r'resets (?:([A-Z][a-z]{2}) (\d{1,2}) at )?(\d{1,2})(?::(\d{2}))?(am|pm)(?: \(([\w/+-]+)\))?')
+刚过 = datetime.timedelta(minutes=10)                            # 原话只写到分钟：清零那会儿又被拒的，说的是刚过去的这一回，不是明天
 月们 = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 
 
@@ -45,8 +46,8 @@ def _清零于(原话, 几时):
         到 = 起.replace(hour=int(点) % 12 + (12 if 半天 == 'pm' else 0), minute=int(分 or 0), second=0, microsecond=0)
         if 月:
             到 = 到.replace(month=月们.index(月) + 1, day=int(日))
-            到 = 到 if 到 > 起 else 到.replace(year=到.year + 1)
-        elif 到 <= 起:
+            到 = 到 if 到 > 起 - 刚过 else 到.replace(year=到.year + 1)
+        elif 到 <= 起 - 刚过:
             到 += datetime.timedelta(days=1)
     except (ValueError, zoneinfo.ZoneInfoNotFoundError):
         return None

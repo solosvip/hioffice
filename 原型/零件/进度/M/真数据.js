@@ -33,7 +33,7 @@ function personOf(p, waits, look, live) {
   const state = nod ? '等准' : ask ? '等你' : /^等/.test(p.状态) ? calmed(p) : p.状态, pose = moodOf({ 状态: state }).st;
   const { st, text } = moodOf(live ? { 状态: state } : {});
   return {
-    name: p.名, tool: p.工具, lead: p.组长, look, doing: p.在做, canGo: live && !!p.能去, st, text, why: st === 'error' || nod ? p.话 : '',
+    name: p.名, tool: p.工具, lead: p.组长, look, doing: p.在做, canGo: live && !!p.能去, st, text, why: nod || (live && state === p.状态) ? p.话 : '',
     since: ask && !nod ? ask.从 : state === p.状态 ? p.从 : null, // 退回去的那种，不知道从什么时候起
     mood: pose === 'duty' ? 'done' : pose, badge: pose !== 'duty' && pose !== 'working', // 在忙的组员低着头敲字，看得出来，不再挂牌子
   };
