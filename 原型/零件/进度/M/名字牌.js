@@ -30,6 +30,7 @@ const 回来 = 4; // 换了地方以后，原来更靠前的那处要多空出�
 const GENTLE = 8; // 这么多组以内，名字牌只在真盖到别组的人时才为小人挪（摆法.js 的圈也是这个数以内不变）
 export const DENSE = 10; // 名字牌缩一号、名字收短：GENTLE 组起平均每组分不到 EACH_W 宽，或多于 DENSE 组、会场又比 DENSE_H 矮
 const DENSE_H = 620, EACH_W = 70;
+const FULL_W = 170;       // 缩了一号的名字牌写全名、带「几项/几项」大约这么宽
 const MIC_HALF = 144; // 话筒说得最长时 272 宽，两边各空 8，这是一半
 const TAG_HALF = 48, TAG_H = 30; // clear 用的牌子大小（半宽；高 28 加让位要的 2 像素空）：按估的算，刚打开时样式没定，前后量得不一样，人会跳一下
 const EDGE = 12; // 名字牌离画面左右两边至少这么远（名字牌让位.js 同一个数）
@@ -51,11 +52,13 @@ export function createTags(host, stage, { spread = false, sizeAt, tight, foot = 
     for (const [dx, dz] of RIM) { _q.set(s.pos.x + dx * s.rim, 0, s.pos.z + dz * s.rim).project(camera); low = Math.min(low, _q.y); }
     return _n.set(cx, low - (2 * TAG_GAP_PX) / h); // 镜头斜着看，在地上往前挪会被透视带歪，所以按屏幕算
   }
-  // 会场又窄又高，或组多、会场又小：名字牌缩一号（样子见 m.css）；组多：长名字截短（收到多宽见 真数据.css）
+  // 会场又窄又高，或组多、会场又小：名字牌缩一号（样子见 m.css）；组多：长名字截短（收到多宽见 真数据.css）。
+  // 只是又窄又高、组不多的不截短（data-roomy）：所有组站成一横排，每张都写全名也放得下
   function dress(seats) {
     const W = host.clientWidth, h = host.clientHeight || 1, small = tight() > 0;
     const n = seats.length, packed = (n >= GENTLE && W < n * EACH_W) || (n > DENSE && h < DENSE_H);
     host.toggleAttribute('data-dense', small || (spread && packed));
+    host.toggleAttribute('data-roomy', !packed && n * FULL_W <= W);
     host.toggleAttribute('data-bare', spread && packed && n > DENSE); // 组还多：连「2/4」也收起来，脚下那圈已经在说
     if (spread) host.toggleAttribute('data-crowded', n > GENTLE); // 停上去看得到全名
   }

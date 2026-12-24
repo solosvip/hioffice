@@ -26,7 +26,7 @@
 #board[data-link]:not(.small) [data-crowded] .seat b { max-width: 7em; }
 #board[data-link]:not(.small) [data-crowded] .seat { gap: 4px; } /* 省出的几像素不能少：14 组长名字时，再宽就压到旁边的小人 */
 /* 地方又紧（组多、会场小，见 会议.js 的 EACH_W，或右半边挪到下面的窄版式）：再收一档，不然牌子没处放、只能压在人身上 */
-#board[data-link]:not(.small) [data-dense] .seat b, #board[data-link][data-layout="tb"] [data-crowded] .seat b { max-width: 4em; }
+#board[data-link]:not(.small) [data-dense]:not([data-roomy]) .seat b, #board[data-link][data-layout="tb"] [data-crowded] .seat b { max-width: 4em; }
 #board[data-link]:not(.small) [data-bare] .seat i { display: none; }
 /* 地方紧的时候名字牌用小一号（和小格子里同样的尺寸）：右半边挪到下面的窄版式。会场小的时候也缩（data-dense），样子一样，在 m.css */
 #board[data-link][data-layout="tb"] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
