@@ -296,10 +296,11 @@ class 来源:
             路 = 路.parent
         return self._哪个仓库(路.parent) or 像谁的(路.name, 路.parent, 随便什么尾巴=True)
 
-    def _在哪个工具里(self, 目录):
+    def _在哪个工具里(self, 目录, 里面=False):
+        """里面：正好就是它放活的那个大文件夹的不算，那里头是所有的活。"""
         路 = Path(目录).resolve()
         for 工具, 根 in self.归到一层.items():
-            if any(路.is_relative_to(夹) for 夹 in self.家.glob(根)):
+            if any(路.is_relative_to(夹) and not (里面 and 路 == 夹.resolve()) for 夹 in self.家.glob(根)):
                 return 工具
         return None
 
@@ -367,15 +368,18 @@ class 来源:
 
     def _对上(self, 登记, 窗口们):
         """画面上的人 → 他那个窗口自己报的名字。登记的文件名是钩子照窗口名起的，里面写的名字可能被改过，两样都认；没登记、有事问用户的，写的就是窗口名。
-        归到一层的那些工具，登记写的是任务名，和窗口名对不上；好在一件活一个文件夹，照文件夹认。"""
+        归到一层的那些工具，登记写的是任务名，和窗口名对不上；好在一件活一个文件夹，照文件夹认：离得最近的那个，一样近的认后开的。
+        两份登记写着同一个名字、却是两个窗口（各在各的项目里），分不清是谁，都当看不出来，不张冠李戴。"""
         def 照文件夹(p):
-            return next((名 for 名, 样 in 窗口们.items() if 样['夹'] and Path(p['夹']).resolve().is_relative_to(样['夹']) and self._在哪个工具里(样['夹'])), None)
-        出 = {x['窗口']: x['窗口'] for x in self.待处理 if x['窗口'] in 窗口们}
+            路 = Path(p['夹']).resolve()
+            们 = [(len(样['夹']), i, 名) for i, (名, 样) in enumerate(窗口们.items()) if 样['夹'] and 路.is_relative_to(样['夹']) and self._在哪个工具里(样['夹'], 里面=True)]
+            return max(们)[2] if 们 else None
+        出, 撞了 = {x['窗口']: x['窗口'] for x in self.待处理 if x['窗口'] in 窗口们}, set()
         for p in 登记:
             名 = next((名 for 名 in (p['登记'], p['名']) if 名 in 窗口们), None) or (照文件夹(p) if p['夹'] and p['项目'] in self.归到一层 else None)
-            if 名:
-                出[p['名']] = 名
-        return 出
+            if 名 and 出.setdefault(p['名'], 名) != 名:
+                撞了.add(p['名'])
+        return {人: 名 for 人, 名 in 出.items() if 人 not in 撞了}
 
     # ---------- 给服务 ----------
 

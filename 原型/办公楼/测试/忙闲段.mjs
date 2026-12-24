@@ -52,7 +52,7 @@ export const 忙闲段 = (on, same) => ({
     await check(stuck.big === '1 停住' && /^停住了 · [^·]+ · 5 小时的额度用完了，16:40 清零$/.test(stuck.row) && (await crewNow())[0].status === 'error',
       '停住的：写为什么，小人抖', JSON.stringify(stuck));
     const idle = await look('小工具');
-    await check(idle.big === '1 闲着' && idle.row.startsWith('闲着 · ') && idle.mood === 'idle', '闲着的', JSON.stringify(idle));
+    await check(idle.big === '1 闲着' && /^闲着 · .+ · 后台还有东西在跑$/.test(idle.row) && idle.mood === 'idle', '闲着的：后台还有东西没跑完的写明', JSON.stringify(idle));
     const done = await look('天气调研');
     await check(done.big === '1 刚忙完' && done.row.startsWith('刚忙完 · ') && done.mood === 'done', '刚忙完的', JSON.stringify(done));
     const unknown = await look('读书笔记');

@@ -4,6 +4,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -41,10 +42,16 @@ class 摆的:
         f = self.夹 / f'{编号}.jsonl'
         return f if f.exists() else None
 
-    def 说(self, 编号, 几时, 出错=None, 类='unknown'):
-        条 = {'type': 'assistant', 'timestamp': 刻(几时), 'message': {'content': [{'type': 'text', 'text': 出错 or '做完了'}]}}
-        with open(self.夹 / f'{编号}.jsonl', 'a', encoding='utf-8') as f:
-            f.write(json.dumps({**条, **({'isApiErrorMessage': True, 'error': 类} if 出错 else {})}) + '\n')
+    def 说(self, 编号, 几时, 出错=None, 类='unknown', 停在='end_turn', 静了=60):
+        self.写(编号, {'type': 'assistant', 'timestamp': 刻(几时), 'message': {'stop_reason': 停在, 'content': [{'type': 'text', 'text': 出错 or '做完了'}]},
+                     **({'isApiErrorMessage': True, 'error': 类} if 出错 else {})}, 静了)
+
+    def 写(self, 编号, 条, 静了=60):
+        """静了：这份记录多少秒没往下写了。"""
+        f = self.夹 / f'{编号}.jsonl'
+        with open(f, 'a', encoding='utf-8') as 开:
+            开.write(json.dumps(条) + '\n')
+        os.utime(f, (time.time() - 静了,) * 2)
 
 
 class 认得准(unittest.TestCase):
@@ -65,7 +72,7 @@ class 认得准(unittest.TestCase):
 
     def test_在忙_写从什么时候忙起_住在哪一格_在哪个文件夹(self):
         self.摆('busy', 此 - 12 * 分)
-        self.assertEqual(self.忙.这会儿(此), {'相册-a1': {'态': '在忙', '从': 此 - 12 * 分, '话': '', '忙': True, '格': 'block:1', '夹': '/相册'}})
+        self.assertEqual(self.忙.这会儿(此), {'相册-a1': {'态': '在忙', '从': 此 - 12 * 分, '话': '', '忙': True, '说完了': False, '格': 'block:1', '夹': '/相册'}})
 
     def test_停下来等点头_满五秒才算_没满还写在忙_忙了多久接着算(self):
         self.摆('busy', 此 - 12 * 分)
@@ -124,6 +131,49 @@ class 认得准(unittest.TestCase):
         self.克.说('甲', 此 + 3 * 分)
         self.摆('idle', 此 + 3 * 分)
         self.assertEqual(self.样(4 * 分)[0], '刚忙完')
+
+    def test_话说完了只剩后台在跑_二十分钟以内算在忙_再久算闲着_接着干了又算在忙(self):
+        """挂着云上检查、开着网站给人试，它都一直报忙；真窗口上量到的。"""
+        self.克.说('甲', 此)
+        self.摆('busy', 此)
+        self.assertEqual(self.样(20 * 分 - 1), ('在忙', 此, '', True))
+        self.assertTrue(self.忙.这会儿(此 + 分)['相册-a1']['说完了'])
+        self.assertEqual(self.样(20 * 分), ('闲着', 此, '后台还有东西在跑', False))
+        self.克.写('甲', {'type': 'user', 'timestamp': 刻(此 + 30 * 分), 'message': {'content': '后台那条跑完了'}})
+        self.忙.看()
+        self.assertEqual(self.样(60 * 分), ('在忙', 此, '', True))
+        self.克.说('甲', 此 + 31 * 分, 停在='tool_use')                              # 手上的活一条跑很久，不是说完了
+        self.忙.看()
+        self.assertEqual(self.样(90 * 分)[0], '在忙')
+
+    def test_报着忙的_记录还在往下写就不去读_静下来只读一回(self):
+        self.克.末一句 = unittest.mock.Mock(side_effect=总控连线.连Claude.末一句)
+        self.克.说('甲', 此, 静了=0)
+        for _ in range(3):
+            self.摆('busy')
+        self.assertEqual((self.克.末一句.call_count, self.样(60 * 分)[0]), (0, '在忙'))
+        os.utime(self.克.记录('甲'), (time.time() - 60,) * 2)
+        for _ in range(3):
+            self.忙.看()
+        self.assertEqual((self.克.末一句.call_count, self.样(60 * 分)[0]), (1, '闲着'))
+
+    def test_停在报错上_后台还在跑的_自己弹出窗来的_都算停住(self):
+        for 报, 等 in (('busy', None), ('waiting', 'dialog open')):
+            with self.subTest(报):
+                self.摆('busy', 此 - 12 * 分, 编号=报)
+                self.克.说(报, 此, "You've hit your 5-hour limit · resets 3pm (Asia/Shanghai)", 'rate_limit')
+                self.摆(报, 此 + 1000, 等, 编号=报)
+                态, 从, 话, 忙 = self.样(5 * 分)
+                self.assertEqual((态, 从, 话[:10], 忙), ('停住', 此, '5 小时的额度用完了', False))
+
+    def test_停了多久照最后一句话算_它报的时刻后来自己动过也不重数_干到一半叫停的照它报的(self):
+        self.克.说('甲', 此 - 60 * 分)
+        self.摆('idle', 此 - 5 * 分)
+        self.assertEqual(self.样()[:2], ('闲着', 此 - 60 * 分))
+        self.克.说('甲', 此 - 40 * 分, 停在='tool_use')
+        self.克.写('甲', {'type': 'user', 'timestamp': 刻(此 - 分), 'message': {'content': '[Request interrupted by user]'}})
+        self.摆('idle', 此 - 分)
+        self.assertEqual(self.样()[:2], ('闲着', 此 - 分))
 
     def test_同一个名字开着两个_认后开的(self):
         self.摆('busy', 号=8, 开于=2000)
