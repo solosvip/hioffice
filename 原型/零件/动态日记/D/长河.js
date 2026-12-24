@@ -8,7 +8,7 @@ import { 不在, 在那天, 最后, 多久, 叫哪天, esc, 时, 日 } from '../
 import { beijing } from '../../../办公楼/office/feed.js';
 import { 头像 } from '../../共用/头像.js';
 import { 摆满, 排行, 行高, 格 } from './摆.js';
-import { 路线图, 方块, 段样 } from './路线.js';
+import { 路线图, 方块, 段样, 按事 } from './路线.js';
 import { 小牌 } from './小牌.js';
 import { 藏, 藏着 } from './藏着谁.js';
 import { 眼睛, 藏了几句, 都藏了 } from './藏.js';
@@ -41,8 +41,8 @@ export function 长河(root, { 点了 } = {}) {
     const 摞高 = Math.max(区.前面 ? 行数(前.length, 区.前面.宽) : 0, ...Object.keys(区.天).map((i) => 行数(那天做完(g, +i).length, 区.天[i].宽))) * 格 - 2;
     const 总高 = Math.ceil((Math.max(44, 高, 摞高) + 16) / 4) * 4, 起 = Math.round((总高 - 高) / 2);
     条们.push(...们);
-    const 共 = p?.段.reduce((n, s) => n + s.按事.共, 0), 好 = p?.段.reduce((n, s) => n + s.按事.好, 0); // 按事数，和项目卡、问答台「进度」同一个数
-    const 做到 = p ? `<span class="segs">${p.段.map((s) => `<i data-s="${段样[s.按事.态] ?? '在做'}"></i>`).join('')}</span>
+    const 事 = p?.段.map(按事) ?? [], 共 = 事.reduce((n, x) => n + x.共, 0), 好 = 事.reduce((n, x) => n + x.好, 0); // 按事数，和项目卡、问答台同一个数
+    const 做到 = p ? `<span class="segs">${事.map((x) => `<i data-s="${段样[x.态] ?? '在做'}"></i>`).join('')}</span>
         <small class="num">${好} / ${共} 件</small>` : '<small>没开进度</small>';
     const 摞 = (件, z) => `<div class="heap" style="left:${z.左}px;width:${z.宽}px">${件.map(方块).join('')}</div>`;
     return `<div class="lane" data-name="${esc(g.项目)}" style="--c:var(--color-group-${g.色});--h:${总高}px"
