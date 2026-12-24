@@ -4,7 +4,7 @@ import { esc } from '../../共用/写法.js';
 import { 造 } from '../../共用/造.js';
 import { 能拖 } from '../共用/拖.js';
 import { 起个名 } from '../共用/改名框.js';
-import { 在楼, 没分类 } from '../共用/楼类.js';
+import { 两头空, 在楼, 没分类 } from '../共用/楼类.js';
 import { 指哪, 板 } from './格.js';
 
 export function 搬家(场, 牌) {
@@ -49,7 +49,7 @@ export function 搬家(场, 牌) {
       const [px, py] = 楼里(点), 格 = 指哪(场.法, px, py), 他 = 格?.楼 && 在楼(本.局, 格.楼), 层 = 格?.楼 ?? x.楼;
       楼.拎(x.名, px, py); 楼.指(格); 圈住(格); 让字(格); 亮楼(层, 格?.类); 楼.电梯(层);
       手.挂.firstElementChild.textContent = `${层}F`;
-      手.挂.lastElementChild.textContent = 格?.加 ? '新开一类' : 他 && 他 !== x ? `和${他.名}对调` : 格?.类 ?? '';
+      手.挂.lastElementChild.textContent = 格?.加 ? '新开一类' : 他 && 他 !== x ? `和${两头空(他.名)}对调` : 格?.类 ?? '';
       手.挂.style.width = 'max-content';
       if (他 && 他 !== x && 上层 !== 层) 楼.蹦(他.名);
       上层 = 层;

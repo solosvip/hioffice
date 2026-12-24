@@ -71,7 +71,7 @@ html, body { height: 100%; min-height: 0; overflow: hidden; }
 .sign small { color: var(--ink-3); font: 600 var(--text-label-md)/16px var(--font-num); }
 .sign.rest { background: linear-gradient(var(--fill) 0 0), var(--paper); box-shadow: none; color: var(--ink-2); cursor: default; }
 [data-narrow] .sign { padding: 0 8px; } /* 一格窄了：牌子只写名字 */
-[data-narrow] .sign small { display: none; }
+.sign small:empty, [data-narrow] .sign small { display: none; } /* 一个都没有的不写 0，也不留它那一格：名字才在正中 */
 .sign[data-on] { background: var(--color-primary); color: var(--color-on-primary); }
 .sign[data-on] small { color: inherit; opacity: 0.7; }
 .sign .kd { overflow: hidden; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-overflow: ellipsis; cursor: text; }

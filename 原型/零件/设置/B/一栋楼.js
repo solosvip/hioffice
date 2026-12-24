@@ -75,7 +75,7 @@ export function 一栋楼({ 本, 左, 冒 }) {
       const el = 留(找('.nos'), `楼${层}`, () => 造(`<p class="no"><b>${层}F</b></p>`));
       放好(el, [井[0] - 48, 井[0] - 8], 段); el.toggleAttribute('data-lived', 住.has(层));
     }
-    左.toggleAttribute('data-slim', 法.小字); 左.toggleAttribute('data-stack', !!法.叠); 左.toggleAttribute('data-narrow', 法.列宽 < 108);
+    左.toggleAttribute('data-slim', 法.小字); 左.toggleAttribute('data-stack', !!法.叠); 左.toggleAttribute('data-narrow', 法.窄);
     for (const x of 从高到低(本.局)) {
       const [上, 下] = 行.get(x.楼), [a, b] = 列.get(x.类 || 没分类), 写 = 法.写.get(x.名), [字左, 字右] = 写在(写.露, 下 - 上 - 板, b - a, 法.叠);
       const 房 = 留(找('.rooms'), `房${x.名}`, () => 造(`<button class="room" data-name="${esc(x.名)}"></button>`));

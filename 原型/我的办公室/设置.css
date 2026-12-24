@@ -55,7 +55,7 @@ html:not(.in-app) #gear .tip kbd { display: none; }
 #settings iframe { opacity: 0; transition: opacity 280ms, transform 420ms var(--ease-move); }
 #settings.ready iframe { opacity: 1; pointer-events: auto; }
 #settings.out iframe { transform: translateY(16px); }
-/* 点开时还没装好：过一小会儿还没好，才说一声（和翻页那一页一样，样子.css） */
+/* 点开时还没装好：平常半秒就好，过了 800 还没好才说一声（说早了，字刚冒头楼就来了，像闪了一下） */
 #settings.on::before {
   content: '正在打开';
   position: absolute;
@@ -64,7 +64,7 @@ html:not(.in-app) #gear .tip kbd { display: none; }
   place-items: center;
   color: var(--ink-3);
   font-size: var(--text-body-md);
-  animation: say 160ms linear 400ms backwards;
+  animation: say 160ms linear 800ms backwards;
 }
 #settings.ready::before { content: none; }
 

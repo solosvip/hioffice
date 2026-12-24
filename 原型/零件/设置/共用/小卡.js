@@ -3,7 +3,7 @@
 //   改一下当场生效，卡不关，跟着那块牌子走；点别处、按 Esc 关上。别处变了只换变了的那一块：手正按着的、写了一半的不动
 import { 头像 } from '../../共用/头像.js';
 import { esc } from '../../共用/写法.js';
-import { 在楼, 没分类, 最低, 最高, 名字行 } from './楼类.js';
+import { 在楼, 没分类, 最低, 最高, 前空, 名字行 } from './楼类.js';
 
 const 一排 = 4, 边 = 16;
 const 勾 = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg>';
@@ -30,7 +30,7 @@ export function 小卡(本, { 锚, 最右 = () => innerWidth }) {
     return Array.from({ length: 几排 }, (_, i) => 几排 - 1 - i).flatMap((排) => Array.from({ length: 一排 }, (_, j) => 最低 + 排 * 一排 + j))
       .map((楼) => {
         if (楼 > 最高) return '<span></span>';
-        const 谁 = 在楼(本.局, 楼), 说 = 谁 === 我 ? '就住这一层' : 谁 ? `住着${谁.名}，点了两家对调` : '空着，点了就搬过去';
+        const 谁 = 在楼(本.局, 楼), 说 = 谁 === 我 ? '就住这一层' : 谁 ? `住着${前空(谁.名)}，点了两家对调` : '空着，点了就搬过去';
         const 记号 = 谁 === 我 ? ' aria-current="true"' : 谁 ? ' data-lived' : '';
         return `<button class="fl" data-floor="${楼}" data-say="${楼} 楼${esc(说)}"${记号} aria-label="${楼} 楼，${esc(说)}">${楼}</button>`;
       }).join('');

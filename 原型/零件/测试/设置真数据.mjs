@@ -151,12 +151,18 @@ await 走几段({
     check(末[0] === '没分类' && 末[1][0] > 次[1][1], '「没分类」在最右，和主楼隔着一道缝', JSON.stringify(法.列));
   },
   拖人对调: async (场) => {
-    const { p } = 场;
+    const { p, check } = 场;
     await 开(场);
     await 拖(p, await 中(p, 房('读书笔记')), await 格中(p, 5, '项目开发'));
     await 查账(场, '拖到有人的楼：两家对调，拖的那家类也换了', { 读书笔记: '5 项目开发', 记账本: '2 项目开发' });
-    await 查话(场, '读书笔记搬到 5 楼，和记账本对调了，读书笔记归到「项目开发」了');
+    await 查话(场, '读书笔记搬到 5 楼，和记账本对调了，归到「项目开发」了');
     await 查画面(场, '画面跟着换过来');
+    // 「知识库」空了，牌子上没有数：名字还在牌子正中
+    const 歪 = await p.evaluate(() => [...document.querySelectorAll('.sign')].map((e) => {
+      const 牌 = e.getBoundingClientRect(), 字 = [...e.querySelectorAll('.kd, span, small')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+      return [e.textContent, Math.round(Math.min(...字.map((r) => r.left)) - 牌.left - (牌.right - Math.max(...字.map((r) => r.right))))];
+    }).filter(([, 差]) => Math.abs(差) > 1));
+    check(!歪.length, '招牌上的字左右留的一样多', JSON.stringify(歪));
     await p.click('#say button');
     await 查账(场, '点「撤销」：两家和类都回去', { 读书笔记: '2 知识库', 记账本: '5 项目开发' });
     await 查话(场, '改回来了');

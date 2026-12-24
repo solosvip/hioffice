@@ -19,6 +19,20 @@
       const { 楼层表, 分类们 } = await (await fetch('/api/board')).json();
       return 名 ? `${楼层表[名].楼} ${楼层表[名].分类}` : 分类们.join();
     };
+    // 3D 画出来没有：看一阵画布上有多少地方不是空的。GitHub 的 Mac 是虚拟机，画不画得出来要看它说什么
+    window.画了 = (框) => new Promise((好) => {
+      const 布 = 框.contentDocument.querySelector('canvas'), 笔 = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }).getContext('2d');
+      const 芯 = 布.getContext('webgl2'), 卡 = 芯.getExtension('WEBGL_debug_renderer_info');
+      let 回 = 0, 多 = 0;
+      const 看 = () => {
+        笔.clearRect(0, 0, 64, 64);
+        笔.drawImage(布, 0, 0, 64, 64);
+        多 = Math.max(多, 笔.getImageData(0, 0, 64, 64).data.filter((v, i) => i % 4 === 3 && v > 0).length);
+        if (++回 < 12) return 框.contentWindow.requestAnimationFrame(看);
+        好(`3D ${多 ? `画出来了，占 ${Math.round(多 / 40.96)}%` : '没画出来，只有字'}；显卡 ${卡 ? 芯.getParameter(卡.UNMASKED_RENDERER_WEBGL) : '不知道'}`);
+      };
+      框.contentWindow.requestAnimationFrame(看);
+    });
     // 亮好了、名字都写全了（没被截、没叠在一起）、招牌都在左边那一块里
     window.看楼 = () => {
       if (!document.getElementById('settings').classList.contains('ready')) return '还没露出来';
@@ -34,10 +48,10 @@
   步: [
     ['等到', () => document.querySelectorAll('.page.ready').length === 3], ['等', 0.5],
     ['录', '设置-点齿轮', ['点', () => document.getElementById('gear')], 1600],
-    ['该', '点齿轮：左边换成那栋楼，名字都写全', () => 看楼()], ['等', 0.5], ['拍', '设置-1579'],
+    ['该', '点齿轮：左边换成那栋楼，名字都写全', () => 看楼()], ['等', 0.5], ['拍', '设置-1579'], ['问', () => 画了(document.querySelector('#settings iframe'))],
     ['录', '设置-拖小人', ['拖', () => 房('读书笔记'), () => 格(8, '探索研究')], 700],
     ['该', '抓起小人放到 8 楼「探索研究」：看板存成了', async () => (await 存的('读书笔记')) === '8 探索研究' || 存的('读书笔记')],
-    ['该', '底下说改了什么', () => 说的() === '读书笔记搬到 8 楼了，读书笔记归到「探索研究」了' || 说的()],
+    ['该', '底下说改了什么', () => 说的() === '读书笔记搬到 8 楼了，归到「探索研究」了' || 说的()],
     ['等', 0.5], ['拍', '设置-换了窗'],
     ['按', '⌘z'], ['该', '⌘Z：楼层和分类都回去', async () => (await 存的('读书笔记')) === '2 知识库' || 存的('读书笔记')],
     ['等', 0.8], ['录', '设置-拖招牌', ['拖', () => 牌('知识库'), () => 牌('探索研究')], 700],

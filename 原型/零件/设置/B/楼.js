@@ -84,7 +84,7 @@ export function 盖楼(host) {
     [宽, 高] = [w, h];
     renderer.setSize(w, h, false);
     renderer.domElement.style.cssText = `width:${w}px;height:${h}px`;
-    日.position.set(w / 2 - 760, 240, 1700);
+    日.position.set(w / 2 - 1000, 1000 - h / 2, 1700); // 左上 45° 照下来，窗口多大都一样斜
     日.target.position.set(w / 2, -h / 2, 0);
     光.subVectors(日.position, 日.target.position);
     对镜头();
