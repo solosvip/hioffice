@@ -1,4 +1,4 @@
-// 极简版的左边（工单 35、37）：长河铺满，哪种窗口都不横着多出来、滚到底看得全，开关和剩下的四张标签各站各的；段多件多的路线图待在卡片里；
+// 极简版的左边（工单 35、37）：长河铺满，哪种窗口都不横着多出来、不伸到话筒底下、滚到底看得全，开关和五张标签各站各的；段多件多的路线图待在卡片里；
 // 点侧栏、点长河，两边说的是同一组；连不上问答台时照实说。怎么换过来的在 两版真数据.mjs，长河自己写什么在 长河真数据.mjs。
 // node 原型/零件/测试/极简左边.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查极简」会跑它）
 import { 走几段, 样例, 河框, 到头 } from './走查底子.mjs';
@@ -57,26 +57,34 @@ await 走几段({
       const 位 = await p.evaluate(() => {
         const 方 = (e) => e.getBoundingClientRect(), 碰 = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
         const 开关 = 方(document.getElementById('mode')), 侧 = 方(document.querySelector('#scene iframe').contentDocument.getElementById('content'));
-        const 签们 = [...document.querySelectorAll('.tab:not([data-away])')], 签 = 签们.map(方), 竖 = 签[1].top > 签[0].top + 9;
-        const 隔 = new Set(签.slice(1).map((r, i) => Math.round(竖 ? r.top - 签[i].bottom : r.left - 签[i].right))); // 收走一张，剩下的合拢了没有
+        const 签们 = [...document.querySelectorAll('.tab')], 签 = 签们.map(方), 竖 = 签[1].top > 签[0].top + 9;
+        const 隔 = new Set(签.slice(1).map((r, i) => Math.round(竖 ? r.top - 签[i].bottom : r.left - 签[i].right)));
         const 歪 = 签们.filter((张, i) => { // 名字和件数都在自己那张标签里，横排时踩着同一条中线
           const 字 = [...张.querySelectorAll('.name b, .n[data-on]')].map(方), 框 = 签[i];
           return 字.some((r) => r.top < 框.top + 4 || r.bottom > 框.bottom - 4 || r.left < 框.left || r.right > 框.right)
             || (!竖 && 字.some((r) => Math.abs((r.top + r.bottom) / 2 - 框.top - 20) > 1));
         });
-        return { 碰: 签.some((r) => 碰(开关, r)) || 碰(开关, 侧), 出: 开关.right > innerWidth || 开关.bottom > innerHeight || 开关.width < 40,
-          底: innerHeight - 开关.bottom, 右: innerWidth - 开关.right, 隔: [...隔].join('、'), 歪: 歪.map((张) => 张.dataset.id).join('、') };
+        const 最窄 = innerWidth < 600 ? 0 : 40;
+        return { 碰: 签.some((r) => 碰(开关, r)) || 碰(开关, 侧), 出: 开关.right > innerWidth || 开关.bottom > innerHeight || 开关.width < 最窄,
+          底: innerHeight - 开关.bottom, 右: innerWidth - 开关.right, 隔: [...隔].join('、'), 歪: 歪.map((张) => 张.dataset.id).join('、'),
+          筒顶: 方(document.querySelector('.mic')).top };
       });
-      const 量 = await 会.locator(河框).evaluate((框) => {
-        const d = 框.contentDocument.documentElement, 卷 = 框.parentNode, 末 = 框.contentDocument.querySelector('.route').getBoundingClientRect();
-        卷.scrollTop = 1e6;
-        const 底 = 框.getBoundingClientRect().top + 末.bottom, 出 = 底 - 卷.getBoundingClientRect().bottom;
-        卷.scrollTop = 0;
-        return { 横: d.scrollWidth - 框.clientWidth, 切: d.scrollHeight - 框.offsetHeight, 出: Math.round(出) };
-      });
-      check(!位.碰 && !位.出, `${w}×${h}：开关整个在窗口里，不压标签和侧栏`, `离底 ${位.底}，离右 ${位.右}`);
-      check(位.隔 === '4' && !位.歪, `${w}×${h}：收走一张以后，剩下四张还是挨着，各隔 4；名字和件数都站在自己那张正中`, `隔 ${位.隔} ${位.歪}`);
+      const 量 = await 会.locator(河框).evaluate(async (框, 筒顶) => {
+        const d = 框.contentDocument.documentElement, 卷 = 框.parentNode, 底 = (e) => e.getBoundingClientRect().bottom;
+        const 藏着 = Math.min(32, 卷.scrollHeight - 卷.clientHeight);
+        const 滚到 = async (多少) => { // 上、下两头各淡了多长
+          卷.scrollTop = 多少;
+          await new Promise((好) => { requestAnimationFrame(() => requestAnimationFrame(好)); });
+          return ['--up', '--down'].map((x) => Math.round(parseFloat(卷.style.getPropertyValue(x)))).join();
+        };
+        const 尾 = await 滚到(1e6), 出 = 框.getBoundingClientRect().top + 底(框.contentDocument.querySelector('.route')) - 底(卷), 头 = await 滚到(0);
+        return { 横: d.scrollWidth - 框.clientWidth, 切: d.scrollHeight - 框.offsetHeight, 出: Math.round(出), 离筒: Math.round(筒顶 - 底(卷)),
+          淡对了: 头 === `0,${藏着}` && 尾 === `${藏着},0`, 头, 尾 };
+      }, 位.筒顶);
+      check(!位.碰 && !位.出, `${w}×${h}：开关整个在窗口里（手机那么窄不放），不压标签和侧栏`, `离底 ${位.底}，离右 ${位.右}`);
+      check(位.隔 === '4' && !位.歪, `${w}×${h}：五张标签挨着，各隔 4；名字和件数都站在自己那张正中`, `隔 ${位.隔} ${位.歪}`);
       check(量.横 <= 0 && 量.切 <= 0 && 量.出 <= 0, `${w}×${h}：长河不横着多出来，滚到底看得全`, JSON.stringify(量));
+      check(量.离筒 >= 8 && 量.淡对了, `${w}×${h}：长河到话筒上面就收住；哪头还有没看到的，哪头淡掉一截，到头全露出来`, JSON.stringify(量));
     }
   },
 

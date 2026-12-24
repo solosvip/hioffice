@@ -238,6 +238,9 @@ const 每样都摆 = async ({ p, w, h, check, 摆上 }) => {
 };
 
 const 打不了字 = async ({ p, check, 等, 重开, 框 }) => {
+  await 重开('没开着');
+  const 纸上 = await p.locator('.sheet').innerText();
+  check(await 框.isHidden() && 纸上.split('没开着').length === 2, '总控没开着：只说一遍，打字的地方写着它来了能干什么', (await p.locator('.shut').innerText()).replace(/\s+/g, ' '));
   for (const 名 of ['等你点', '缺程序']) {
     const { 等什么 } = await 重开(名);
     check(await 框.isHidden() && (await p.locator('.shut span').textContent()) === 等什么, `${名}：打不了字，写着 ${等什么.slice(0, 12)}…`);
@@ -333,13 +336,42 @@ const 由谁当 = async ({ p, 写, check, 等, 重开 }) => {
   check(await p.locator('.role-menu').isHidden(), '收起话筒，单子也收了：再点开不会还摊着');
 };
 
+// 在会场里打开一件事来答：面板一直铺到窗口底，「提交给 AI」就在话筒那一带。话筒沉到窗口底下让开，要用时按斜杠照样叫得出来
+const 答题时 = async ({ p, 会, 台上, check, 筒 }) => {
+  await 会.locator('#content .card').first().waitFor({ timeout: 30000 }); await 停稳(p);
+  const 看 = () => p.evaluate(() => {
+    const 筒 = document.querySelector('.mic'), r = 筒.getBoundingClientRect(), 看得见 = getComputedStyle(筒).visibility === 'visible';
+    return 看得见 && r.top >= 0 && r.bottom <= innerHeight ? `站在 ${Math.round(r.left)},${Math.round(r.bottom)}` : !看得见 && r.top >= innerHeight ? '沉下去了' : '半露着';
+  });
+  const 原来 = await 看(), 走 = [];
+  const 等样 = async (要开着题) => { // 题开、关了，话隔一层捎出来，等话筒动完再看
+    await p.waitForFunction((要) => document.querySelector('.mic').hasAttribute('data-aside') === 要, 要开着题, { timeout: 5000 }).catch(() => {});
+    await 停稳(p); 走.push(await 看());
+  };
+  await 会.locator('#content .card .c-open').first().click(); // 侧栏头一段就是在等你的：点开就把那件事摆到左边
+  await 等样(true);
+  const 题 = await 会.locator('.answer').boundingBox(), 占着 = await 台上('!!m.answer.current');
+  await p.keyboard.press('/'); await 停稳(p); 走.push((await 看()).startsWith('站在') ? '叫出来了' : '没出来');
+  await p.keyboard.press('Escape'); await 等样(true);
+  await p.keyboard.press('Escape'); await 等样(false);
+  check(占着 && 走.join() === `沉下去了,叫出来了,沉下去了,${原来}`, '开着一件事来答：话筒沉下去让开；按斜杠叫得出来，收起又沉回去；关了题它回到原处', `${原来} → ${走.join(' → ')}`);
+  await p.keyboard.press('Escape'); await 会.locator('#content[data-mode="all"]').waitFor();
+  await p.setViewportSize({ width: 980, height: 1250 }); await 停稳(p);
+  const 底下 = await 看();
+  await 会.locator('#content .card .c-open').first().click(); await 会.locator('.answer').waitFor(); await p.waitForTimeout(400); await 停稳(p);
+  check(await 看() === 底下 && await 筒.isVisible(), '上下排时话筒站在标签那一条里，本来就不挡着：开着题也不动', `${底下} → ${await 看()}；题 ${JSON.stringify(题)}`);
+};
+
 const 翻册子 = async ({ p, check, 断开, 态, 开, 摆上 }) => {
   await 摆上('话很长');
   const 挤 = [], 退 = [];
-  for (const 号 of ['动态', '用量', '早会']) for (const 开着 of [true, false]) {
-    await p.evaluate((x) => window.__办公室.去(x), 号); await 开(开着);
-    挤.push(...(await p.evaluate(量)).map((x) => `${号} ${x}`));
-    if (拍到 && 号 === '动态') await p.screenshot({ path: `${拍到}/翻到动态-${开着 ? '点开' : '收着'}-1440.jpg`, quality: 82 });
+  for (const 号 of ['动态', '用量', '早会']) {
+    await p.evaluate((x) => window.__办公室.去(x), 号);
+    for (const 开着 of [true, false]) {
+      await 开(开着);
+      挤.push(...(await p.evaluate(量)).map((x) => `${号} ${x}`));
+      if (拍到 && 号 === '动态') await p.screenshot({ path: `${拍到}/翻到动态-${开着 ? '点开' : '收着'}-1440.jpg`, quality: 82 });
+    }
   }
   check(!挤.length, '册子翻到哪一页，话筒都站在会场正中，点开不压到册子', 挤.join('；'));
   await p.evaluate(() => window.__办公室.去('用量')); await 开(true);
@@ -358,6 +390,7 @@ const 少动 = { 间: { reducedMotion: 'reduce' } };
 await 走几段({ // 久的写在前面
   '嵌着的几块': 段(1, 嵌着的几块, { 整页: true }),
   混进来的: 段(1, 混进来的, { 整页: true, 许错: true }),
+  答题时: 段(1, 答题时, { 整页: true }),
   ...Object.fromEntries(窗们.map(([w, h], i) => [`每样都摆：${w}×${h}`, 段(i, 每样都摆, 少动)])),
   翻册子: 段(1, 翻册子),
   说一句: 段(1, 说一句, { 许错: true }),

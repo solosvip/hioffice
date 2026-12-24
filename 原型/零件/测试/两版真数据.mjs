@@ -1,9 +1,10 @@
-// 「标准 / 极简」两版（工单 35、37）：拨右下角的开关、点「动态」、按 2 都是换到极简——小人全收走，左边铺满长河，那张标签也收起来；
-// 拨回来，小人落回座位。两版的右边一模一样，都站在早会侧栏那块玻璃上，翻来翻去左边一点不动。拨在哪边记得住。左边铺满以后怎么摆，在 极简左边.mjs。
+// 「标准 / 极简」两版（工单 35、37）：拨右下角的开关、点第二张标签、按 2 都是换左边——换到极简，小人全收走，左边铺满长河，第二张标签在原地
+// 从「动态」换成「会场」；再换回来，小人落回座位。两版的右边一模一样，都站在早会侧栏那块玻璃上，五张标签一张不挪，翻来翻去左边一点不动。
+// 拨在哪边记得住。左边铺满以后怎么摆，在 极简左边.mjs。
 // node 原型/零件/测试/两版真数据.mjs（要先装浏览器控制工具，见 README；工具/跑检查.sh 的「走查两版」会跑它）
 import { 走几段, 里面, 框在, 停稳, 到头, 两版 } from './走查底子.mjs';
 
-const 三页 = ['用量', '出问题', '定时'];
+const 三页 = ['用量', '出问题', '定时'], 标准时 = '进行中,动态,用量,出问题,定时', 极简时 = '进行中,会场,用量,出问题,定时'; // 后两样：五张标签上写着什么
 const 方 = (哪) => 哪.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
 const 记着的 = (p) => p.evaluate(() => localStorage.getItem('hioffice.版'));
 // 左边报的一串数，差不到百分之一都算没动：镜头滑到离终点千分之二就停下，再取一次景会补上那一点，画面上差不到十分之一个像素
@@ -77,15 +78,14 @@ await 走几段({
     check(!两样的.length, '两版的右边一模一样：玻璃、里面那一页、每张白卡片都在同一个地方', 两样的.map((号) => `${号} ${标准的.在[号]} → ${极简的.在[号]}`).join('；'));
   },
 
-  // —— 手机那么窄：五张标签都在时放不下开关，拨过去少了一张才放得下——得拨得回来 ——
-  手机那么窄: [{ 版: '极简', 大小: [390, 844] }, async ({ p, 拨, 到极简, 到标准, 标签们, check }) => {
+  // —— 手机那么窄：站不下开关，点第二张标签来回换 ——
+  手机那么窄: [{ 版: '极简', 大小: [390, 844] }, async ({ p, 到极简, 到标准, 标签们, check }) => {
     await 到极简();
-    await 拨('标准');
-    await 到标准(); await 到头(p);
-    check(!(await p.locator('#mode').isVisible()) && await 标签们() === '早会,动态,用量,出问题,定时', '390 宽：标准时五张标签占满，不放开关', await 标签们());
-    await p.locator('#tab-动态').click();
-    await 到极简(); await 到头(p);
-    check(await p.locator('#mode').isVisible() && await 标签们() === '早会,用量,出问题,定时', '390 宽：点「动态」拨过去，开关站在空出来的地方，拨得回来', await 标签们());
+    check(!(await p.locator('#mode').isVisible()), '390 宽：五张标签占满，不放开关');
+    await p.locator('#tab-动态').click(); await 到标准(); await 到头(p);
+    const 回来 = await 标签们();
+    await p.locator('#tab-动态').click(); await 到极简(); await 到头(p);
+    check(回来 === 标准时 && await 标签们() === 极简时, '390 宽：点第二张换回标准，再点又到极简', `${回来} → ${await 标签们()}`);
   }],
 
   // —— 记得住 ——
@@ -96,13 +96,22 @@ await 走几段({
     check(await 在哪版() === '极简' && await 会.locator('#people canvas').count() === 0, '关掉再开：还是极简，3D 那一套从头到尾没装', await 左边());
   },
 
-  // —— 点「动态」就是换到极简；键盘照剩下的四张数 ——
-  点动态: async ({ p, 会, 在哪版, 标签们, 翻在, 左边, 到极简, check }) => {
+  // —— 点「动态」就是换到极简；五张标签一张都不挪，数字键也不变 ——
+  点动态: async ({ p, 会, 在哪版, 标签们, 签在, 翻在, 左边, 到极简, check }) => {
     await 会.locator('#people canvas').waitFor({ timeout: 30000 });
-    check(await 在哪版() === '标准' && await 标签们() === '早会,动态,用量,出问题,定时', '头一回打开是标准：五张标签', await 标签们());
+    check(await 在哪版() === '标准' && await 标签们() === 标准时, '头一回打开是标准：第二张标签写着「动态」', await 标签们());
     await p.locator('#tab-定时').click();
     const 定时在 = async () => { await 里面(p, '定时').locator('.card').first().waitFor({ timeout: 30000 }); await 到头(p); return 方(框在(p, '定时')); };
-    const 换之前 = await 定时在();
+    const 换之前 = await 定时在(), 签 = await 签在();
+    await p.evaluate(() => { // 一帧一帧记：五张标签站过哪些地方
+      window.__站过 = new Set();
+      const 在 = (x) => { const r = x.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); };
+      const 记 = () => {
+        window.__站过.add([...document.querySelectorAll('#tabs .tab')].map(在).join(' '));
+        if (!window.__够了) requestAnimationFrame(记);
+      };
+      记();
+    });
     await 会.locator('body').evaluate(() => { // 一帧一帧记：左边最实的那一层有多实
       window.__实 = [];
       const 记 = () => {
@@ -112,25 +121,25 @@ await 走几段({
       };
       requestAnimationFrame(记);
     });
-    await p.locator('#tab-动态').dblclick(); // 连点两下：第二下不能落到顶上来的「用量」上
-    check(await 在哪版() === '极简' && await 翻在() === '早会', '点「动态」：开关滑到「极简」，右边回「进行中」；手快连点两下也不会误开「用量」', `${await 在哪版()} ${await 翻在()}`);
+    await p.locator('#tab-动态').dblclick(); // 连点两下：只算一下，不能又换回去
+    check(await 在哪版() === '极简' && await 翻在() === '早会', '点「动态」：开关滑到「极简」，右边回「进行中」；手快连点两下也只换一次', `${await 在哪版()} ${await 翻在()}`);
     await 到极简();
     const 实 = await 会.locator('body').evaluate(() => { window.__够了 = true; return window.__实; });
     check(Math.min(...实) >= 0.4, '换过去的时候左边一刻也不空：旧的还在，新的才盖上来', `${实.length} 帧里最淡的一帧 ${Math.min(...实).toFixed(2)}`);
     check(await 左边() === '画布 0，长河 1，层 1', '小人那一套 3D 整个收走，换成长河', await 左边());
     await 到头(p);
-    check(await 标签们() === '早会,用量,出问题,定时', '「动态」就在左边铺着，标签剩四张', await 标签们());
-    check(await p.evaluate(() => document.getElementById('tab-动态').inert), '收起来的那张，键盘和读屏也走不到');
+    const 站过 = await p.evaluate(() => { window.__够了 = true; return [...window.__站过]; });
+    check(await 标签们() === 极简时 && 站过.length === 1 && 站过[0] === 签, '第二张标签在原地换成「会场」，从头到尾五张标签一张都没挪过', `${await 标签们()}；站过 ${站过.length} 种`);
     check(!(await 会.locator('.waits').isVisible()), '顶上那一叠不摆了：在等你的写在侧栏里');
     // 连点的第二下可能点进左边那个框，键就按在框里、再捎到外面来（共用/捎话.js），要隔一小会儿：等它真的翻到
     const 翻到了 = (号) => p.waitForFunction((号) => window.__办公室.现 === 号, 号, { timeout: 5000 }).then(() => true, () => false);
     const 焦点 = await p.evaluate(() => document.activeElement.title || document.activeElement.id || document.activeElement.tagName);
-    await p.keyboard.press('2');
-    const 二 = await 翻到了('用量');
+    await p.keyboard.press('3');
+    const 三 = await 翻到了('用量');
     await p.keyboard.press('Escape');
     const 退 = await 翻到了('早会');
-    check(二 && 退, '按 2 是第二张标签「用量」，Esc 回「进行中」', `${await 翻在()}，焦点在 ${焦点}`);
-    await p.keyboard.press('4');
+    check(三 && 退, '数字键两版一样：按 3 都是「用量」，Esc 回「进行中」', `${await 翻在()}，焦点在 ${焦点}`);
+    await p.keyboard.press('5');
     const 换之后 = await 翻到了('定时') && await 定时在();
     check(换之前 === 换之后, '换过去以后，右边那一页还在原来的地方，一像素不差', `${换之前} → ${换之后}`);
   },
@@ -143,19 +152,18 @@ await 走几段({
 
   快拨停在标准: [{ 版: '极简' }, 快拨('标准', '画布 1，长河 0，层 1')],
 
-  // —— 标签刚换过位置的那一下：鼠标底下、数字键上都已经是别的了，先不认 ——
-  手快连按: async ({ p, 会, 翻在, check }) => {
+  // —— 用键盘换：2 来回换；方向键走到第二张先停着，回车才换 ——
+  用键盘换: async ({ p, 会, 在哪版, check }) => {
     await 会.locator('#people canvas').waitFor({ timeout: 30000 });
-    const 手快 = await p.evaluate(() => { // 两下写在一起，谁的电脑慢都一样快
-      const 按2 = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
-      按2(); 按2();
-      document.getElementById('tab-用量').click();
-      return [document.getElementById('mode').dataset.on, window.__办公室.现].join();
-    });
-    check(手快 === '极简,早会', '按 2 也是换到极简；紧跟着再按 2、再点标签，那一下不算', 手快);
-    await p.waitForTimeout(400);
+    for (let i = 0; i < 4; i++) await p.keyboard.down('2'); // 不松手接着按下，就是按住不放；每下都算的话，四下又换回去了
+    await p.keyboard.up('2');
+    check(await 在哪版() === '极简', '按 2 换到极简；按住不放只算一下，不来回闪', await 在哪版());
+    await p.locator('#tab-早会').focus(); await p.keyboard.press('ArrowDown');
+    const 停在 = [await p.evaluate(() => document.activeElement.id), await 在哪版()].join();
+    await p.keyboard.press('Enter');
+    const 回车后 = await 在哪版();
     await p.keyboard.press('2');
-    check(await 翻在() === '用量', '过一会儿就照常认了', await 翻在());
+    check(停在 === 'tab-动态,极简' && 回车后 === '标准' && await 在哪版() === '极简', '方向键走到第二张只是停在上面，按回车才换；再按 2 又换过去', `${停在}；${回车后}`);
   },
 
   快拨停在极简: 快拨('极简', '画布 0，长河 1，层 1'),
@@ -174,7 +182,7 @@ await 走几段({
     await p.locator('#mode button[aria-checked="true"]').focus();
     await p.keyboard.press('ArrowUp');
     await 到标准(); await 停稳(p);
-    check(await 左边() === '画布 1，长河 0，层 1' && await 标签们() === '早会,动态,用量,出问题,定时', '拨回标准（按上箭头）：小人回来，长河收走，五张标签', `${await 左边()}；${await 标签们()}`);
+    check(await 左边() === '画布 1，长河 0，层 1' && await 标签们() === 标准时, '拨回标准（按上箭头）：小人回来，长河收走，第二张标签又写「动态」', `${await 左边()}；${await 标签们()}`);
     check(await 会.locator('.waits').isVisible() && await 翻在() === '早会', '顶上那一叠也回来了，右边停在「进行中」', await 翻在());
     const 淡 = await 会.locator('body').evaluate(() => window.__淡);
     check(淡.join() === 'true', '小人搭好了那一叠才淡进来，不先压在左边第一行上', `淡了 ${淡.length} 回：${淡.join()}`);

@@ -46,7 +46,7 @@ export function 说话框(host, 总, { 提示 = '跟总控说' } = {}) {
     if (document.activeElement === box) 该还 = true;
     host.dataset.s = 态;
     box.placeholder = { 忙: '它在忙，说了先排着', 正在开: '它正在来，先写着', 断了: '连上了才能说，先写着' }[态] ?? 提示;
-    选('.shut span').textContent = 等什么 || (态 === '等准' ? '它在 Rex 里等你点' : '总控没开着');
+    选('.shut span').textContent = 等什么 || (态 === '等准' ? '它在 Rex 里等你点' : '它来了，就能在这儿说话'); // 没开着，上面的名字旁边写着了
     看.hidden = !可看 && 态 !== '等准'; 叫.hidden = 态 === '等准';
     合身();
     if (说不了.includes(态)) { 等它来 = false; return; }

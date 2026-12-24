@@ -1,6 +1,6 @@
 // 我的办公室：会场铺满整窗，右边是早会自己那条侧栏，玻璃边上竖着五张标签（用户 2026-12-23 从三种摆法里挑的，工单 32）。
 // 「进行中」就是侧栏自己；翻到用量、出问题、定时，那一页站到同一块玻璃上：旧的字淡掉、新的淡进来，别的都不动（工单 37）。
-// 点「动态」是换成极简：小人收走，长河铺到左边，这张标签也收起来。和拨右下角的开关是一回事（两版.js）。
+// 点「动态」是换成极简：小人收走，长河铺到左边，这张标签在原地换成「会场」，再点就换回来。和拨右下角的开关是一回事（两版.js）。
 import { live } from '../办公楼/office/feed.js';
 import { 五块, 嵌早会, 装块 } from './五块.js';
 import { 递进去 } from '../零件/共用/捎话.js';
@@ -13,18 +13,18 @@ import { 算要紧 } from './算要紧.js';
 import { 两版 } from './两版.js';
 import { 玻璃, 里面, 标签, 版式, 是竖的, 并排, 筒宽 } from './摆.js';
 
-const 号们 = 五块.map((x) => x.号), 首 = 号们[0], 左边的 = '动态'; // 左边的：不在右边翻，看它就是拨到极简
+const 号们 = 五块.map((x) => x.号), 首 = 号们[0], 左边的 = '动态'; // 左边的：不在右边翻，点它是把左边换成另一种
 const 叶 = document.getElementById('leaf'), 场 = document.getElementById('scene'), 根 = document.documentElement;
 const 宽 = () => innerWidth, 高 = () => innerHeight;
 
 const 想看 = decodeURIComponent(location.hash.slice(1));
 const 版 = 两版(document.getElementById('mode'), 换版, 想看 === 左边的 ? '极简' : undefined);
-const 画什么 = () => (版.极简 ? '长河' : '会场'), 有的 = () => 号们.filter((x) => x !== 左边的 || !版.极简);
+const 画什么 = () => (版.极简 ? '长河' : '会场');
 let 现 = 号们.includes(想看) && 想看 !== 左边的 ? 想看 : 首;
 const 筒在会场 = () => !是竖的(宽(), 高()); // 上下排时话筒站在玻璃下面，会场不用给它留地方
 const 会 = 嵌早会(场, { inset: 玻璃(宽(), 高()).让, show: 现 === 首, mic: 筒在会场(), lay: 版式(宽(), 高()), look: 画什么() });
 const 筒 = 话筒(live ? 真总控() : 假总控()); // 假的只会背台词：只给没有看板服务、单独打开的原型用
-const 签们 = 摆标签(document.getElementById('tabs'), 点);
+const 签们 = 摆标签(document.getElementById('tabs'), 去);
 跟着料((料们) => 签们.写(算要紧(料们)));
 
 // —— 用量、出问题、定时：每块一页，装好了藏着，翻到就在，不用等 ——
@@ -57,19 +57,26 @@ function 翻到(号) {
   if (页们.has(号)) 装(页们.get(号));
 }
 function 去(号) {
-  if (号 === 左边的) return 版.拨('极简');
+  if (号 === 左边的) return 版.拨(版.极简 ? '标准' : '极简');
   if (号 === 现 || !号们.includes(号)) return;
   现 = 号;
   会.让({ show: 号 === 首 });
   签们.选(号);
   翻到(号);
 }
-// 在会场里点了小人、或点了「查看」：翻回「进行中」，那一组的事写在那儿
-addEventListener('message', (e) => { if (e.source === 会.框.contentWindow && e.data?.早会 === '看组') 去(首); });
+// 早会那边捎来的。看组：点了小人、或点了「查看」，翻回「进行中」，那一组的事写在那儿；
+// 答题：题打开着，话筒让到窗口底下，不压着「提交给 AI」那一排。上下排时它本来就不站在会场里，不用让
+let 答着 = false;
+const 让筒 = () => 筒.让(答着 && 筒在会场());
+addEventListener('message', (e) => {
+  if (e.source !== 会.框.contentWindow) return;
+  if (e.data?.早会 === '看组') 去(首);
+  if (e.data?.早会 === '答题') { 答着 = !!e.data.开; 让筒(); }
+});
 
 // —— 摆：窗口多大、哪一版，各样东西就在哪 ——
 function 摆全() {
-  const W = 宽(), H = 高(), { 让, 面, 会场 } = 玻璃(W, H), 一条 = 并排(W, H), 签位 = 标签(W, H, 有的().length), 位 = 里面(W, H);
+  const W = 宽(), H = 高(), { 让, 面, 会场 } = 玻璃(W, H), 一条 = 并排(W, H), 签位 = 标签(W, H), 位 = 里面(W, H);
   根.dataset.form = 是竖的(W, H) ? 'tall' : 'wide';
   根.toggleAttribute('data-row', 一条);
   根.style.setProperty('--mic-w', 一条 ? `${筒宽}px` : '');
@@ -86,6 +93,7 @@ function 摆全() {
   }
   会.让({ inset: 让, mic: 筒在会场(), lay: 版式(W, H), look: 画什么() });
   签们.摆(签位);
+  让筒();
 }
 // 开场、窗口变大变小：直接到位，不做动作
 function 重摆() {
@@ -94,25 +102,22 @@ function 重摆() {
   叶.getBoundingClientRect();
   requestAnimationFrame(() => 根.classList.remove('still'));
 }
-// 拨成极简或标准：左边换一种画法，「动态」那张标签收起来、长回来，右边都回「进行中」
-let 挪过 = -Infinity;
+// 拨成极简或标准：左边换一种画法，第二张标签跟着换字，右边都回「进行中」
 function 换版() {
-  挪过 = performance.now();
-  签们.留(有的());
+  签们.左边是(画什么());
   去(首);
   摆全();
 }
-签们.留(有的()); 签们.选(现); 翻到(现);
+签们.左边是(画什么()); 签们.选(现); 翻到(现);
 重摆();
 addEventListener('resize', 重摆);
 
-// —— 点标签、按 1～5 翻到那一页。标签刚收起一张、长回一张时，鼠标底下和数字键上都换成了别的：先不认，连点两下不会误开「用量」 ——
-function 点(号) { if (performance.now() - 挪过 > 300) 去(号); }
+// —— 键盘：1～5 翻到那一张标签（2 是换左边）——
 // Esc 一次退一层：右边翻着别的，先回「进行中」；已经在了，才关掉开着的题、请台上的人回座位（早会自己管）。
 // 焦点在外面、在会场里、在哪一页里，都是这个顺序。话筒开着时 Esc 归它
 function 按键(键) {
   if (键 === 'Escape') { if (现 === 首) 递进去(会.框, 键); else 去(首); }
-  else if (/^[1-5]$/.test(键)) 点(有的()[键 - 1]);
+  else if (/^[1-5]$/.test(键)) 去(号们[键 - 1]);
 }
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.target.closest?.('input, textarea')) return;
