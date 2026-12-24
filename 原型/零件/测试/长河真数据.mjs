@@ -62,7 +62,7 @@ check(抓(/<li data-s="([^"]*)"/g) === '做完｜等你｜一半｜在做｜没�
 check(卡.includes('<li class="unit">工单</li>') && 卡.includes('等你试或定<b class="num">3</b>') && !/>等你<b/.test(卡), '图例写明数的是工单，橙的那项不和「在等你」一个叫法');
 // 示例数据没有「事」这一层：一张单当一件事，照样画得出来
 const 示例卡 = 路线图({ 项目: '相册' }, { 段: [{ 名: '示例段', 态: '在做', 件: [单('示例段', '做完'), 单('示例段', '可做')] }], 件: [单('示例段', '做完')] }, '');
-check(示例卡.includes('<small>1 / 2 件</small>'), '没给按事的数（示例数据）也画得出来', 示例卡.match(/<small>[^<]*<\/small>/)?.[0]);
+check(示例卡.includes('<li data-s="在做"') && 示例卡.includes('<small>正在做</small>'), '没给按事的数（示例数据）也画得出来', 示例卡.match(/<small>[^<]*<\/small>/)?.[0]);
 
 const 坏 = res.filter((x) => !x).length;
 console.log(坏 ? `\n${坏} 条没通过` : `\n全部 ${res.length} 条通过`);
