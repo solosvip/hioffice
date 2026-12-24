@@ -18,7 +18,7 @@ import 总控的家
 from 人手 import 人手
 from 对话记录 import 留, 记录本
 from 总控送话 import 去原话, 此刻, 洗, 账, 验号
-from 总控连线 import Rex没开, 不成, 会话名, 模型们, 编号样, 连Claude, 连Rex, 没这一格
+from 总控连线 import Rex没开, 不成, 模型们, 活着, 编号样, 连Claude, 连Rex, 没这一格
 from 日志 import 记
 
 默认由谁 = {'工具': 'Claude Code', '模型': 'Opus'}
@@ -30,18 +30,6 @@ from 日志 import 记
 没看到 = '它还没看到这句就被关掉了。要它做，再说一遍。'
 没留话 = '它停下来了，没留下回答。'
 一开就退 = '它一开就退了，点「去看」看它最后说了什么'
-没到 = {'没窗口': f'Rex 的窗口没开着。打开 Rex，点「{会话名}」',
-      '没许': f'你没许 hioffice 带你过去，在 Rex 里点「{会话名}」。想一点就到：系统设置 > 隐私与安全性 > 自动化，打开 hioffice 下面的 Rex',
-      '在问': '系统在问许不许 hioffice 控制 Rex，点「允许」。点完没翻过去的话，再点一次「去看」',
-      '没切成': f'Rex 没翻到它那一格，在 Rex 里点「{会话名}」'}
-
-
-def 活着(进程号):
-    try:
-        os.kill(进程号 or 0, 0)
-    except OSError as e:
-        return isinstance(e, PermissionError)
-    return bool(进程号)
 
 
 class 总控:
@@ -131,7 +119,7 @@ class 总控:
     def _盯着(self):
         while self._等人来():
             with self._错了接着来():
-                self._看一眼(self._该隔())
+                self._看一眼(self._该隔(), 旧的也行=True)
                 self._自己开()
                 self._报()
                 if not self.只看:
@@ -176,13 +164,14 @@ class 总控:
             大 = 0
         return 大, 活着(self.进程号)
 
-    def _看一眼(self, 至多旧=0):
+    def _看一眼(self, 至多旧=0, 旧的也行=False):
+        """旧的也行：谁都没动静，就用别处刚问来的那份名单。平时盯着用；要送话、要开它的，当场问。"""
         with self.眼:
             if time.monotonic() - self.看于 < 至多旧:
                 return
             没看过, 准, 开不了 = self.上印 is None, True, self.claude.缺() or self.rex.缺()
             try:
-                态, 等什么 = ('没开', 开不了) if 开不了 else self._问()
+                态, 等什么 = ('没开', 开不了) if 开不了 else self._问(旧的也行)
             except Rex没开 as e:
                 态, 等什么, 开不了 = '没开', e.话, e.话
             except 不成 as e:                                  # 一时问不出来：不当成关了，也不送话
@@ -195,13 +184,13 @@ class 总控:
                 if 印 != self.上印 or 态 != '闲':
                     self.动于, self.上印 = self.看于, 印
 
-    def _问(self):
+    def _问(self, 旧的也行):
         """(态, 等什么)。照我们那一格里的进程号去名单上认它，不照文件夹认：用户自己也能在那个文件夹里开别的窗口。"""
         里 = self._那一格()
         self.退了 = bool(里) and not 里['活']
         if not 里 or self.退了:
             return '没开', 一开就退 if self.退了 else ''
-        条 = next((x for x in self.claude.名单() if x.get('pid') in 里['号们']), None)
+        条 = next((x for x in self.claude.名单(旧的也行) if x.get('pid') in 里['号们']), None)
         if 条:
             return self._它报的(条)
         if 里['是它'] and self.见过:
@@ -366,10 +355,10 @@ class 总控:
         if not 格:
             raise 不成('总控没开着，没有可看的', 409)
         try:
-            怎样 = self.rex.切到(格)
+            话 = self.rex.切到(格)
         except 没这一格 as e:
             raise 不成('总控没开着，没有可看的', 409) from e
-        return {'话': 没到[怎样]} if 怎样 else {}
+        return {'话': 话} if 话 else {}
 
     def _由谁(self):
         定 = self.表.表.get('由谁') or {}

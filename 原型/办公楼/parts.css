@@ -34,6 +34,15 @@
 .ghost-s:hover { background: var(--fill-hover); }
 .go::after, .ghost-s::after { content: ''; position: absolute; inset: -4px 0; }
 
+/* 正在切（「切过去」按下去、还没切成的那一会儿）：不许连点，字换成「正在切」、前面转一个小圈。圈放别处的由那一处自己改 */
+[data-go][aria-busy="true"] { cursor: progress; }
+[data-go][aria-busy="true"]:active { transform: none; }
+[data-go][aria-busy="true"]::before { content: ''; box-sizing: border-box; display: inline-block; width: 12px; height: 12px; margin-right: 8px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;
+  vertical-align: -1px; } /* 间距例外：和字的基线对齐 */
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-go][aria-busy="true"]::before { animation: none; } }
+
 /* 圆的关闭叉：看着 36，能点到的有 44 */
 .x { display: grid; position: relative; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: var(--ink-3); cursor: pointer; }

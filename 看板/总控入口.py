@@ -1,4 +1,5 @@
-"""网页跟总控说话的四条地址怎么收。总控能在用户电脑上动手，别的网页哪怕只骗进来一句，也等于替用户下命令（ADR-0004、0007）。
+"""网页能让这台电脑动起来的几条地址怎么收：跟总控说话的四条，让 Rex 翻到谁那一格的一条。总控能在用户电脑上动手，别的网页哪怕只骗进来一句，
+也等于替用户下命令（ADR-0004、0007）。
 
 所以一道一道查：Host 只认本机这两个名字（服务.py 里每个请求都先查）；Origin 只认自己这一页；只收 JSON；还要带口令。
 口令每次开服务新生成，只写在我们自己发的网页里，别的网站读不到。没有一条放开跨站读取，浏览器替别的网站先来问「许不许」也不答应。
@@ -14,10 +15,11 @@ from 日志 import 记
 
 最大 = 64 * 1024
 做法 = {
-    '/api/boss/say': lambda 总, 料: 总.说(料.get('说'), 料.get('号') or '', 料.get('替') or ''),
-    '/api/boss/call': lambda 总, 料: 总.叫它来(),
-    '/api/boss/show': lambda 总, 料: 总.去看(),
-    '/api/boss/role': lambda 总, 料: 总.换(料.get('工具'), 料.get('模型')),
+    '/api/boss/say': lambda 服, 料: 服.总控.说(料.get('说'), 料.get('号') or '', 料.get('替') or ''),
+    '/api/boss/call': lambda 服, 料: 服.总控.叫它来(),
+    '/api/boss/show': lambda 服, 料: 服.总控.去看(),
+    '/api/boss/role': lambda 服, 料: 服.总控.换(料.get('工具'), 料.get('模型')),
+    '/api/people/show': lambda 服, 料: 服.切过去(str(料.get('名') or '')),
 }
 
 
@@ -57,7 +59,7 @@ def _不收(头, 路, 口令, 只看, 长):
     if not hmac.compare_digest((头.get('X-Hioffice-Key') or '').encode('utf-8', 'replace'), 口令.encode()):
         return 401, '这一页是旧的，刷新一下再说'
     if 只看:
-        return 403, '现在是只看模式，跟总控说不了话'
+        return 403, '现在是只看模式，只能看，动不了'
     if 长 > 最大:
         return 413, '太长了'
     return None
@@ -81,7 +83,7 @@ def 收(处理, 路):
     if not isinstance(料, dict):
         return 400, {'错': '内容认不出来'}
     try:
-        return 200, {'好': True, **做法[路](服.总控, 料)}
+        return 200, {'好': True, **做法[路](服, 料)}
     except 不成 as e:
         return e.码, {'错': e.话}
     except Exception:                                         # noqa: BLE001

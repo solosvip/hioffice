@@ -4,8 +4,10 @@
 // 在工作的组变了（syncRoster）：新来的从天上落进座位，走了的消失，其余的人走到新座位，镜头慢慢跟过去。
 // 工作分类看 model.lines（真数据里会变；quiet 的那类不画分区和圆牌）。组和人可以自带 mood（小人神态）、badge: false（不挂牌子）、stateText。
 // 摆法（用户 11-06）：名字牌在组长正下方、不压脚下的圈；组员排成一段弧站在组长背后（屏幕上方），不挡名字牌、彼此不碰；头顶的牌子和头之间留一段固定的空。
-// 头顶的牌子和楼层一样四种都挂（用户 11-07）：在动「…」、等你「!」、停了「zz」、做完了「✓」；台上的人不挂。名字牌后面写「做完几项/一共几项」。
-// 只管人怎么站、怎么走，不认识「发言顺序」和问题内容；对外：createMeeting(host, model, { onPick(id) }) →
+// 头顶的牌子和楼层一样几种都挂（用户 11-07）：在忙「…」、等你「!」、闲着「zz」、忙完「✓」、停住「×」；台上的人不挂。组员挂小一号的，在忙的不挂：低着头敲字，看得出来。
+// 名字牌后面写「做完几项/一共几项」。鼠标指着一个人，头顶冒一小条说他在干什么（指着.js；说什么由外面给的 say 定）。
+// 只管人怎么站、怎么走，不认识「发言顺序」和问题内容；对外：createMeeting(host, model, { onPick(id, 名), say(id, 名) }) →
+//     onPick：点了小人两样都给；点了名字牌只给组
 //   setSpeaker(id)    请他上台（台上原来那个走回座位）；id 为空就是台上的人回座位、台上空着
 //   happy(id, label)  你定了：台上的人冒出「✓ 你选的」、跳一下
 //   raise(id)         有事要你定：他举手（跳一下）
@@ -21,9 +23,11 @@ import { setupStage, LEAD } from './stage.js';
 import { current, counts, progress, stateOf, lineStats, lead } from './model.js';
 import { layoutFor, onGround, shapeAt, tightFor, SPOT_R, ZONE_IN } from './摆法.js';
 import { badgeR } from './圆牌摆位.js';
-import { createTags, DENSE } from './名字牌.js';
+import { createTags } from './名字牌.js';
+import { girth } from './小人占位.js';
 import { createZone } from './分区.js';
 import { createBadge } from './圆牌.js';
+import { createPoint } from './指着.js';
 import { esc } from './shell.js';
 
 // 镜头照 G：长焦（透视平、不夸张），高低跟着这块 3D 区的形状——宽的低（约 35°），方的 49°，竖的 60°（用户 11-06：拉长圈会变形，不用）
@@ -33,16 +37,15 @@ const SEAT = 0.6, HERO = 1.05, MEMBER = 0.38; // 坐着的组长、台上的组�
 const RING_IN = SPOT_R - 0.14; // 脚下进度环的里沿（外沿是 SPOT_R；台上那组按光圈放大）
 const RING_DIM = 0.2, RING_LIT = 0.75; // 进度环没做的那段、做完的那段多亮
 const STEP = 1.4; // 走路一步多远（和拍板一样：快）
-const TALL = 26; // 多于 DENSE 组时取景更紧，最上排高个子的头和头顶牌子会顶到「在等你」那一叠，多空这么多
 const EAGER_HOP = 0.5, EAGER_REST = 0.1; // 想发言时一下蹦多高、落地后歇多久再蹦（一下约 0.75 秒；坐着的人只有 0.7 倍大，蹦低了看不出来）
 const STATUS = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
 const css = getComputedStyle(document.documentElement);
 const tok = (name) => css.getPropertyValue(name).trim();
 
-// headroom：顶上空出多少像素给叠在上面的东西（人不会被「在等你」那一叠压着；地面照样铺满）
+// headroom：顶上空出多少像素给叠在上面的东西（地面照样铺满）。roof：那东西 { bottom 底边在哪, wide 最多多宽 }；谁的头顶到它了，再往下让到刚好不碰
 // spread：名字牌挤在一起时往下错开、出画面的往回收（真数据里项目多、名字长）。会场又窄又高时不写也开，名字牌还缩一号
 // drop：一开场人从天上落进座位（从极简换回来时）；不写就直接坐好。foot()：底下正中的话筒占多高（名字牌.js）
-export function createMeeting(host, model, { onPick, headroom = 0, spread = false, drop = false, foot }) {
+export function createMeeting(host, model, { onPick, say = () => null, headroom = 0, roof = null, spread = false, drop = false, foot }) {
   const stage = setupStage(host, { fov: FOV, eye: [0, Math.sin(ELEV0) * 14, Math.cos(ELEV0) * 14], look: [0, 0.3, 0] });
   const { THREE, scene } = stage;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -112,7 +115,7 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
         f.size = k ? MEMBER : SEAT; f.fresh = true;
       }
       f.person = p; f.lead = !k; f.groupId = g.id;
-      if (k) { f.badge.visible = false; f.badgeEl.hidden = true; } else f.badge.center.set(0.5, 1); // 牌子按底边挂
+      f.badge.center.set(0.5, 1); f.badgeEl.classList.toggle('mini', !!k); // 牌子按底边挂；挂不挂 sync 定
       return f;
     });
     for (const f of old.values()) stage.remove(f);
@@ -146,7 +149,8 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     const seat = SEAT * (L.size ?? 1); // 组太多时坐着的人缩一点（摆法.js），上了台还是原来那么大
     return seat + (HERO - seat) * k * k * (3 - 2 * k);
   };
-  const plates = createTags(host, stage, { spread, sizeAt, tight: wantTight, foot }); // 名字牌、头顶的牌子挂在哪（名字牌.js）
+  const plates = createTags(host, stage, { spread, sizeAt, tight: wantTight, foot, roof }); // 名字牌、头顶的牌子挂在哪（名字牌.js）
+  const point = createPoint(host, (f) => say(f.groupId, f.person.name)); // 指着谁，他头顶冒一小条
   const _q = V(0, 0, 0);
   const px = (v) => { _q.copy(v).project(stage.camera); return [((_q.x + 1) / 2) * host.clientWidth, ((1 - _q.y) / 2) * host.clientHeight]; }; // 地上一点在这块画面里的像素位置
   stage.onFrame((dt, t) => {
@@ -157,7 +161,8 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
       frame();
     }
     plates.place(seats, speaker);
-    for (const s of seats) if (s.boss.badge.visible) plates.badge(s);
+    for (const s of seats) for (const f of [s.boss, ...s.members]) if (f.badge.visible) plates.badge(s, f);
+    point.place(plates.top);
     const ef = eagerId && seatOf(eagerId)?.boss;
     if (ef && !ef.jump && !ef.path && t >= eagerNext) ef.hop({ height: EAGER_HOP, onLand: () => { eagerNext = clock + EAGER_REST; } });
     for (const s of seats) {
@@ -203,13 +208,17 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     }
   });
 
-  // —— 状态：头顶的牌子、做这一项的组员醒着、座位牌、进度环 ——
+  // —— 状态：神态、头顶的牌子、座位牌、进度环 ——
+  // 看不出他忙闲的换成安静坐着（神态和「忙完」是同一个），不跟着高兴地跳一下：不是真忙完了
+  function look(f, status, badge) {
+    f.setStatus(status, { quiet: f.person.st === 'duty' && status === 'done' });
+    f.badge.visible = badge; f.badgeEl.hidden = !badge;
+  }
   function sync(s) {
     const g = s.g, st = stateOf(g), c = current(g), { done, total } = counts(g);
-    s.boss.setStatus(g.mood ?? STATUS[st]);
-    const showBadge = speaker !== g.id && g.badge !== false; // 台上的人不挂牌子：侧栏的项目看板里写着
-    s.boss.badge.visible = showBadge; s.boss.badgeEl.hidden = !showBadge;
-    s.members.forEach((f) => f.setStatus(f.person.mood ?? (st === 'moving' && c && !c.who.includes(f.person.name) ? 'idle' : STATUS[st])));
+    for (const f of [s.boss, ...s.members]) f.person = g.people.find((p) => p.name === f.person.name) ?? f.person; // 座位没重排，人的状态也是新的
+    look(s.boss, g.mood ?? STATUS[st], speaker !== g.id && g.badge !== false); // 台上的人不挂牌子：侧栏的项目看板里写着
+    for (const f of s.members) look(f, f.person.mood ?? (st === 'moving' && c && !c.who.includes(f.person.name) ? 'idle' : STATUS[st]), !!f.person.badge);
     s.el.dataset.state = st;
     s.el.classList.toggle('speaking', speaker === g.id);
     const said = g.stateText ?? { need: '在等你', stuck: '停了', moving: '在动', done: '做完了' }[st];
@@ -282,17 +291,6 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
   const raise = (id) => seatOf(id)?.boss.hop({ height: 0.4 });
   const cheer = (id) => { const s = seatOf(id); if (!s) return; s.boss.react(); s.members.forEach((f) => f.hop({ height: 0.3 })); };
 
-  // 小人身子最宽的地方：离正中多远、在多高（大小是 1 时；他转来转去、一呼一吸都不超出它）
-  const girths = new WeakMap();
-  function girth({ body: { geometry } }) {
-    if (!girths.has(geometry)) {
-      const a = geometry.attributes.position;
-      let most = 0, at = 0;
-      for (let i = 0; i < a.count; i++) { const r = Math.hypot(a.getX(i), a.getZ(i)); if (r > most) { most = r; at = i; } }
-      girths.set(geometry, [most * 1.02, a.getY(at)]);
-    }
-    return girths.get(geometry);
-  }
   // —— 取景：所有座位（连组员和名字牌）+ 台上的人（连头顶）都进画面 ——
   function frame(opts = {}) {
     if (!framed) { framed = true; tight = wantTight(); } // 刚打开：直接站好
@@ -309,9 +307,11 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
       pts.push(s.pos.clone().add(V(0, 1.0, 0)));          // 组长头顶和牌子
       for (const f of s.members) pts.push(f.home.clone(), f.home.clone().add(V(0, 0.6, 0)));
     }
-    const top = headroom && headroom + (seats.length > DENSE ? TALL : 0);
     // 台子永远对准会场正中：和「在等你」那一叠、话筒同一条中线，哪边多几个组员都不偏。又窄又高时两边多留一点
-    stage.frame(pts, { margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top, foot, clear: () => plates.clear(seats), ...opts });
+    stage.frame(pts, {
+      margin: 0.06 + 0.05 * tight, centered: true, rims, elev: elevFor, top: headroom, foot,
+      clear: () => plates.clear(seats), over: () => plates.over(seats), ...opts,
+    });
   }
 
   // —— 会场变窄变宽：马蹄形跟着收、拉。人、脚下的圈、分区平着滑过去，不跳；正在走的那个，没走完的路一起挪 ——
@@ -377,9 +377,9 @@ export function createMeeting(host, model, { onPick, headroom = 0, spread = fals
     frame({ smooth: !first });
   }
 
-  stage.onPick = (f) => onPick(f.groupId);
+  stage.onPick = (f) => onPick(f.groupId, f.person.name);
   let overFig = null;
-  stage.onHover = (f) => { overFig = f; seats.forEach((s) => s.el.classList.toggle('hover', !!f && s.g.id === f.groupId)); };
+  stage.onHover = (f) => { overFig = f; point.at(f); seats.forEach((s) => s.el.classList.toggle('hover', !!f && s.g.id === f.groupId)); };
   // 鼠标指着圆牌（没被人挡着时）：冒出分类名和精确的几成（网页块不接鼠标，免得挡住点人，所以自己算离圆心多远）
   host.addEventListener('pointermove', (e) => {
     const r = host.getBoundingClientRect();

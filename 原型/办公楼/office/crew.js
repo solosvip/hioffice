@@ -147,6 +147,15 @@ export class Crew {
     return m;
   }
 
+  // 闲着的直接摆到休息区的空位上（换层、第一次打开时用）；没空位就留在工位
+  settle(m) {
+    const spot = m.status === 'idle' && this.freeIdleSpot(m);
+    if (!spot) return;
+    m.idleSpot = spot;
+    m.place = { spot };
+    this.sit(m, SPOTS[spot].at);
+  }
+
   // 走一个：回电梯口，然后消失
   remove(m) {
     if (!m) return;

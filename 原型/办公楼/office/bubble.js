@@ -1,16 +1,17 @@
-// 点到某个 AI 时冒出来的小气泡：名字、哪层、状态和多久了、在做什么、「切过去」。
+// 点到某个 AI 时冒出来的小气泡：名字、哪层、状态和多久了、停住为什么、在做什么、「切过去」和没切成的那句话。
 // 本层的人：气泡跟着小人走（每帧按小人头顶的位置摆）；别的楼层的人：气泡贴在点的那一行旁边。
 // 本层的人气泡底部多一排小圆点，调试时用来换状态；只在打开「调试」时显示（panels.css 的 .debug-on）
 import { STATUS_NAME } from '../badge.js';
 import { ago, needsYou, waitsLead, statusText } from './board.js';
 import { shapeVars } from './bubble-shape.js';
+import { goButton } from './jumps.js';
 
 const STATUSES = ['working', 'waiting', 'done', 'idle', 'error'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const GAP = 16; // 气泡和那一行之间留多少
 const TAIL = 16; // 跟着小人时气泡底边离头顶状态牌多远：箭头尖伸出约 10，再留 6 的空
 
-export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, bounds }) {
+export function setupBubble({ board, jumps, onStatus, onGo, onLook, onClose, onHover, bounds }) {
   const el = document.getElementById('bubble');
   let cur = null; // { floor, name, debug, locate, rect }
   let last = ''; // 上一次画的内容
@@ -27,20 +28,28 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
     const since = ago(m.since);
     el.dataset.status = m.status;
     const sub = [`${f.label} ${f.name}`, m.tool].filter(Boolean).join(' · ');
+    // 问答台上有事等你的，「查看」在前、「切过去」在后；别的只有「切过去」；切不过去的不露，也不留空
+    const look = needsYou(m) && !m.ask?.去;
+    const go = !m.live || m.canGo ? goButton(look ? 'ghost-s' : 'go', jumps.going(m.name)) : '';
+    const miss = jumps.failed(m.name);
     // 三组：是谁（名字、哪层用什么）/ 现在怎样（状态、在做什么）/ 按钮；所有内容靠同一条左边线
     const html = `
       <header><div class="who"><p class="name"><b title="${esc(m.name)}">${esc(m.name)}</b>${m.lead ? '<em class="tag lead">组长</em>' : ''}</p>
         <p class="sub">${esc(sub)}</p></div>
         <button class="x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
       <div class="now"><p class="state" data-status="${waitsLead(m) ? 'lead' : m.status}"><i class="dot"></i>${statusText(m)} · ${since === '刚刚' ? '刚刚开始' : `已经 ${since}`}</p>
-        <p class="doing" title="${esc(m.doing)}">${esc(m.doing)}</p></div>
-      ${needsYou(m)
-    ? '<div class="acts"><button class="go" data-look>查看它在问什么</button><button class="ghost-s" data-go>切过去</button></div>'
-    : '<button class="go" data-go>切过去</button>'}
+        ${m.reason ? `<p class="reason" title="${esc(m.reason)}">${esc(m.reason)}</p>` : ''}<p class="doing" title="${esc(m.doing)}">${esc(m.doing)}</p></div>
+      ${miss ? `<p class="miss" role="alert">${esc(miss)}</p>` : ''}
+      ${look ? `<div class="acts"><button class="go" data-look>查看它在问什么</button>${go}</div>` : go}
       ${cur.debug ? `<div class="dbg" aria-label="调试：换状态">${STATUSES.map((s) =>
         `<button data-s="${s}" aria-pressed="${m.status === s}" title="调试：换成${STATUS_NAME[s]}"><i class="dot" data-status="${s}"></i></button>`).join('')}</div>` : ''}`;
-    if (html !== last) el.innerHTML = last = html; // 内容没变就不重画，免得气泡闪
+    if (html === last) return; // 内容没变就不重画，免得气泡闪
+    const held = ['[data-go]', '[data-look]', '.x'].find((s) => el.contains(document.activeElement) && document.activeElement.matches(s));
+    el.innerHTML = last = html;
+    if (held) el.querySelector(held)?.focus({ preventScroll: true }); // 键盘停在哪个按钮上，重画完还停在那
   }
+  // 键盘打开的气泡：焦点跟过来，落在最该按的那个按钮上
+  const focus = () => (el.querySelector('[data-look]') ?? el.querySelector('[data-go]') ?? el.querySelector('.x'))?.focus({ preventScroll: true });
 
   function show(floor, name, { debug = false, locate = null, rect = null } = {}) {
     hover(false);
@@ -110,5 +119,5 @@ export function setupBubble({ board, onStatus, onGo, onLook, onClose, onHover, b
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
   board.subscribe(render);
-  return { show, hide, place, get current() { return cur; } };
+  return { show, hide, place, render, focus, get current() { return cur; } };
 }

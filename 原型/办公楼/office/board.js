@@ -2,9 +2,10 @@
 // 原型里由示例数据 + 本层小人的状态变化维护；以后换成汇总程序给的快照，形状不变：
 //   floors   [{ id, label, name, members: [...], plan }]
 //     members [{ name, tool, status, since, doing, lead, ask, queue }]
-//            status 示例数据里有五种（在干活 / 等你 / 做完了 / 空闲 / 出错），真数据只有两种：waiting 等你、duty 在岗
+//            status 神态：working / waiting / done / idle / error；真数据里看不出忙闲的是 duty 在岗
+//            真数据另有 live: true、text（那几个字）、忙（true / false / null）、reason（停住、等点头为什么）、canGo（切得过去）
 //            ask：它在问你什么 { page: 「查看」页地址（还没做好为空）, raw: 它在终端里的原话, item: 属于总计划第几项, permit: 是不是只有你能点的确认 }
-//                 真数据的是 { 号: 问答台的事号, 版本, raw: 问的那句话, 高危, 急 }：有号就是问你的
+//                 真数据的是 { 号: 问答台的事号, 版本, raw: 问的那句话, 高危, 急, 去 }：带去的是终端里等点头，只能切过去
 //            queue：原型用，回答完之后它接着要问的
 //     plan   这一组的总计划（组长维护）{ title, items: [{ title, status: done|doing|todo, who: [名字], decisions: [{ at, text }] }] }
 //   finished [{ name, floor, what, at }]       最近做完一轮的
@@ -89,11 +90,12 @@ export class Board {
 }
 
 // 只有你能处理的事只有两种：组长在等你 / 组长出错了；任何人卡在只有你能点的确认上（比如「要不要允许运行这条命令」）。
-// 组员交了活在等、组员出错，都是组长去处理，算「等组长」。真数据里问答台上问你的事（ask 带号）不管是谁问的都算你的
-export const needsYou = (m) => (m.status === 'waiting' || m.status === 'error') && (m.lead || !!m.ask?.permit || !!m.ask?.号);
-export const waitsLead = (m) => m.status === 'waiting' && !needsYou(m);
+// 组员交了活在等、组员出错，都是组长去处理，算「等组长」。
+// 真数据只认事：手上有一件等你的（问答台上问的、终端里等点头的）才算，不管是谁；停住了是它自己停的，不是在问你
+export const needsYou = (m) => (m.live ? !!m.ask : (m.status === 'waiting' || m.status === 'error') && (m.lead || !!m.ask?.permit));
+export const waitsLead = (m) => !m.live && m.status === 'waiting' && !needsYou(m);
 // 面板上显示的状态字：组员在等，写「等组长」
-export const statusText = (m) => (waitsLead(m) ? '等组长' : m.status === 'duty' ? '在岗' : STATUS_NAME[m.status]);
+export const statusText = (m) => (m.live ? m.text : waitsLead(m) ? '等组长' : STATUS_NAME[m.status]);
 
 const STATUS_TEXT = { working: '开始干活', waiting: '在等你', done: '做完了一轮', idle: '闲下来了', error: '出错了' };
 

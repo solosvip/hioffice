@@ -1,6 +1,6 @@
 /* 只在看真数据时起作用（<html> 有 live 类）：收掉示例和调试的东西，加左上角回「我的办公室」的入口、四种特殊画面。
    颜色、圆角、阴影引用 base.css 的令牌 */
-html.live #btnDebug, html.live #toRoom, html.live .hud-top .eyebrow, html.live [data-go], html.live .controls { display: none !important; }
+html.live #btnDebug, html.live #toRoom, html.live .hud-top .eyebrow, html.live .controls { display: none !important; }
 html:not(.live) #backRoom, html:not(.live) .state-banner, html:not(.live) .state-card { display: none; }
 
 /* 左上角：回我的办公室 + 正在看哪一层，两个同样高的胶囊排成一行 */
@@ -10,6 +10,16 @@ html.live .lead-bar .title { display: flex; align-items: center; height: var(--t
 html.live .lead-bar .title h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #backRoom { flex: none; gap: 4px; padding: 0 16px 0 12px; color: var(--ink); text-decoration: none; }
 #backRoom svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 顶上的数多了（在忙、闲着、停住）：窄窗里挨紧一点，仍居在两栏正中；再放不下（两位数）右边那一栏让出地方，
+   别把「实时」挤出屏幕。宽的时候、只有两样数的时候都和原来一样 */
+@media (min-width: 761px) {
+  html.live .hud-top { grid-template-columns: var(--col-l) minmax(max-content, 1fr) minmax(auto, var(--col-r)); }
+}
+@media (min-width: 761px) and (max-width: 1040px) {
+  html.live .hud-top:has(.stat:nth-child(3)) { column-gap: 8px; } /* 和左上两个胶囊之间一样 */
+  html.live .stats:has(.stat:nth-child(3)) .stat { gap: 4px; padding: 0 4px; }
+}
 
 /* 断开和连不上时右上角不再说「实时」 */
 .live-pill.off i { background: var(--st-idle); animation: none; }
@@ -33,8 +43,7 @@ html.live .lead-bar .title h1 { margin: 0; overflow: hidden; text-overflow: elli
   backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter); pointer-events: none;
 }
 .state-card svg { width: 40px; height: 40px; fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.state-card[data-kind="loading"] svg { stroke: var(--st-working); stroke-width: 2.2; animation: spin 1s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.state-card[data-kind="loading"] svg { stroke: var(--st-working); stroke-width: 2.2; animation: spin 1s linear infinite; } /* spin 在 parts.css */
 .state-card b { font-size: var(--text-title-lg); font-weight: 650; }
 .state-card p { margin: 0; font-size: var(--text-body-md); color: var(--ink-2); line-height: 20px; }
 

@@ -1,6 +1,6 @@
 // 演示外壳：顶上一条演示按钮（快进一步、自动走、放进哪种格子），和分给「进度」的那一格 #board。
 // 放进 iframe、或网址带 ?embed / ?bare 时不显示演示按钮，整页就是这一格（给对比页用）。
-// 对外：mountShell({ title, model, onSize }) → { board, toast }
+// 对外：mountShell({ title, model, onSize }) → { board, toast(话, 秒) }
 //   onSize({ w, h, side, lay, look, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏，lay 是外面定好的排法（没定是空的），
 //     look 是会场那块画什么（画法.js）；网址带 ?look=长河 能单独看
 //   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
@@ -90,9 +90,10 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   // 自动演示：每隔一会儿有一组往前走
   if (demo) setInterval(() => { if (auto && !document.hidden) model.next(); }, tickMs);
 
-  function toast(text) {
+  function toast(text, 秒 = 2.5) { // 话长、要照着做的多留几秒
     const el = document.createElement('div'); el.className = 'toast'; el.textContent = text;
-    board.append(el); setTimeout(() => el.remove(), 2600);
+    el.style.setProperty('--stay', `${秒 - 0.45}s`);
+    board.append(el); setTimeout(() => el.remove(), 秒 * 1000 + 100);
   }
   return { board, toast, size, get look() { return look; }, get ownEsc() { return shown; }, get foot() { return 筒占; } };
 }

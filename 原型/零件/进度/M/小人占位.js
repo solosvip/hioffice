@@ -4,6 +4,8 @@
 // 脸按身子中间那一块算，不跟着眼珠转（不然他一瞟，旁边的牌子就跟着挪）。
 // 对外：
 // createCrown(THREE, camera) → (小人) → 他这一刻头顶的轮廓在画面里多高（-1 底边 ～ 1 顶边），头顶的牌子照它挂
+// createTop(THREE, camera) → (小人, 站哪, 朝哪, 多大) → 他坐定以后头顶在画面里多高。取景时问：顶没顶进「在等你」那一叠
+// girth(小人) → [身子最宽的地方离正中多远, 那儿有多高]（大小是 1 时；他转来转去、一呼一吸都不超出它）
 // createFigureBlocks(THREE, camera, sizeOf) → (seats, W, H, { exact, gap }) → [{ l, r, t, b, of: 组 id, give, pts }]
 //   gap    头顶的牌子挂在头顶轮廓上面几像素。有牌子的另给一个框（排在最前面；不带 of、give：谁的名字牌都不能压它）
 //   exact：脸那个框另带 pts——他能转到的几个朝向下身上几百个点，判断牌子是不是真盖到了他（用到才算）
@@ -15,7 +17,18 @@ const BREATH = 1.02; // 呼吸时身子最多胀出来这么多
 const SAMPLES = 600; // 一个小人身上取多少个点
 const TURN = 0.6; // 小人跟着眼神最多转这么多弧度（figure.js）：两头和正中各算一次，方身子转起来宽出来的也算上
 
-// 每画一帧、每个挂着牌子的组长都要算一遍，所以要算得省：原来把他身上三万多个点一个个投到屏幕上，会场放着不动有一半的活在干这个（工单 36）。
+const girths = new WeakMap();
+export function girth({ body: { geometry } }) {
+  if (!girths.has(geometry)) {
+    const a = geometry.attributes.position;
+    let most = 0, at = 0;
+    for (let i = 0; i < a.count; i++) { const r = Math.hypot(a.getX(i), a.getZ(i)); if (r > most) { most = r; at = i; } }
+    girths.set(geometry, [most * 1.02, a.getY(at)]);
+  }
+  return girths.get(geometry);
+}
+
+// 每画一帧、每个挂着牌子的人都要算一遍，所以要算得省：原来把他身上三万多个点一个个投到屏幕上，会场放着不动有一半的活在干这个（工单 36）。
 // 最高处一定在身子朝上的那半边，只看那些点；几个变换先乘成一个，每个点只算它的高低。结果和逐点算的一样
 export function createCrown(THREE, camera) {
   const upper = new WeakMap(), all = new THREE.Matrix4(); // upper：身子的形状 → 朝上那半边的点
@@ -40,28 +53,38 @@ export function createCrown(THREE, camera) {
   };
 }
 
+// 朝 26 个方向各找一个最靠外的顶点：投出来的框和整个网格的差不到一两个像素
+const DIRS = [], extremes = new WeakMap();
+for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) DIRS.push([x, y, z]);
+function outline(THREE, geometry) {
+  let points = extremes.get(geometry);
+  if (points) return points;
+  const a = geometry.attributes.position;
+  const picked = new Set(DIRS.map(([x, y, z]) => {
+    let best = 0, far = -Infinity;
+    for (let i = 0; i < a.count; i++) {
+      const d = x * a.getX(i) + y * a.getY(i) + z * a.getZ(i);
+      if (d > far) { far = d; best = i; }
+    }
+    return best;
+  }));
+  points = [...picked].map((i) => new THREE.Vector3().fromBufferAttribute(a, i));
+  extremes.set(geometry, points);
+  return points;
+}
+
+export function createTop(THREE, camera) {
+  const v = new THREE.Vector3(), pose = new THREE.Matrix4(), turn = new THREE.Quaternion(), grow = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  return ({ body }, at, yaw, size) => {
+    body.updateMatrix();
+    pose.compose(at, turn.setFromAxisAngle(UP, yaw), grow.setScalar(size * BREATH)).multiply(body.matrix);
+    return Math.max(...outline(THREE, body.geometry).map((p) => v.copy(p).applyMatrix4(pose).project(camera).y));
+  };
+}
+
 export function createFigureBlocks(THREE, camera, sizeOf) {
-  const v = new THREE.Vector3(), head = new THREE.Vector3(), extremes = new WeakMap();
+  const v = new THREE.Vector3(), head = new THREE.Vector3();
   const pose = new THREE.Matrix4(), turn = new THREE.Quaternion(), grow = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  const DIRS = [];
-  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) DIRS.push([x, y, z]);
-  // 朝 26 个方向各找一个最靠外的顶点：投出来的框和整个网格的差不到一两个像素
-  function outline(geometry) {
-    let points = extremes.get(geometry);
-    if (points) return points;
-    const a = geometry.attributes.position;
-    const picked = new Set(DIRS.map(([x, y, z]) => {
-      let best = 0, far = -Infinity;
-      for (let i = 0; i < a.count; i++) {
-        const d = x * a.getX(i) + y * a.getY(i) + z * a.getZ(i);
-        if (d > far) { far = d; best = i; }
-      }
-      return best;
-    }));
-    points = [...picked].map((i) => new THREE.Vector3().fromBufferAttribute(a, i));
-    extremes.set(geometry, points);
-    return points;
-  }
   const screen = (p, W, H) => { v.copy(p).applyMatrix4(pose).project(camera); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]; };
   function sample(s, W, H) {
     const { body } = s.boss;
@@ -84,7 +107,7 @@ export function createFigureBlocks(THREE, camera, sizeOf) {
     return [{ l: x - w / 2, r: x + w / 2, t: b - el.offsetHeight - PAD, b: b + SWAY }];
   }
   function measure(s, W, H, exact, gap) {
-    const size = sizeOf(s), points = outline(s.boss.body.geometry);
+    const size = sizeOf(s), points = outline(THREE, s.boss.body.geometry);
     let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
     for (const yaw of [s.yaw - TURN, s.yaw, s.yaw + TURN]) {
       pose.compose(s.pos, turn.setFromAxisAngle(UP, yaw), grow.setScalar(size));

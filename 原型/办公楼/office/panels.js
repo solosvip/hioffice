@@ -5,16 +5,21 @@
 //   已完成、占用白板平时收成一行（白板有人排队时标题变暖、写「有人排队」）；活动流水在左栏底部，只留最近 5 条。
 // 手机上两栏合成底部抽屉，用页签切换（摆法全在 panels.css）。
 // 只读看板快照（board.js）；点到人时调用 onSelect（看详情）或 onGo（切过去），镜头和气泡由外面管
-// 真数据只有「等你」「在岗」两种状态，说法不一样（下面 WORDS），看板快照的 mode 决定用哪一套
-import { STATUS_NAME } from '../badge.js';
+// 真数据的说法不一样（下面 WORDS），看板快照的 mode 决定用哪一套
 import { ago, clock, needsYou, waitsLead, statusText } from './board.js';
+import { busyOf } from './moods.js';
+import { goButton } from './jumps.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const dot = (status) => `<i class="dot" data-status="${status}"></i>`;
 const TABS = [['need', '在等你'], ['floor', '本层'], ['floors', '楼层'], ['activity', '动态'], ['finished', '完成'], ['locks', '白板']];
-const ORDER = { waiting: 0, error: 1, working: 2, done: 3, idle: 4 };
+const ORDER = { waiting: 0, error: 1, working: 2, done: 3, idle: 4, duty: 5 };
 const ACTIVITY_SHOWN = 5;
 const PHONE = '(max-width: 760px)';
+
+// 真数据这一层有哪几样、各几个，没有的不列。在忙数的是「忙」不是状态：问着你的人多半还在忙别的
+const levels = (members, c, you) => [['working', busyOf(members).busy, '在忙'], ['waiting', you, '等你'], ['error', c.error, '停住'],
+  ['done', c.done, '刚忙完'], ['idle', c.idle, '闲着']].filter(([, n]) => n);
 
 const WORDS = {
   full: {
@@ -28,19 +33,32 @@ const WORDS = {
     calm: () => '没人在等你',
     missing: () => false, // 名单里找不到的人，行照样能点
   },
+  // 看得出忙闲的写几个在忙、闲着、停住；一个都看不出来，照旧只写几个在岗
   duty: {
-    stats: (b, all) => [['waiting', b.blind ? '—' : b.waitingItems, '等你'], ['duty', b.blind === 'wait' ? '—' : all.length, '在岗']],
+    stats: (b, all, c) => {
+      const you = ['waiting', b.blind ? '—' : b.waitingItems, '等你'];
+      const { busy, known } = busyOf(all);
+      if (!known) return [you, ['duty', b.blind === 'wait' ? '—' : all.length, '在岗']];
+      return [you, ...[['working', busy, '在忙'], ['idle', c.idle, '闲着'], ['error', c.error, '停住']].filter(([, n]) => n)];
+    },
     needCount: (b) => b.waitingItems,
     more: (m) => (m.queue?.length ? ` · 共 ${m.queue.length + 1} 件` : ''),
-    ratio: (members) => `<b>${members.length}</b> 人`,
-    big: (members) => `<b>${members.length}</b> 在岗`,
-    sub: (c, you) => [['waiting', you, '等你']],
+    ratio: (members) => {
+      const { busy } = busyOf(members);
+      return busy ? `<span><b>${busy}</b>/${members.length}</span>` : `<b>${members.length}</b> 人`; // 包一层，斜杠两边不被撑开
+    },
+    // 大字是在忙的个数；没人在忙，下一样顶上来，下面那行小字里就不再重复它
+    big: (members, c, you) => {
+      const top = busyOf(members).known && levels(members, c, you)[0];
+      return top ? `<b>${top[1]}</b> ${top[2]}` : `<b>${members.length}</b> 在岗`;
+    },
+    sub: (c, you, lead, members) => (busyOf(members).known ? levels(members, c, you).slice(1) : [['waiting', you, '等你']]),
     calm: (b) => ({ desk: '连不上问答台，看不到谁在等你', lost: '和看板断开了，看不到谁在等你' })[b.blind] ?? '没人在等你',
     missing: (b, floor, name) => !b.member(floor, name),
   },
 };
 
-export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets }) {
+export function setupPanels({ board, jumps, onSelect, onGo, onLook, onView, onInsets }) {
   const $ = (id) => document.getElementById(id);
   const root = $('panels');
   const sec = (k) => root.querySelector(`[data-sec="${k}"]`);
@@ -50,12 +68,15 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
   let picked = null;        // 气泡正开着的那个人，在列表里高亮
   // 内容没变就不碰，免得整块重画、毛玻璃闪一下；真要重画时保住滚到的位置
   const painted = new WeakMap();
+  const twin = (a, b) => a.className === b.className && ['floor', 'name', 'view'].every((k) => a.dataset[k] === b.dataset[k]);
   function paint(el, html) {
     if (painted.get(el) === html) return;
     const top = el.scrollTop;
+    const held = el.contains(document.activeElement) ? document.activeElement : null; // 键盘停在哪个按钮上，重画完还停在那
     painted.set(el, html);
     el.innerHTML = html;
     el.scrollTop = top;
+    if (held) [...el.querySelectorAll('button')].find((b) => twin(b, held))?.focus({ preventScroll: true });
   }
 
   // —— 手机抽屉 ——
@@ -117,7 +138,8 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
     } else if (go || hit) {
       const el = go || hit;
       if (root.classList.contains('open')) { root.classList.remove('open'); measure(); }
-      (go ? onGo : onSelect)(el.dataset.floor, el.dataset.name, el.closest('.row, .need, .log')?.getBoundingClientRect());
+      const rect = el.closest('.row, .need, .log')?.getBoundingClientRect();
+      (go ? onGo : onSelect)(el.dataset.floor, el.dataset.name, rect, { keys: e.detail === 0 }); // 键盘按的：气泡冒出来后焦点跟过去
     } else if (fold) {
       // 「已完成」「占用白板」一次只开一个，两个都开着会把楼层挤没
       const s = fold.closest('.card-p');
@@ -157,16 +179,23 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
     const waiting = board.blind === 'wait'; // 真数据还没到：没有数，也不能先说「没人在等你」
     sec('need').classList.toggle('hot', need.length > 0);
     count('need').textContent = words.needCount(board, need) || '';
-    paint(body('need'), need.length ? need.map((m) => `
-      <div class="need" data-status="${m.status}" aria-current="${isPicked(m.floor, m.name)}">
-        <button class="hit" data-look data-floor="${esc(m.floor)}" data-name="${esc(m.name)}">
+    // 终端里等点头的（带去）没有可「查看」的：按钮是「切过去」，点整行只冒气泡
+    const needRow = (m) => {
+      const at = ` data-floor="${esc(m.floor)}" data-name="${esc(m.name)}"`, jump = !!m.ask?.去;
+      const act = !jump ? `<button class="go" data-look${at}>查看</button>` : m.canGo ? goButton('go', jumps.going(m.name), at) : '';
+      const said = jump ? m.ask.raw : m.doing;
+      return `
+      <div class="need${act ? '' : ' bare'}" data-status="${m.status}" aria-current="${isPicked(m.floor, m.name)}">
+        <button class="hit"${jump ? '' : ' data-look'}${at}>
           <span class="who">${dot(m.status)}<b title="${esc(m.name)}">${esc(m.name)}</b>${
             m.floor !== board.current ? `<em class="tag">${esc(floorLabel(m.floor))}</em>` : ''}${m.ask?.高危 ? '<em class="tag risk">高危</em>' : ''}</span>
-          <span class="why">${m.ask?.permit ? '要你确认' : STATUS_NAME[m.status]} · ${ago(m.since, now)}${words.more(m)}</span>
-          <small title="${esc(m.doing)}">${esc(m.doing)}</small>
+          <span class="why">${m.ask?.permit ? '要你确认' : statusText(m)} · ${ago(m.since, now)}${words.more(m)}</span>
+          <small title="${esc(said)}">${esc(said)}</small>
         </button>
-        <button class="go" data-look data-floor="${esc(m.floor)}" data-name="${esc(m.name)}">查看</button>
-      </div>`).join('')
+        ${act}
+      </div>`;
+    };
+    paint(body('need'), need.length ? need.map(needRow).join('')
       : waiting ? '' : `<p class="calm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>${words.calm(board)}</p>`);
     sec('need').classList.toggle('blind', !need.length && !!board.blind);
 
@@ -187,17 +216,21 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
     if (vf) {
       const vk = board.counts(vf.members);
       sec('floor').querySelector('.fl-name').textContent = `${vf.label} · ${vf.name}`;
-      paint(sec('floor').querySelector('.fl-big'), words.big(vf.members, vk));
       const you = vf.members.filter(needsYou).length, lead = vf.members.filter(waitsLead).length;
-      paint(sec('floor').querySelector('.fl-sub'), words.sub(vk, you, lead)
+      paint(sec('floor').querySelector('.fl-big'), words.big(vf.members, vk, you));
+      paint(sec('floor').querySelector('.fl-sub'), words.sub(vk, you, lead, vf.members)
         .filter(([, n]) => n).map(([s, n, t]) => `<span data-status="${s}">${dot(s)}${n} ${t}</span>`).join(''));
-      const ms = [...vf.members].sort((a, b) => (b.lead - a.lead) || ORDER[a.status] - ORDER[b.status]);
+      // 一个都看不出忙闲的层照名单原来的顺序，只把组长提上来
+      const ranked = board.mode === 'full' || busyOf(vf.members).known;
+      const ms = [...vf.members].sort((a, b) => (b.lead - a.lead) || (ranked ? ORDER[a.status] - ORDER[b.status] : 0));
+      // 第二排：状态 · 多久了 · 停住、等点头的写为什么，别的写在做什么。看不出忙闲的不写多久
+      const said = (m) => `${m.live && m.忙 !== null ? `${ago(m.since, now)} · ` : ''}${esc(m.reason || m.doing)}`;
       const note = view !== board.current ? '这一层的 3D 画面还没做，多楼层适配时接上' : vf.note;
       paint(body('floor'), (note ? `<p class="note">${esc(note)}</p>` : '') + ms.map((m) => `
       <button class="row" data-floor="${esc(vf.id)}" data-name="${esc(m.name)}" aria-current="${isPicked(vf.id, m.name)}">
         ${dot(m.status)}<span class="main"><b><span class="nm" title="${esc(m.name)}">${esc(m.name)}</span>${m.lead ? '<em class="tag lead">组长</em>' : ''}</b>
-        <small title="${esc(m.doing)}"><span class="st" data-status="${waitsLead(m) ? 'lead' : m.status}">${
-          statusText(m)}</span> · ${esc(m.doing)}</small></span>
+        <small title="${esc(m.reason ? `${m.reason}（在做：${m.doing}）` : m.doing)}"><span class="st" data-status="${waitsLead(m) ? 'lead' : m.status}">${
+          statusText(m)}</span> · ${said(m)}</small></span>
       </button>`).join(''));
     }
 
@@ -261,6 +294,7 @@ export function setupPanels({ board, onSelect, onGo, onLook, onView, onInsets })
   setInterval(tickClock, 5000);
   measure();
   return {
+    redraw: render,
     setPicked(p) { picked = p; render(); },
     get view() { return view; },
     setView(id) { view = id; render(); showCurrent(); },
