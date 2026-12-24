@@ -47,7 +47,16 @@ async function 右边怎么写({ f, eq, check, 推, 停稳, 换大小, 拍 }) {
   eq(await 点(), {
     音乐盒: 'waiting working', 相册: 'waiting working waiting waiting', 读书笔记: 'waiting', 小工具: 'idle', 记账本: 'error', 天气调研: 'done',
   }, '卡片上项目名旁边一人一个点，照状态上色');
+  const 栏们 = await f.evaluate(() => [...document.querySelectorAll('.side .cols .col')].map((c) => (
+    [c.querySelector('h3 b').textContent, [...c.querySelectorAll('.card')].map((x) => x.dataset.id).sort().join()])));
+  eq(栏们.map((x) => x[0]), ['在等你', '停住了', '在岗'], '停住了的组单提一栏，在「在等你」和「在岗」之间');
+  eq([栏们[1][1], 栏们[2][1].includes('记账本')], ['记账本', false], '停住了那栏就是停住的那一组，「在岗」里不再有它');
   await 拍('忙闲-全部');
+  const 头 = () => f.evaluate(() => document.querySelector('.side .pb-head small').textContent);
+  await 点开(f, '小工具');
+  await 停稳();
+  check(/^\d+F · [^·]+有动静$/.test(await 头()), '没分过类的项目，卡头只写几楼和多久前有动静，不写「没分类」', await 头());
+  await 回全部(f);
 
   await 点开(f, '记账本');
   await 停稳();
@@ -98,6 +107,7 @@ async function 右边怎么写({ f, eq, check, 推, 停稳, 换大小, 拍 }) {
 async function 老样例照旧({ page, f, eq, check, 推, 停稳 }) {
   await 推(样例());
   eq([await 第二个数(f), await 新添的(f)], ['10个AI在岗', [0, 0, 0, 0, 0, 0]], '看不出谁在忙：还写几个在岗，不多圆点和按钮');
+  eq(await f.evaluate(() => document.querySelectorAll('.side .col[data-col="stuck"]').length), 0, '没有停住的，这一栏整个不出现');
   await 点开(f, '相册');
   await 停稳();
   const 写的 = (await 行(f)).map((r) => r[1]);

@@ -37,6 +37,7 @@
 
 /* —— 两栏卡片：问的那句放得下两行，几件、高危是小牌 —— */
 .side .col[data-col="on"] h3 .n { background: var(--fill-strong); }
+.side .col[data-col="stuck"] h3 .n { background: var(--st-error); color: var(--white); }
 .side .card .c-now b {
   display: -webkit-box;
   -webkit-box-orient: vertical;

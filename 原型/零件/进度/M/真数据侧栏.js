@@ -95,7 +95,10 @@ function overview(model) {
   const order = new Map(model.waits.map((w, k) => [w.group, k]).reverse()); // 一组取它排得最前的那件
   const you = model.groups.filter((g) => g.state === 'need').sort((a, b) => order.get(a.id) - order.get(b.id));
   const on = model.groups.filter((g) => g.state !== 'need').reverse();
-  const onColumn = column(model, 'on', '在岗', on, model.link === 'wait' ? unjoined : { text: '现在没有人' });
+  // 停住了的单提出来一栏（多半要去看一眼），没有就整栏不出现。「在岗」里的先后按楼层定死、不按忙闲再分，不然卡片来回跳
+  const stuck = on.filter((g) => g.stateText === '停住了'), rest = on.filter((g) => !stuck.includes(g));
+  const nobody = model.link === 'wait' ? unjoined : { text: stuck.length ? '别的没有人' : '现在没有人' };
+  const onColumn = (stuck.length ? column(model, 'stuck', '停住了', stuck, {}) : '') + column(model, 'on', '在岗', rest, nobody);
   return `${banner(model.link)}${brief(model.today)}
     <div class="cols" data-key="cols">${column(model, 'you', '在等你', you, youNone(model.link))}${onColumn}</div>
     ${news(model)}`;
@@ -156,7 +159,8 @@ function detail(model, g, expanded, ways) {
   const progress = `<div class="pb-prog"><span>总计划</span><span><b>${done}</b> / ${g.plan.length} 项做完</span></div>
       <div class="track" aria-hidden="true">${track}</div>`;
   return `${banner(model.link)}<nav class="pb-nav" data-key="nav"><button class="back" data-back>← 全部 ${model.groups.length} 组</button></nav>
-    <header class="pb-head" data-key="head"><small>${g.floor} · ${esc(g.line)} · ${ago(g.lastMove)}有动静</small>
+    <header class="pb-head" data-key="head"><small>${[g.floor, g.line === '没分类' ? '' : esc(g.line), `${ago(g.lastMove)}有动静`]
+      .filter(Boolean).join(' · ')}</small>
       <h2>${esc(g.name)}<span class="st" data-state="${g.tone}">${g.stateText}</span></h2>
       ${g.plan.length ? progress : ''}
     </header>
