@@ -1,0 +1,39 @@
+/* N · 一类一块往下摞：地、名字牌、分类圆牌都是网页元素，画布透明、夹在中间（会场.js）。名字牌本身的样子还是 M 的 .seat（m.css） */
+.venue { isolation: isolate; }
+.fields, .venue .tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* 一类一块地：很淡的一块圆角长方形 */
+.field { position: absolute; left: 0; top: 0; border-radius: var(--radius-xl); background: var(--fill);
+  animation: field-in 0.28s ease-out; transition: opacity 0.28s ease-out; }
+.venue .slot { transition: opacity 0.28s ease-out; }
+.field.bye, .medal.bye, .venue .slot.bye { opacity: 0; }
+@keyframes field-in { from { opacity: 0; } }
+
+/* 名字牌：框和一格一样宽，牌子在里面居中，对准脚下圆心 */
+.venue .slot { position: absolute; left: calc(var(--slot) / -2); top: 0; width: var(--slot); display: flex; justify-content: center; }
+.venue .slot .seat { max-width: 100%; }
+.venue .tags[data-dense] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
+.venue .tags[data-dense] .seat small { min-width: 20px; height: 20px; }
+.venue .tags[data-dense] .seat b { font-size: var(--text-body-sm); }
+.venue .tags[data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
+  font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
+
+/* 分类圆牌：白底微微透着绿，一圈进度，中间是类名 */
+.medal { position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, var(--white) 10%, color-mix(in srgb, var(--st-working) 14%, var(--white)) 100%);
+  box-shadow: var(--shadow-1); transition: opacity 0.28s ease-out; animation: field-in 0.28s ease-out; }
+#people .labels .medal { pointer-events: auto; } /* 盖过 m.css 里「牌子们都不接鼠标」那一句：指上去冒出做到几成 */
+.medal svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.medal circle { fill: none; stroke-width: 7; }
+.medal .m-0 { stroke: color-mix(in srgb, var(--ink) 9%, transparent); }
+.medal .m-1 { stroke: color-mix(in srgb, var(--st-working) 35%, var(--white)); }
+.medal .m-2 { stroke: var(--st-working); }
+.medal b { position: relative; font-size: calc(var(--text-label-lg) * (0.4 + 0.6 * var(--k))); line-height: 1; font-weight: 600; white-space: nowrap; }
+.medal .tip { position: absolute; left: 50%; top: calc(100% + 8px); padding: 4px 12px; line-height: 16px; border-radius: var(--radius-full); z-index: 2;
+  background: var(--ink); color: var(--white); font-size: var(--text-label-md); font-weight: 600; white-space: nowrap; box-shadow: var(--shadow-1);
+  opacity: 0; transform: translate(-50%, -4px); transition: opacity 0.18s, transform 0.18s; pointer-events: none; }
+.medal:hover .tip { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) { .field, .medal { animation: none; transition: none; } }
+
+.narrow > .mic { display: none; } /* 原型里窄窗口先不放话筒；装进应用时它站到玻璃底下那一条 */
