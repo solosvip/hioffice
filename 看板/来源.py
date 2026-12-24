@@ -1,4 +1,5 @@
 """看板的真数据从哪来：问答台（只读它的本机接口）、在岗登记、占用白板，凑成 快照.合成 要的「料」；楼层表也在这里存取。
+谁在忙谁闲着在 忙闲.py 里看，这里只把它和在岗登记的人对上。
 
 问答台读三个接口（各家 AI 的额度另在 额度.py）：/api/state 几秒一次；/api/done 那边有变化才取，另外半分钟兜一次底：
 刚起来、断了又连上时取全部，平时取最近 300 件按事号并进手上的，并完和那边的件数对不上、或有事刚写回结果就再取全部；开了进度的项目 /api/progress 半分钟一次，各取各的，第一次可能要几秒，慢或失败不拖住别的。
@@ -24,6 +25,7 @@ from 日志 import 记
 from 存表 import 名字表, 楼层表, 起时表, 跑过表
 from 总控连线 import 会话名
 from 定时任务 import 任务源, 取名
+from 忙闲 import 忙闲
 from 额度 import 额度源
 from 工作区 import 仓库名, 像谁的, 放的是谁的
 
@@ -109,7 +111,7 @@ def 读白板(夹):
 
 
 class 来源:
-    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 额度间隔=60, 任务间隔=60, 归到一层=None, 家=None,
+    def __init__(self, 问答台, 资料, 登记夹=None, 占用夹=None, 状态间隔=3, 进度间隔=30, 已提交间隔=30, 额度间隔=60, 任务间隔=60, 忙闲间隔=2, 归到一层=None, 家=None,
                  平时等=5, 忙时等=30, 最久=60):
         self.问答台 = 问答台.rstrip('/')
         self.归到一层, self.家 = 归到一层的 if 归到一层 is None else 归到一层, (Path(家) if 家 else Path.home()).resolve()
@@ -119,6 +121,7 @@ class 来源:
         self.状态间隔, self.进度间隔, self.已提交间隔 = 状态间隔, 进度间隔, 已提交间隔
         self.平时等, self.忙时等, self.最久 = 平时等, 忙时等, 最久
         self.额度, self.任务 = 额度源(self.问答台, 额度间隔), 任务源(self.家 / 'Library/LaunchAgents', 任务间隔)
+        self.忙闲, self.谁是谁 = 忙闲(忙闲间隔), {}                 # 谁是谁：画面上的名字 → Claude Code 报的窗口名
         self.起时, self.没进画面 = 起时表(Path(资料) / '毛病从什么时候起.json'), []
         self.名字, self.跑过 = 名字表(Path(资料) / '定时任务名字.json'), 跑过表(Path(资料) / '定时任务每天成没成.json')
         self.停下, self.要已提交, self.锁 = threading.Event(), threading.Event(), threading.Lock()
@@ -134,13 +137,16 @@ class 来源:
 
     def 开跑(self):
         self.任务.看()
+        先看 = threading.Thread(target=self.忙闲.看, daemon=True)
+        先看.start()
         self._看状态(超时=3)                  # 第一份快照要是全的；进度另说，问答台第一次要算几秒
+        先看.join(3)
         if self.连上:
             self._看已提交(超时=5)
         self.要已提交.clear()
         for 干 in (self._一直看状态, self._一直看已提交, self._派进度):
             threading.Thread(target=干, daemon=True).start()
-        for 源 in (self.额度, self.任务):
+        for 源 in (self.额度, self.任务, self.忙闲):
             threading.Thread(target=源.一直看, args=(self.停下,), daemon=True).start()
 
     def 停(self):
@@ -290,10 +296,11 @@ class 来源:
             路 = 路.parent
         return self._哪个仓库(路.parent) or 像谁的(路.name, 路.parent, 随便什么尾巴=True)
 
-    def _在哪个工具里(self, 目录):
+    def _在哪个工具里(self, 目录, 里面=False):
+        """里面：正好就是它放活的那个大文件夹的不算，那里头是所有的活。"""
         路 = Path(目录).resolve()
         for 工具, 根 in self.归到一层.items():
-            if any(路.is_relative_to(夹) for 夹 in self.家.glob(根)):
+            if any(路.is_relative_to(夹) and not (里面 and 路 == 夹.resolve()) for 夹 in self.家.glob(根)):
                 return 工具
         return None
 
@@ -351,7 +358,7 @@ class 来源:
             名字 = 项.get('名字', '')
             名 = re.sub(r'[（(].*', '', 名字).strip() or f.stem
             括 = re.search(r'[（(]([^（）()]*)', 名字)
-            人 = {'名': 名, '项目': 项目, '工具': re.split(r'[，,、]', 括[1])[0].strip() if 括 else '',
+            人 = {'名': 名, '登记': f.stem, '项目': 项目, '夹': 目录[0] if 目录 else '', '工具': re.split(r'[，,、]', 括[1])[0].strip() if 括 else '',
                  '在做': 项['在做'].strip(), '改时': int(改 * 1000)}
             键 = (人['项目'], 名)
             if 键 not in 人们 or 人们[键]['改时'] < 人['改时']:
@@ -359,17 +366,38 @@ class 来源:
         self.没进画面 = sorted(没进)
         return list(人们.values())
 
+    def _对上(self, 登记, 窗口们):
+        """画面上的人 → 他那个窗口自己报的名字。登记的文件名是钩子照窗口名起的，里面写的名字可能被改过，两样都认；没登记、有事问用户的，写的就是窗口名。
+        归到一层的那些工具，登记写的是任务名，和窗口名对不上；好在一件活一个文件夹，照文件夹认：离得最近的那个，一样近的认后开的。
+        两份登记写着同一个名字、却是两个窗口（各在各的项目里），分不清是谁，都当看不出来，不张冠李戴。"""
+        def 照文件夹(p):
+            路 = Path(p['夹']).resolve()
+            们 = [(len(样['夹']), i, 名) for i, (名, 样) in enumerate(窗口们.items()) if 样['夹'] and 路.is_relative_to(样['夹']) and self._在哪个工具里(样['夹'], 里面=True)]
+            return max(们)[2] if 们 else None
+        出, 撞了 = {x['窗口']: x['窗口'] for x in self.待处理 if x['窗口'] in 窗口们}, set()
+        for p in 登记:
+            名 = next((名 for 名 in (p['登记'], p['名']) if 名 in 窗口们), None) or (照文件夹(p) if p['夹'] and p['项目'] in self.归到一层 else None)
+            if 名 and 出.setdefault(p['名'], 名) != 名:
+                撞了.add(p['名'])
+        return {人: 名 for 人, 名 in 出.items() if 人 not in 撞了}
+
     # ---------- 给服务 ----------
 
     def 料(self):
         with self.锁:
             进度 = dict(self.进度)
-        登记 = self._登记()
-        return {'连上': bool(self.连上), '隐藏': self.隐藏, '提醒': self.提醒, '进度': 进度,
+        登记, 这会儿 = self._登记(), self.忙闲.这会儿(int(time.time() * 1000))
+        self.谁是谁 = self._对上(登记, 这会儿)
+        self.忙闲.画面上有(self.谁是谁.values())
+        return {'连上': bool(self.连上), '隐藏': self.隐藏, '提醒': self.提醒, '进度': 进度, '忙闲': {p: 这会儿[名] for p, 名 in self.谁是谁.items()},
                 '待处理': self._归名(self.待处理, 登记), '已提交': self._归名(self.已提交, 登记), '已提交读过': self.全取于 > 0,
                 '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '额度': self.额度.们,
                 '定时任务': 自家的活.对上(取名(self.任务.们, self.名字.读()), self.资料), '跑过': self.跑过.表,
                 '没进画面': self.没进画面, '起时': self.起时.表}
+
+    def 切过去(self, 名):
+        """画面上点了谁，让 Rex 翻到他那一格。"""
+        return self.忙闲.切过去(self.谁是谁.get(名))
 
     def 存回去(self, 快照):
         """要留到下次的：新项目排好的楼层、每样毛病从什么时候起、定时任务每天成没成；新冒出来的定时任务在名字表里占个空位（总控定的那几条账里有名字，不占）。"""

@@ -26,26 +26,31 @@ export function realSource({ people }) {
   let seats = { lead: null, members: [] };
 
   // —— 3D 里的小人 ——
+  // 看不出忙闲的（在岗）照旧坐在桌前敲字、头顶什么都不挂
   const def = (floor, m) => {
     const [shape, color] = floor.looks?.get(m.name) ?? ['dango', 'coral'];
-    return { name: m.name, shape, color, status: m.status === 'waiting' ? 'waiting' : 'working' };
+    return { name: m.name, shape, color, status: m.status === 'duty' ? 'working' : m.status };
   };
-  // 在岗的头顶什么都不挂，名字就摆在头顶正中
+  const at = (floor, name) => floor.members.find((m) => m.name === name);
+  // 在岗的、正在下班走掉的：不挂牌子，名字就摆在头顶正中
   function dress() {
+    const floor = board.floor(board.current);
     for (const m of [crew.lead, ...crew.members]) {
       if (!m) continue;
-      const quiet = m.status !== 'waiting';
+      const quiet = ((floor && at(floor, m.name)?.status) ?? 'duty') === 'duty';
       m.f.badgeEl.classList.toggle('quiet', quiet);
       m.tag.element.classList.toggle('quiet', quiet);
     }
   }
-  const at = (floor, name) => floor.members.find((m) => m.name === name);
 
   // 整层换掉：都直接坐好
   function seatAll(floor) {
     crew.clear();
     if (seats.lead) crew.setLead(def(floor, seats.lead));
-    for (const m of seats.members) crew.add(def(floor, m));
+    for (const m of seats.members) {
+      const made = crew.add(def(floor, m));
+      if (made) crew.settle(made); // 闲着的一打开就在休息区，不是先坐着再站起来走过去
+    }
   }
 
   // 同一层里只动变了的
@@ -121,7 +126,9 @@ export function realSource({ people }) {
 
   // —— 「查看」：问答台的答题面板（answer.js）——
   let answer = null, asking = null; // asking：面板里是谁的事 { floor, name }
-  const askingNow = () => asking && board.member(asking.floor, asking.name)?.ask;
+  // 能在「查看」里回的那件：终端里等点头的（带去）这里回不了
+  const answerable = (m) => (m?.ask && !m.ask.去 ? m.ask : null);
+  const askingNow = () => asking && answerable(board.member(asking.floor, asking.name));
   const openPanel = (ask) => {
     const f = board.floor(asking.floor);
     answer.open(ask.号, { 项目: f.name, 楼: f.楼, 窗口: asking.name });
@@ -134,7 +141,7 @@ export function realSource({ people }) {
   };
   const ask = {
     open(floor, name) {
-      if (!board.member(floor, name)?.ask) return;
+      if (!answerable(board.member(floor, name))) return;
       if (!answer) { hud.notice.hint('答题面板还没装好，先到问答台网页上答'); return; }
       asking = { floor, name };
       openPanel(board.member(floor, name).ask);
@@ -149,7 +156,7 @@ export function realSource({ people }) {
     if (done) sent.add(askKey(done));
     apply();
     if (answer.current !== id) return;
-    const next = askingNow() ? asking : board.attention.find((m) => m.ask?.号);
+    const next = askingNow() ? asking : board.attention.find(answerable);
     if (!next) { ask.close(); return; }
     ask.open(next.floor, next.name);
     hud.panels.setPicked(asking);

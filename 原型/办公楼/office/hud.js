@@ -1,6 +1,7 @@
 // 把信息面板、气泡、提醒条和 3D 小人接在一起：
 //   点某个 AI（面板里、提醒条里、3D 里）→ 镜头飞过去、小人跳一下、冒气泡（别的楼层的人只冒气泡）
 //   「查看」→ 打开一页说清它在问什么
+//   「切过去」→ Rex 翻到它那一格（jumps.js）。点 3D 里的小人直接切；点名单里的一行只冒气泡
 // 数据从哪来、小人怎么跟着数据走分两套：示例数据（sample-source.js）、真数据（real-source.js），这里只管两套共用的接线
 import * as THREE from 'three';
 import { needsYou } from './board.js';
@@ -9,6 +10,7 @@ import { setupPlan } from './plan.js';
 import { setupPanels } from './panels.js';
 import { setupBubble } from './bubble.js';
 import { setupNotice } from './notice.js';
+import { setupJumps } from './jumps.js';
 import { sampleSource } from './sample-source.js';
 import { realSource } from './real-source.js';
 
@@ -40,7 +42,16 @@ export function setupHud({ people, focusOn, setInsets, project, onPlan }) {
     return { x: p.x, top: r.height ? r.top : p.y, bottom: feet.y };
   };
 
-  function select(floor, name, rect, { fly = true } = {}) {
+  const jumps = setupJumps({
+    changed: () => { bubble.render(); panels.redraw(); },
+    open: (name) => bubble.current?.name === name,
+    say: (text) => notice.hint(text),
+  });
+  const isReal = (floor, name) => board.member(floor, name)?.live; // 示例数据里的人切不了
+
+  function select(floor, name, rect, { fly = true, keys = false } = {}) {
+    const was = bubble.current?.name;
+    if (was && was !== name) jumps.forget(was);
     const m = inScene(floor, name);
     bubble.show(floor, name, { debug: !!m, locate: m ? locator(name) : null, rect });
     panels.setPicked({ floor, name });
@@ -48,12 +59,13 @@ export function setupHud({ people, focusOn, setInsets, project, onPlan }) {
       if (fly) focusOn(m.f.root.position);
       m.f.react();
     }
+    if (keys) bubble.focus();
   }
-  // 「切过去」（真数据里这个按钮不露出来，见 real.css）
-  function go(floor, name, rect) {
+  // 名单外头点的「切过去」（「在等你」、提醒条）：冒出气泡，同时切。示例数据里切不了，顶上说一句
+  function go(floor, name, rect, opts) {
     source.ask.close();
-    select(floor, name, rect);
-    notice.hint(source.goHint);
+    select(floor, name, rect, opts);
+    if (isReal(floor, name)) jumps.to(name); else notice.hint(source.goHint);
   }
 
   // 「查看」：气泡收起，在中间打开说明页
@@ -64,16 +76,16 @@ export function setupHud({ people, focusOn, setInsets, project, onPlan }) {
   }
 
   const bubble = setupBubble({
-    board, bounds: bubbleBounds,
+    board, jumps, bounds: bubbleBounds,
     onStatus: (floor, name, s) => { const m = crew.byName(name); if (m) crew.setStatus(m, s); },
-    onGo: (floor, name) => go(floor, name),
+    onGo: (floor, name) => (isReal(floor, name) ? jumps.to(name) : go(floor, name)), // 气泡已经开着，不用重新冒一遍
     onLook: look,
-    onClose: () => panels.setPicked(null),
+    onClose: (was) => { jumps.forget(was.name); panels.setPicked(null); },
     onHover: (floor, name, on) => { const m = inScene(floor, name); if (m) m.hold = on; },
   });
   const notice = setupNotice({ onLook: look, onGo: (f, n) => go(f, n) });
   const panels = setupPanels({
-    board,
+    board, jumps,
     onInsets(v) { insets = v; setInsets(v); source.ask.place(); plan.place(); source.place?.(); },
     onSelect: select,
     onGo: go,
@@ -92,7 +104,12 @@ export function setupHud({ people, focusOn, setInsets, project, onPlan }) {
 
   return {
     board,
-    pick(m) { select(board.current, m.name, null, { fly: false }); },
+    // 点 3D 里的小人：气泡照旧冒出来，同时直接切过去。问答台上有事等你的不切（要的是答题），切不过去的也不切
+    pick(m) {
+      select(board.current, m.name, null, { fly: false });
+      const who = board.member(board.current, m.name);
+      if (who?.live && who.canGo && !(who.ask && !who.ask.去)) jumps.to(m.name);
+    },
     openPlan: () => plan.open(),
     frame() { if (bubble.current) bubble.place(); },
   };

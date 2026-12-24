@@ -119,9 +119,10 @@ class 从什么时候起(unittest.TestCase):
 
 
 class 样例(unittest.TestCase):
-    def test_存着的那份_就是照现在的规矩造出来的(self):                  # 改了规矩忘了重造，做页面时看着的就不是真样子
-        存着 = (Path(__file__).resolve().parent / '样例快照.json').read_text(encoding='utf-8')
-        self.assertTrue(造样例.造() == 存着, '重新写一份：python3 看板/测试/造样例.py')
+    def test_存着的两份_就是照现在的规矩造出来的(self):                  # 改了规矩忘了重造，做页面时看着的就不是真样子
+        for 名, 该 in 造样例.两份().items():
+            存着 = (Path(__file__).resolve().parent / 名).read_text(encoding='utf-8')
+            self.assertTrue(该 == 存着, f'{名} 要重新写一份：python3 看板/测试/造样例.py')
 
 
 if __name__ == '__main__':

@@ -57,24 +57,25 @@ export function covered() {
   return out;
 }
 
-// 最上面那排有没有被「在等你」那一叠压着头或头顶的牌子：回被压着的组名
+// 谁的头或头顶的牌子被「在等你」那一叠压着：回被压着的人
 export function underBar() {
   const { meeting } = window.__m;
   if (!meeting.seats.length) return [];
   const camera = meeting.stage.camera, view = document.querySelector('#people').getBoundingClientRect();
   const cards = [...document.querySelectorAll('.waits > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 20);
-  const bar = Math.max(0, ...cards.map((r) => r.bottom));
+  const 压 = (l, r, t, b) => cards.some((c) => Math.min(r, c.right) - Math.max(l, c.left) > 1 && Math.min(b, c.bottom) - Math.max(t, c.top) > 1);
   const v = meeting.seats[0].pos.clone();
-  return meeting.seats.filter((s) => {
-    const { body, badge, badgeEl } = s.boss, a = body.geometry.attributes.position;
-    if (badge.visible && badgeEl.getBoundingClientRect().top < bar - 1) return true;
+  return meeting.seats.flatMap((s) => [s.boss, ...s.members]).filter(({ body, badge, badgeEl }) => {
+    const a = body.geometry.attributes.position, 牌 = badge.visible && badgeEl.getBoundingClientRect();
+    if (牌 && 压(牌.left, 牌.right, 牌.top, 牌.bottom)) return true;
     body.updateWorldMatrix(true, false);
     for (let i = 0; i < a.count; i += 7) {
       v.fromBufferAttribute(a, i).applyMatrix4(body.matrixWorld).project(camera);
-      if (view.top + ((1 - v.y) / 2) * view.height < bar - 1) return true;
+      const x = view.left + ((1 + v.x) / 2) * view.width, y = view.top + ((1 - v.y) / 2) * view.height;
+      if (压(x - 1, x + 1, y - 1, y + 1)) return true;
     }
     return false;
-  }).map((s) => s.g.id);
+  }).map((f) => f.person.name);
 }
 
 // 名字牌之间、和画面的边、和头顶标记有没有叠，离自己的组远不远：回 { count 几块牌子, out 哪儿不对 }
@@ -135,30 +136,24 @@ export function namesCut() {
 
 const 长名 = (snap) => ({ ...snap, 组: snap.组.map((g) => ({ ...g, 名: `${g.名}和老客户端后台` })) });
 
-// 换一份快照、换一种窗口大小，都停稳了再量。窗口先变，快照后到
-const 摆上 = async ({ page, f, 推 }, 快照, [width, height]) => {
-  await page.setViewportSize({ width, height });
-  await f.evaluate(async (宽) => { do await window.__真帧(); while (Math.abs(innerWidth - 宽) > 40); }, width);
-  await 推(快照);
-};
 const 几组 = (组数们) => async (场) => {
-  const { f, eq, 拍 } = 场;
+  const { f, eq, 换大小, 拍 } = 场;
   for (const n of 组数们) {
     for (const [w, h] of 大小们) {
-      await 摆上(场, many(样例(), n), [w, h]);
+      await 换大小([w, h], many(样例(), n));
       const bad = await f.evaluate(crowded);
       eq([bad.count, bad.out], [n, []], `${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
-      if (n > 10) eq(await f.evaluate(underBar), [], `${n} 组 ${w}×${h}：最上排小人的头和头顶牌子没被「在等你」那一叠压着`);
+      eq(await f.evaluate(underBar), [], `${n} 组 ${w}×${h}：谁的头和头顶牌子都没被「在等你」那一叠压着`);
       await 拍(`7-${String(n).padStart(2, '0')}组-${w}`);
     }
   }
 };
 const 长名几组 = (组数们) => async (场) => {
-  const { f, eq, 拍 } = 场;
+  const { f, eq, 换大小, 拍 } = 场;
   for (const n of 组数们) {
     for (const [w, h] of 大小们) {
-      await 摆上(场, 长名(many(样例(), n)), [w, h]);
+      await 换大小([w, h], 长名(many(样例(), n)));
       const bad = await f.evaluate(crowded);
       eq([bad.count, bad.out], [n, []], `长名字 ${n} 组 ${w}×${h}：名字不叠、不出框、认得出是哪组的`);
       eq(await f.evaluate(covered), [], `长名字 ${n} 组 ${w}×${h}：牌子不压别组组长的脸、头身和头顶的牌子`);
@@ -176,8 +171,8 @@ const 长名几组 = (组数们) => async (场) => {
 };
 // 单开一页：牌子记着上回摆在哪，接着前面的场景看，会恰好停在不跳的那一种摆法上
 const 一动不动 = (什么, 快照, [w, h]) => async (场) => {
-  const { f, eq, 推, 走 } = 场;
-  await 摆上(场, 样例(), [w, h]);
+  const { f, eq, 推, 走, 换大小 } = 场;
+  await 换大小([w, h], 样例());
   await 推(快照);
   await 走(1);
   eq(await f.evaluate(watchTags, 6), [], `${什么} ${w}×${h}：看 6 秒，位置一次都没变`);

@@ -20,12 +20,12 @@ export async function 规则({ check }) {
   eq(counts(photo), { done: 1, total: 3 }, '总计划按段数：做完 1 段，共 3 段');
   eq(Math.round(progress(photo) * 1000), 444, '进度：做完的段算 1，在做的段按做完几件算（1/3）');
   eq(progress(t.groups.find((g) => g.name === '小工具')), 0, '没开进度的项目：进度 0，不是算不出来');
-  eq(photo.people.map((p) => [p.name, p.lead, p.waiting]),
+  eq(photo.people.map((p) => [p.name, p.lead, p.st === 'waiting']),
     [['相册-a1', true, true], ['相册-b2', false, false], ['相册-c3', false, true], ['相册-d4', false, false]], '组长在前；等你的是自己有事问着的人');
   check(photo.people.every((p) => Array.isArray(p.look) && p.look.length === 2), '每个人都有样子（形状、颜色）');
   eq(t.waits.map((w) => w.id.slice(-4)), ['aaaa', 'bbbb', 'dddd', 'cccc'], '在等你的先后：急的在前，同样急的等得久的在前');
   eq(t.waits.filter((w) => w.risk).map((w) => w.id.slice(-4)), ['bbbb'], '高危看得出来');
-  eq(t.today, { need: 4, duty: 10, decided: 2, done: 1 }, '今天四个数：在等你几件、在岗几个 AI、定了几件、做完几件');
+  eq(t.today, { need: 4, duty: 10, busy: 0, known: 0, decided: 2, done: 1 }, '今天几个数：在等你几件、在岗几个 AI（一个都看不出忙不忙）、定了几件、做完几件');
   eq(t.news.slice(0, 2).map((n) => [n.floor, n.name, n.kind]), [['3F', '相册', 'need'], ['3F', '相册', 'need']], '「刚刚」来自动态，问的算要你定');
 
   // 全做完、又没人在问：做完了
@@ -49,7 +49,7 @@ export async function 规则({ check }) {
   for (const [name, patch, link] of [['连不上问答台', { 连上: false }, 'down'], ['和看板断开', { 断了: true }, 'lost']]) {
     const r = translate({ ...样例(), ...patch });
     eq(r.link, link, `${name}：认得出`);
-    check(!r.waits.length && r.groups.every((g) => stateOf(g) !== 'need' && g.people.every((p) => !p.waiting)), `${name}：一件在等你的都不摆出来`);
+    check(!r.waits.length && r.groups.every((g) => stateOf(g) !== 'need' && g.people.every((p) => p.st === 'duty')), `${name}：一件在等你的都不摆出来`);
     eq([r.today.need, r.today.decided, r.today.done], [null, null, null], `${name}：靠问答台的三个数写不出来，不写 0 冒充`);
   }
   eq(translate(null).groups, [], '快照还没到：一个组都没有，没有示例数据');

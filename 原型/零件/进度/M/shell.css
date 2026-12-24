@@ -39,15 +39,16 @@ body.bare #room { inset: 0; }
 .demo label { flex: none; display: flex; align-items: center; gap: 8px; font-size: var(--text-label-lg); font-weight: 600; color: var(--ink-2);
   white-space: nowrap; }
 
-/* 飘字：有进展时冒一句 */
+/* 飘字：有进展时冒一句。一行放得下是胶囊，放不下折成两行，不截断；冒出来、留多久（--stay，shell.js）、淡下去 */
 .toast {
-  position: absolute; left: 50%; bottom: var(--toast-bottom, 16px); z-index: 30; transform: translateX(-50%); max-width: calc(100% - 24px);
-  padding: 8px 16px; border-radius: var(--radius-full); font-weight: 600; font-size: var(--text-label-lg); white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis;
-  background: var(--ink); color: var(--white); box-shadow: var(--shadow-2);
-  animation: toast 2.5s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; pointer-events: none;
+  position: absolute; left: 50%; bottom: var(--toast-bottom, 16px); z-index: 30; transform: translateX(-50%); box-sizing: border-box;
+  width: max-content; max-width: calc(100% - 24px); padding: 8px 16px; border-radius: var(--radius-lg);
+  font-weight: 600; font-size: var(--text-label-lg); line-height: 20px; text-align: center; text-wrap: balance;
+  background: var(--ink); color: var(--white); box-shadow: var(--shadow-2); pointer-events: none;
+  animation: toast-in 0.25s cubic-bezier(0.3, 1.4, 0.5, 1) backwards, toast-out 0.45s ease-in var(--stay, 2.05s) forwards;
 }
-@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } 10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, 4px); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px) scale(0.92); } }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, 4px); } }
 
 /* 状态小牌：在等你 / 停了 / 在动 / 做完了 */
 .st { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; line-height: 20px; border-radius: var(--radius-full);

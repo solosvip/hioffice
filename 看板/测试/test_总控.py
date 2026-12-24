@@ -237,6 +237,16 @@ class 在做什么(台):
         self.开好()
         self.assertEqual(self.开的命令()[-1][:2], ['--resume', 新号])
 
+    def test_送话以前当场问它在做什么_不用手上那份旧名单(self):
+        """它弹出一问、那份状态文件还没来得及动的这一眨眼：照手上的旧名单送，回车就成了替用户点。"""
+        self.台.规矩(有动静=True)
+        self.开好()
+        self.台.规矩(有动静=False)
+        self.台.改克(态='waiting', 等='permission prompt')
+        with self.assertRaises(不成):
+            self.总.说('在吗')
+        self.assertEqual(self.打过的(), [])
+
     def test_一时问不出来_不当成关了_也不送话(self):
         self.开好()
         self.台.规矩(claude答不上=True)
@@ -362,9 +372,29 @@ class 系统脚本真跑(unittest.TestCase):
     def test_系统脚本走真的那条路_到得了找应用那一步(self):
         """系统叫 run 时自己会多塞一个参数，真点一回「去看」才发现它把应用顶掉了。指着一个不可能有的进程号跑：该说找不到应用，不该是脚本自己写错。"""
         with unittest.mock.patch.dict('os.environ', HIOFFICE_OSASCRIPT='/usr/bin/osascript'), unittest.mock.patch.object(总控连线, '记') as 记:
-            self.assertEqual(总控连线.连系统脚本().翻到(999999, 'session:aaa'), '没切成')
-        self.assertIn('Error', 记.call_args[0][0])
-        self.assertNotRegex(记.call_args[0][0], 'TypeError|ReferenceError|SyntaxError')
+            脚本 = 总控连线.连系统脚本()
+            for 做 in (lambda: 脚本.翻到(999999, 'session:aaa', 'hioffice-总控'),
+                      lambda: 脚本.走(999999, 'session:aaa', 'hioffice-总控', 'client.tab.next', 2)):
+                self.assertEqual(做(), '没切成')
+                self.assertIn('Error', 记.call_args[0][0])
+                self.assertNotRegex(记.call_args[0][0], 'TypeError|ReferenceError|SyntaxError')
+
+    def test_走几步以前看还在不在那个会话里_不在就一步不走_问不出照走(self):
+        """同样只在脚本引擎里跑。起：走之前窗口停在哪个会话；中途：走了一步以后用户点到别处去。"""
+        换成假的 = """run = ([起, 中途, 几]) => {
+              let 现 = 起, 走了 = 0;
+              const 说 = 走({
+                sessions: {id: () => ['mac/session:AAA', 'mac/session:BBB']},
+                get currentSession() { if (现 === '问不出') throw Error('没有'); return {id: () => 现, name: () => '别处'}; },
+                perform: () => { 走了++; if (中途) 现 = 中途; },
+              }, 'bbb', 'hioffice-总控', 'client.tab.next', Number(几));
+              return 走了 + '｜' + 说;
+            };"""
+        甲, 乙 = 'mac/session:AAA', 'mac/session:BBB'
+        for 参, 该 in (((乙, '', '3'), '3｜'), ((甲, '', '3'), f'0｜要在 bbb 里走，停在 {甲}'), ((乙, 甲, '3'), f'1｜要在 bbb 里走，停在 {甲}'),
+                     (('问不出', '', '2'), '2｜')):
+            果 = subprocess.run(['/usr/bin/osascript', '-l', 'JavaScript', '-e', 总控连线.走几步, '-e', 换成假的, *参], capture_output=True, encoding='utf-8', timeout=60)
+            self.assertEqual((果.stdout.strip(), 果.stderr), (该, ''), 参)
 
 
 class 去看(台):
@@ -375,16 +405,16 @@ class 去看(台):
         self.开好()
         self.assertEqual(self.总.去看(), {})
         会 = self.台.看()['会话'][0]
-        self.assertEqual(self.看的(), [['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']],
-                                     ['-C', 'client:app', 'do', 'session.select', f'session_id={会["id"]}', f'window_id={会["窗"][0]["id"]}']])
+        self.assertEqual(self.看的(), [['-C', 'client:app', 'do', 'session.select', f'session_id={会["id"]}', f'window_id={会["窗"][0]["id"]}'],
+                                     ['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']]])
 
     def test_Rex的遥控关着_改走系统脚本_到了就不用说什么(self):
         self.开好()
         self.台.规矩(不让切=True)
         self.assertEqual(self.总.去看(), {})
         会 = self.台.看()['会话'][0]
-        self.assertEqual(self.看的()[0], ['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']], '服务那头先记成是这一格。用户眼前开着的窗口不跟它走（真机量过），所以总控的会话里只放总控一页')
-        self.assertEqual(self.台.看()['翻到过'], [['999999', 会['id'].split(':')[1], 'hioffice-总控']])
+        self.assertEqual(self.看的()[-1], ['focus', '-s', 会['id'], 会['窗'][0]['格'][0]['id']])
+        self.assertEqual(self.台.看()['翻到过'], [['999999', 会['id'].split(':')[1], 'hioffice-总控']], '本来就停在它那个标签上，不用再翻')
 
     def test_系统不许_命令出错_没报错可没翻到_都把Rex拿到前面_写清自己点哪里(self):
         self.开好()
@@ -421,11 +451,13 @@ class 去看(台):
         self.开好()
         self.台.规矩(不让切=True)
         问着了, 点了, 头一下 = threading.Event(), threading.Event(), []
-        with self.弹着窗(lambda: (问着了.set(), 点了.wait(60))):
+        with self.弹着窗(lambda: (问着了.set(), 点了.wait(60))), unittest.mock.patch.object(总控连线.连Rex, '等前一下', .1):
             线 = threading.Thread(target=lambda: 头一下.append(self.总.去看()))
             线.start()
             self.assertTrue(问着了.wait(60))
-            self.assertIn('点「允许」', self.总.去看()['话'])
+            话 = self.总.去看()['话']
+            self.assertIn('点「允许」', 话)
+            self.assertIn('也可能只是上一下还没翻完', 话)
             点了.set()
             线.join(60)
         self.assertEqual((头一下, len(self.台.看()['翻到过']), self.拿过), ([{}], 1, []))
