@@ -4,6 +4,7 @@
 //   换(画法)    当场换；还没换过去又换了一次，只认最后那次。搭小人要小半秒，真换过去的那一刻才叫 换了(画法)：外面要跟着换的等到这时，
 //               早换了会压在旧的上面。头一回摆出来也叫
 //   画法、现    最后要的是哪种、正摆着的那一种自己（现 只给测试用）
+//   停住(要)    左边让出去了（开着设置）：小人停住不画，回来先画好一帧。长河不是 3D，没有这一项
 const 几种 = {
   会场: () => import('./会议.js').then((m) => m.createMeeting),
   长河: () => import('../../极简/长河铺开/铺开.js').then((m) => m.铺开),
@@ -16,7 +17,7 @@ const 画一帧 = () => Promise.race([new Promise((好) => requestAnimationFrame
 
 // 给：{ onPick(组 id), onLook(事号) } 几种都给；{ 会场: { … } } 只给那一种
 export async function 画板(host, model, { 画法, 给, 换了 }) {
-  let 现 = null, 要的 = null, 搭着 = null; // 现：正摆着的 { 名, 层, 件 }；搭着：在底下搭、还没露出来的那个件
+  let 现 = null, 要的 = null, 搭着 = null, 停 = false; // 现：正摆着的 { 名, 层, 件 }；搭着：在底下搭、还没露出来的那个件
   async function 搭(名) {
     const 造 = await 几种[名]();
     if (现) await 画一帧(); // 搭小人要卡一下：先让点下去的那个开关动起来
@@ -26,6 +27,7 @@ export async function 画板(host, model, { 画法, 给, 换了 }) {
     if (现) { 层.style.opacity = 0; 层.inert = true; }
     host.append(层);
     const 件 = 造(层, model, { ...给, ...给[名], drop: !!现 }); // 换回小人时，他们从天上一个个落回座位
+    件.停住?.(停);
     if (现) {
       搭着 = 件;
       跟上(件);
@@ -61,6 +63,7 @@ export async function 画板(host, model, { 画法, 给, 换了 }) {
   await 换(画法);
   return {
     换, get 画法() { return 要的; }, get 现() { return 现.件; }, get speaker() { return 现.件.speaker; },
+    停住(要) { 停 = 要; 现.件.停住?.(要); 搭着?.停住?.(要); },
     ...Object.fromEntries(转给.map((x) => [x, (...参) => { 搭着?.[x]?.(...参); return 现.件[x]?.(...参); }])), // 搭着的也要告诉它，不然露出来时是旧的
   };
 }

@@ -4,7 +4,6 @@ import WebKit
 
 /// 看板的窗口：整个窗口都是网页，没有单独的标题栏，左上角留着系统的三个按钮（网页会让开）。
 @MainActor final class OfficeWindow: NSObject, WKNavigationDelegate {
-  private static let home = "/原型/我的办公室/index.html"
   /// base.css 的 --paper：网页出来前先铺这个颜色，不闪白。
   private static let paper = NSColor(srgbRed: 0xF6 / 255, green: 0xF5 / 255, blue: 0xF2 / 255, alpha: 1)
   private let window: NSWindow
@@ -14,6 +13,7 @@ import WebKit
   private let stage: Stage
   private var port = 0
   private(set) var hasPage = false
+  private var pending: OfficeLink.Goal?
 
   init(retry: @escaping () -> Void) {
     let configuration = WKWebViewConfiguration()
@@ -53,20 +53,31 @@ import WebKit
     if Settings.behind { window.orderBack(nil) } else { window.makeKeyAndOrderFront(nil) }
   }
 
-  /// 打开「我的办公室」；`item` 是要直接打开的那一件（从系统通知点进来的）。已经在那一页就只换 `#`，不重开。
-  func open(port: Int, item: String?) {
+  /// 打开「我的办公室」，看哪儿、整页打开还是只换 `#`，见 `OfficeLink`。
+  private func open(port: Int, goal: OfficeLink.Goal) {
     stage.covered = false
-    var target = URLComponents(string: "http://127.0.0.1:\(port)")!
-    target.path = Self.home
-    target.fragment = item.map { "查看=\($0)" }
-    let same = hasPage && self.port == port && web.url?.path() == target.url?.path()
+    let current = hasPage ? web.url : nil
     self.port = port
-    if same, let item {
-      Task { _ = try? await web.callAsyncJavaScript("location.hash = '查看=' + item", arguments: ["item": item], contentWorld: .page) }
-    } else if !same, let url = target.url {
+    switch OfficeLink.step(to: goal, port: port, current: current) {
+    case .stay: break
+    case .hash(let hash):
+      Task { _ = try? await web.callAsyncJavaScript("location.hash = hash", arguments: ["hash": hash], contentWorld: .page) }
+    case .load(let url):
       hasPage = true
       web.load(URLRequest(url: url))
     }
+  }
+
+  /// 去某处（点通知、菜单「设置…」）；看板还没接上就记着，接上了再去。
+  func go(_ goal: OfficeLink.Goal) {
+    show()
+    if hasPage { open(port: port, goal: goal) } else { pending = goal }
+  }
+
+  /// 看板接上了：打开办公室；先前记着要看哪儿的，直接看那儿。
+  func connected(port: Int) {
+    open(port: port, goal: pending ?? .home)
+    pending = nil
   }
 
   func showFailure(_ said: String) {
@@ -76,7 +87,8 @@ import WebKit
   }
 
   // —— 菜单里的几样 ——
-  @objc func goHome(_ sender: Any?) { show(); if port > 0 { open(port: port, item: nil) } }
+  @objc func goHome(_ sender: Any?) { show(); if port > 0 { open(port: port, goal: .home) } }
+  @objc func openSettings(_ sender: Any?) { go(.settings) }
   @objc func reloadPage(_ sender: Any?) { web.reload() }
   @objc func actualSize(_ sender: Any?) { web.pageZoom = 1 }
   @objc func zoomIn(_ sender: Any?) { web.pageZoom = min(web.pageZoom * 1.1, 2) }

@@ -1,8 +1,8 @@
 // 演示外壳：顶上一条演示按钮（快进一步、自动走、放进哪种格子），和分给「进度」的那一格 #board。
 // 放进 iframe、或网址带 ?embed / ?bare 时不显示演示按钮，整页就是这一格（给对比页用）。
 // 对外：mountShell({ title, model, onSize }) → { board, toast(话, 秒) }
-//   onSize({ w, h, side, lay, look, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏，lay 是外面定好的排法（没定是空的），
-//     look 是会场那块画什么（画法.js）；网址带 ?look=长河 能单独看
+//   onSize({ w, h, side, lay, look, rest, shape: 'wide'|'square'|'tall', small }) 格子变了就调；side 是要不要自己的侧栏，lay 是外面定好的排法（没定是空的），
+//     look 是会场那块画什么（画法.js）；网址带 ?look=长河 能单独看。rest 是外面开着设置：左边歇着不露（真数据页.js）
 //   demo: false 整页就是这一格：没有演示按钮，也不自动往前走（真数据用）
 //   foot 底下正中那颗随身话筒从这一格底边往上占多少像素，没有话筒是 0
 import { 捎出去 } from '../../共用/捎话.js';
@@ -18,7 +18,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   room.append(board);
   document.body.append(room);
 
-  let shape = 'full', auto = true, side = true, lay = '', look = qs.get('look') || '会场';
+  let shape = 'full', auto = true, side = true, lay = '', look = qs.get('look') || '会场', rest = false;
   if (!bare) {
     const bar = document.createElement('div'); bar.className = 'demo';
     bar.innerHTML = `<span class="ttl">${title}</span>
@@ -43,7 +43,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
     board.style.width = `${w}px`; board.style.height = `${h}px`;
     board.classList.toggle('boxed', shape !== 'full');
     const r = w / h;
-    const info = { w, h, side, lay, look, shape: r >= 1.3 ? 'wide' : r > 0.8 ? 'square' : 'tall', small: w < 520 || h < 480 };
+    const info = { w, h, side, lay, look, rest, shape: r >= 1.3 ? 'wide' : r > 0.8 ? 'square' : 'tall', small: w < 520 || h < 480 };
     board.dataset.shape = info.shape;
     board.classList.toggle('small', info.small);
     onSize?.(info);
@@ -56,8 +56,10 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   // show：侧栏里的字露不露（网址写 &show=0 是一上来就不露）。外面那一页翻到别的，就站在侧栏这块玻璃上：玻璃不动，字淡掉（侧栏.css）；
   //   这时按 Esc 先归外面，还没归到这一页（ownEsc）
   // lay：左右排还是上下排（版式.js），外面照整个窗口定；look：会场那块画什么（画法.js）
+  // rest：外面开着设置，左边那一块让出去（网址写 &rest=1 是一上来就让着）
   let edges = [0, 0, 0, 0], mic = false, shown = true, 筒占 = 0;
-  function give({ inset, side: want, mic: has, show, lay: how, look: draw }) {
+  function give({ inset, side: want, mic: has, show, lay: how, look: draw, rest: away }) {
+    if (typeof away === 'boolean') { rest = away; board.toggleAttribute('data-rest', away); }
     if (Array.isArray(inset) && inset.length === 4 && inset.every(Number.isFinite)) {
       edges = inset.map((n) => Math.max(0, n));
       room.style.inset = edges.map((n) => `${n}px`).join(' ');
@@ -75,7 +77,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
   if (window.self !== window.top) {
     give({
       inset: qs.get('inset')?.split(',').map(Number), side: qs.get('side') !== '0', mic: qs.get('mic') === '1',
-      show: qs.get('show') !== '0', lay: qs.get('lay'),
+      show: qs.get('show') !== '0', lay: qs.get('lay'), rest: qs.get('rest') === '1',
     });
     addEventListener('message', (e) => {
       if (e.source !== window.parent || !e.data?.早会) return;

@@ -9,8 +9,6 @@ import UserNotifications
   private var news = BoardNews()
   private var listening: Task<Void, Never>?
   private var ready: BoardService.Ready?
-  /// 通知点得比网页开得早：先记着，网页能开了再去。
-  private var wanted: String?
   /// 从命令行直接跑的没有应用标识，系统不给它发通知；放在后面自测时也不弹，免得打扰用户。
   private static let canNotify = Bundle.main.bundleIdentifier != nil && !Settings.behind
 
@@ -36,8 +34,7 @@ import UserNotifications
         let ready = try await service.start()
         if self.ready != ready || !office.hasPage {
           self.ready = ready
-          office.open(port: ready.port, item: wanted)
-          wanted = nil
+          office.connected(port: ready.port)
         }
         listen(port: ready.port)
       } catch {
@@ -92,9 +89,8 @@ import UserNotifications
 
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
     let id = response.notification.request.identifier
-    office.show()
+    office.go(.item(id))
     NSApp.activate()
-    if let ready { office.open(port: ready.port, item: id) } else { wanted = id }
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

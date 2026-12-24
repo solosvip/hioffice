@@ -231,5 +231,15 @@
 .empty-card span { display: block; font-size: var(--text-body-md); line-height: 20px; color: var(--ink-3); text-wrap: balance; }
 /* 断开时场上是断开前的样子：褪色，不让它看着像现在的 */
 #people { transition: filter 0.3s; }
+/* 外面开着设置（真数据页.js 的 歇）：左边的会场、「在等你」那一叠、空着时那张卡、断线那一条一起淡掉，点不到、读屏也不读；右边侧栏一点不动 */
+#board > :is(#people, .waits, .empty-card, .link-banner) { transition: opacity 280ms linear, filter 0.3s, visibility 0s; }
+#board[data-rest] > :is(#people, .waits, .empty-card, .link-banner) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 280ms linear, filter 0.3s, visibility 0s 280ms;
+}
 #board[data-link="lost"] #people { filter: grayscale(1) opacity(0.5); }
-@media (prefers-reduced-motion: reduce) { .link-banner i { animation: none; } #people { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .link-banner i { animation: none; }
+  #people, #board > :is(#people, .waits, .empty-card, .link-banner), #board[data-rest] > :is(#people, .waits, .empty-card, .link-banner) { transition: none; }
+}
