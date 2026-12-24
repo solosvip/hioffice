@@ -1,5 +1,5 @@
 // 早会名字牌的走查，真数据早会.mjs 的几段：组多组少、几种窗口大小下，地、名字牌、头顶的牌子、分类圆牌谁也不压谁，都在自己那块地里；放不下时滚得到。
-// covered、underBar、crowded、watchTags、namesCut、滚着看 整个函数交给页面去跑（f.evaluate），里面不能引用外面的东西。
+// covered、挡着眼睛、underBar、crowded、watchTags、namesCut、滚着看 整个函数交给页面去跑（f.evaluate），里面不能引用外面的东西。
 import { 样例, 大小们 } from './早会底子.mjs';
 
 // 哪块名字牌压住了人（自己组的也不许压）：按小人真实的轮廓量（网格顶点投到屏幕上），和摆牌子的代码各算各的。
@@ -27,6 +27,25 @@ export function covered() {
       return false;
     }).map((人) => `${tag.dataset.id}牌压住${人.名}`);
   });
+}
+
+// 谁的眼睛被同组别人的身子、被谁的小牌挡着：从镜头朝他的眼睛看过去，先碰到的得是他自己。回 ['相册-2 被 相册-3 的身子挡着', …]
+export function 挡着眼睛() {
+  const { seats, stage } = window.__m.meeting, { THREE, camera } = stage, 场 = document.querySelector('#people').getBoundingClientRect();
+  const v = new THREE.Vector3(), 看 = new THREE.Raycaster(), out = [], 组们 = seats.map((s) => [s.boss, ...s.members]);
+  const 牌们 = 组们.flat().filter((f) => f.badge.visible).map((f) => {
+    const b = f.badgeEl.querySelector('.b-face').getBoundingClientRect();
+    return [f.person.name, b.left + b.width / 2, b.top + b.height / 2, b.width / 2];
+  });
+  for (const 组 of 组们) for (const f of 组) for (const e of f.eyes) {
+    e.group.getWorldPosition(v).project(camera);
+    const x = 场.left + ((v.x + 1) / 2) * 场.width, y = 场.top + ((1 - v.y) / 2) * 场.height, 我 = f.person.name;
+    看.setFromCamera(new THREE.Vector2(v.x, v.y), camera);
+    const 先 = 看.intersectObjects(组.map((g) => g.body), false)[0], 挡 = 先 && 组.find((g) => g.body === 先.object);
+    if (挡 && 挡 !== f) out.push(`${我} 被 ${挡.person.name} 的身子挡着`);
+    for (const [名, bx, by, r] of 牌们) if (Math.hypot(bx - x, by - y) < r) out.push(`${我} 被 ${名} 的小牌挡着`);
+  }
+  return [...new Set(out)];
 }
 
 // 谁的头或头顶的牌子被「在等你」那一叠压着：回被压着的人（会场没往下滚的时候看）
@@ -150,6 +169,7 @@ async function 组员都举牌(场) {
   for (const [w, h] of [[1280, 1307], [1440, 900], [900, 900], [960, 640]]) {
     await 场.换大小([w, h], 组员都挂牌());
     场.eq(await 场.f.evaluate(() => document.querySelectorAll('.fig-badge.mini .b-face').length) >= 36, true, `12 组 ${w}×${h}：每个组员都举着小牌`);
+    场.eq(await 场.f.evaluate(挡着眼睛), [], `12 组 ${w}×${h}：四十八个人，谁的眼睛都没被别人的身子、小牌挡着`);
     await 看一眼(场, `12 组都举牌 ${w}×${h}`, 12);
     await 场.拍(`10-小牌-${w}`);
   }

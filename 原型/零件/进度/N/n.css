@@ -1,7 +1,7 @@
 /* N · 一类一块往下摞：地、名字牌、分类圆牌都是网页元素，画布透明、夹在中间（会场.js）。名字牌本身的样子还是 M 的 .seat（m.css） */
-.venue { isolation: isolate; }
-.fields, .venue .tags { position: absolute; inset: 0; pointer-events: none;
-  overflow: clip; } /* 不用 hidden：键盘走到看不见的名字牌时，浏览器会自己把这一层滚走，和 3D 里的人错开（要滚由 会场.js 一起滚） */
+.venue { isolation: isolate;
+  overflow: clip; } /* 不用 hidden：键盘走到看不见的名字牌时，浏览器会自己把这一层滚走，和 3D 里的人错开（要滚由 会场.js 一起滚）。整层都要，头顶的牌子也会伸到外面 */
+.fields, .venue .tags { position: absolute; inset: 0; pointer-events: none; }
 
 /* 一类一块地：很淡的一块圆角长方形 */
 .field { position: absolute; left: 0; top: 0; border-radius: var(--radius-xl); background: var(--fill);

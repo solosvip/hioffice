@@ -26,7 +26,8 @@ const 环外 = 0.46, 环里 = 0.32;                       // 脚下进度环（�
 const 台 = 0.75;                                      // 舞台半径
 const 牌隔 = 8, 小牌 = 20;                            // 头顶的牌子离头多远；组员的牌子平常多大（像素），人小了它也小，最小七成
 const 顶带 = 28, 淡 = 32;                             // 往下滚时，最上面拖窗口的那一条不画；没看到的那头淡掉多长
-const 站哪 = { 1: [[0.7, -0.34]], 2: [[0.62, -0.54], [0.75, 0.08]], 3: [[0.44, -0.78], [0.74, -0.32], [0.72, 0.26]] }; // 组员站在组长右手边（米，往右、往前）
+// 组员站在组长右手边（米，往右、往前），从后往前排：像拍集体照，高的站后面，矮的站前面，谁的眼睛也不挡
+const 站哪 = { 1: [[0.7, -0.34]], 2: [[0.58, -0.64], [0.7, 0.08]], 3: [[0.46, -0.9], [0.7, -0.38], [0.66, 0.28]] };
 const 滑多久 = 0.52;                                  // 有人来了走了，地和人平着滑过去
 const 蹦 = { 高: 0.5, 歇: 0.1 };
 const 神态 = { moving: 'working', need: 'waiting', stuck: 'idle', done: 'done' };
@@ -96,7 +97,7 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
       return f;
     });
     for (const f of 旧.values()) 收人(f);
-    Object.assign(s, { boss, members });
+    Object.assign(s, { boss, members, 列: [...members].sort((a, b) => 冠(b) - 冠(a)) }); // 列：从后往前站的先后
   }
   function 造座(g) {
     const 色 = 令(`--c-${g.color}`), el = document.createElement('button');
@@ -192,7 +193,7 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
       for (const m of [s.环.底, s.环.亮]) { m.position.x = x; m.position.z = z; }
       s.缩 = 缩;
       Object.assign(小人地.get(s.boss), { x, z, 大: 坐 * 缩 });
-      s.members.forEach((f, i) => { const [右, 前] = 站哪[s.members.length][i]; Object.assign(小人地.get(f), { x: x + 右 * 缩, z: z + 前 * 缩, 大: 组员 * 缩 }); });
+      s.列.forEach((f, i) => { const [右, 前] = 站哪[s.列.length][i]; Object.assign(小人地.get(f), { x: x + 右 * 缩, z: z + 前 * 缩, 大: 组员 * 缩 }); });
     }
     照影子(宽, 高);
   }
@@ -261,7 +262,7 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
       if (f.lead) continue;
       const r = girth(f)[0] * 大 * 米, 眼 = Math.max(0.97 * r, 0.72 * 冠(f) * 大 * 米); // 眼：他转到最右边时，眼睛离头顶最近多少（各种身子都量过）
       const 下 = Math.min(0.3 * r, 眼 - 小半 - 3); // 人小到牌子会碰着眼睛，就往角外让；平常不动
-      f.badge.center.set(0.5 - (0.7 * r + 0.9 * (0.3 * r - 下)) / 小牌, 0.5 - 下 / 小牌);
+      f.badge.center.set(0.5 - (0.35 * r + 0.75 * 小半 + 0.9 * (0.3 * r - 下)) / 小牌, 0.5 - 下 / 小牌);
     }
   });
 
