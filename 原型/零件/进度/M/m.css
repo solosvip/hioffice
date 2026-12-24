@@ -12,6 +12,7 @@
 @media (prefers-reduced-motion: reduce) { .waits { transition: none; } }
 #people .labels > * { pointer-events: none; }
 #people .labels .seat { pointer-events: auto; }
+#people .labels .fig-badge .b-face { pointer-events: auto; cursor: pointer; } /* 点牌子就是点他（stage.js） */
 #people .labels { isolation: isolate; } /* 牌子们按远近排层级，只在它们自己里头排：指着冒的小条（.point）才盖得住它们 */
 #content { grid-area: content; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px 12px 0; z-index: 3; }
 #board[data-layout="tb"] #content { padding: 0 12px 12px; }
@@ -32,7 +33,8 @@
 
 /* 指着一个小人冒的那一小条（指着.js）：黑底白字，和圆牌的小提示一个样 */
 .point { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: min(320px, calc(100% - 16px)); padding: 8px 12px;
-  border-radius: var(--radius-md); background: var(--ink); color: var(--white); box-shadow: var(--shadow-2); pointer-events: none; }
+  border-radius: var(--radius-md); background: var(--ink); color: var(--white); box-shadow: var(--shadow-2); pointer-events: none;
+  z-index: 5; } /* 盖在「在等你」那一叠上面（在等你.css 是 4）：翻到脚下也放不下时照样看得全 */
 .point > * { display: block; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .point b { font-size: var(--text-label-lg); line-height: 20px; font-weight: 600; }
 .point .dot { display: inline-block; margin-right: 8px; vertical-align: 1px; }

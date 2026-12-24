@@ -72,7 +72,7 @@ export function createWaits(host, { onOpen, onNext, items = fromGroups, going = 
       // 只改变了的地方：按钮还是那一个，键盘焦点停在「切过去」上的，转起圈来也不丢
       if (c.dataset.html !== html) { morph(c, html); c.dataset.html = html; }
       c.toggleAttribute('data-risk', !!it.risk);
-      c.toggleAttribute('data-stuck', !!it.far && !it.to); // 这里答不了、又切不过去：点它没有反应，别画成能点的
+      c.toggleAttribute('data-stuck', !!it.far && !it.to); // 这里答不了、又切不过去：不放按钮、指针不变手，点它只看那一组
       const front = k === 0;
       c.style.setProperty('--k', Math.min(k, SHOWN));
       c.style.zIndex = String(SHOWN + 1 - Math.min(k, SHOWN));
