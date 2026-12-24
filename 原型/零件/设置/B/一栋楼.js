@@ -7,7 +7,7 @@ import { esc } from '../../共用/写法.js';
 import { 造 } from '../../共用/造.js';
 import { 小卡 } from '../共用/小卡.js';
 import { 从高到低, 在类, 没分类, 说不通 } from '../共用/楼类.js';
-import { 写在, 底下那句, 掺, 排, 板 } from './格.js';
+import { 写在, 底下那句, 掺, 排, 看着在, 板, 深 } from './格.js';
 import { 几时亮, 盖楼 } from './楼.js';
 import { 搬家 } from './搬家.js';
 import { 招牌 } from './招牌.js';
@@ -82,7 +82,7 @@ export function 一栋楼({ 本, 左, 冒 }) {
       放好(房, [a + 板 / 2, b - 板 / 2], [上 + 板 / 2, 下 - 板 / 2]);
       房.setAttribute('aria-label', `${x.名}，${x.楼} 楼，${x.类 || 没分类}，${x.说}`);
       const 字 = 留(墙, `字${x.名}`, () => 造('<p class="nm"><b></b><small></small></p>')), [名, 句] = 字.children;
-      放好(字, [a + 字左, a + 字右], [上 + 板 / 2, 下 - 板 / 2]);
+      放好(字, [字左, 字右].map((x) => 看着在(a + x, 深 / 2, 左.clientWidth)), [上 + 板 / 2, 下 - 板 / 2]);
       字.toggleAttribute('data-off', !x.在);
       名.textContent = 写.行们.join('\n'); 句.textContent = 底下那句(x); 句.hidden = !写.带句;
     }
