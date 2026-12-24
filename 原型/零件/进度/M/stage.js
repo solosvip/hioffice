@@ -10,7 +10,9 @@ const TAG_MAX = 1.4;
 
 const ease = { out: (k) => 1 - (1 - k) ** 3, inOut: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), in: (k) => k * k, linear: (k) => k };
 
-export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 0], fog = null } = {}) {
+// 镜（可不写）：自己带镜头来的会场（N）用，{ camera, 对准(宽, 高), 忙(), 好了 }：窗口变了叫它重新对准；忙() 说有没有东西在动，在动就满帧画；
+//   好了 是它站好了没有，没站好先不画
+export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 0], fog = null, 镜 = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -55,10 +57,9 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
-  camera.position.set(...eye);
+  const camera = 镜?.camera ?? new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
   const target = new THREE.Vector3(...look);
-  camera.lookAt(target);
+  if (!镜) { camera.position.set(...eye); camera.lookAt(target); }
   const viewDir = new THREE.Vector3(...eye).sub(target).normalize(); // 镜头从哪个方向看，取景时只改远近和对准哪
   // 画布：会场正一帧一帧变宽变窄时，先放到整窗那么大、只画在左上角该画的那一块，停稳了再收到正好。
   // 每帧跟着改大小的话，每帧都要重新分配一整张（两倍清晰度，上千万个点），应用里翻页就卡
@@ -79,7 +80,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   }
   const 框住 = (w, h) => { renderer.setViewport(0, 布高 - h, w, h); renderer.setScissor(0, 布高 - h, w, h); renderer.setScissorTest(true); };
   // 换画布会把它清空：不等下一帧，当场补画上，不然会闪一下白。画之前先让名字牌、圆牌照新镜头站好，不然会场在变宽变窄时它们慢半拍
-  const 补一帧 = () => { if (framing && !停着) { for (const h of hooks) h(0, last / 1000); renderer.render(scene, camera); 挪牌子(); } };
+  const 补一帧 = (停着也画) => { if ((framing || 镜?.好了) && (!停着 || 停着也画)) { for (const h of hooks) h(0, last / 1000); renderer.render(scene, camera); 挪牌子(); } };
   function resize(补画 = true) {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h || (w === 宽 && h === 高)) return;
@@ -112,6 +113,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   }
   function refit() {
     glide = null; 动到 = performance.now();
+    if (镜) return 镜.对准(host.clientWidth, host.clientHeight);
     if (framing) framing.above = 0;
     duck(0);
     const most = framing?.foot?.() ?? 0;
@@ -301,7 +303,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     return { x: r.left + ((_s.x + 1) / 2) * r.width, y: r.top + ((1 - _s.y) / 2) * r.height };
   }
 
-  const hooks = new Set();
+  const hooks = new Set(), 后来们 = new Set(); // 后来们：小人自己动完以后再叫（传送门要接着把他压扁、拉长、沉下去）
   let last = performance.now(), 下一帧 = 0;
   const ctx = { camera, pointerRay: null };
   // —— 多久画一回：三档照 共用/多久画一回.js ——
@@ -310,9 +312,10 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   //   册子把会场整个盖住了：不画。被别的窗口整个盖住、收起来时不用管，系统自己就不叫它画了
   const 顺 = 500, 踮脚 = 0.15; // 跳得比「踮脚」低的不算动静（figure.js 里踮脚是 0.08～0.13）
   const 看得见 = () => window.frameElement?.checkVisibility?.({ opacityProperty: true }) ?? true;
+  const 还在动 = () => tweens.size || glide || 镜?.忙?.() || [...figs].some((f) => f.path || f.jump?.height > 踮脚);
   function 隔多久(t) {
     if (没在看()) return 更稀;
-    if (tweens.size || glide || [...figs].some((f) => f.path || f.jump?.height > 踮脚)) 动到 = t;
+    if (还在动()) 动到 = t;
     return t - 动到 < 顺 ? 0 : 稀;
   }
   // 名字牌和头顶的牌子是网页元素，挪一回，网页就要把它们重画一回。一呼一吸只动几丝：攒到四分之一像素再挪，看不出差别
@@ -359,12 +362,12 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
       f.update(dt, ctx);
       f.root.scale.setScalar((f.lead ? LEAD : 1) * f.size);
     }
+    for (const h of 后来们) h(dt, t / 1000);
   }
   下一帧 = requestAnimationFrame(loop);
 
   // 停住、接着：外面开着设置时左边让出去，两个 3D 不能同时转。停着时一帧不画（窗口变大小、来了新快照也不画）；
   // 接着画时，攒下的走动、落座先一下走完（最多 20 秒的量），画好一帧再露出来，回来不跳
-  const 还在动 = () => tweens.size || glide || [...figs].some((f) => f.path || f.jump?.height > 踮脚);
   function 停住(要) {
     if (要 === 停着) return;
     停着 = 要;
@@ -375,6 +378,9 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     补一帧();
     下一帧 = requestAnimationFrame(loop);
   }
+
+  // 一格一格走：停住以后用，看一个动作的某一刻（拍图、走查）
+  const 试走 = (dt) => { last += dt * 1000; 走一步(dt, last); 补一帧(true); };
 
   // 换成极简、不画小人了：停下来，把显卡里占的也还回去。host 上听的那几样跟着 host 一起拿走
   function dispose() {
@@ -388,8 +394,8 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   }
 
   return {
-    THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf, frame,
-    onFrame: (fn) => hooks.add(fn), dispose, 停住, hang: (el) => labels.domElement.append(el),
+    THREE, scene, camera, renderer, target, sun, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf, frame,
+    onFrame: (fn) => hooks.add(fn), 后来: (fn) => 后来们.add(fn), dispose, 停住, 试走, hang: (el) => labels.domElement.append(el),
     set onPick(fn) { onPick = fn; }, set onHover(fn) { onHover = fn; },
     get figures() { return [...figs]; },
   };
