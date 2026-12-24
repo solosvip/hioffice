@@ -80,6 +80,37 @@ export const 忙闲段 = (on, same) => ({
       '等点头的提醒条：只有「切过去」', popped.join('｜'));
   }, { snap: 忙闲样例() }),
 
+  // —— 总计划：问答台上在等你的那段写「等你 N 件」、画橙色，和它的「进度」一个样 ——
+  总计划等你的段: on(async ({ page, check, open, text }) => {
+    await open('相册');
+    await check((await text('.pl-now')) === '现在：第 2 项 找得到 · 等你 1 件', '底下那条写「等你 N 件」', await text('.pl-now'));
+    await page.click('.plan-bar');
+    const rows = await page.$$eval('.pl-item:not(.pl-decided)', (l) => l.map((x) => `${x.dataset.s} ${x.querySelector('.pl-count').textContent}`));
+    await check(same(rows, ['done 2/2 件', 'you 等你 1 件', 'todo 0/2 件']), '展开的列表里也一样', rows.join('｜'));
+    const 橙 = await page.evaluate(() => {
+      const 色 = (令牌) => {
+        const i = document.body.appendChild(document.createElement('i'));
+        i.style.color = `var(${令牌})`;
+        const v = getComputedStyle(i).color;
+        i.remove();
+        return v;
+      };
+      const 底 = (选) => getComputedStyle(document.querySelector(选)).backgroundColor;
+      return [底('.pl-dots i[data-s="you"]') === 色('--st-waiting'), 底('.plan-panel .track i[data-s="you"]') === 色('--st-waiting'),
+        getComputedStyle(document.querySelector('.pl-item[data-s="you"] .pl-count')).color === 色('--ink-heed')];
+    });
+    await check(same(橙, [true, true, true]), '小圆点、进度条那一格、那一行的件数都是橙的', `${橙}`);
+    const 大屏 = await page.evaluate(() => window.__画过的字.filter((x) => /找得到|件|^\d+\/\d+\|/.test(x)));
+    await check(大屏.includes('等你 1 件|#f4a21f') && !大屏.some((x) => x.startsWith('1/3|')), '3D 里那块大屏也写「等你 N 件」、橙色', 大屏.join(' '));
+  }, {
+    snap: 忙闲样例(),
+    before: (page) => page.addInitScript(() => { // 大屏是画在画布上的字：记下画过什么、什么颜色
+      const 原 = CanvasRenderingContext2D.prototype.fillText;
+      window.__画过的字 = [];
+      CanvasRenderingContext2D.prototype.fillText = function (字, ...x) { window.__画过的字.push(`${字}|${this.fillStyle}`); return 原.call(this, 字, ...x); };
+    }),
+  }),
+
   // —— 点小人就切过去；问着你的和切不过去的不切 ——
   点小人就切过去: on(async ({ page, check, open, wait, text, tap, jumps, settled }) => {
     const calls = await jumps();

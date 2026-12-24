@@ -44,7 +44,9 @@ function plan(g, now) {
   if (!g.总计划.length) return null;
   return {
     title: g.名,
-    items: g.总计划.map((s) => ({ title: s.名, note: s.说, status: STEP[s.态], count: [s.做完, s.一共], who: [], decisions: [] })),
+    items: g.总计划.map((s) => ({ // you：问答台上这一段是「等你」的，几件事在等你；0 是没在等
+      title: s.名, note: s.说, status: STEP[s.态], you: s.问答态 === '等你' ? s.等你 : 0, count: [s.做完, s.一共], who: [], decisions: [],
+    })),
     decided: g.定过的事.map((d) => ({ at: d.时间, text: d.话, time: when(d.时间, now) })),
   };
 }

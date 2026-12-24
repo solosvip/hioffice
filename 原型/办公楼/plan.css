@@ -28,6 +28,9 @@ body.ask-open .plan { display: none; }
 .pl-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-strong); }
 .pl-dots i[data-s="done"] { background: var(--st-working); }
 .pl-dots i[data-s="doing"] { background: var(--white); box-shadow: inset 0 0 0 2px var(--st-working); }
+.pl-dots i[data-s="you"] { background: var(--st-waiting); }
+/* 问答台上在等你的那一段是橙的：进度条那一格、列表里那一行的圆和件数 */
+.plan-panel .track i[data-s="you"] { background: var(--st-waiting); }
 .pl-n { flex: none; font-size: var(--text-body-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .pl-n b { font-size: var(--text-body-md); color: var(--ink); }
 .pl-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: 12px; border-left: 1px solid var(--line); }
@@ -70,6 +73,10 @@ body.ask-open .plan { display: none; }
 .pl-item[data-s="done"] .pl-mark { background: var(--st-working); }
 .pl-item[data-s="doing"] .pl-mark { background: var(--white); box-shadow: inset 0 0 0 2px var(--st-working); }
 .pl-item[data-s="doing"] .pl-mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-working); animation: pl-pulse 2s ease-in-out infinite; }
+.pl-item[data-s="you"] { background: var(--color-surface-container-low); box-shadow: inset 0 0 0 1px var(--glass-rim), var(--shadow-1); }
+.pl-item[data-s="you"] .pl-mark { background: var(--white); box-shadow: inset 0 0 0 2px var(--st-waiting); }
+.pl-item[data-s="you"] .pl-mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-waiting); }
+.pl-item[data-s="you"] .pl-count { color: var(--ink-heed); font-weight: 650; }
 @keyframes pl-pulse { 50% { transform: scale(0.6); opacity: 0.6; } }
 .pl-title { flex: 1; min-width: 0; display: grid; font-size: var(--text-body-lg); line-height: 20px; font-weight: 600; color: var(--ink); }
 .pl-title small { font-size: var(--text-label-sm); line-height: 16px; font-weight: 600; color: var(--ink-3); }

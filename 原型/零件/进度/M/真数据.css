@@ -62,7 +62,20 @@
 .side .pb-need time { position: relative; white-space: nowrap; }
 .side .pb-need time::before { content: '·'; position: absolute; right: 100%; width: 0.8em; text-align: center; }
 .side .pb-it .pb-tx small { overflow-wrap: anywhere; }
-.side .track i[data-s="doing"] { background: linear-gradient(90deg, var(--st-working) calc(var(--p, 0) * 100%), var(--pb-doing) 0); }
+/* 分段进度条：没做完的那一格，做得再满也留 6 像素浅色，不然 38/39 看着和做完了一个样 */
+.side .track i[data-s="doing"] {
+  background: linear-gradient(90deg, var(--st-working) min(var(--p, 0) * 100%, 100% - 6px), var(--pb-doing) 0);
+}
+/* 问答台上在等你的那一段：橙的，和它的「进度」一个样（卡片上的环、进度条、总计划这一行） */
+.side .track i[data-s="you"] {
+  background: linear-gradient(90deg, var(--st-waiting) min(var(--p, 0) * 100%, 100% - 6px), color-mix(in srgb, var(--st-waiting) 35%, var(--white)) 0);
+}
+.side .ring circle[data-s="you"] { stroke: var(--st-waiting); }
+.side .pb-it[data-s="you"] { margin-block: var(--pb-sp-1); padding-block: var(--pb-sp-3); background: var(--card-solid); box-shadow: var(--shadow-1); }
+.side .pb-it[data-s="you"] .pb-mk { background: var(--white); box-shadow: inset 0 0 0 2px var(--st-waiting); }
+.side .pb-it[data-s="you"] .pb-mk i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-waiting); }
+.side .pb-it[data-s="you"] b { font-weight: 650; }
+.side .pb-it[data-s="you"] .pb-r { color: var(--ink-heed); font-weight: 650; }
 /* 谁在做：「在做」可能是一百多字，收成三行，能展开看全；记号对着名字那一行 */
 .side .pb-pp { align-items: start; padding-block: var(--pb-sp-2); }
 .side .pb-pp .pb-mk { height: 20px; }

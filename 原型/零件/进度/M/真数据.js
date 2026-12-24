@@ -51,7 +51,9 @@ function wordOf(state, people) {
 function groupOf(g, shown, hidden, live) {
   const waits = g.在等你.filter((w) => shown(w) && !hidden.has(`${w.号}:${w.版本}`));
   const looks = looksOf(g);
-  const plan = g.总计划.map((s) => ({ t: s.名, note: s.说, st: PLAN_ST[s.态] ?? 'doing', at: s.完, n: s.做完, total: s.一共, step: s.做完, steps: s.一共 || 1, who: [] }));
+  const plan = g.总计划.map((s) => ({ // you：问答台上这一段是「等你」的，几件事在等你；0 是没在等（st 照旧，会场那边只认做完没做完）
+    t: s.名, note: s.说, st: PLAN_ST[s.态] ?? 'doing', you: s.问答态 === '等你' ? s.等你 : 0, at: s.完, n: s.做完, total: s.一共, step: s.做完, steps: s.一共 || 1, who: [],
+  }));
   const state = waits.length ? 'need' : plan.length && plan.every((p) => p.st === 'done') ? 'done' : 'moving';
   const people = g.人.map((p) => personOf(p, waits, looks.get(p.名), live)), boss = people.find((p) => p.lead);
   const [stateText, tone] = wordOf(state, people);

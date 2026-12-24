@@ -60,7 +60,42 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
   await 停稳();
   const rows = await f.evaluate(() => [...document.querySelectorAll('.side .pb-it')].map((r) => (
     `${r.querySelector('b').textContent} ${r.querySelector('.pb-r').textContent}`)));
-  eq(rows, ['能存照片 2/2 件', '找得到 1/3 件', '分享出去 0/2 件'], '总计划一段一行，写做完几件/一共几件');
+  eq(rows, ['能存照片 2/2 件', '找得到 等你 1 件', '分享出去 0/2 件'], '总计划一段一行，写做完几件/一共几件；问答台上在等你的那段写「等你 N 件」');
+  const 橙 = await f.evaluate(() => {
+    const c = (e) => getComputedStyle(e), 行 = document.querySelector('.side .pb-it[data-s="you"]');
+    const 色 = (令牌) => {
+      const i = document.body.appendChild(document.createElement('i'));
+      i.style.color = `var(${令牌})`;
+      const v = c(i).color;
+      i.remove();
+      return v;
+    };
+    return [c(行.querySelector('.pb-r')).color === 色('--ink-heed'), document.querySelector('.side .track i[data-s="you"]') !== null,
+      c(document.querySelector('.side .card[data-id="相册"] .ring circle[data-s="you"]') ?? document.body).stroke === 色('--st-waiting')];
+  });
+  eq(橙, [true, true, true], '等你的那段是橙的：行尾的字、分段进度条、卡片上的环');
+  const 快满 = 样例();
+  Object.assign(快满.组.find((g) => g.名 === '相册').总计划[1], { 问答态: '在做', 等你: 0, 做完: 38, 一共: 39 });
+  await 推(快满);
+  await 停稳();
+  // 照画出来的像素数：最右边那一截和最左边（做完的颜色）不一样的有几个像素
+  const 图 = (await f.locator('.side .track i').nth(1).screenshot()).toString('base64');
+  const 浅 = await page.evaluate(async (图) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${图}`;
+    await img.decode();
+    const 布 = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
+    布.drawImage(img, 0, 0);
+    const 行 = 布.getImageData(0, Math.floor(img.height / 2), img.width, 1).data, 点 = (x) => [...行.slice(x * 4, x * 4 + 3)];
+    const 满 = 点(8), 差 = (x) => 点(x).reduce((n, v, i) => n + Math.abs(v - 满[i]), 0);
+    let n = 0;
+    for (let x = img.width - 1; x > 8 && 差(x) > 24; x -= 1) n += 1; // 从右头往左数和做完那一截颜色不一样的
+    return n / devicePixelRatio;
+  }, 图);
+  check(浅 >= 4.5, '快做完的那一格也留得出一截浅色（至少 6 像素）', `${浅}`);
+  await 推(样例());
+  await 点开(f, '相册');
+  await 停稳();
   const board = await f.evaluate(() => {
     const count = (q) => document.querySelectorAll(`.side ${q}`).length, go = document.querySelector('.side .pb-go');
     return {

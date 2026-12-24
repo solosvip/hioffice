@@ -141,6 +141,10 @@ class 总计划(unittest.TestCase):
         self.assertEqual([(x['名'], x['态'], x['做完'], x['一共']) for x in 项们],
                          [('能收藏', '做完', 1, 1), ('搜得到', '在做', 1, 2), ('更多来源', '没做', 0, 1)])
 
+    def test_问答台上这一段在等你的_单独给出来_几件事在等(self):
+        项们 = 组(做(登记=[人('a', 'marble')], 进度=self.进度), 'marble')['总计划']
+        self.assertEqual([(x['问答态'], x['等你']) for x in 项们], [('好了', 0), ('等你', 1), ('没开始', 0)])
+
     def test_最近做好的_新的在前(self):
         最近 = 组(做(登记=[人('a', 'marble')], 进度=self.进度), 'marble')['最近']
         self.assertEqual([x['话'] for x in 最近], ['搜标题', '存推文'])

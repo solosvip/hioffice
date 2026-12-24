@@ -56,8 +56,11 @@ function dots(model, g) {
   return `<span class="c-dots" role="img" aria-label="${esc(say)}">${each}${rest > 0 ? `<em>+${rest}</em>` : ''}</span>`;
 }
 
+// 总计划一项画成哪种：问答台上在等你的那段是橙的（和它的「进度」一个样），别的照做完、在做、没做
+const stOf = (p) => (p.you ? 'you' : p.st);
+
 function card(model, g) {
-  const w = g.waits[0], plan = g.plan.length ? `<span class="c-ring">${ring({ plan: g.plan.map((p) => ({ s: p.st })) }, 40)}</span>` : '';
+  const w = g.waits[0], plan = g.plan.length ? `<span class="c-ring">${ring({ plan: g.plan.map((p) => ({ s: stOf(p) })) }, 40)}</span>` : '';
   const count = g.waits.length > 1 ? `<em class="tag c-n">${g.waits.length} 件</em>` : '';
   const risk = w?.高危 ? '<em class="tag risk">高危</em>' : '';
   return `<article class="card" data-key="${esc(g.id)}" data-id="${esc(g.id)}" data-state="${CARD_ST[g.state]}">
@@ -121,10 +124,10 @@ function needs(g, ctx) {
 
 function planRows(g) {
   if (!g.plan.length) return '<p class="pb-none">这个项目还没有总计划</p>';
-  const mark = { done: () => CHECK, doing: () => '<i></i>', todo: (i) => i + 1 };
-  return `<ol>${g.plan.map((p, i) => `<li class="pb-row pb-it" data-key="${esc(p.t)}" data-s="${p.st}"><span class="pb-mk">${mark[p.st](i)}</span>
+  const mark = { done: () => CHECK, doing: () => '<i></i>', you: () => '<i></i>', todo: (i) => i + 1 };
+  return `<ol>${g.plan.map((p, i) => `<li class="pb-row pb-it" data-key="${esc(p.t)}" data-s="${stOf(p)}"><span class="pb-mk">${mark[stOf(p)](i)}</span>
     <span class="pb-tx"><b>${esc(p.t)}</b>${p.note ? `<small>${esc(p.note)}</small>` : ''}</span>
-    <span class="pb-r">${p.n}/${p.total} 件</span></li>`).join('')}</ol>`;
+    <span class="pb-r">${p.you ? `等你 ${p.you} 件` : `${p.n}/${p.total} 件`}</span></li>`).join('')}</ol>`;
 }
 
 // live：这一组看得出忙闲、或者有人切得过去。右边那一栏要写得下「在忙 · 12 分钟」，「在做」就另起一行铺满整宽（真数据.css）
@@ -143,7 +146,8 @@ function person(g, p, open, ctx) {
 function detail(model, g, expanded, ways) {
   const see = seen(model, g), ctx = { ...ways, see, live: see || g.people.some((p) => p.canGo) };
   const done = g.plan.filter((p) => p.st === 'done').length;
-  const track = g.plan.map((p) => `<i data-s="${p.st}"${p.st === 'doing' ? ` style="--p:${(p.step / p.steps).toFixed(3)}"` : ''}></i>`).join('');
+  const part = (p) => (p.st === 'done' ? '' : ` style="--p:${(p.step / p.steps).toFixed(3)}"`); // 做到几分之几
+  const track = g.plan.map((p) => `<i data-s="${stOf(p)}"${part(p)}></i>`).join('');
   const sec = (id, name, n, body) => `<section class="pb-sec" data-key="${id}" data-sec="${id}">${head(name, n)}${body}</section>`;
   const decided = g.decided.map((d) => `<li data-key="${d.号}"><time>${day(d.时间, { clock: true })}</time><span>${esc(d.话)}</span></li>`).join('');
   const recent = g.recent.map((r) => `<li class="pb-row pb-news" data-key="${esc(r.t)}"><span class="pb-mk"><i></i></span>

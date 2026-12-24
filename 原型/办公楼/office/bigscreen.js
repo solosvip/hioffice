@@ -55,7 +55,8 @@ export function bigScreen(root) {
 // 把一层的总计划画到屏上。floor 是看板里的一层（有 label、name、plan、members）
 export function showPlan(floor, needOf) {
   const plan = floor?.plan;
-  const key = JSON.stringify([floor?.label, floor?.name, floor?.planNote, plan?.title, plan?.items.map((it, i) => [it.title, it.status, needOf(i), it.count])]);
+  const 各项 = plan?.items.map((it, i) => [it.title, it.status, it.you, needOf(i), it.count]);
+  const key = JSON.stringify([floor?.label, floor?.name, floor?.planNote, plan?.title, 各项]);
   if (key === lastKey) return;
   lastKey = key;
   const cv = screenTex().image, g = cv.getContext('2d');
@@ -100,7 +101,7 @@ function draw(g, floor, plan, needOf) {
   // 进度条：一项一段
   const gap = 8, segW = (PX - M * 2 - gap * (items.length - 1)) / items.length;
   items.forEach((it, i) => {
-    g.fillStyle = it.status === 'done' ? GREEN : it.status === 'doing' ? 'rgba(47,191,120,0.45)' : 'rgba(255,255,255,0.12)';
+    g.fillStyle = it.status === 'done' ? GREEN : it.you ? ORANGE : it.status === 'doing' ? 'rgba(47,191,120,0.45)' : 'rgba(255,255,255,0.12)';
     roundRect(g, M + i * (segW + gap), 150, segW, 10, 5); g.fill();
   });
   // 每项一行；超过 5 项分两列
@@ -111,15 +112,16 @@ function draw(g, floor, plan, needOf) {
     const x = M + c * (colW + 32), y = top + r * rowH, cy = y + rowH / 2;
     if (it.status === 'doing') { g.fillStyle = 'rgba(255,255,255,0.08)'; roundRect(g, x - 12, y + 4, colW + 24, rowH - 8, 16); g.fill(); }
     else if (r > 0) { g.fillStyle = LINE; g.fillRect(x, y, colW, 1.5); }
-    // 左边的圈：做完打勾，正在做的绿圈带点，没做的写号
+    // 左边的圈：做完打勾，正在做的绿圈带点（问答台上在等你的那段是橙的），没做的写号
     g.lineWidth = 4;
     if (it.status === 'done') {
       g.fillStyle = GREEN; g.beginPath(); g.arc(x + 20, cy, 19, 0, 7); g.fill();
       g.strokeStyle = '#ffffff'; g.lineCap = 'round'; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(x + 11, cy + 1); g.lineTo(x + 17, cy + 7); g.lineTo(x + 29, cy - 6); g.stroke();
     } else if (it.status === 'doing') {
-      g.strokeStyle = GREEN; g.beginPath(); g.arc(x + 20, cy, 17, 0, 7); g.stroke();
-      g.fillStyle = GREEN; g.beginPath(); g.arc(x + 20, cy, 7, 0, 7); g.fill();
+      const 色 = it.you ? ORANGE : GREEN;
+      g.strokeStyle = 色; g.beginPath(); g.arc(x + 20, cy, 17, 0, 7); g.stroke();
+      g.fillStyle = 色; g.beginPath(); g.arc(x + 20, cy, 7, 0, 7); g.fill();
     } else {
       g.fillStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(x + 20, cy, 19, 0, 7); g.fill();
       g.fillStyle = INK3; g.font = `700 20px ${FONT}`; g.textAlign = 'center'; g.fillText(String(i + 1), x + 20, cy + 1);
@@ -127,9 +129,9 @@ function draw(g, floor, plan, needOf) {
     const need = needOf(i);
     const pipW = need ? 120 : 0;
     let countW = 0;
-    if (it.count) { // 这一项做完几件 / 一共几件，靠右
-      const t = `${it.count[0]}/${it.count[1]}`;
-      g.textAlign = 'right'; g.fillStyle = INK3; g.font = `600 24px ${FONT}`;
+    if (it.count) { // 这一项做完几件 / 一共几件，靠右；问答台上在等你的那段写「等你 N 件」
+      const t = it.you ? `等你 ${it.you} 件` : `${it.count[0]}/${it.count[1]}`;
+      g.textAlign = 'right'; g.fillStyle = it.you ? ORANGE : INK3; g.font = `600 24px ${FONT}`;
       g.fillText(t, x + colW - pipW, cy + 1);
       countW = g.measureText(t).width + 16;
     }
