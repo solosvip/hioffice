@@ -1,6 +1,7 @@
 // 我的办公室：会场铺满整窗，右边是早会自己那条侧栏，玻璃边上竖着五张标签（用户 2026-12-23 从三种摆法里挑的，工单 32）。
 // 「进行中」就是侧栏自己；翻到用量、出问题、定时，那一页站到同一块玻璃上：旧的字淡掉、新的淡进来，别的都不动（工单 37）。
 // 点「动态」是换成极简：小人收走，长河铺到左边，这张标签在原地换成「会场」，再点就换回来。和拨右下角的开关是一回事（两版.js）。
+// 点齿轮（或 Mac 菜单的 ⌘,）开设置：左边让给那栋楼，右边照旧是「进行中」；设置.js。
 import { live } from '../办公楼/office/feed.js';
 import { 五块, 嵌早会, 装块 } from './五块.js';
 import { 递进去 } from '../零件/共用/捎话.js';
@@ -11,18 +12,24 @@ import { 摆标签 } from './标签.js';
 import { 跟着料 } from './料.js';
 import { 算要紧 } from './算要紧.js';
 import { 两版 } from './两版.js';
-import { 玻璃, 里面, 标签, 版式, 是竖的, 并排, 筒宽 } from './摆.js';
+import { 设置层 } from './设置.js';
+import { 玻璃, 里面, 标签, 版式, 是竖的, 并排, 开关, 左边, 筒宽 } from './摆.js';
 
 const 号们 = 五块.map((x) => x.号), 首 = 号们[0], 左边的 = '动态'; // 左边的：不在右边翻，点它是把左边换成另一种
-const 叶 = document.getElementById('leaf'), 场 = document.getElementById('scene'), 根 = document.documentElement;
+const 设 = '设置'; // 不占标签：现 是它时，右边照旧是「进行中」
+const 叶 = document.getElementById('leaf'), 场 = document.getElementById('scene'), 层 = document.getElementById('settings'), 根 = document.documentElement;
 const 宽 = () => innerWidth, 高 = () => innerHeight;
 
 const 想看 = decodeURIComponent(location.hash.slice(1));
 const 版 = 两版(document.getElementById('mode'), 换版, 想看 === 左边的 ? '极简' : undefined);
 const 画什么 = () => (版.极简 ? '长河' : '会场');
-let 现 = 号们.includes(想看) && 想看 !== 左边的 ? 想看 : 首;
+let 现 = 想看 === 设 || (号们.includes(想看) && 想看 !== 左边的) ? 想看 : 首;
+let 开前 = 首; // 开设置之前在哪一页：关上回那儿
+const 右边 = () => (现 === 设 ? 首 : 现);
+const 清井号 = () => history.replaceState(null, '', location.pathname + location.search);
+if (想看 === 设) 清井号(); // 认过就清掉，刷新不会又开
 const 筒在会场 = () => !是竖的(宽(), 高()); // 上下排时话筒站在玻璃下面，会场不用给它留地方
-const 会 = 嵌早会(场, { inset: 玻璃(宽(), 高()).让, show: 现 === 首, mic: 筒在会场(), lay: 版式(宽(), 高()), look: 画什么() });
+const 会 = 嵌早会(场, { inset: 玻璃(宽(), 高()).让, show: 右边() === 首, mic: 筒在会场(), lay: 版式(宽(), 高()), look: 画什么(), rest: 现 === 设 });
 const 筒 = 话筒(live ? 真总控() : 假总控()); // 假的只会背台词：只给没有看板服务、单独打开的原型用
 const 签们 = 摆标签(document.getElementById('tabs'), 去);
 跟着料((料们) => 签们.写(算要紧(料们)));
@@ -58,16 +65,31 @@ function 翻到(号) {
 }
 function 去(号) {
   if (号 === 左边的) return 版.拨(版.极简 ? '标准' : '极简');
-  if (号 === 现 || !号们.includes(号)) return;
+  if (号 === 现 || !(号 === 设 || 号们.includes(号))) return;
+  if (号 === 设) 开前 = 现;
   现 = 号;
-  会.让({ show: 号 === 首 });
-  签们.选(号);
-  翻到(号);
+  上场();
 }
-// 早会那边捎来的。看组：点了小人、或点了「查看」，翻回「进行中」，那一组的事写在那儿；
-// 答题：题打开着，话筒让到窗口底下，不压着「提交给 AI」那一排。上下排时它本来就不站在会场里，不用让
+// 照 现 摆出来：右边哪一页、左边歇不歇、齿轮和话筒
+function 上场() {
+  const 页 = 右边();
+  会.让({ show: 页 === 首, rest: 现 === 设 });
+  签们.选(页);
+  翻到(页);
+  设置.开着(现 === 设);
+  让筒();
+}
+const 设置 = 设置层({ 齿: document.getElementById('gear'), 层, 开关: () => 去(现 === 设 ? 开前 : 设) });
+// Mac 菜单的「设置…」只改 #
+addEventListener('hashchange', () => {
+  if (decodeURIComponent(location.hash.slice(1)) !== 设) return;
+  清井号();
+  去(设);
+});
+// 早会那边捎来的。看组：点了小人、或点了「查看」，翻回「进行中」，那一组的事写在那儿（开着设置也这样关上）；
+// 答题：题打开着，话筒让到窗口底下，不压着「提交给 AI」那一排。开着设置也让（楼的地面在那儿）。上下排时它本来就不站在会场里，不用让
 let 答着 = false;
-const 让筒 = () => 筒.让(答着 && 筒在会场());
+const 让筒 = () => 筒.让((答着 || 现 === 设) && 筒在会场());
 addEventListener('message', (e) => {
   if (e.source !== 会.框.contentWindow) return;
   if (e.data?.早会 === '看组') 去(首);
@@ -86,7 +108,10 @@ function 摆全() {
     'mic-x': 一条 ? 面.左 + 面.宽 - 筒宽 / 2 : 会场 / 2, 'stage-w': 会场,
     'mode-right': 签位.左 + (一条 ? 筒宽 + 8 : 0), 'mode-bottom': 一条 ? 20 : H - 签位.上 - 签位.高,
   };
+  量['gear-right'] = 量['mode-right'] + 开关(W) + 8; // 上下排时齿轮站在开关左边隔 8，和它同一条中线（开关那一条高 44，齿轮高 40）
+  量['gear-bottom'] = 量['mode-bottom'] + 2;
   for (const [k, n] of Object.entries(量)) 根.style.setProperty(`--${k}`, `${n}px`);
+  Object.assign(层.style, { width: `${左边(W, H).宽}px`, height: `${左边(W, H).高}px` });
   Object.assign(叶.style, { left: `${面.左 + 1}px`, top: `${面.上 + 1}px`, width: `${面.宽 - 2}px`, height: `${面.高 - 2}px` }); // 1 是玻璃边上那圈亮线
   for (const { 台 } of 页们.values()) {
     Object.assign(台.style, { left: `${位.左}px`, top: `${位.上}px`, width: `${位.宽}px`, height: `${位.高}px`, transform: `scale(${位.比})` });
@@ -108,15 +133,15 @@ function 换版() {
   去(首);
   摆全();
 }
-签们.左边是(画什么()); 签们.选(现); 翻到(现);
+签们.左边是(画什么()); 上场();
 重摆();
 addEventListener('resize', 重摆);
 
 // —— 键盘：1～5 翻到那一张标签（2 是换左边）——
-// Esc 一次退一层：右边翻着别的，先回「进行中」；已经在了，才关掉开着的题、请台上的人回座位（早会自己管）。
+// Esc 一次退一层：开着设置先关上，回开之前那一页；右边翻着别的，先回「进行中」；已经在了，才关掉开着的题、请台上的人回座位（早会自己管）。
 // 焦点在外面、在会场里、在哪一页里，都是这个顺序。话筒开着时 Esc 归它
 function 按键(键) {
-  if (键 === 'Escape') { if (现 === 首) 递进去(会.框, 键); else 去(首); }
+  if (键 === 'Escape') { if (现 === 设) 去(开前); else if (现 === 首) 递进去(会.框, 键); else 去(首); }
   else if (/^[1-5]$/.test(键)) 去(号们[键 - 1]);
 }
 addEventListener('keydown', (e) => {

@@ -16,6 +16,7 @@
 //   syncAll()         状态变了：头顶的牌子、醒着还是打瞌睡、座位牌、进度环
 //   syncRoster()      在工作的组变了（model.groups）：重新排座位
 //   frame(opts)       按格子取景；where(id) 那个组长在屏幕上的位置（测试用）
+//   停住(要)          外面开着设置：停住不画（stage.js）；回来时攒下的走动一下走完，画好一帧
 //   dispose()         收摊：不画了（换成极简时）
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { PALETTE } from '../../../办公楼/figure.js';
@@ -405,7 +406,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
 
   syncRoster(!drop);
   return {
-    setSpeaker, happy, raise, cheer, eager, syncAll, syncRoster, frame, dispose: stage.dispose,
+    setSpeaker, happy, raise, cheer, eager, syncAll, syncRoster, frame, dispose: stage.dispose, 停住: stage.停住,
     get speaker() { return speaker; },
     get layout() { return L; }, // 现在的摆法（测试用）
     seats, stage, // stage 只给测试用
