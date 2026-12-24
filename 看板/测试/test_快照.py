@@ -176,6 +176,39 @@ class 答的话(unittest.TestCase):
         self.assertEqual([x['话'] for x in 组(果, 'marble')['定过的事']], ['那份项目副本清不清：选了「清掉」', '验一下：两样没验'])
 
 
+class 卡上那句(unittest.TestCase):
+    def 卡(self, 在做):
+        return 组(做(登记=[人('a', 'marble', 在做=在做)]), 'marble')['现在做']
+
+    def test_只摆组长的头一句_句末标点不带_各人的在做一字不动(self):
+        全文 = '正在修导出的金额。细节：改了两个文件'
+        果 = 做(登记=[人('a', 'marble', 在做=全文)])
+        self.assertEqual((组(果, 'marble')['现在做'], 组(果, 'marble')['人'][0]['在做']), ('正在修导出的金额', 全文))
+        for 标点 in '！？；':
+            self.assertEqual(self.卡(f'正在修导出的金额{标点}后面的细节'), '正在修导出的金额')
+
+    def test_开头认组长用的主控去掉_只写了这两个字的留着(self):
+        for 头 in ('主控。', '主控，', '主控：', '主控 '):
+            self.assertEqual(self.卡(f'{头}正在修导出的金额。后面'), '正在修导出的金额')
+        self.assertEqual((self.卡('主控'), self.卡('主控。')), ('主控', '主控。'))
+        self.assertEqual(self.卡('主控台的界面重画中。后面'), '主控台的界面重画中')
+
+    def test_括号和引号里的标点不断句(self):
+        for 段 in ('（先别合。等你）', '(a; b？)', '「好了。没有」', '『走吧！』', '（外层「里层。」还没完。）'):
+            self.assertEqual(self.卡(f'正在改{段}那一页。后面'), f'正在改{段}那一页')
+        self.assertEqual(self.卡('收掉多余的）正在改那一页。后面'), '收掉多余的）正在改那一页')
+
+    def test_不到6个字的带上下一句_中间的标点照留(self):
+        self.assertEqual(self.卡('知识库。两位在做的：找的后台；我写接线'), '知识库。两位在做的：找的后台')
+        self.assertEqual(self.卡('好。行。正在改那一页。后面'), '好。行。正在改那一页')
+        self.assertEqual(self.卡('正在改这一页。后面'), '正在改这一页')          # 正好 6 个字，够了
+        self.assertEqual(self.卡('改好了。'), '改好了')                        # 后面没有下一句了
+
+    def test_没有断句的整段照给(self):
+        self.assertEqual(self.卡('和用户讨论新项目的知识库怎么做，只查资料'), '和用户讨论新项目的知识库怎么做，只查资料')
+        self.assertEqual(self.卡('。'), '。')                                  # 去完什么都不剩，退回整段
+
+
 class 其余几块(unittest.TestCase):
     def test_已完成是写了结果的事(self):
         已 = [{'号': '1', '项目': 'a', '窗口': 'w', '标题': '上线吗', '时间': 现在 - 60 * 分, '状态': '已收到', '摘要': '选了「上」', '只告知': False,
