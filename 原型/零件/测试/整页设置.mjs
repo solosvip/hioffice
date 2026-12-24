@@ -62,6 +62,7 @@ await 走几段({
     await 看得见左边(p, true);
     const s = await 样子(p);
     check(关着在(s, 首), '按 Esc 关上，会场回来', 说(s));
+    check(await p.evaluate(() => document.activeElement === document.body), '用鼠标点开的，关上后齿轮不留蓝圈和提示卡');
     await 开(p);
     await p.frameLocator('#settings iframe').locator('#里面').click();
     await p.keyboard.press('Escape');

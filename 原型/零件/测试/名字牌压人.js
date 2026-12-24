@@ -233,6 +233,19 @@ const 长名几组 = (组数们) => async (场) => {
     }
   }
 };
+// 用户平时的窗口又窄又高（1579×1567），名字牌缩一号；组不多时两边空着，名字不许截
+async function 窄高也写全名({ f, eq, 换大小, 拍 }) {
+  const 截了的 = () => [...document.querySelectorAll('.seat b')].filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent);
+  for (const n of [4, 5]) {
+    await 换大小([1579, 1567], 长名(many(样例(), n)));
+    eq(await f.evaluate(() => document.querySelectorAll('[data-dense] .seat').length), n, `又窄又高 ${n} 组：名字牌缩一号`);
+    eq(await f.evaluate(截了的), [], `又窄又高 ${n} 组：名字都写全`);
+    const bad = await f.evaluate(crowded);
+    eq([bad.count, bad.out], [n, []], `又窄又高 ${n} 组：名字不叠、不出框`);
+    eq(await f.evaluate(covered), [], `又窄又高 ${n} 组：牌子不压别人`);
+    await 拍(`9-又窄又高${n}组`);
+  }
+}
 // 单开一页：牌子记着上回摆在哪，接着前面的场景看，会恰好停在不跳的那一种摆法上
 const 一动不动 = (什么, 快照, [w, h]) => async (场) => {
   const { f, eq, 推, 走, 换大小 } = 场;
@@ -262,4 +275,5 @@ export const 名字牌的段 = {
   组走了又回来: [{ 只要会场: true }, 走了又回来],
   '组员小牌不压名字牌：12 组': [看牌子, 小牌不压名字],
   名字牌都在屏幕里: [看牌子, 都在屏幕里],
+  又窄又高时名字写全: [看牌子, 窄高也写全名],
 };

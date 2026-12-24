@@ -13,7 +13,7 @@ const 齿轮图 = (() => { // 八个齿：外沿、内沿轮着走一圈
 })();
 
 export function 设置层({ 齿, 层, 开关 }) {
-  let 框 = null, 开 = false, 好了 = false, 拿掉 = 0, 还焦 = false;
+  let 框 = null, 开 = false, 好了 = false, 拿掉 = 0, 还焦 = false, 键开 = false;
   const 静 = matchMedia('(prefers-reduced-motion: reduce)');
   齿.innerHTML = `${齿轮图}<span class="tip"><strong>设置</strong><small>哪个项目归哪一类、住几楼</small><kbd>⌘,</kbd></span>`;
 
@@ -37,7 +37,7 @@ export function 设置层({ 齿, 层, 开关 }) {
   }
   // 手停上齿轮就先装（藏着），点下去才快；没点就走开了，过一会儿拿掉
   function 走开() {
-    if (开 || !框 || 层.classList.contains('out')) return;
+    if (还焦 || 开 || !框 || 层.classList.contains('out')) return;
     clearTimeout(拿掉);
     拿掉 = setTimeout(卸, 路过多久拿掉);
   }
@@ -59,13 +59,17 @@ export function 设置层({ 齿, 层, 开关 }) {
       齿.setAttribute('aria-pressed', 要);
       层.classList.toggle('on', 要);
       if (要) {
+        键开 = 齿.matches(':focus-visible');
         if (层.classList.contains('out')) 卸(); // 还没收完又点开：重新装一张
         装();
         if (好了) 露();
         return;
       }
       层.classList.remove('ready');
-      if (document.activeElement === 框) { 还焦 = true; 齿.focus({ preventScroll: true }); 还焦 = false; } // 从楼里关上的：手回到齿轮上
+      还焦 = true;
+      if (document.activeElement === 框) 齿.focus({ preventScroll: true }); // 从楼里关上的：手回到齿轮上
+      if (!键开) 齿.blur(); // 用鼠标开的：不在齿轮上留一圈蓝、一张提示卡
+      还焦 = false;
       if (静.matches) return 卸();
       层.classList.add('out');
       拿掉 = setTimeout(卸, 收多久);
