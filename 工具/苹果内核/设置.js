@@ -1,5 +1,5 @@
 // 「设置」在应用自己的网页内核里用一遍：点齿轮打开、抓小人换扇窗、拖招牌、⌘Z、点开小卡、Esc 关上、只用键盘再开一次。
-// 拖东西、⌘ 开头的键、网页上的字和 3D 对不对得上，Chrome 里好好的不等于应用里对。每种改法存没存对，细的在 原型/零件/测试/设置真数据.mjs。
+// 拖东西、⌘ 开头的键，Chrome 里好好的不等于应用里对。3D 画没画出来它也问一句；和网页上的字对不对得齐，要在自己电脑上跑、看拍的图。每种改法存没存对，细的在 原型/零件/测试/设置真数据.mjs。
 // 三种窗口大小：用户平时的 1579×1567、普通笔记本的 1440×900、应用最小的 960×640。怎么跑、每一步怎么写，见 跑.sh 开头。
 ({
   页: '我的办公室/index.html', 宽: 1579, 高: 1567,
@@ -19,7 +19,7 @@
       const { 楼层表, 分类们 } = await (await fetch('/api/board')).json();
       return 名 ? `${楼层表[名].楼} ${楼层表[名].分类}` : 分类们.join();
     };
-    // 3D 画出来没有：看一阵画布上有多少地方不是空的。GitHub 的 Mac 是虚拟机，画不画得出来要看它说什么
+    // 3D 画出来没有：看一阵画布上有多少地方不是空的。GitHub 的 Mac 上拍的图里没有 3D，只能这样问
     window.画了 = (框) => new Promise((好) => {
       const 布 = 框.contentDocument.querySelector('canvas'), 笔 = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }).getContext('2d');
       const 芯 = 布.getContext('webgl2'), 卡 = 芯.getExtension('WEBGL_debug_renderer_info');
