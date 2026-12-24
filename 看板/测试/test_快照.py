@@ -54,6 +54,17 @@ class 哪些组进画面(unittest.TestCase):
         self.assertEqual(组(果, 'marble')['楼'], 8)
         self.assertNotEqual(组(果, '新来的')['楼'], 8)
 
+    def test_能收_只有没人在岗也没事等用户的_问答台连不上时照手上那份(self):
+        表 = {名: {'楼': i + 2, '分类': '没分类'} for i, 名 in enumerate(['在岗的', '等着的', '空着的'])}
+        料 = {'楼层表': 表, '登记': [人('a', '在岗的')], '待处理': [事('1', '等着的', 'b', '选哪个', 1)]}
+        for 上 in (True, False):
+            self.assertEqual({名: 项['能收'] for 名, 项 in 做(连上=上, **料)['楼层表'].items()}, {'在岗的': False, '等着的': False, '空着的': True})
+
+    def test_分类们_照分类文件的次序_只写在楼层表里的按楼层补在最后_不含没分类(self):
+        表 = {'a': {'楼': 5, '分类': '丁'}, 'b': {'楼': 3, '分类': '丙'}, 'c': {'楼': 4, '分类': '甲'}, 'd': {'楼': 2, '分类': '没分类'}}
+        self.assertEqual(做(分类们=['乙', '甲'], 楼层表=表)['分类们'], ['乙', '甲', '丙', '丁'])
+        self.assertEqual(做()['分类们'], ['项目开发', '探索研究', '知识库'])
+
 
 class 组里的人(unittest.TestCase):
     def test_看不出忙不忙时_有事在等用户的是等你_其余一律在岗(self):
@@ -174,6 +185,39 @@ class 答的话(unittest.TestCase):
         果 = 做(登记=[人('a', 'marble')], 已提交=已)
         self.assertEqual([x['话'] for x in 果['动态'] if x['种'] == '答'], ['选了「清掉」 · 那份项目副本清不清', '两样没验 · 验一下'])
         self.assertEqual([x['话'] for x in 组(果, 'marble')['定过的事']], ['那份项目副本清不清：选了「清掉」', '验一下：两样没验'])
+
+
+class 卡上那句(unittest.TestCase):
+    def 卡(self, 在做):
+        return 组(做(登记=[人('a', 'marble', 在做=在做)]), 'marble')['现在做']
+
+    def test_只摆组长的头一句_句末标点不带_各人的在做一字不动(self):
+        全文 = '正在修导出的金额。细节：改了两个文件'
+        果 = 做(登记=[人('a', 'marble', 在做=全文)])
+        self.assertEqual((组(果, 'marble')['现在做'], 组(果, 'marble')['人'][0]['在做']), ('正在修导出的金额', 全文))
+        for 标点 in '！？；':
+            self.assertEqual(self.卡(f'正在修导出的金额{标点}后面的细节'), '正在修导出的金额')
+
+    def test_开头认组长用的主控去掉_只写了这两个字的留着(self):
+        for 头 in ('主控。', '主控，', '主控：', '主控 '):
+            self.assertEqual(self.卡(f'{头}正在修导出的金额。后面'), '正在修导出的金额')
+        self.assertEqual((self.卡('主控'), self.卡('主控。')), ('主控', '主控。'))
+        self.assertEqual(self.卡('主控台的界面重画中。后面'), '主控台的界面重画中')
+
+    def test_括号和引号里的标点不断句(self):
+        for 段 in ('（先别合。等你）', '(a; b？)', '「好了。没有」', '『走吧！』', '（外层「里层。」还没完。）'):
+            self.assertEqual(self.卡(f'正在改{段}那一页。后面'), f'正在改{段}那一页')
+        self.assertEqual(self.卡('收掉多余的）正在改那一页。后面'), '收掉多余的）正在改那一页')
+
+    def test_不到6个字的带上下一句_中间的标点照留(self):
+        self.assertEqual(self.卡('知识库。两位在做的：找的后台；我写接线'), '知识库。两位在做的：找的后台')
+        self.assertEqual(self.卡('好。行。正在改那一页。后面'), '好。行。正在改那一页')
+        self.assertEqual(self.卡('正在改这一页。后面'), '正在改这一页')          # 正好 6 个字，够了
+        self.assertEqual(self.卡('改好了。'), '改好了')                        # 后面没有下一句了
+
+    def test_没有断句的整段照给(self):
+        self.assertEqual(self.卡('和用户讨论新项目的知识库怎么做，只查资料'), '和用户讨论新项目的知识库怎么做，只查资料')
+        self.assertEqual(self.卡('。'), '。')                                  # 去完什么都不剩，退回整段
 
 
 class 其余几块(unittest.TestCase):

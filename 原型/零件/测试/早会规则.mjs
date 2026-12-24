@@ -11,9 +11,9 @@ export async function 规则({ check }) {
   const eq = 照抄(check);
   const t = translate(样例());
   eq(t.link, 'ok', '快照正常：连接正常');
-  eq(t.lines.map((l) => l.id), ['知识库整理', '项目开发', '探索研究', '没分类'], '工作分类按楼层从低到高排，「没分类」排最后');
+  eq(t.lines.map((l) => l.id), ['知识库', '项目开发', '探索研究', '没分类'], '工作分类按楼层从低到高排，「没分类」排最后');
   eq(t.groups.map((g) => [g.name, g.floor, g.line]), [
-    ['读书笔记', '2F', '知识库整理'], ['相册', '3F', '项目开发'], ['天气调研', '4F', '探索研究'],
+    ['读书笔记', '2F', '知识库'], ['相册', '3F', '项目开发'], ['天气调研', '4F', '探索研究'],
     ['记账本', '5F', '项目开发'], ['音乐盒', '6F', '项目开发'], ['小工具', '7F', '没分类']], '组按楼层从低到高（新项目往后添，别人不用挪）');
   eq(t.groups.map((g) => stateOf(g)), ['need', 'need', 'moving', 'moving', 'need', 'moving'], '一组只分在等你、在岗、做完了：没总计划、久没动静都算在岗');
   const photo = t.groups.find((g) => g.name === '相册');
@@ -33,6 +33,9 @@ export async function 规则({ check }) {
   const nb = all['组'].find((g) => g['名'] === '读书笔记');
   nb['在等你'] = []; nb['人'][0]['状态'] = '在岗';
   eq(stateOf(translate(all).groups.find((g) => g.name === '读书笔记')), 'done', '总计划每段都做完、没人在问：做完了');
+
+  eq(translate({ ...样例(), 分类们: ['探索研究', '知识库', '项目开发'] }).lines.map((l) => l.id), ['探索研究', '知识库', '项目开发', '没分类'],
+    '设置页里排过先后：照排的来，不再看楼层');
 
   // 一个项目都还没分过类：不画分区和圆牌
   const none = 样例();
