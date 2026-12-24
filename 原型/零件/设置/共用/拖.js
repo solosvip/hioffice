@@ -62,7 +62,10 @@ export function 能拖(根, { 选, 拿, 移, 放, 完, 滚 }) {
   addEventListener('pointerup', (e) => {
     if (!手 || e.pointerId !== 手.id) return;
     if (!手.影) { 手 = null; return; }
-    addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true }); // 拖完那一下不算点
+    // 拖完那一下不算点。东西换了地方浏览器就不发那一下：过了这一刻就撤，不留着吃掉下一次真点
+    const 不算 = (c) => { c.stopPropagation(); c.preventDefault(); };
+    addEventListener('click', 不算, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', 不算, true));
     落(放({ x: 手.x, y: 手.y }, 手.el));
   });
   const 算了 = () => { if (手?.影) 落(null); else 手 = null; };

@@ -39,8 +39,6 @@ export function 能拖牌({ 叶, 栏, 添, 拿起, 落下 }) {
     放: (点, el) => {
       const 到 = 区(点);
       亮(null);
-      // 共用/拖.js 拦「拖完那一下点击」的监听，牌子换了盒子就等不到那一下、会吃掉下一次点击：补一下空点把它用掉
-      setTimeout(() => dispatchEvent(new MouseEvent('click')));
       if (!到 || 到 === 起) return null;
       占 = null; // 虚线位子跟着这一下重画一起换成真牌子
       return 落下(el, 到);

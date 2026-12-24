@@ -1,0 +1,25 @@
+/* 当场改名的那个框，和起得不行时底下那句（改名框.js）。装它的那块要自己定位 */
+:is(.sign, .on-badge) input {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+}
+:is(.sign, .on-badge) input:focus { outline: 2px solid var(--st-done); }
+.no-good {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: var(--r-s);
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  font-size: var(--text-label-md);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}

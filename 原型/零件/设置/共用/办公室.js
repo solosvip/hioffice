@@ -50,7 +50,7 @@ export function 办公室({ 快照, 占右边 = false, 收人 = false, 挪 = fal
 
   function 换样() {
     齿.setAttribute('aria-pressed', 开);
-    根.toggleAttribute('data-set', 开);
+    根.toggleAttribute('data-set', 开 && 占右边); // 右边还是「进行中」的那种样子，标签照旧选着它
     页.classList.toggle('on', 开 && 占右边);
     发({ 早会: { show: !(开 && 占右边) }, 收人: 开 && 收人 });
   }

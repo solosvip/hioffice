@@ -3,6 +3,7 @@
 import { esc } from '../../共用/写法.js';
 import { 办公室 } from '../共用/办公室.js';
 import { 小卡 } from '../共用/小卡.js';
+import { 起个名 } from '../共用/改名框.js';
 import { 快照 } from '../共用/样例.js';
 import { 在类, 没分类, 名字行 } from '../共用/楼类.js';
 import { 滑, 缩放 } from './动.js';
@@ -130,11 +131,6 @@ const 定加类 = (值) => {
   } catch (e) { 加.错 = e.message; 画(); }
 };
 const 挪 = (类, 到) => { const 前 = 本.局; 本.做('挪类', 类, 到); if (本.局 === 前) 画(); };
-const 新类名 = () => {
-  let 名 = '新的一类';
-  for (let i = 2; 本.局.类们.includes(名); i++) 名 = i < 10 ? `新一类${i}` : `新类${i}`;
-  return 名;
-};
 
 叶.addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -184,7 +180,7 @@ const 新类名 = () => {
   落下: (牌, 盒) => {
     要落 = 牌;
     if (盒 === 添) { // 拖到「加一类」上：新开一类收下它，名字框开着等填
-      const 新 = 新类名();
+      const 新 = 起个名(本.局);
       改 = { 类: 新, 值: 新, 要焦: true };
       本.做(['加类', 新], ['归类', 牌.dataset.name, 新]);
     } else 本.做('归类', 牌.dataset.name, 盒.dataset.kind);

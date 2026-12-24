@@ -35,8 +35,10 @@
 }
 #gear[aria-pressed="true"] svg { transform: rotate(45deg); }
 [data-form="tall"] #gear { right: 12px; bottom: auto; top: 12px; }
-/* 设置占着右边时，标签上哪张都没翻到 */
+/* 设置占着右边时，标签上哪张都没翻到：「进行中」也退回没翻到的样子 */
 [data-set] #tabs .ear { opacity: 0; }
+[data-set] #tabs .tab[aria-selected="true"] { color: var(--ink-2); }
+[data-set] #tabs .tab[aria-selected="true"] .name::before { opacity: 1; }
 
 /* 冒一句：左边那块的底下正中 */
 #say {

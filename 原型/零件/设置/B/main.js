@@ -4,8 +4,9 @@ import { esc } from '../../共用/写法.js';
 import { 办公室 } from '../共用/办公室.js';
 import { 小卡 } from '../共用/小卡.js';
 import { 快照 } from '../共用/样例.js';
-import { 从高到低, 在楼, 在类, 名字行, 没分类 } from '../共用/楼类.js';
+import { 从高到低, 在楼, 在类, 没分类 } from '../共用/楼类.js';
 import { 能拖 } from '../共用/拖.js';
+import { 改名框, 起个名 } from '../共用/改名框.js';
 import { 屋里, 掺, 指哪, 排, 板, 露几个 } from './格.js';
 import { 盖楼 } from './楼.js';
 
@@ -104,7 +105,13 @@ const 卡 = 小卡(本, { 锚: (名) => 房间(名)?.getBoundingClientRect() });
 院.addEventListener('click', (e) => { const b = e.target.closest('.room'); if (b) 卡.开(b.dataset.name, b); });
 
 // —— 拖着一个人找窗 ——
-let 拖着 = null, 上层 = null;
+let 拖着 = null, 上层 = null, 让着 = null;
+const 让字 = (格) => { // 拎着的人飘在哪间上头，那间的字先收起来，不和他叠在一起
+  const 名 = 格?.楼 && 本.局.楼们.find((y) => y.楼 === 格.楼 && (y.类 || 没分类) === 格.类)?.名;
+  if (名 === 让着) return;
+  几个.get(`字${让着}`)?.removeAttribute('data-under'); 几个.get(`字${名}`)?.setAttribute('data-under', '');
+  让着 = 名;
+};
 const 楼里 = ({ x, y }) => { const r = 场地.getBoundingClientRect(); return [x - r.left, y - r.top]; };
 const 圈住 = (格) => {
   圈.toggleAttribute('data-on', !!格);
@@ -125,7 +132,7 @@ const 圈住 = (格) => {
   },
   移(点) {
     const { x, 牌 } = 拖着, [px, py] = 楼里(点), 格 = 指哪(法, px, py), 他 = 格?.楼 && 在楼(本.局, 格.楼);
-    楼.拎(x.名, px, py); 楼.指(格); 圈住(格);
+    楼.拎(x.名, px, py); 楼.指(格); 圈住(格); 让字(格);
     const 层 = 格?.楼 ?? x.楼;
     牌.firstElementChild.textContent = `${层}F`;
     牌.lastElementChild.textContent = 格?.加 ? '开一个新的' : 他 && 他 !== x ? `和${他.名}对调` : 格?.类 ?? '';
@@ -137,7 +144,7 @@ const 圈住 = (格) => {
   放(点) {
     const { x } = 拖着, 格 = 指哪(法, ...楼里(点));
     let 新 = null;
-    if (格?.加) { 新 = 起个名(); 本.做(['加类', 新], ['归类', x.名, 新]); } else if (格) 本.做(['换楼', x.名, 格.楼], ['归类', x.名, 格.类]);
+    if (格?.加) { 新 = 起个名(本.局); 本.做(['加类', 新], ['归类', x.名, 新]); } else if (格) 本.做(['换楼', x.名, 格.楼], ['归类', x.名, 格.类]);
     收手(x.名);
     if (新) 改名(新);
     const r = 几个.get(`字${x.名}`).getBoundingClientRect();
@@ -147,37 +154,19 @@ const 圈住 = (格) => {
 });
 function 收手(名) {
   几个.get(`字${名}`)?.removeAttribute('data-away');
-  楼.指(null); 楼.放下(名); 圈住(null); 亮楼(null); 拖着 = null; 上层 = null;
+  楼.指(null); 楼.放下(名); 圈住(null); 让字(null); 亮楼(null); 拖着 = null; 上层 = null;
 }
-const 起个名 = () => { let 名 = '新的一类'; for (let i = 2; 本.局.类们.includes(名); i++) 名 = `新一类${i}`; return 名; };
 
 // —— 招牌：点了改名，拖着调先后，叉掉就删 ——
 function 改名(类) {
-  const 牌 = 几个.get(`牌${类}`), 原 = 牌?.querySelector('.kd');
-  if (!原 || 牌.querySelector('input')) return;
-  const 框 = 造(`<input data-nodrag value="${esc(类)}" aria-label="这一类叫什么">`), 说 = 造('<p class="no-good" role="alert"></p>');
-  let 完了 = false;
-  const 量 = () => { 框.style.width = `calc(${Math.max(2, [...框.value].length)}em + 20px)`; };
-  const 定 = (要) => {
-    if (完了) return;
-    if (要) try { 本.做('改类名', 类, 名字行(本.局, 框.value, 类)); } catch (e) { 说.textContent = e.message; 牌.append(说); 框.focus(); return; }
-    完了 = true; 框.remove(); 说.remove(); 原.hidden = false;
-  };
-  原.hidden = true; 原.after(框); 量();
-  框.addEventListener('input', () => { 量(); 说.remove(); });
-  框.addEventListener('keydown', (e) => {
-    if (e.isComposing) return;
-    if (e.key === 'Enter') 定(true);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); 定(false); 原.focus(); }
-  });
-  框.addEventListener('blur', () => { if (完了) return; try { 名字行(本.局, 框.value, 类); 定(true); } catch { 定(false); } });
-  框.focus(); 框.select();
+  const 牌 = 几个.get(`牌${类}`);
+  改名框({ 牌, 原: 牌?.querySelector('.kd'), 类, 局: () => 本.局, 定: (新) => 本.做('改类名', 类, 新) });
 }
 找('.signs').addEventListener('click', (e) => {
   const 牌 = e.target.closest('.sign[data-kind]');
   if (e.target.closest('.x')) 本.做('删类', 牌.dataset.kind); else if (e.target.closest('.kd')) 改名(牌.dataset.kind);
 });
-加.addEventListener('click', () => { const 新 = 起个名(); 本.做('加类', 新); 改名(新); });
+加.addEventListener('click', () => { const 新 = 起个名(本.局); 本.做('加类', 新); 改名(新); });
 let 牌动 = null;
 能拖(找('.signs'), {
   选: '.sign[data-kind]',

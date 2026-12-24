@@ -1,5 +1,5 @@
 // 点一个项目冒出来的小卡：左边归哪一类，右边一块电梯按钮搬到几楼，没人的还能收掉。不会拖、不想拖的，在这儿都做得成。
-// 小卡(本, { 锚(名) → 那块牌子在屏幕上的框，没了给 null }) → { 开(名), 关(), 开着谁 }
+// 小卡(本, { 锚(名) → 那块牌子在屏幕上的框，没了给 null；最右() → 卡最多站到哪儿，不给就是窗口边 }) → { 开(名), 关(), 开着谁 }
 //   改一下当场生效，卡不关，跟着那块牌子走；点别处、按 Esc 关上
 import { 头像 } from '../../共用/头像.js';
 import { esc } from '../../共用/写法.js';
@@ -8,7 +8,7 @@ import { 在楼, 没分类, 最低, 最高, 名字行 } from './楼类.js';
 const 一排 = 4, 边 = 16;
 const 勾 = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg>';
 
-export function 小卡(本, { 锚 }) {
+export function 小卡(本, { 锚, 最右 = () => innerWidth }) {
   document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${new URL('./小卡.css', import.meta.url).href}">`);
   const 卡 = document.createElement('div');
   卡.id = 'pc'; 卡.setAttribute('role', 'dialog'); 卡.hidden = true;
@@ -50,7 +50,7 @@ export function 小卡(本, { 锚 }) {
     const 下 = r.bottom + 8 + H <= innerHeight - 边, 上 = 下 ? r.bottom + 8 : r.top - 8 - H;
     卡.style.setProperty('--dy', 下 ? '-8px' : '8px');
     if (头一回) 卡.style.transition = 'none';
-    卡.style.left = `${Math.round(夹(r.left, innerWidth - W))}px`;
+    卡.style.left = `${Math.round(夹(r.left, 最右() - W))}px`;
     卡.style.top = `${Math.round(Math.max(边, Math.min(innerHeight - 边 - H, 上)))}px`;
     if (头一回) { void 卡.offsetWidth; 卡.style.transition = ''; }
   }

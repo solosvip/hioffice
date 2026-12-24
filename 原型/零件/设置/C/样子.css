@@ -1,0 +1,90 @@
+/* 设置 C 外面这一页：右边的楼层牌、左边顶上那句话。会场里头能抓能改的在 会场里.css */
+@import '../../共用/题头.css';
+
+/* 题头那份底子带着「整页能往下滚」；这一页嵌在玻璃里，整页不滚 */
+html, body { height: 100%; min-height: 0; overflow: hidden; }
+.wrap { padding: 20px 12px; } /* 和用量、出问题、定时一样：白卡离玻璃边 16 */
+
+.hint {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-body-md);
+  line-height: 20px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity 280ms;
+}
+[data-out] .hint { opacity: 0; }
+
+/* 楼层牌：左边一列楼号钉着不动 */
+.shaft { position: relative; touch-action: none; }
+.lv { display: flex; align-items: center; gap: 8px; height: calc(var(--h) - 4px); margin-bottom: 4px; }
+.lv b {
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  border-radius: var(--radius-full);
+  color: var(--ink-3);
+  font: 600 var(--text-label-sm)/20px var(--font-num);
+  text-align: center;
+  transition: background 160ms, color 160ms;
+}
+.lv[data-on] b { background: var(--color-primary); color: var(--color-on-primary); }
+.lv i { flex: 1; box-sizing: border-box; height: 100%; border: 1px dashed var(--fill-strong); border-radius: var(--r-m); }
+
+/* 住在里头的一家 */
+.home {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: calc(var(--h) - 4px);
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  transform: translateY(calc(var(--i) * var(--h)));
+  transition: transform 360ms var(--ease-move), box-shadow 180ms, opacity 180ms;
+}
+.home:is(:hover, [data-on]) { z-index: 1; box-shadow: var(--shadow-2); }
+.home:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+.sit { position: relative; flex: none; width: 36px; height: 36px; margin-left: 4px; pointer-events: none; }
+.sit img { position: absolute; max-width: none; }
+.home > span { display: grid; flex: 1; min-width: 0; }
+.home :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home b { font-size: var(--text-title-md-name); font-weight: 650; line-height: 20px; }
+.home small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+.home[data-off] b { color: var(--ink-2); }
+.home em {
+  flex: none;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: var(--text-label-md);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 24px;
+  transition: background 180ms, color 180ms;
+}
+.home em[data-none] { background: none; color: var(--ink-3); }
+.home em[data-go] { background: var(--color-primary); color: var(--color-on-primary); }
+.home em.new { animation: tick 900ms var(--ease-move); }
+@keyframes tick { 0%, 50% { background: var(--color-primary); color: var(--color-on-primary); } }
+[data-low] .sit { width: 28px; height: 28px; margin-left: 0; }
+.shaft .home.taken { opacity: 0.35; box-shadow: none; }
+
+.lift .home { position: static; box-shadow: var(--shadow-2); }
+.dragging, .dragging * { cursor: grabbing !important; }
+@media (prefers-reduced-motion: reduce) { .home, .home em, .lv b, .hint { transition: none; animation: none; } }
