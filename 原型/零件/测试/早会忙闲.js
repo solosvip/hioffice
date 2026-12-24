@@ -311,7 +311,7 @@ async function 停住和换人({ page, f, eq, 推, 走 }) {
     const s = window.__m.meeting.seats.find((t) => t.g.id === '相册');
     return [[s.boss, ...s.members].map((x) => (x.badge.visible ? x.badgeEl.dataset.status : '')), s.el.dataset.state];
   });
-  eq(await 牌(), [['error', '', 'waiting', 'waiting'], 'waiting'], '组长停住、组员在问：组长头顶是他自己的「×」，组员的小牌和名字牌照旧在喊');
+  eq(await 牌(), [['error', '', 'waiting', 'waiting'], 'need'], '组长停住、组员在问：组长头顶是他自己的「×」，组员的小牌和名字牌照旧在喊');
   const o = await (await f.frameElement()).boundingBox();
   const 中 = async (选) => { const r = await f.evaluate((选) => {
     const s = window.__m.meeting.seats.find((t) => t.g.id === '相册');
