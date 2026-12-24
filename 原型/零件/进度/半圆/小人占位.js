@@ -8,7 +8,6 @@
 // createSole(THREE, camera) → (小人) → 他这一刻脚底在画面里多高。指着他冒的小条，头顶上放不下时摆到这下面
 // createEyes(THREE, camera) → (小人) → 两只眼睛在画面里哪儿 [[x, y], [x, y]]（-1～1），照「眼珠不动、身子朝着座位正面」算：眼珠跟着
 //   鼠标转，拿实时的眼睛当「脸」，躲着脸的牌子会跟着鼠标来回跳
-// girth(小人) → [身子最宽的地方离正中多远, 那儿有多高]（大小是 1 时；他转来转去、一呼一吸都不超出它）
 // createFigureBlocks(THREE, camera, sizeOf) → (seats, W, H, { exact, gap }) → [{ l, r, t, b, of: 组 id, give, pts }]
 //   gap    头顶的牌子挂在头顶轮廓上面几像素。有牌子的另给一个框（排在最前面；不带 of、give：谁的名字牌都不能压它）
 //   exact：脸那个框另带 pts——他能转到的几个朝向下身上几百个点，判断牌子是不是真盖到了他（用到才算）
@@ -21,17 +20,6 @@ const SWAY = 3; // 头顶牌子的框往下多留几像素：它跟着头顶的�
 const BREATH = 1.02; // 呼吸时身子最多胀出来这么多
 const SAMPLES = 600; // 一个小人身上取多少个点
 const TURN = 0.6; // 小人跟着眼神最多转这么多弧度（figure.js）：两头和正中各算一次，方身子转起来宽出来的也算上
-
-const girths = new WeakMap();
-export function girth({ body: { geometry } }) {
-  if (!girths.has(geometry)) {
-    const a = geometry.attributes.position;
-    let most = 0, at = 0;
-    for (let i = 0; i < a.count; i++) { const r = Math.hypot(a.getX(i), a.getZ(i)); if (r > most) { most = r; at = i; } }
-    girths.set(geometry, [most * 1.02, a.getY(at)]);
-  }
-  return girths.get(geometry);
-}
 
 // 每画一帧、每个挂着牌子的人都要算一遍，所以要算得省：原来把他身上三万多个点一个个投到屏幕上，会场放着不动有一半的活在干这个（工单 36）。
 // 最高处一定在身子朝上的那半边，只看那些点；几个变换先乘成一个，每个点只算它的高低。结果和逐点算的一样

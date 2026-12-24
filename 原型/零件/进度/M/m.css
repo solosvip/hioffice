@@ -1,5 +1,5 @@
-/* M · 围坐看进度：会场（3D）和侧栏两块，格子宽就左右摆（人左、侧栏右），格子竖就上下摆（人上、侧栏下）。
-   名字牌的样式从 G（g.css）拷来。 */
+/* M · 看进度：会场（3D）和侧栏两块，格子宽就左右摆（人左、侧栏右），格子竖就上下摆（人上、侧栏下）。
+   名字牌的样式从 G（g.css）拷来；会场自己的样式在 进度/N/n.css。 */
 #board { display: grid; gap: 0; }
 /* 顶上原来有一条全局一句话（几组、等你几个、各分类几成），和侧栏、圆牌重复，11-07 用户同意去掉；「第几位」挪进侧栏标题 */
 #board[data-layout="lr"] { grid-template: "people content" minmax(0, 1fr) / minmax(0, 1fr) min(440px, 46%); }
@@ -19,10 +19,6 @@
 /* 飘字摆在会场那块的底下正中（顶上正中是「在等你」那一叠） */
 #board .toast { grid-area: people; }
 
-.done-bubble { display: inline-block; padding: 4px 12px; line-height: 20px; border-radius: var(--radius-full); background: var(--ink); color: var(--white);
-  font-size: var(--text-label-lg); font-weight: 650; white-space: nowrap; pointer-events: none;
-  animation: bubble 1.7s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
-@keyframes bubble { 0% { opacity: 0; transform: translateY(8px) scale(0.8); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
 
 /* 组员头顶的牌子小一号：人小，牌子也小，组长的才醒目 */
 #people .fig-badge.mini .b-face { width: 20px; height: 20px; border-width: 2px; }
@@ -42,10 +38,10 @@
 .point p { font-size: var(--text-body-sm); line-height: 16px; }
 .point small { font-size: var(--text-body-sm); line-height: 16px; opacity: 0.7; }
 
-/* 桌边的名字牌：一行白胶囊，左边黑圆底的楼层、右边项目名（用户 11-06）；按钮，点了请这组发言
+/* 小人脚下的名字牌：一行白胶囊，左边黑圆底的楼层、右边项目名（用户 11-06）；按钮，点了请这组发言
    胶囊只有 28px 高，点的范围靠透明的边往上下扩到 44px */
 .seat {
-  position: relative; pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; max-width: 11em; line-height: 1;
+  position: relative; pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; line-height: 1;
   padding: 3px 12px 3px 3px; /* 间距例外：楼层号的底要是正圆，22 才装得下 */
   border: 0; border-radius: var(--radius-full); cursor: pointer; font: inherit; color: var(--ink);
   background: var(--white); box-shadow: var(--shadow-1); transition: background 0.2s, box-shadow 0.2s;
@@ -61,12 +57,6 @@
   background: color-mix(in srgb, var(--g) 24%, var(--white)); color: var(--ink); font-style: normal; font-family: var(--font-num);
   font-size: var(--text-label-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 .seat.speaking i { background: color-mix(in srgb, var(--g) 45%, var(--ink)); color: var(--white); }
-/* 会场小：名字牌缩一号（data-dense，会议.js）。会场又窄又高，或 8 组以上挤得平均每组不到 70 宽 */
-#board [data-dense] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
-#board [data-dense] .seat small { min-width: 20px; height: 20px; }
-#board [data-dense] .seat b { font-size: var(--text-body-sm); }
-#board [data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
-  font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
 .seat:hover, .seat.hover { box-shadow: var(--shadow-2); }
 .seat[data-state="need"] { background: color-mix(in srgb, var(--st-waiting) 24%, var(--white)); }
 .seat[data-state="stuck"] { color: var(--ink-2); }
@@ -74,16 +64,3 @@
 .seat.eager { background: var(--white); box-shadow: 0 0 0 3px var(--g), var(--shadow-2); }
 .seat.speaking { background: var(--ink); color: var(--white); box-shadow: 0 0 0 3px var(--g), var(--shadow-2); }
 .seat.speaking small { background: var(--white); color: var(--ink); }
-#board.small .seat { gap: 4px; padding: 2px 8px 2px 2px; max-width: 8em; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
-#board.small .seat small { min-width: 20px; height: 20px; }
-#board.small .seat b { font-size: var(--text-body-sm); }
-#board.small .seat i { height: 20px; margin-right: -6px; padding: 0 4px; font-size: 10px; } /* 间距例外：右边留的和左边正圆一样多 */ /* 令牌例外：小号名字牌里的几分之几 */
-
-/* 分区中线上的分类圆牌画在 3D 里（圆牌.js：人走过时挡住它）。这里只是同一个地方一块看不见的网页块，给读屏和测试用 */
-#people .ln { width: 84px; height: 84px; border-radius: 50%; color: transparent; }
-/* 鼠标指着圆牌（没被人挡着时）：圆牌下面冒一个小胶囊，写分类名和精确的几成 */
-#people .ln .tip { display: none; position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 4px 12px;
-  line-height: 16px; border-radius: var(--radius-full);
-  background: var(--ink); color: var(--white); font-size: var(--text-label-md); font-weight: 650; white-space: nowrap; box-shadow: var(--shadow-1); }
-#people .ln.on .tip { display: block; }
-#board.small .labels .ln { display: none; }

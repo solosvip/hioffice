@@ -149,10 +149,9 @@ await 走几段({
     await 看得见左边(p, true);
     const 回 = await p.evaluate(() => {
       const 页 = document.querySelector('#scene iframe'), 布 = 页.contentDocument.querySelector('#people canvas').getBoundingClientRect();
-      const 人 = 页.contentWindow.__m.meeting.stage.figures;
-      return { 盖满: 布.width >= 页.contentDocument.getElementById('people').clientWidth - 1, 还在走: 人.filter((x) => x.path).length };
+      return { 盖满: 布.width >= 页.contentDocument.getElementById('people').clientWidth - 1, 还在动: 页.contentWindow.__m.meeting.忙 };
     });
-    check(回.盖满 && !回.还在走, '回来时画布照新窗口铺好，没有人还走在半路上', 说(回));
+    check(回.盖满 && !回.还在动, '回来时画布照新窗口铺好，没有人还在门里、地也滑到了位', 说(回));
   }],
 
   右边的卡和开着的题: [顶上(), async ({ p, check }) => {

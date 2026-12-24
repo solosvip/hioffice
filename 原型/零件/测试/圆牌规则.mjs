@@ -1,11 +1,11 @@
-// 会场地上的分类圆牌不许叠在一起（v0.1.28）：窗口小或者接近方形、挨着的两类又各只有一个项目时，「探索研究」压着「知识库」。
+// 半圆的旧会场（进度/半圆）地上的分类圆牌不许叠在一起（v0.1.28）：窗口小或者接近方形、挨着的两类又各只有一个项目时，「探索研究」压着「知识库」。
 // 只算 圆牌摆位.js 和 摆法.js，不开浏览器。会场多宽多高、镜头离多远抬多高、名字牌多宽，都是从真页面里量来的。
 // 只用 node，不用开预览：node 原型/零件/测试/圆牌规则.mjs（工具/跑检查.sh 的「早会」会跑它）
 import './接three.mjs';
 
 const THREE = await import('three');
-const { layoutFor, shapeAt, tightFor, onGround, SPOT_R, STAGE_RIM, ZONE_IN } = await import('../进度/M/摆法.js');
-const { placeBadges } = await import('../进度/M/圆牌摆位.js');
+const { layoutFor, shapeAt, tightFor, onGround, SPOT_R, STAGE_RIM, ZONE_IN } = await import('../进度/半圆/摆法.js');
+const { placeBadges } = await import('../进度/半圆/圆牌摆位.js');
 
 const res = [], check = (ok, what, got = '') => res.push([ok, what, got]);
 const 大小 = [84, 72, 66]; // 和 会议.js 的 BADGES 一样

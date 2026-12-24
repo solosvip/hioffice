@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 真的早会那一页（进度 M），只是快照不从看板服务来，由外面那一页喂：设置里改一下，这边小人当场换座位。只给原型用。
+<!-- 真的早会那一页（进度 M），只是快照不从看板服务来，由外面那一页喂：设置里改一下，这边小人当场换座位。只给原型用；会场还是当时的半圆（进度/半圆，下面 importmap 里换的）。
      外面 postMessage：{ 快照 } 换一份 -->
 <base href="../../进度/M/">
 <link rel="icon" href="data:,">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../../../办公楼/parts.css">
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="m.css">
+<link rel="stylesheet" href="../半圆/半圆.css">
 <link rel="stylesheet" href="侧栏.css">
 <link rel="stylesheet" href="今天.css">
 <link rel="stylesheet" href="../../../办公楼/ask.css">
@@ -32,7 +33,7 @@
   parent.postMessage({ 会场: '在' }, '*');
 </script>
 <script type="importmap">
-{ "imports": { "three": "../../../办公楼/vendor/three.module.js", "three/addons/": "../../../办公楼/vendor/" } }
+{ "imports": { "three": "../../../办公楼/vendor/three.module.js", "three/addons/": "../../../办公楼/vendor/", "../N/会场.js": "../半圆/会议.js" } }
 </script>
 </head>
 <body>

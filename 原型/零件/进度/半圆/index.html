@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 2026-12-24 以前应用里的会场：组长们围成半圆坐着，点了谁他走上台。用户改成一类一块往下摞（进度/N）以后留在这里看。
+     就是 进度/M 那一页，只把会场换回旧的（下面 importmap 里换的） -->
+<base href="../M/">
+<link rel="icon" href="data:,">
+<title>半圆会场（12-24 以前用的）</title>
+<link rel="stylesheet" href="../../../办公楼/base.css">
+<link rel="stylesheet" href="../../../办公楼/parts.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="m.css">
+<link rel="stylesheet" href="../半圆/半圆.css">
+<link rel="stylesheet" href="侧栏.css">
+<link rel="stylesheet" href="今天.css">
+<link rel="stylesheet" href="../../../办公楼/ask.css">
+<link rel="stylesheet" href="在等你.css">
+<link rel="stylesheet" href="../../调一调.css">
+<script type="importmap">
+{ "imports": { "three": "../../../办公楼/vendor/three.module.js", "three/addons/": "../../../办公楼/vendor/", "../N/会场.js": "../半圆/会议.js" } }
+</script>
+</head>
+<body>
+<script type="module" src="main.js"></script>
+</body>
+</html>

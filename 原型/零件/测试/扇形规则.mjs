@@ -1,10 +1,10 @@
-// 会场地上挨着的两片分区（扇形）不许叠在一起：叠的那条颜色深一截，像一根从台子射出去的灰柱子（v0.1.26，组多、分类多才看得见）。
+// 半圆的旧会场（进度/半圆）地上挨着的两片分区（扇形）不许叠在一起：叠的那条颜色深一截，像一根从台子射出去的灰柱子（v0.1.26，组多、分类多才看得见）。
 // 只算 摆法.js，不画：扇形在摆法里就是一段角度，会场左右收、前后拉是整体缩放，角度上不叠，画出来就不叠。
 // 只用 node，不用开预览：node 原型/零件/测试/扇形规则.mjs（工具/跑检查.sh 的「早会」会跑它）
 import './接three.mjs';
 
 const THREE = await import('three');
-const { layoutFor, shapeAt, SPOT_R } = await import('../进度/M/摆法.js');
+const { layoutFor, shapeAt, SPOT_R } = await import('../进度/半圆/摆法.js');
 
 const res = [], check = (ok, what, got = '') => res.push([ok, what, got]);
 const 缝 = 0.02, 垫 = 0.28; // 两片之间至少留多宽（弧度）；不挤的时候，一片比自己两头的组多垫出去多少

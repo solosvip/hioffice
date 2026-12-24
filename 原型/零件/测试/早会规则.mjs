@@ -4,7 +4,7 @@ import { translate, createLiveModel } from '../进度/M/真数据.js';
 import { createModel, stateOf, progress, counts, ago } from '../进度/M/model.js';
 import * as 侧栏 from '../进度/M/侧栏数据.js';
 import { arrange } from '../进度/M/在等你排队.js';
-import { spreadTags } from '../进度/M/名字牌让位.js';
+import { spreadTags } from '../进度/半圆/名字牌让位.js';
 import { 样例, 照抄 } from './早会底子.mjs';
 
 export async function 规则({ check }) {
@@ -80,7 +80,7 @@ export async function 规则({ check }) {
     eq(m.load(more).cheered, ['相册'], '往后真做完一件：那一组跳一下');
   }
 
-  // 名字牌挤在一起：不挤的不动，挤的让开，出画面的收回来
+  // 半圆的旧会场（进度/半圆）里名字牌挤在一起：不挤的不动，挤的让开，出画面的收回来
   {
     const tag = (x, y) => ({ x, y, w: 100, h: 24 });
     const box = ([t, [dx, dy]]) => ({ l: t.x + dx - 50, r: t.x + dx + 50, t: t.y + dy, b: t.y + dy + 24 });

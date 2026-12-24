@@ -1,0 +1,37 @@
+/* 半圆会场的样式：2026-12-24 以前应用里用的那一种（会议.js）。名字牌平时的样子、指着冒的小条还是 M 的 m.css */
+.seat { max-width: 11em; }
+#board.small .seat { gap: 4px; padding: 2px 8px 2px 2px; max-width: 8em; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
+#board.small .seat small { min-width: 20px; height: 20px; }
+#board.small .seat b { font-size: var(--text-body-sm); }
+#board.small .seat i { height: 20px; margin-right: -6px; padding: 0 4px; font-size: 10px; } /* 间距例外：右边留的和左边正圆一样多 */ /* 令牌例外：小号名字牌里的几分之几 */
+/* 会场小：名字牌缩一号（data-dense，会议.js）。会场又窄又高，或 8 组以上挤得平均每组不到 70 宽 */
+#board [data-dense] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
+#board [data-dense] .seat small { min-width: 20px; height: 20px; }
+#board [data-dense] .seat b { font-size: var(--text-body-sm); }
+#board [data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
+  font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
+
+/* 项目名可能很长（真数据）：名字牌放宽，挤了由会场往下错开 */
+#board[data-link]:not(.small) .seat { max-width: 16em; }
+/* 组多于 8 个时名字收窄、超出用省略号（全名停上去看得到），不然牌子一张就盖住两个座位。
+   限的是名字那几个字、不是整张牌：带「几分之几」的牌子也看得出是哪个项目 */
+#board[data-link]:not(.small) [data-crowded] .seat b { max-width: 7em; }
+#board[data-link]:not(.small) [data-crowded] .seat { gap: 4px; } /* 省出的几像素不能少：14 组长名字时，再宽就压到旁边的小人 */
+/* 地方又紧（组多、会场小，见 会议.js 的 EACH_W，或右半边挪到下面的窄版式）：再收一档，不然牌子没处放、只能压在人身上 */
+#board[data-link]:not(.small) [data-dense]:not([data-roomy]) .seat b, #board[data-link][data-layout="tb"] [data-crowded] .seat b { max-width: 4em; }
+#board[data-link]:not(.small) [data-bare] .seat i { display: none; }
+/* 地方紧的时候名字牌用小一号（和小格子里同样的尺寸）：右半边挪到下面的窄版式。会场小的时候也缩（data-dense），样子一样，在 m.css */
+#board[data-link][data-layout="tb"] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
+#board[data-link][data-layout="tb"] .seat small { min-width: 20px; height: 20px; }
+#board[data-link][data-layout="tb"] .seat b { font-size: var(--text-body-sm); }
+#board[data-link][data-layout="tb"] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
+  font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
+
+/* 分区中线上的分类圆牌画在 3D 里（圆牌.js：人走过时挡住它）。这里只是同一个地方一块看不见的网页块，给读屏和测试用 */
+#people .ln { width: 84px; height: 84px; border-radius: 50%; color: transparent; }
+/* 鼠标指着圆牌（没被人挡着时）：圆牌下面冒一个小胶囊，写分类名和精确的几成 */
+#people .ln .tip { display: none; position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 4px 12px;
+  line-height: 16px; border-radius: var(--radius-full);
+  background: var(--ink); color: var(--white); font-size: var(--text-label-md); font-weight: 650; white-space: nowrap; box-shadow: var(--shadow-1); }
+#people .ln.on .tip { display: block; }
+#board.small .labels .ln { display: none; }

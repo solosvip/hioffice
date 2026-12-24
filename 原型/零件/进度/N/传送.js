@@ -1,18 +1,19 @@
 // 传送：小人不走路，从脚下的门沉下去、从那头的门冒出来（用户 2026-12-24：点了不要跑过去，要传送门那种质感）。
 // 一趟大约一秒：脚下的门转开 → 他轻轻一蹲、掉进去 → 一串光贴着地窜到那头 → 那头的门转开 → 他弹出来、落地压扁一下，门在他脚下合上，荡开一圈。
 // 半路改主意（连着点了别人）：正往下掉的，直接从新的那头出来；刚冒头的，原地掉回去再走。不排队，也不会乱飞。
-// 对外：造传送(THREE, stage, { 仰, 快 }) → {
+// 对外：造传送(THREE, stage, { 仰 }) → {
 //   认(f)                 小人造好以后叫一次
 //   地方({ 名, x, z, 朝, 大, 圈, 色 })   造一个能站人的地方（座位、舞台），x、z、大 随时能改，站在上面的人跟着挪；开 是它的门现在开到几成
 //   站(f, 地方)           直接站好，没有动作
 //   去(f, 地方)           传送过去
 //   来(f, 地方, 等几秒)   头一回出场：从那儿的门里冒出来
 //   走掉(f, 完了)         沉下去，不再出来
+//   热身(地方)            门和流光先造好、编好着色，头一回传送才不卡
 //   在(f)、要(f)          现在站在哪、要去哪；门里的时候 在 是空的
 //   走(dt, 每米)          每帧，小人自己动完以后叫
 //   动着 }
-import { girth } from '../M/小人占位.js';
 import { LEAD } from '../M/stage.js';
+import { girth } from './身量.js';
 import { 造门 } from './门.js';
 import { 造流光 } from './流光.js';
 import { 能穿门 } from './切身.js';
@@ -29,9 +30,9 @@ export function 造传送(THREE, stage, { 仰 }) {
   const 看 = new THREE.Vector3(0, -Math.sin(仰), -Math.cos(仰)), 静 = matchMedia('(prefers-reduced-motion: reduce)');
 
   function 认(f) {
-    const 参 = 能穿门(THREE, f);
+    const { 参, 放掉 } = 能穿门(THREE, f);
     参.uSee.value.copy(看);
-    人们.set(f, { f, 参, 在: null, 要: null, 相: '站', t: 0, y: 0, vy: 0, 旋: 0, 拉: 0, 缩: 1, 等: 0, 完了: null });
+    人们.set(f, { f, 参, 放掉, 在: null, 要: null, 相: '站', t: 0, y: 0, vy: 0, 旋: 0, 拉: 0, 缩: 1, 等: 0, 完了: null });
   }
   function 地方(样) {
     const 地 = { 朝: 0, 大: 1, 圈: 0.46, 色: '#888', ...样, 开: 0, 开速: 0, 要开: false, 门: null, 门色: new THREE.Color(样.色), 半径: 样.圈 ?? 0.46 };
@@ -71,10 +72,11 @@ export function 造传送(THREE, stage, { 仰 }) {
     Object.assign(p, { 要: 地, 在: null, 相: '路上', 等, t: 0 }); f.root.visible = false; f.size = 地.大;
     f.home.set(地.x, 0, 地.z); f.root.position.set(地.x, -9, 地.z);
   }
+  function 忘(f) { 人们.get(f)?.放掉(); 人们.delete(f); }
   function 走掉(f, 完了) {
     const p = 人们.get(f);
     p.完了 = 完了; p.要 = null;
-    if (静.matches || !p.在) { f.root.visible = false; 人们.delete(f); 完了?.(); return; }
+    if (静.matches || !p.在) { f.root.visible = false; 忘(f); 完了?.(); return; }
     if (p.相 === '站') 起(p); else if (p.相 === '冒') { p.相 = '沉'; 开门(p.在, f, 色of(p)); }
   }
 
@@ -100,7 +102,7 @@ export function 造传送(THREE, stage, { 仰 }) {
       if (深 >= 1) {
         const 从 = p.在;
         关门(从); f.root.visible = false; p.在 = null;
-        if (!p.要) { 人们.delete(f); p.完了?.(); return; }
+        if (!p.要) { 忘(f); p.完了?.(); return; }
         const 秒 = 光多久 * 夹(Math.hypot(p.要.x - 从.x, p.要.z - 从.z) / 5, 0.7, 1.5);
         流.发({ 从, 到: p.要, 色: 色of(p), 秒 });
         Object.assign(p, { 相: '路上', t: 0, 等: 秒 * 0.8 });
@@ -176,10 +178,11 @@ export function 造传送(THREE, stage, { 仰 }) {
     if (地.门) 参.uGlow.value.copy(地.门.光);
   }
   return {
-    认, 地方, 拆, 站, 去, 来, 走掉, 走, 忘(f) { 人们.delete(f); },
+    认, 地方, 拆, 站, 去, 来, 走掉, 走,
+    热身(地) { 地.门 ??= 造门(THREE, scene, { 仰 }); 流.备好(); stage.renderer.compile(scene, stage.camera); },
     在: (f) => 人们.get(f)?.在 ?? null, 要: (f) => 人们.get(f)?.要 ?? null, 相: (f) => 人们.get(f)?.相,
     设色(f, 色) { const p = 人们.get(f); if (p) p.色 = 色; },
     get 动着() { return 流.动着 || [...人们.values()].some((p) => p.相 !== '站' || Math.abs(p.拉) > 0.002) || [...地们].some((d) => d.门?.动着 || d.开 > 0); },
-    dispose() { 流.dispose(); for (const d of 地们) d.门?.dispose(); },
+    dispose() { 流.dispose(); for (const d of 地们) d.门?.dispose(); for (const p of 人们.values()) p.放掉(); },
   };
 }

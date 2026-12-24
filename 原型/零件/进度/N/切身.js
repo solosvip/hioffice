@@ -1,7 +1,7 @@
 // 切身：让一个小人的身子能穿过传送门。身子和眼睛的材质各加几句：该藏在门里的那一截不画，快进门的地方染上门里的光。
 // 平时（没在传送）这几句什么都不做，画出来和原来一个样。给几种门共用，切法写在 u切.x 里：
 //   0 平时；1 地上的洞：地面以下的只从洞口里看得见，越深越融进光里；2 光圈扫过：光圈上面（或下面）的不画，切口发亮；3 立着的门：门后面的不画
-// 对外：能穿门(THREE, 小人) → 门参（改里面的 value 就行，这个小人的几份材质一起变）
+// 对外：能穿门(THREE, 小人) → { 参（改里面的 value 就行，这个小人的几份材质一起变）, 放掉() 小人拿走时把替他抄的那几份材质还回去 }
 const 顶头 = '#include <common>\nvarying vec3 vAt;';
 const 顶尾 = '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.0)).xyz;';
 const 片头 = `#include <common>
@@ -54,5 +54,5 @@ export function 能穿门(THREE, f) {
     if (!份.has(o.material)) { const m = o.material.clone(); 改(m, 参); 份.set(o.material, m); }
     o.material = 份.get(o.material);
   });
-  return 参;
+  return { 参, 放掉() { for (const m of 份.values()) m.dispose(); } };
 }

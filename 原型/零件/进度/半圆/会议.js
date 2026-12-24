@@ -1,3 +1,4 @@
+// 半圆会场：2026-12-24 以前应用里用的是它，用户改成一类一块往下摞（进度/N）以后留在零件库里看；设置的 A、C 两种没挑中的样子也还用它。
 // 3D 的会场：在工作的组 5 组以上围成马蹄形坐一圈（开口朝你——镜头就是你的座位），1～4 组排成一排、发言台在后面（摆法.js）；组员站在各自组长身后。
 // 圈中间是台子（拍板的那块光圈）：点开哪组的项目看板，他从座位直线走到台上、越走越大；关掉看板直线走回座位、越走越小。
 // 每个工作分类在地上有一片很淡的分区（分区.js），分区中线上一块圆牌（圆牌.js）：外圈是这一类的进度（和侧栏卡片的环同色同算法），中间写分类名（用户 11-07，名字最多 4 个字）；座位底下一圈这组的颜色，同时是这组的进度环：做完几成就亮几成（用户 11-07），人上台了座位就空着亮着。
@@ -9,7 +10,6 @@
 // 只管人怎么站、怎么走，不认识「发言顺序」和问题内容；对外：createMeeting(host, model, { onPick(id, 名), say(id, 名) }) →
 //     onPick：点了小人两样都给；点了名字牌只给组
 //   setSpeaker(id)    请他上台（台上原来那个走回座位）；id 为空就是台上的人回座位、台上空着
-//   happy(id, label)  你定了：台上的人冒出「✓ 你选的」、跳一下
 //   raise(id)         有事要你定：他举手（跳一下）
 //   cheer(id)         这组做完一项：一组人都跳一下
 //   eager(id)         鼠标指着侧栏里这组的卡片：组长原地一下一下地蹦，像举手想发言（只是指着，不算请上台）；id 为空就停
@@ -20,16 +20,16 @@
 //   dispose()         收摊：不画了（换成极简时）
 import { CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { PALETTE } from '../../../办公楼/figure.js';
-import { setupStage, LEAD } from './stage.js';
-import { current, counts, progress, stateOf, lineStats, lead } from './model.js';
+import { setupStage, LEAD } from '../M/stage.js';
+import { current, counts, progress, stateOf, lineStats, lead } from '../M/model.js';
 import { layoutFor, onGround, shapeAt, tightFor, SPOT_R, STAGE_RIM, ZONE_IN } from './摆法.js';
 import { placeBadges } from './圆牌摆位.js';
 import { createTags } from './名字牌.js';
-import { girth } from './小人占位.js';
+import { girth } from '../N/身量.js';
 import { createZone } from './分区.js';
 import { createBadge } from './圆牌.js';
-import { createPoint } from './指着.js';
-import { esc } from './shell.js';
+import { createPoint } from '../M/指着.js';
+import { esc } from '../M/shell.js';
 
 // 镜头照 G：长焦（透视平、不夸张），高低跟着这块 3D 区的形状——宽的低（约 35°），方的 49°，竖的 60°（用户 11-06：拉长圈会变形，不用）
 const FOV = 20, ELEV0 = 0.68; // ELEV0：一开始（还没量格子）和分座位时按的镜头高低
@@ -46,7 +46,9 @@ const tok = (name) => css.getPropertyValue(name).trim();
 // headroom：顶上空出多少像素给叠在上面的东西（地面照样铺满）。roof：那东西 { bottom 底边在哪, wide 最多多宽 }；谁的头顶到它了，再往下让到刚好不碰
 // spread：名字牌挤在一起时往下错开、出画面的往回收（真数据里项目多、名字长）。会场又窄又高时不写也开，名字牌还缩一号
 // drop：一开场人从天上落进座位（从极简换回来时）；不写就直接坐好。foot()：底下正中的话筒占多高（名字牌.js）
-export function createMeeting(host, model, { onPick, say = () => null, headroom = 0, roof = null, spread = false, drop = false, foot }) {
+export function createMeeting(host, model, {
+  onPick, say = () => null, headroom = 64, roof = { bottom: 92, wide: 520 }, spread = true, drop = false, foot, // 前三样不写就是应用里那时候给的数
+}) {
   const stage = setupStage(host, { fov: FOV, eye: [0, Math.sin(ELEV0) * 14, Math.cos(ELEV0) * 14], look: [0, 0.3, 0] });
   const { THREE, scene } = stage;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -280,20 +282,6 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
     if (me !== swapping && speaker !== s.g.id && !f.path) stage.walkVia(f, [s.pos], { step: STEP, face: s.yaw });
   }
 
-  // 你定了：台上的人冒出「✓ 你选的」，开心地跳一下
-  function happy(id, label) {
-    const f = seatOf(id)?.boss;
-    if (!f) return;
-    f.react();
-    const el = document.createElement('div'), inner = document.createElement('span');
-    inner.className = 'done-bubble'; inner.textContent = `✓ ${label}`;
-    el.append(inner);
-    const o = new CSS2DObject(el);
-    o.center.set(0.5, 1);
-    o.position.set(f.root.position.x, f.shape.top * f.root.scale.y + 0.35, f.root.position.z);
-    scene.add(o);
-    setTimeout(() => { scene.remove(o); el.remove(); }, 1700);
-  }
   // 鼠标指着侧栏里这组的卡片：组长一下一下地蹦，座位牌亮起来
   let eagerId = null, eagerNext = 0, clock = 0;
   function eager(id) {
@@ -406,7 +394,7 @@ export function createMeeting(host, model, { onPick, say = () => null, headroom 
 
   syncRoster(!drop);
   return {
-    setSpeaker, happy, raise, cheer, eager, syncAll, syncRoster, frame, dispose: stage.dispose, 停住: stage.停住,
+    setSpeaker, raise, cheer, eager, syncAll, syncRoster, frame, dispose: stage.dispose, 停住: stage.停住,
     get speaker() { return speaker; },
     get layout() { return L; }, // 现在的摆法（测试用）
     seats, stage, // stage 只给测试用

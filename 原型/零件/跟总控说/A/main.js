@@ -2,7 +2,7 @@
 // 点它、点气泡，侧栏换成跟它的对话——和「点哪组看哪组」是同一套。会场和侧栏直接用早会（进度 M）的。
 import { mountShell } from '../../进度/M/shell.js';
 import { createModel } from '../../进度/M/model.js';
-import { createMeeting } from '../../进度/M/会议.js';
+import { createMeeting } from '../../进度/半圆/会议.js';
 import { createSide } from '../../进度/M/侧栏.js';
 import { refresh } from '../../进度/M/侧栏数据.js';
 import { createWaits } from '../../进度/M/在等你.js';
@@ -28,7 +28,7 @@ board.innerHTML = `<div id="people"><div class="boss"><button class="bubble" ari
 const 选 = (s) => board.querySelector(s), 气泡 = 选('.bubble'), 段 = 选('.talk .turns');
 
 // —— 会场：多坐一个总控 ——
-const meeting = createMeeting(选('#people'), model, { onPick: (id) => (id === '总控' ? 开(true) : 看组(id)) });
+const meeting = createMeeting(选('#people'), model, { onPick: (id) => (id === '总控' ? 开(true) : 看组(id)), headroom: 0, roof: null, spread: false });
 const { stage } = meeting, 小人 = stage.make({ look: 总控样, lead: true });
 小人.size = 0.72; 小人.groupId = '总控';
 const 前排 = () => Math.max(...meeting.seats.map((s) => s.pos.z));

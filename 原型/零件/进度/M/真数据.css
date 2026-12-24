@@ -19,21 +19,6 @@
 .side .b-kpis .l { display: block; font-size: var(--text-body-sm); line-height: 16px; color: var(--ink-3); white-space: nowrap; }
 .side .b-kpis [data-hot] .v b { color: var(--ink-heed); }
 
-/* 项目名可能很长（真数据）：名字牌放宽，挤了由会场往下错开 */
-#board[data-link]:not(.small) .seat { max-width: 16em; }
-/* 组多于 8 个时名字收窄、超出用省略号（全名停上去看得到），不然牌子一张就盖住两个座位。
-   限的是名字那几个字、不是整张牌：带「几分之几」的牌子也看得出是哪个项目 */
-#board[data-link]:not(.small) [data-crowded] .seat b { max-width: 7em; }
-#board[data-link]:not(.small) [data-crowded] .seat { gap: 4px; } /* 省出的几像素不能少：14 组长名字时，再宽就压到旁边的小人 */
-/* 地方又紧（组多、会场小，见 会议.js 的 EACH_W，或右半边挪到下面的窄版式）：再收一档，不然牌子没处放、只能压在人身上 */
-#board[data-link]:not(.small) [data-dense]:not([data-roomy]) .seat b, #board[data-link][data-layout="tb"] [data-crowded] .seat b { max-width: 4em; }
-#board[data-link]:not(.small) [data-bare] .seat i { display: none; }
-/* 地方紧的时候名字牌用小一号（和小格子里同样的尺寸）：右半边挪到下面的窄版式。会场小的时候也缩（data-dense），样子一样，在 m.css */
-#board[data-link][data-layout="tb"] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
-#board[data-link][data-layout="tb"] .seat small { min-width: 20px; height: 20px; }
-#board[data-link][data-layout="tb"] .seat b { font-size: var(--text-body-sm); }
-#board[data-link][data-layout="tb"] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
-  font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
 
 /* —— 两栏卡片：问的那句放得下两行，几件、高危是小牌 —— */
 .side .col[data-col="on"] h3 .n { background: var(--fill-strong); }
