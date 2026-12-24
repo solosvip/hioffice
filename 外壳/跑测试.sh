@@ -9,7 +9,7 @@ python3 -B "$here/Tests/test_查许可.py"
 python3 -B "$here/查包.py" "$here/.."
 if [[ $OSTYPE == darwin* ]]; then
   python3 -B "$here/../看板/测试/真装一件.py" & timer=$!
-  python3 -B "$here/../看板/测试/test_总控.py" 系统脚本真跑 & flip=$!
+  python3 -B "$here/../看板/测试/test_系统脚本.py" & flip=$!
   bad=0
   swift test --package-path "$here" --quiet || bad=1
   wait $timer || bad=1      # 编译没过也等它把装上的拿掉
