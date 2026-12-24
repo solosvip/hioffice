@@ -34,8 +34,37 @@ claude默认 = '.local/bin/claude'
   return !在 || 在 === 该 ? '' : `要去 ${该}，停在 ${在}`;
 }
 function run([进程, 会话, 名]) { return 翻(Application(Number(进程)), 会话, 名); }'''
-走几步 = 'function run([进程, 动作, 几]) { for (let i = 0; i < Number(几); i++) Application(Number(进程)).perform(动作); return ""; }'
-翻着 = threading.Lock()                                        # 几处都能叫 Rex 翻，一次只翻一格：两下一起翻，步数就乱了；系统问着许不许的时候也不再叠一个窗
+# 在会话里往前往后走几个标签。每一步以前看一眼窗口还在不在这个会话里：用户自己点到别处去了，就一步都不走；问不出停在哪就照旧走
+走几步 = '''function 走(Rex, 会话, 名, 动作, 几) {
+  const 别处 = () => { try {
+    const 全 = Rex.sessions.id().find((x) => x.toLowerCase().includes(会话)), 在 = Rex.currentSession[全 ? 'id' : 'name']();
+    return 在 && 在 !== (全 || 名) ? 在 : '';
+  } catch (e) { return ''; } };
+  for (let i = 0; i < 几; i++) {
+    const 在 = 别处();
+    if (在) return `要在 ${会话} 里走，停在 ${在}`;
+    Rex.perform(动作);
+  }
+  return '';
+}
+function run([进程, 会话, 名, 动作, 几]) { return 走(Application(Number(进程)), 会话, 名, 动作, Number(几)); }'''
+
+
+class 一次翻一格:
+    """几处都能叫 Rex 翻，一次只翻一格：两下一起翻，步数就乱了；系统问着许不许的时候也不再叠一个窗。排着队的只翻最后点的那一下。"""
+
+    def __init__(self):
+        self.手, self.记 = threading.Lock(), threading.Lock()
+        self.最后 = 0
+
+    def 点了(self):
+        """用户刚点了一下：领个号，比它早、还没轮到的就都不翻了。"""
+        with self.记:
+            self.最后 += 1
+            return self.最后
+
+
+翻着 = 一次翻一格()
 
 
 def 没到(怎样, 名):
@@ -43,6 +72,7 @@ def 没到(怎样, 名):
     return {'没窗口': f'Rex 的窗口没开着。打开 Rex，点「{名}」',
             '没许': f'你没许 hioffice 带你过去，在 Rex 里点「{名}」。想一点就到：系统设置 > 隐私与安全性 > 自动化，打开 hioffice 下面的 Rex',
             '在问': '系统在问许不许 hioffice 控制 Rex，点「允许」。点完没翻过去的话，再点一次',
+            '没轮到': '多半是系统在问许不许 hioffice 控制 Rex，点「允许」；也可能只是上一下还没翻完。没翻过去就再点一次',
             '没切成': f'Rex 没翻到它那一格，在 Rex 里点「{名}」'}.get(怎样, '')
 
 
@@ -134,9 +164,9 @@ class 连系统脚本(命令行):
         """让这个 Rex 站到前面、显示这个会话。返回空的是成了；没成的说是哪样：没许、在问、没切成。"""
         return self._叫它(翻到, 进程号, 会话.split(':')[-1], 名)
 
-    def 走(self, 进程号, 动作, 几):
-        """让它的窗口连做几下同一个动作（下一个标签、上一个标签）。"""
-        return self._叫它(走几步, 进程号, 动作, str(几))
+    def 走(self, 进程号, 会话, 名, 动作, 几):
+        """让它的窗口连做几下同一个动作（下一个标签、上一个标签）；窗口已经不在这个会话里就不做，算没切成。"""
+        return self._叫它(走几步, 进程号, 会话.split(':')[-1], 名, 动作, str(几))
 
     def _叫它(self, 脚本, 进程号, *参):
         try:
@@ -153,7 +183,7 @@ class 连系统脚本(命令行):
 
 
 class 连Rex(命令行):
-    等它说, 等前一下 = .1, 3                                               # 秒。窗口换了标签，服务要过一眨眼才知道；前一下还没翻完，等它这么久
+    等它说, 最多等, 等前一下 = .1, 1.5, 3       # 秒。窗口换了标签，服务要过一会儿才知道：隔多久看一眼、最多等多久；前一下还没翻完，等它这么久
 
     def __init__(self):
         super().__init__('Rex', 'HIOFFICE_REX', rex默认)
@@ -240,19 +270,26 @@ class 连Rex(命令行):
              and (客.get('principal') or {}).get('transport') == 'unix' and 客.get('connection_state') == 'connected']
         return max(们, key=lambda 客: 客.get('connected_at') or '', default=None)
 
-    def 切到(self, 格):
-        """让 Rex 站到最前面，显示那一格。只翻过去，不打字、不按键。返回空的是到了；没到的是给用户看的一句，除了没窗口和在问，Rex 都已经在前面。"""
+    def 切到(self, 格, 第几下=None):
+        """让 Rex 站到最前面，显示那一格。只翻过去，不打字、不按键。返回空的是到了；没到的是给用户看的一句，除了没窗口和在问，Rex 都已经在前面。
+        第几下：点那一下领的号（翻着.点了），不给就现在领。后来又有人点了、这一下还没轮到的，不翻了，也回空的。"""
+        第几下 = 第几下 or 翻着.点了()
         在 = self._问('block', 'inspect', 格, '--json')                       # 用户可能把它挪到别的会话去了，当场问
         会话, 窗 = 在['session_id'], (在.get('block') or {}).get('window_id')
         名 = next((x.get('label') for x in self.所有会话() if x['session_id'] == 会话), '') or '没起名字的那个会话'
-        if not 翻着.acquire(timeout=self.等前一下):                             # 平时一秒都用不了，这么久还没完，就是系统那个窗还等着用户点
-            return 没到('在问', 名)
+        拿到了 = 翻着.手.acquire(timeout=self.等前一下)                   # 平时一秒都用不了，这么久还没完，多半是系统那个窗还等着用户点
         try:
+            if 第几下 != 翻着.最后:
+                return ''
+            if not 拿到了:
+                return 没到('没轮到', 名)
             客 = self._窗口()
             怎样 = self._翻过去(客, 会话, 窗, 名) if 客 else '没窗口'
-            self._叫('focus', '-s', 会话, 格)                               # 一个标签里的左右几格，窗口听服务的。放最后：先叫了，服务记着的就不是窗口自己停在哪了
+            if 怎样 != '没切成':       # 一个标签里的左右几格，窗口听服务的。放最后：先叫了，服务记着的就不是窗口自己停在哪了；没翻成更不能叫
+                self._叫('focus', '-s', 会话, 格)
         finally:
-            翻着.release()
+            if 拿到了:
+                翻着.手.release()
         return 没到(怎样, 名)
 
     def _翻过去(self, 客, 会话, 窗, 名):
@@ -261,25 +298,43 @@ class 连Rex(命令行):
             self._叫('-C', 客['client_id'], 'do', 'session.select', f'session_id={会话}', *([f'window_id={窗}'] if 窗 else []))
             怎样 = ''
         except 不成:                                                      # 「让别的程序遥控」在 Rex 里默认是关的，不替用户改；换一条用户点一次头就行的路
-            怎样 = self.脚本.翻到(进程号, 会话, 名) or self._走到标签(进程号, 会话, 窗)
+            怎样 = self.脚本.翻到(进程号, 会话, 名) or self._走到标签(进程号, 会话, 窗, 名)
             if 怎样 in ('', '在问'):
                 return 怎样
         拿到前面(进程号)
         return 怎样
 
-    def _走到标签(self, 进程号, 会话, 窗):
-        """翻到会话以后，窗口停在它上回停的那个标签。脚本指定不了标签，只会「下一个」「上一个」，翻过头还会跑进隔壁会话，所以算准几步再走。
-        它一站到前面、每翻一下，都告诉服务自己停在哪个标签（2026-12-23 真机量过），所以走完再问一眼，不对就照新的再算。"""
-        for _ in range(3):
+    def _停在(self, 会话, 走前):
+        """服务记着窗口停在这个会话的哪个标签。窗口报给它要一会儿，所以连着两眼一样才算数；刚走过的（走前：走之前读到的），还得和走之前不一样。
+        等到点还是不算数：False。"""
+        上, 到, 眼 = False, time.monotonic() + self.最多等, 0
+        while 眼 < 3 or time.monotonic() < 到:                              # 机器忙的时候问一下就要好久，最少看三眼
             time.sleep(self.等它说)
+            在, 眼 = self._问('session', 'inspect', 会话, '--json').get('active_window_id'), 眼 + 1
+            if 在 == 上 and 在 != 走前:
+                return 在
+            上 = 在
+        return False
+
+    def _走到标签(self, 进程号, 会话, 窗, 名):
+        """翻到会话以后，窗口停在它上回停的那个标签。脚本指定不了标签，只会「下一个」「上一个」，翻过头还会跑进隔壁会话，所以算准几步再走。
+        它一站到前面、每翻一下，都告诉服务自己停在哪个标签（2026-12-23 真机量过），所以走完等它报上来再看，不对就照新的再算。
+        走了可它一直没报新的，就停下：照原来的步数再走一遍，会翻过头。"""
+        走前 = False
+        for 趟 in range(4):                                                  # 最多走三趟，走完第三趟还看一回到没到
+            在 = self._停在(会话, 走前)
+            if 在 is False:
+                break
             们 = [x['window_id'] for x in self._问('window', 'ls', '-s', 会话, '--json').get('windows', [])]
-            在 = self._问('session', 'inspect', 会话, '--json').get('active_window_id')
             if 在 == 窗 or 窗 not in 们 or 在 not in 们:                     # 单拎出来的那格不在哪个标签里，翻到会话就算到了
                 return ''
+            if 趟 == 3:
+                break
             差 = 们.index(窗) - 们.index(在)
-            怎样 = self.脚本.走(进程号, f'client.tab.{"next" if 差 > 0 else "previous"}', abs(差))
+            怎样 = self.脚本.走(进程号, 会话, 名, f'client.tab.{"next" if 差 > 0 else "previous"}', abs(差))
             if 怎样:
                 return 怎样
+            走前 = 在
         return '没切成'
 
 

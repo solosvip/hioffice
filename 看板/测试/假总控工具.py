@@ -24,7 +24,7 @@ from 假标签 import 量, 改排, 有它  # noqa: E402
 空状态 = {'Rex开着': True, 'Rex开于': 0, '会话': [], '数': 0, '客户端': [{'client_id': 'client:app', 'info': {'kind': 'app'}, 'connection_state': 'connected',
                                                     'principal': {'transport': 'unix', 'pid': 999999}}],
          '规矩': {'开要几秒': 0, '一开就忙': False, '要信任': False, '一开就退': False, '接不上': False, '吞字': False, '打字就弹': False, 'claude答不上': False, '不让切': False, '屏上': '',
-              '脚本': ''}, '别人': [], '翻到过': []}
+              '脚本': '', '晚几眼': 0}, '别人': [], '翻到过': []}
 
 
 @contextlib.contextmanager
@@ -258,6 +258,7 @@ def 演rex(样, 参):
         return {'windows': [{'window_id': w['id'], 'label': w.get('名', '')} for s in 样['会话'] if s['id'] == 选['-s'] for w in s['窗']]}
     if 余 == ['session', 'inspect'] + 余[2:]:
         会 = next((x for x in 样['会话'] if x['id'] == 余[2]), None) or 退(3, 'session not found')
+        假标签.看一眼(会)
         return {'session_id': 会['id'], 'label': 会['名'], 'active_window_id': 假标签.服务记的(会)}
     if 余[:2] == ['block', 'ls']:                            # 单拎出来、没放在标签里的也列，只是没有 window_id
         if '-A' in 余:                                       # 它只肯给人看的时候一次列全
@@ -336,6 +337,8 @@ def 演脚本(样, 参):
         退(1, f'execution error: Error: Error: 不让 ({怎样})')
     样['翻到过'].append(参[-3:])
     if 参[-2].startswith('client.'):
+        if 样['眼前']['会话'].split(':')[-1] != 参[-4]:              # 窗口已经不在要走的那个会话里：一步都不走
+            return '停在别的会话了\n'
         假标签.走(样, *参[-2:])
     elif not 怎样:
         假标签.选(样, next(x for x in 样['会话'] if x['id'].split(':')[-1] == 参[-2]))
