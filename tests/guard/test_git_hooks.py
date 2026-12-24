@@ -10,7 +10,7 @@ import os
 import shutil
 import unittest
 
-from .helpers import REMINDER, TempRepo, answer_review, make_bare_remote, make_temp_dir
+from .helpers import REMINDER, TempRepo, make_bare_remote, make_temp_dir
 
 
 class GitHooksTest(unittest.TestCase):
@@ -26,12 +26,6 @@ class GitHooksTest(unittest.TestCase):
 
     def git(self, *args, cwd=None):
         return self.repo.run(['git', *args], cwd=cwd)
-
-    def commit(self, *args):
-        """在分支上提交有新内容的东西：先被「提交前拷问」问一遍，都答上再提交（它自己的测试在 test_commit_review.py）"""
-        self.assertRefused(self.git('commit', '-q', *args), '提交前拷问', '有新写的东西，头一次先问')
-        answer_review(self.repo.dir)
-        return self.git('commit', '-q', *args)
 
     def start(self):
         """新仓库的第一次提交和第一次推送：都在 main 上，都要放行"""
@@ -68,12 +62,12 @@ class GitHooksTest(unittest.TestCase):
         self.repo.git('switch', '-q', '-c', 'feat/a')
         self.repo.write('README.md', 5)
         self.repo.git('add', 'README.md')
-        normal = self.commit('-m', '在分支上提交')
+        normal = self.git('commit', '-q', '-m', '在分支上提交')
         self.assertEqual(normal.returncode, 0, f'分支上正常提交应当通过：{normal.stderr}')
         self.repo.write('src/a.py', 640)
         self.repo.git('add', 'src/a.py')
         self.assertRefused(self.git('commit', '-q', '-m', '大文件变长'), 'src/a.py', '超过 500 行的文件变长')
-        exempt = self.commit('--no-verify', '-m', '变长\n\n行数例外：原因（用户已同意）')
+        exempt = self.git('commit', '-q', '--no-verify', '-m', '变长\n\n行数例外：原因（用户已同意）')
         self.assertEqual(exempt.returncode, 0, f'分支上 --no-verify 的行数例外应当通过：{exempt.stderr}')
 
     def test_pre_commit_blocks_long_files_and_wide_lines(self):
@@ -88,7 +82,7 @@ class GitHooksTest(unittest.TestCase):
         self.assertRefused(self.git('commit', '-q', '-m', '压成一行'), 'src/wide.py 第 1 行', '超过 160 个字符的行')
         self.repo.put('src/wide.py', ['x = "短"'])
         self.repo.git('add', 'src/wide.py')
-        ok = self.commit('-m', '正常')
+        ok = self.git('commit', '-q', '-m', '正常')
         self.assertEqual(ok.returncode, 0, ok.stderr)
 
     def project_commands(self, key, *command):
@@ -134,7 +128,7 @@ class GitHooksTest(unittest.TestCase):
         self.repo.git('add', 'README.md')
         self.assertRefused(self.git('commit', '-q', '-m', '项目检查拦下'), '本项目的检查没过', '本项目自己的提交前检查没过')
         project_check('python3', '-c', 'pass')
-        ok = self.commit('-m', '项目检查通过')
+        ok = self.git('commit', '-q', '-m', '项目检查通过')
         self.assertEqual(ok.returncode, 0, ok.stderr)
 
     def test_merges_on_main(self):
@@ -142,14 +136,14 @@ class GitHooksTest(unittest.TestCase):
         self.repo.git('switch', '-q', '-c', 'feat/a')
         self.repo.write('b.txt', 2)
         self.repo.git('add', 'b.txt')
-        self.assertEqual(self.commit('-m', 'b').returncode, 0)
+        self.assertEqual(self.git('commit', '-q', '-m', 'b').returncode, 0)
         self.repo.git('switch', '-q', 'main')
         fast_forward = self.git('merge', '--ff-only', 'feat/a')
         self.assertEqual(fast_forward.returncode, 0, f'快进合并不产生新提交，同步 main 靠它：{fast_forward.stderr}')
         self.repo.git('switch', '-q', '-c', 'feat/c')
         self.repo.write('c.txt', 2)
         self.repo.git('add', 'c.txt')
-        self.assertEqual(self.commit('-m', 'c').returncode, 0)
+        self.assertEqual(self.git('commit', '-q', '-m', 'c').returncode, 0)
         self.repo.git('switch', '-q', 'main')
         self.repo.write('d.txt', 2)
         self.repo.git('add', 'd.txt')
@@ -163,7 +157,7 @@ class GitHooksTest(unittest.TestCase):
         self.repo.git('switch', '-q', '-c', 'feat/a')
         self.repo.write('README.md', 6)
         self.repo.git('add', 'README.md')
-        self.assertEqual(self.commit('-m', 'a').returncode, 0)
+        self.assertEqual(self.git('commit', '-q', '-m', 'a').returncode, 0)
         self.repo.git('tag', 'v0.0.1')
         for args in [['push', '-q', 'origin', 'feat/a'], ['push', '-q', 'origin', 'v0.0.1']]:
             with self.subTest(args=args):

@@ -1,9 +1,10 @@
-"""读懂一条 shell 命令里的 git / gh 调用。主线守卫这个会话钩子用。
+"""读懂一条 shell 命令里的 git / gh 调用。主线守卫和开 PR 前拷问两个会话钩子共用。
 
 按 shell 的引号、转义、heredoc 规则切词，再按 && || ; | & 换行和括号分段，逐段认出 cd 和 git / gh 调用。
 所以提交说明里写了「git add」「-a」「git push origin main」不会被误判；git -c、--no-pager、
--C "带空格的路径"、cd ~/x、bash -c '...'、env X=1 git ...、写在判断和循环里的，都认得。
-认不出的写法（路径里有变量或命令替换）目录记为 None，由钩子按「宁可拦下」处理。
+-C "带空格的路径"、cd ~/x、bash -c '...'、env X=1 git ...、写在判断和循环里的，都认得；
+同一条命令里先写明了值的变量（S=/x/y; cd $S）也认得。
+认不出的写法（路径里有别的变量或命令替换）目录记为 None，由钩子按「宁可拦下」处理。
 
 只防手滑和没读规则，不防存心绕过：换个写法总能绕开，真正兜底的是 GitHub 上的锁。
 """
@@ -11,7 +12,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import List, NamedTuple, Optional
+from typing import Dict, List, NamedTuple, Optional
 
 
 class Call(NamedTuple):
@@ -36,13 +37,17 @@ def list_calls(command: str, cwd: Optional[str]) -> List[Call]:
     """按出现顺序列出命令里每一次 git / gh 调用，带上执行时所在的目录"""
     calls: List[Call] = []
     current = cwd
+    known: Dict[str, str] = {}  # 这条命令里写明了值的变量
     for words in split_segments(command):
-        segment = _skip_prefixes(words)
+        segment = [_fill_in(word, known) for word in _skip_prefixes(words)]
         if not segment:
+            _note_values(words, known)
             continue
         program = os.path.basename(segment[0])
         if program == 'cd':
             current = resolve_dir(segment[1] if len(segment) > 1 else '~', current)
+        elif program == 'for' and len(segment) > 1:
+            known.pop(segment[1], None)  # 循环里每一圈都换值
         elif program in _SHELLS:
             flag = next((i for i, word in enumerate(segment) if i > 0 and re.fullmatch(r'-[a-z]*c[a-z]*', word)), -1)
             if flag > 0 and flag + 1 < len(segment):
@@ -66,6 +71,21 @@ def resolve_dir(token: Optional[str], current: Optional[str]) -> Optional[str]:
     if '$' in expanded or '`' in expanded:
         return None
     return os.path.normpath(os.path.join(current, expanded))
+
+
+def _fill_in(word: str, known: Dict[str, str]) -> str:
+    return re.sub(r'\$(?:\{(\w+)\}|(\w+))', lambda found: known.get(found[1] or found[2], found[0]), word)
+
+
+def _note_values(words: List[str], known: Dict[str, str]) -> None:
+    """一段里只有「名字=值」：记下来；值里还有认不出的，就当不知道"""
+    for word in filter(_ENV_ASSIGNMENT.match, words):
+        name, _, value = word.partition('=')
+        value = _fill_in(value, known)
+        if '$' in value or '`' in value:
+            known.pop(name, None)
+        else:
+            known[name] = value
 
 
 def _skip_env_assignments(words: List[str]) -> List[str]:

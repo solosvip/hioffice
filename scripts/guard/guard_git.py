@@ -58,25 +58,17 @@ def common_dir(path) -> Optional[str]:
     return os.path.realpath(found) if found else None
 
 
-def main_root(path) -> str:
-    """主目录；另开的 worktree 也指回它。要留下来的东西（拷问的回答、触发日志）放这里，worktree 清掉了也还在"""
-    store = common_dir(path)
-    return os.path.dirname(store) if store and os.path.basename(store) == '.git' else str(path)
-
-
-def merged_tree(cwd, args: List[str]) -> Optional[str]:
-    """git 自己会合成什么样 → 一棵树的编号，撞了的文件里带着冲突记号。合不了（没有那个提交、git 早于 2.38）返回 None"""
-    result = subprocess.run(['git', 'merge-tree', '--write-tree', '--no-messages', *args], cwd=str(cwd),
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    found = re.match(r'[0-9a-f]{40,}', result.stdout.decode('utf-8', 'replace'))
-    return found[0] if found and result.returncode in (0, 1) else None
-
-
 def toplevel(path) -> Optional[str]:
     if not os.path.isdir(str(path)):
         return None
     found = try_git(path, ['rev-parse', '--show-toplevel'])
     return os.path.realpath(found) if found else None
+
+
+def main_root(path) -> str:
+    """主目录；另开的 worktree 也指回它。要留下来的东西（拷问的问和答、触发日志）放这里，worktree 清掉了也还在"""
+    store = common_dir(path)
+    return os.path.dirname(store) if store and os.path.basename(store) == '.git' else str(path)
 
 
 def has_commit(cwd, rev: str) -> bool:
@@ -141,10 +133,10 @@ def list_files(cwd, include_ignored: bool = False) -> List[str]:
 
 def diff_against(cwd, staged: bool = False, base: str = '', commit: str = '') -> List[str]:
     """git diff 比的是什么：staged=True 是暂存区对比上一个提交（提交前检查）；commit=提交 是这个提交对比它的
-    上一个提交（CI 逐个提交查；仓库的第一个提交对比空树）；否则是工作区对比 base（没给 base 或找不到这个提交时
-    对比空树，等于全部算新加的）"""
+    上一个提交（CI 逐个提交查；仓库的第一个提交对比空树），同时给了 base 就对比 base（开 PR 前拷问看整个 PR）；
+    否则是工作区对比 base（没给 base 或找不到这个提交时对比空树，等于全部算新加的）"""
     if commit:
-        parent = f'{commit}^'
+        parent = base or f'{commit}^'
         return [parent if has_commit(cwd, parent) else empty_tree(cwd), commit]
     if staged:
         return ['--cached', 'HEAD' if has_commit(cwd, 'HEAD') else empty_tree(cwd)]

@@ -137,9 +137,9 @@ class KitWiringTest(unittest.TestCase):
         for name, config in [('Claude Code', claude), ('Codex', codex)]:
             commands = [hook['command'] for entry in config['hooks']['PreToolUse'] if entry.get('matcher') == 'Bash'
                         for hook in entry['hooks'] if hook.get('type') == 'command']
-            with self.subTest(tool=name):
-                self.assertTrue(any('scripts/guard/hook_main_guard.py' in command for command in commands))
-                self.assertFalse(any('hook_commit_review' in command for command in commands), '提交前拷问在 git 的关口问，不接会话钩子')
+            for script in ['scripts/guard/hook_commit_review.py', 'scripts/guard/hook_main_guard.py']:
+                with self.subTest(tool=name, script=script):
+                    self.assertTrue(any(script in command for command in commands))
         self.assertTrue(all('$CLAUDE_PROJECT_DIR' in hook['command'] for entry in claude['hooks']['PreToolUse'] for hook in entry['hooks']))
         self.assertNotIn('SessionStart', codex['hooks'], 'Codex 只接 PreToolUse')
 
