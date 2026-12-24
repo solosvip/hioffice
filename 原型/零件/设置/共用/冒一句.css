@@ -1,0 +1,41 @@
+/* 冒一句（冒一句.js）：底下正中，黑胶囊。--stage-w 是它要对准的那块有多宽，不写就照整个窗口 */
+#say {
+  position: fixed;
+  z-index: 6;
+  bottom: 24px;
+  left: calc(var(--stage-w, 100vw) / 2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(var(--stage-w, 100vw) - 32px);
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  box-shadow: var(--shadow-2);
+  color: var(--color-on-primary);
+  font-size: var(--text-body-md);
+  line-height: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 180ms, transform 280ms var(--ease-move);
+}
+#say[data-on="1"] { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); animation: up 280ms var(--ease-surface-enter); }
+#say button {
+  position: relative;
+  height: 28px;
+  margin-right: -8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--white) 18%, transparent);
+  font-size: var(--text-label-lg);
+  font-weight: 600;
+  cursor: pointer;
+}
+#say button::after { content: ''; position: absolute; inset: -8px -4px; }
+#say button:hover { background: color-mix(in srgb, var(--white) 28%, transparent); }
+#say button:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+@keyframes up { from { opacity: 0; transform: translate(-50%, 12px); } }
+@media (prefers-reduced-motion: reduce) { #say { transition: none; animation: none; } }
