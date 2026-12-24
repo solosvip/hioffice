@@ -35,7 +35,7 @@ jobs:
       - name: 跑检查
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash 工具/跑检查.sh 规则 间距 令牌 工具 看板 电梯 排队 在等你 长河 用量 出问题 定时 总控 整页 清单 楼层页 早会 包 全部检查
+        run: bash 工具/跑检查.sh 规则 间距 令牌 工具 看板 电梯 排队 在等你 长河 用量 出问题 定时 总控 整页 清单 楼层页 早会 楼 包 全部检查
 
   others:
     name: ${{ matrix.parts }}
