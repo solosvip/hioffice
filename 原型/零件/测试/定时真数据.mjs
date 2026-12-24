@@ -114,6 +114,8 @@ const 看一遍 = async ({ w, p, f, 写, 等, 量, 拍, check }) => {
   const 空 = await 量('h2, .sum span, .eg h3, .eg .kind, .eg .run, .eg .flap, .eg .next span, .head em, .head span, .today, .hint, .sw button', '.card');
   check(!空.压.length && 空.横 <= 0 && 空.切 < 1 && await f.locator('.eg').count() === 3 && 空.总 === '还没有交代过到点要做的事',
     `${w}：一件任务都没有时三行样例，互不压、不出格`, [...空.压, 空.横, 空.切, 空.总].join('；'));
+  const 左们 = await f.locator('.top h2, .sum, .card, .hint').evaluateAll((们) => 们.map((e) => e.getBoundingClientRect().left));
+  check(左们.length === 4 && 左们.every((x) => Math.abs(x - 左们[0]) < 0.6), `${w}：名字、那句话、白卡、底下的提示，左边对成一条线`, 左们.join());
   const 数 = await f.locator('.sw button').evaluateAll((们) => 们.map((b) => b.textContent).join('｜'));
   check(数 === '任务｜脚本1', `${w}：脚本那一格带红数字，任务那一格什么都不带`, 数);
   await 拍('任务空');

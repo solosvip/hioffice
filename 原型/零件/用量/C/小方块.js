@@ -23,13 +23,12 @@ function 右边(量) {
 function 一句(量) {
   const 说过 = ['over', 'out', 'wait'].includes(量.态) || (量.态 === 'ok' && 量.今天剩 >= 0.5);
   const 剩 = 量.态 === 'ok' || 量.态 === 'over' ? `一共还剩 ${百分(量.剩)}` : '';
-  const 小 = 量.态 === 'spare' ? esc(量.小).replace(/(，.*)$/, '<em>$1</em>') : esc(量.小); // 窄的时候和「5 小时」挤一行，后半句先收起来
-  return `${说过 ? '' : `<b>${esc(量.大)}</b>`}<span>${[剩, 小].filter(Boolean).join(' · ')}</span>`;
+  return `${说过 ? '' : `<b>${esc(量.大)}</b>`}<span>${[剩, esc(量.小)].filter(Boolean).join(' · ')}</span>`;
 }
 
 function 一家(p, i, 现在) {
   const 量 = 算(p, 现在), 用 = Math.round(量.用), 预 = Math.round(量.预算), 五 = 五时的(p, 现在), 旧 = 多旧(p, 现在);
-  const 细条 = 五 ? `<span class="five" data-s="${五.态}" style="--p:${Math.min(100, p.五时.用)}%">5 小时 <i></i>${百分(p.五时.用)}</span>` : '';
+  const 细条 = 五 ? `<span class="five" data-s="${五.态}" style="--p:${Math.min(100, p.五时.用)}%">5 小时用了 <i></i>${百分(p.五时.用)}</span>` : '';
   const 段们 = Array.from({ length: 100 / 几个一段 }, (_, g) => `<span>${Array.from({ length: 几个一段 }, (_, k) => {
     const n = g * 几个一段 + k;
     return `<i data-t="${哪种(n, 用, 预)}" style="--i:${n}"></i>`;

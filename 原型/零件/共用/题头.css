@@ -1,8 +1,10 @@
 /* 「AI 用量」「出问题了」「定时任务」这几块一样的：顶上的名字和一句总结、白卡片、小字。先引它，再写自己的 */
 @import './页.css';
-.top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 16px; }
-.top h2 { font-size: var(--text-headline-md); font-weight: 600; line-height: 28px; }
-.top p { color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
+/* 几页一个尺寸，翻来翻去名字、那句话、白卡都在原处：名字一行 40 高，右头能站一样东西（拨片、图例，图例窄了在这 40 里折成两行）；下面隔 8 是一句 20 高，再隔 16 是白卡 */
+.top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.top h2 { font-size: var(--text-headline-md); font-weight: 600; line-height: 40px; }
+.top > p { grid-column: 1 / -1; min-height: 20px; color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; } /* 还没话说时也占着，来了不把卡片往下推 */
+.top > :not(h2, p) { grid-area: 1 / 2; justify-self: end; }
 .top .bit { display: inline-block; } /* 那句总结里的一截：不从中间断开（写法.js 的 断句） */
 .card { border-radius: var(--r-l); background: var(--white); box-shadow: var(--shadow-1); }
 .kind { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }

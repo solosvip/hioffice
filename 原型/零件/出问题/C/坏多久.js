@@ -1,7 +1,7 @@
 // C 坏了多久：横着是最近两周，和「长河」一样「现在」在右边。一条从坏的那天一直拖到现在，越长是越久没人管；叉是没成的那几回。
 // 坏多久(root) → { 换({ 行们, 看着, 现在, 说 }) }
 //   行们 [{ 类, 名, 小, 急, 从, 几次, 怎样, 话, 办, 图 }]，小是名字下面那行（没有就写类），图是一小段网页（小人或工具图标）；看着 {类: 几样}；说 是照实讲的一句（断开了），没有就不写
-import { 总说, 哪天几点 } from '../共用/说.js';
+import { 总说, 更早的, 哪天几点 } from '../共用/说.js';
 import { 大概多久, esc, 日, 零点 } from '../../共用/写法.js';
 import { 复制 } from '../../共用/复制.js';
 import { 头像 } from '../../共用/头像.js';
@@ -23,13 +23,13 @@ const 轴 = ({ 位, 零点们 }) => 零点们.filter((t) => 位(t) < 88).map((t)
 }).join('');
 
 function 一行(x, i, 现在, { 起, 位, 零点们 }) {
-  const 左 = 位(x.从), 叉 = (x.几次 ?? []).filter((t) => t >= 起);
+  const 左 = 位(x.从), 几次 = x.几次 ?? [], 叉 = 几次.filter((t) => t >= 起), 怎样 = x.怎样 + 更早的(几次, 起);
   return `<li class="row" data-s="${x.急 ? 'bad' : 'warn'}">
     <div class="who">${x.图}<div><h3 title="${esc(x.名)}">${esc(x.名)}</h3><p class="kind">${esc(x.小 ?? x.类)}</p></div></div>
     <div class="track"><div class="span" style="--at:${左}%">${零点们.map((t) => `<i class="day" style="left:${位(t)}%"></i>`).join('')}
       <div class="bar"${x.从 < 起 ? ' data-early' : ''} title="从 ${哪天几点(x.从)} 起"></div>
       ${叉.map((t) => `<i class="miss" style="--at:${位(t)}%" title="${哪天几点(t)} 没成"></i>`).join('')}
-      <div class="say"><p class="what" title="${esc(x.话)}"><b>${esc(x.怎样)}</b>${esc(x.话)}</p></div></div></div>
+      <div class="say"><p class="what" title="${esc(x.话)}"><b>${esc(怎样)}</b><span>${esc(x.话)}</span></p></div></div></div>
     <div class="do"><span class="age">${大概多久(现在 - x.从)}</span><button class="pill ask" data-i="${i}">复制给 AI</button></div></li>`;
 }
 

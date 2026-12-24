@@ -45,7 +45,8 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
         const 道 = r(li.querySelector('.track .span')), 杠 = li.querySelector('.bar'), 条 = r(杠), 话 = li.querySelector('.what'), 标 = li.querySelector('.who img');
         const 叉们 = [...li.querySelectorAll('.miss')].map(r), 到天 = (px) => (px / 道.width) * 14;
         return { 天: 到天(条.width), 最短: 到天(14), 贴右: Math.abs(条.right - 此刻), 早: 杠.hasAttribute('data-early'), 态: li.dataset.s,
-          字断: 话.scrollWidth > 话.clientWidth, 叉: 叉们.map((e) => 14 - 到天(e.left - 道.left)), 叉出格: 叉们.some((e) => e.right > 此刻 - 1),
+          字断: [话, ...话.children].some((e) => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1), 怎样: 话.firstChild.textContent,
+          叉: 叉们.map((e) => 14 - 到天(e.left - 道.left)), 叉出格: 叉们.some((e) => e.right > 此刻 - 1),
           图: 露着(标) ? (标.naturalWidth ? '图' : '裂') : '', 多久: li.querySelector('.age').textContent };
       }),
     };
@@ -80,6 +81,7 @@ await 走查('出问题', 有(平常), async ({ w, p, f, 写, 等, 量, 拍, che
   check(样.行.length === 6 && !样.压.length && 样.横 <= 0 && !样.线.压着.length, `${w}：多了先看六样；名字、报错再长也不压不出格，不从「现在」那根线底下钻过去`,
     [...样.压, ...样.线.压着].join('；'));
   check(样.行[0].早 && 约(样.行[0].天, 14) && 样.行[0].叉.length === 2 && 样.行[0].多久 === '23 天', `${w}：比两周还早坏的，条顶到最左，多久照实写`);
+  check(样.行[0].怎样 === '连着 4 回没跑成，2 回在两周以前' && 样.行[1].怎样 === '上回没跑成', `${w}：说 4 回、图上只有两个叉的，写明另外 2 回在两周以前`, 样.行[0].怎样);
   check(!样.行[1].叉出格 && 约(样.行[1].天, 样.行[1].最短), `${w}：刚刚才没成的，叉不越过「现在」，条从叉的正中开始`);
   check(样.行.slice(3).every((x) => !x.字断), `${w}：说明写得下就写全，不管条从哪开始`);
   await 拍('很多');
