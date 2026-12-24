@@ -1,0 +1,84 @@
+/* 「设置」几种样子共用：齿轮、左边那一层、底下冒的那一句。别的照「我的办公室」自己的样式 */
+#left { position: fixed; z-index: 1; top: 0; left: 0; pointer-events: none; }
+
+/* 齿轮：「标准／极简」上面，同一列、一样宽；开着时是一片白，和开关里选中的那格一个样 */
+#gear {
+  position: fixed;
+  z-index: 3;
+  right: 16px;
+  bottom: 100px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--fill);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: var(--duration-state-change) var(--ease-move);
+  transition-property: background, color, box-shadow;
+}
+#gear::after { content: ''; position: absolute; inset: -4px; } /* 看着 40，点得到的有 44 */
+#gear:hover { background: var(--fill-hover); color: var(--ink); }
+#gear[aria-pressed="true"] { background: var(--white); box-shadow: var(--shadow-1); color: var(--ink); }
+#gear:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+#gear svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  transition: transform 520ms var(--ease-move);
+}
+#gear[aria-pressed="true"] svg { transform: rotate(45deg); }
+[data-form="tall"] #gear { right: 12px; bottom: auto; top: 12px; }
+/* 设置占着右边时，标签上哪张都没翻到 */
+[data-set] #tabs .ear { opacity: 0; }
+
+/* 冒一句：左边那块的底下正中 */
+#say {
+  position: fixed;
+  z-index: 6;
+  bottom: 24px;
+  left: calc(var(--stage-w) / 2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(var(--stage-w) - 32px);
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  box-shadow: var(--shadow-2);
+  color: var(--color-on-primary);
+  font-size: var(--text-body-md);
+  line-height: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 180ms, transform 280ms var(--ease-move);
+}
+#say[data-on="1"] { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); animation: up 280ms var(--ease-surface-enter); }
+#say button {
+  position: relative;
+  height: 28px;
+  margin-right: -8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--white) 18%, transparent);
+  font-size: var(--text-label-lg);
+  font-weight: 600;
+  cursor: pointer;
+}
+#say button::after { content: ''; position: absolute; inset: -8px -4px; }
+#say button:hover { background: color-mix(in srgb, var(--white) 28%, transparent); }
+#say button:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
+@keyframes up { from { opacity: 0; transform: translate(-50%, 12px); } }
+/* 正拖着东西：整页都是「抓着」的手，字不会被选中 */
+.dragging, .dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.dragging iframe { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #gear, #gear svg, #say { transition: none; animation: none; } }

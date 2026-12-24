@@ -1,0 +1,128 @@
+/* 点一个项目冒出来的小卡（小卡.js） */
+#pc {
+  --dy: -8px;
+  position: fixed;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: 148px 172px;
+  gap: 16px 20px;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  color: var(--ink);
+  transition: left 360ms var(--ease-move), top 360ms var(--ease-move);
+}
+#pc.in { animation: pc-in var(--duration-surface-enter) var(--ease-surface-enter); }
+@keyframes pc-in { from { opacity: 0; transform: translateY(var(--dy)) scale(0.98); } }
+#pc button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+#pc button:focus-visible, #pc input:focus-visible { outline: 2px solid var(--st-done); outline-offset: 0; }
+#pc :is(header, footer) { grid-column: 1 / -1; }
+#pc header { display: grid; grid-template-columns: 44px 1fr; align-items: center; column-gap: 12px; }
+#pc .face { grid-row: 1 / 3; display: block; }
+#pc header b {
+  align-self: end;
+  overflow: hidden;
+  font-size: var(--text-title-md-name);
+  font-weight: 650;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#pc header small { align-self: start; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+#pc h3 { margin: 0 0 8px; color: var(--ink-3); font-size: var(--text-label-md); font-weight: 600; line-height: 16px; }
+
+/* 归哪一类：一行一个，选中的是一片白 */
+#pc .ks { display: grid; gap: 4px; margin: 0 -8px; }
+#pc .ks > * {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--r-s);
+  font-size: var(--text-label-lg);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: left;
+}
+#pc .ks button { color: var(--ink-2); transition: background var(--duration-state-change); }
+#pc .ks button::after { content: ''; position: absolute; inset: -2px 0; } /* 间距例外：看着 40 高，点得到的有 44，正好占满两行中间那 4 */
+#pc .ks button:hover { background: var(--fill-hover); color: var(--ink); }
+#pc .ks [aria-checked="true"] { background: var(--white); box-shadow: var(--shadow-1); color: var(--ink); }
+#pc .ks .add { color: var(--ink-3); font-weight: 500; }
+#pc .ks svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#pc input {
+  width: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body-md);
+}
+
+/* 电梯按钮：黑的是现在住的，灰底是有人住的，没底的空着 */
+#pc .fls {
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  gap: 4px;
+  max-height: 260px;
+  margin: -4px;
+  padding: 4px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+#pc .fl {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--fill-strong);
+  color: var(--ink-3);
+  font-family: var(--font-num);
+  font-size: var(--text-label-lg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  transition: var(--duration-state-change) var(--ease-move);
+  transition-property: background, color, transform;
+}
+#pc .fl::after { content: ''; position: absolute; inset: -2px; } /* 间距例外：同上 */
+#pc .fl[data-lived] { background: var(--fill-strong); box-shadow: none; color: var(--ink); }
+#pc .fl:hover { background: var(--white); box-shadow: var(--shadow-1); color: var(--ink); }
+#pc .fl:active { transform: scale(0.94); }
+#pc .fl[aria-current] { background: var(--color-primary); box-shadow: none; color: var(--color-on-primary); }
+
+#pc footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#pc .how { color: var(--ink-2); font-size: var(--text-body-sm); line-height: 16px; }
+#pc .how.bad { color: var(--color-on-error-container); }
+#pc .gone {
+  position: relative;
+  flex: none;
+  height: 36px;
+  margin: -8px 0;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  font-size: var(--text-label-lg);
+  font-weight: 600;
+}
+#pc .gone::after { content: ''; position: absolute; inset: -4px 0; }
+#pc .gone:hover { background: var(--fill-hover); }
+#pc .gone:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { #pc, #pc * { animation: none; transition: none; } }
