@@ -22,7 +22,7 @@ import 自家的活
 from 北京时间 import 毫秒
 from 取数 import 取, 有回音, 超时了, 逐件
 from 日志 import 记
-from 存表 import 名字表, 楼层表, 起时表, 跑过表
+from 存表 import 名字表, 楼层表, 分类表, 起时表, 跑过表
 from 总控连线 import 会话名
 from 定时任务 import 任务源, 取名
 from 忙闲 import 忙闲
@@ -117,7 +117,7 @@ class 来源:
         self.归到一层, self.家 = 归到一层的 if 归到一层 is None else 归到一层, (Path(家) if 家 else Path.home()).resolve()
         self.登记夹 = Path(登记夹) if 登记夹 else Path.home() / 'AI在岗登记'
         self.占用夹 = Path(占用夹) if 占用夹 else self.登记夹 / '占用'
-        self.资料, self.楼层 = Path(资料), 楼层表(Path(资料) / '楼层表.json')
+        self.资料, self.楼层, self.分类 = Path(资料), 楼层表(Path(资料) / '楼层表.json'), 分类表(Path(资料) / '工作分类.json')
         self.状态间隔, self.进度间隔, self.已提交间隔 = 状态间隔, 进度间隔, 已提交间隔
         self.平时等, self.忙时等, self.最久 = 平时等, 忙时等, 最久
         self.额度, self.任务 = 额度源(self.问答台, 额度间隔), 任务源(self.家 / 'Library/LaunchAgents', 任务间隔)
@@ -392,7 +392,7 @@ class 来源:
         self.忙闲.画面上有(self.谁是谁.values())
         return {'连上': bool(self.连上), '隐藏': self.隐藏, '提醒': self.提醒, '进度': 进度, '忙闲': {p: 这会儿[名] for p, 名 in self.谁是谁.items()},
                 '待处理': self._归名(self.待处理, 登记), '已提交': self._归名(self.已提交, 登记), '已提交读过': self.全取于 > 0,
-                '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '额度': self.额度.们,
+                '登记': 登记, '白板': 读白板(self.占用夹), '楼层表': self.楼层.读(), '分类们': self.分类.读(), '额度': self.额度.们,
                 '定时任务': 自家的活.对上(取名(self.任务.们, self.名字.读()), self.资料), '跑过': self.跑过.表,
                 '没进画面': self.没进画面, '起时': self.起时.表}
 
@@ -402,7 +402,7 @@ class 来源:
 
     def 存回去(self, 快照):
         """要留到下次的：新项目排好的楼层、每样毛病从什么时候起、定时任务每天成没成；新冒出来的定时任务在名字表里占个空位（总控定的那几条账里有名字，不占）。"""
-        self.楼层.存(快照['楼层表'])
+        self.楼层.存({名: {k: v for k, v in 项.items() if k != '能收'} for 名, 项 in 快照['楼层表'].items()})      # 能收是这会儿的事，不记
         self.起时.存(快照['出问题']['起时'])
         if 快照['定时']:
             self.跑过.存(快照['定时']['跑过'])

@@ -16,14 +16,15 @@ const 没分类 = '没分类';
 const PLAN_ST = { 做完: 'done', 没做: 'todo' }; // 其余（在做、等你、一半）都算在做
 const NEWS_KIND = { 问: 'need', 答: 'step', 做完: 'finish' };
 
-// 工作分类按这一类里最低的楼层排（楼层排定了就不动，顺序也就稳）；「没分类」排最后。
+// 工作分类的先后照快照的 分类们（设置页里排的）；快照里没有这一项的老样子，按这一类里最低的楼层排。「没分类」总排最后。
 // 一个都还没分过类时（全是「没分类」），地上不画分区和圆牌：只有一类，画出来什么也没说
-function linesOf(groups, table) {
+function linesOf(groups, table, order) {
   const low = (name) => Math.min(
     ...Object.values(table).filter((v) => (v.分类 || 没分类) === name).map((v) => v.楼),
     ...groups.filter((g) => g.line === name).map((g) => g.楼),
   );
-  const names = [...new Set(groups.map((g) => g.line))].sort((a, b) => (a === 没分类) - (b === 没分类) || low(a) - low(b));
+  const rank = order ? (name) => (order.indexOf(name) + 1 || order.length + 1) : low; // 名单里没有的排在名单后面
+  const names = [...new Set(groups.map((g) => g.line))].sort((a, b) => (a === 没分类) - (b === 没分类) || rank(a) - rank(b));
   return names.map((name) => (name === 没分类 && names.length === 1 ? { id: name, name, quiet: true } : { id: name, name }));
 }
 
@@ -84,7 +85,7 @@ export function translate(快照, { hidden = new Set() } = {}) {
   const news = (快照.动态 ?? []).map((n) => ({ // 来多少给多少，写几条侧栏定
     at: n.时间, id: n.项目, name: n.项目, floor: table[n.项目] ? `${table[n.项目].楼}F` : '', kind: NEWS_KIND[n.种] ?? 'step', text: n.话,
   }));
-  return { link, lines: linesOf(groups, table), groups, waits, today, news };
+  return { link, lines: linesOf(groups, table, 快照.分类们), groups, waits, today, news };
 }
 
 // 座位要不要重排：组、分类、人（名字、谁是组长、样子）、颜色有一样变了才重排，别的变化只改牌子和侧栏
