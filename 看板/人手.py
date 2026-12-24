@@ -202,7 +202,7 @@ class 人手:
 
     def _主控(self, 项目):
         """这个项目里已经登记成主控的那位。"""
-        return next((p['名'] for g in (self.取快照() or {}).get('组', []) if g['名'] == 项目 for p in g['人'] if p['在做'].startswith('主控')), '')
+        return next((p['名'] for g in (self.取快照() or {}).get('组', []) if g['名'] == 项目 for p in g['人'] if p.get('主控')), '')
 
     @staticmethod
     def _新人(组, 人, 据):
