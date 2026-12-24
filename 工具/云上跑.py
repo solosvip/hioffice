@@ -118,7 +118,9 @@ def 打叉的(份):
 def 看(号, 要的轮):
     """这个提交上的哪几轮、每轮各台怎样；要的轮 不写就是全部"""
     答 = json.loads(问('gh', 'api', 'graphql', '-F', 'owner={owner}', '-F', 'name={repo}', '-f', f'sha={号}', '-f', f'query={查法}'))
-    们 = [x for x in 答['data']['repository']['object']['checkSuites']['nodes'] if x['workflowRun']]
+    们 = [x for x in 答['data']['repository']['object']['checkSuites']['nodes'] if x and x['workflowRun']]
+    for 轮 in 们:                                           # 机器刚排上的一两秒里，GitHub 给的名单会夹着空的一格；下回再问就有了
+        轮['checkRuns']['nodes'] = [份 for 份 in 轮['checkRuns']['nodes'] if 份]
     return [x for x in 们 if not 要的轮 or str(x['workflowRun']['databaseId']) in 要的轮]
 
 

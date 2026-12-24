@@ -28,7 +28,7 @@ if 话[:2] == ['workflow', 'run']:
     print('https://github.com/a/b/actions/runs/42')
 elif 话[:2] == ['api', 'graphql']:
     答 = json.loads(os.environ['一轮'])                         # 和真的一样：问一轮不带批注，要批注得拿那一台的号单问
-    份们 = {份['id']: 份.pop('annotations') for 轮 in 答['data']['repository']['object']['checkSuites']['nodes'] for 份 in 轮['checkRuns']['nodes']}
+    份们 = {份['id']: 份.pop('annotations') for 轮 in 答['data']['repository']['object']['checkSuites']['nodes'] if 轮 for 份 in 轮['checkRuns']['nodes'] if 份}
     问谁 = [x[3:] for x in 话 if x.startswith('id=')]
     if 问谁:
         print(json.dumps({'data': {'node': {'annotations': 份们[问谁[0]]}}}))
@@ -125,6 +125,14 @@ class 云上跑(unittest.TestCase):
             self.assertEqual((码, 话.count('歇一会儿接着等')), (0, 1), 话)
             self.assertIn('全部通过', 话)
             (self.仓 / '嫌过').unlink()
+
+    def test_名单里夹着空的一格_跳过它_接着等(self):
+        """2026-12-23 真碰上过：刚叫起来就摔了，看着像没过，其实 GitHub 上还在跑。"""
+        self.git('push', '-q', 'origin', 'fix/a')
+        轮 = 一轮(42, 一份('走查长河', 'SUCCESS'))
+        轮['checkRuns']['nodes'].insert(0, None)
+        码, 话 = self.跑('走查长河', 轮们=[None, 轮])
+        self.assertEqual((码, '✓ 走查长河' in 话, '全部通过' in 话), (0, True, True), 话)
 
     def test_一直问不到_说不知道过没过和到哪看_退出码是二(self):
         self.git('push', '-q', 'origin', 'fix/a')
