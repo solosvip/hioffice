@@ -1,4 +1,4 @@
-"""资料夹里要留到下次的几张表。用户可以手改的：楼层表、定时任务的名字；只有看板自己写的：毛病从什么时候起、定时任务每天成没成；
+"""资料夹里要留到下次的几张表。用户可以手改的：楼层表、工作分类、定时任务的名字；只有看板自己写的：毛病从什么时候起、定时任务每天成没成；
 好几个进程都会来改的账：派人.json（人手账.py）、定时.json（定时账.py）。"""
 import contextlib
 import fcntl
@@ -7,6 +7,18 @@ import os
 from pathlib import Path
 
 from 日志 import 记
+
+没分类, 字数 = '没分类', 4
+缺省分类 = ('项目开发', '探索研究', '知识库')                  # 一开始的三类（用户 2026-11-06 举的例子）
+
+
+def 类名不对(名):
+    """能当分类名的：1～4 个字、不叫「没分类」。不对就回给用户看的为什么，对是空的。"""
+    if not 名:
+        return '分类得有个名字'
+    if len(名) > 字数:
+        return f'名字最多 {字数} 个字'
+    return '「没分类」不能当分类名' if 名 == 没分类 else ''
 
 
 def 写好再换(路径, 表):
@@ -62,15 +74,22 @@ class 共改账:
 
 
 class 手改表:
-    """用户可以手改的一张表。文件读不成时绝不往上写，免得把用户写好的冲掉。下面的子类各写：叫什么、每一项该写成什么样。"""
-    叫, 该写成 = '', ''
+    """用户可以手改的一张表。文件读不成时绝不往上写，免得把用户写好的冲掉。下面的子类各写：叫什么、每一项该写成什么样。
+    一般是 {名字: 一项}；不是这个样子的子类自己写 认。缺省：没有这个文件时当它是什么。"""
+    叫, 该写成, 缺省 = '', '', {}
 
     @staticmethod
     def 对(项):
         raise NotImplementedError
 
+    @classmethod
+    def 认(cls, 表):
+        if not (isinstance(表, dict) and all(isinstance(x, dict) and cls.对(x) for x in 表.values())):
+            raise ValueError(cls.该写成)
+        return 表
+
     def __init__(self, 路径):
-        self.路径, self.印, self.表, self.坏 = Path(路径), None, {}, False
+        self.路径, self.印, self.表, self.坏 = Path(路径), None, self.缺省.copy(), False
 
     def _印(self):
         try:
@@ -87,13 +106,10 @@ class 手改表:
             return self.表
         self.印 = 印
         if 印 is None:                # 原来有、现在没了：用户删掉重排
-            self.表, self.坏 = {}, False
+            self.表, self.坏 = self.缺省.copy(), False
             return self.表
         try:
-            表 = json.loads(self.路径.read_text(encoding='utf-8'))
-            if not (isinstance(表, dict) and all(isinstance(x, dict) and self.对(x) for x in 表.values())):
-                raise ValueError(self.该写成)
-            self.表, self.坏 = 表, False
+            self.表, self.坏 = self.认(json.loads(self.路径.read_text(encoding='utf-8'))), False
         except (OSError, ValueError) as e:
             self.坏 = True
             记(f'{self.叫}读不成，先不往里写（{e}）：{self.路径}')
@@ -111,6 +127,11 @@ class 手改表:
         except OSError as e:
             记(f'{self.叫}存不进去：{e}')
 
+    def 改成(self, 表):
+        """用户在页面上改的：写不进去就抛 OSError，让人照实说，不像 存 那样默默记在内存里。坏没坏调的人先看。"""
+        写好再换(self.路径, 表)
+        self.表, self.印 = 表, self._印()
+
 
 class 楼层表(手改表):
     """楼层表.json：{项目名: {楼, 分类}}。"""
@@ -119,6 +140,17 @@ class 楼层表(手改表):
     @staticmethod
     def 对(项):
         return type(项.get('楼')) is int
+
+
+class 分类表(手改表):
+    """工作分类.json：一行名字，排在前面的在会场里先画。没有这个文件就是缺省那三类。"""
+    叫, 该写成, 缺省 = '工作分类', '要写成一行名字 ["……"]，每个最多 4 个字、不重名、不叫「没分类」', list(缺省分类)
+
+    @classmethod
+    def 认(cls, 表):
+        if not (isinstance(表, list) and all(isinstance(x, str) and not 类名不对(x) for x in 表) and len(set(表)) == len(表)):
+            raise ValueError(cls.该写成)
+        return 表
 
 
 class 名字表(手改表):
