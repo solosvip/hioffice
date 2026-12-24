@@ -25,7 +25,7 @@ async function 撤() {
   能撤 = 事.能撤;
   if (事.话) 冒(事.话, { 能撤: 能撤 && 事.话 !== '改回来了' }); // 没话的是别处变的，不出声
 });
-const 房 = 一栋楼({ 本, 左: document.getElementById('left'), 冒, 等: new URLSearchParams(location.search).has('等') });
+const 房 = 一栋楼({ 本, 左: document.getElementById('left'), 冒 });
 
 addEventListener('keydown', (e) => { // ⌘Z：那句话走了以后也还撤得了
   if (e.key.toLowerCase() !== 'z' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.target.closest?.('input')) return;
@@ -38,3 +38,4 @@ addEventListener('pagehide', () => 房.收()); // 关上设置，整个框就拿
 window.__楼 = 房; // 看的时候、量的时候、走查用
 await 房.好了;
 if (嵌着) window.parent.postMessage({ 设置: '好了' }, '*');
+if (!new URLSearchParams(location.search).has('等')) 房.亮相();

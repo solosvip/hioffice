@@ -13,11 +13,12 @@ const 齿轮图 = (() => { // 八个齿：外沿、内沿轮着走一圈
 })();
 
 export function 设置层({ 齿, 层, 开关 }) {
-  let 框 = null, 开 = false, 好了 = false, 拿掉 = 0;
+  let 框 = null, 开 = false, 好了 = false, 拿掉 = 0, 还焦 = false;
   const 静 = matchMedia('(prefers-reduced-motion: reduce)');
   齿.innerHTML = `${齿轮图}<span class="tip"><strong>设置</strong><small>哪个项目归哪一类、住几楼</small><kbd>⌘,</kbd></span>`;
 
   function 装() {
+    if (还焦) return; // 刚关上，焦点回到齿轮：不是要再开
     clearTimeout(拿掉);
     if (框) return;
     好了 = false;
@@ -32,6 +33,7 @@ export function 设置层({ 齿, 层, 开关 }) {
   function 露() {
     层.classList.add('ready');
     框.contentWindow.postMessage({ 设置: '亮相' }, '*');
+    if (document.activeElement === 齿 && 齿.matches(':focus-visible')) 框.focus(); // 用键盘开的：接着按 Tab 就在楼里
   }
   // 手停上齿轮就先装（藏着），点下去才快；没点就走开了，过一会儿拿掉
   function 走开() {
@@ -63,6 +65,7 @@ export function 设置层({ 齿, 层, 开关 }) {
         return;
       }
       层.classList.remove('ready');
+      if (document.activeElement === 框) { 还焦 = true; 齿.focus({ preventScroll: true }); 还焦 = false; } // 从楼里关上的：手回到齿轮上
       if (静.matches) return 卸();
       层.classList.add('out');
       拿掉 = setTimeout(卸, 收多久);

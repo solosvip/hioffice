@@ -29,6 +29,7 @@ html, body { height: 100%; min-height: 0; overflow: hidden; }
 [data-slim] .nm b { font-size: var(--text-body-md); line-height: 16px; }
 [data-slim] .nm small { font-size: var(--text-label-sm); }
 [data-stack] .nm { justify-content: flex-start; padding-top: 4px; } /* 字在上、人在下 */
+:not(.in) > .yard .nm { opacity: 0; } /* 灯还黑着，名字也不露 */
 .nm[data-off] b { color: var(--ink-2); }
 .nm[data-away] { opacity: 0.25; }
 .nm[data-under] { opacity: 0; }
