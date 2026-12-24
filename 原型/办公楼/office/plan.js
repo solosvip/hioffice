@@ -8,6 +8,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const MARK = {
   done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12.4l3.4 3.4L17.2 8.6"/></svg>',
   doing: '<i></i>',
+  you: '<i></i>',
 };
 const chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg>';
 
@@ -34,9 +35,11 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
     const done = items.filter((it) => it.status === 'done').length;
     const nowIdx = items.findIndex((it) => it.status === 'doing');
     const nextIdx = items.findIndex((it) => it.status === 'todo');
-    const count = (it) => (it.count ? `${it.count[0]}/${it.count[1]} 件` : ''); // 这一项做完几件 / 一共几件
+    // 这一项做完几件 / 一共几件；问答台上在等你的那段写「等你 N 件」、画橙色，和它的「进度」一个样
+    const count = (it) => (it.you ? `等你 ${it.you} 件` : it.count ? `${it.count[0]}/${it.count[1]} 件` : '');
+    const look = (it) => (it.you ? 'you' : it.status);
     const needN = f.members.filter((m) => needsYou(m) && m.ask?.item !== undefined).length;
-    const dots = items.map((it, i) => `<i data-s="${it.status}" title="第 ${i + 1} 项：${esc(it.title)}${it.count ? `（${count(it)}）` : ''}"></i>`).join('');
+    const dots = items.map((it, i) => `<i data-s="${look(it)}" title="第 ${i + 1} 项：${esc(it.title)}${it.count ? `（${count(it)}）` : ''}"></i>`).join('');
     const now = nowIdx >= 0 ? `现在：第 ${nowIdx + 1} 项 ${items[nowIdx].title}${items[nowIdx].count ? ` · ${count(items[nowIdx])}` : ''}`
       : nextIdx >= 0 ? `下一项：第 ${nextIdx + 1} 项 ${items[nextIdx].title}` : '全部做完了';
 
@@ -60,16 +63,17 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
               <span><b>${esc(m.name)}</b> ${m.ask?.permit ? '要你确认' : '等你定'}<small>${esc(m.doing)}</small></span>
               <button class="go" data-look data-floor="${esc(floorId)}" data-name="${esc(m.name)}">查看</button></div>`).join('')}
           ${it.decisions.length ? `<p class="pl-sub">定过的事</p><ul class="pl-dec">${it.decisions.map((d) => `
-            <li><time>${clock(d.at)}</time><span>${esc(d.text)}${d.to ? `<small> · 回给 ${esc(d.to)}</small>` : ''}</span></li>`).join('')}</ul>` : ''}
+            <li><time>${clock(d.at)}</time><span title="${esc(d.text)}">${esc(d.text)}${
+              d.to ? `<small> · 回给 ${esc(d.to)}</small>` : ''}</span></li>`).join('')}</ul>` : ''}
         </div>` : '';
       return `
-        <li class="pl-item" data-s="${it.status}" data-open="${isOpen && !!detail}">
+        <li class="pl-item" data-s="${look(it)}" data-open="${isOpen && !!detail}">
           <button class="pl-row" data-item="${i}" ${detail ? '' : 'disabled'}>
-            <span class="pl-mark">${MARK[it.status] ?? i + 1}</span>
+            <span class="pl-mark">${MARK[look(it)] ?? i + 1}</span>
             <span class="pl-title" title="${esc(it.title)}"><small>第 ${i + 1} 项</small>${esc(it.title)}</span>
             ${asks.length ? `<span class="pl-pip">${asks.length} 件等你</span>` : ''}
             ${it.who.length ? `<span class="pl-who">${it.who.map(esc).join('、')}</span>` : ''}
-            ${it.count ? `<span class="pl-who">${count(it)}</span>` : ''}
+            ${it.count ? `<span class="pl-who pl-count">${count(it)}</span>` : ''}
             ${detail ? chev : it.count ? '<span class="chev"></span>' : ''}
           </button>${detail}
         </li>`;
@@ -77,14 +81,14 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
 
     // 定过的事不分项（真数据）：排在各项后面
     const decided = plan.decided?.length ? `<li class="pl-decided"><p class="pl-sub">定过的事</p><ul class="pl-dec">${plan.decided.map((d) => `
-      <li><time>${esc(d.time)}</time><span>${esc(d.text)}</span></li>`).join('')}</ul></li>` : '';
+      <li><time>${esc(d.time)}</time><span title="${esc(d.text)}">${esc(d.text)}</span></li>`).join('')}</ul></li>` : '';
     const where = [f.label, plan.title === f.name ? '' : f.name].filter(Boolean).join(' '); // 计划名就是项目名时不写两遍
 
     paint(`
       <div class="plan-panel" ${open ? '' : 'hidden'}>
         <header><div><small>${esc(where)} · 总计划 · 组长维护</small><h2>${esc(plan.title)}</h2></div>
           <span class="pl-prog"><b>${done}</b> / ${items.length} 项做完</span></header>
-        <div class="track">${items.map((it) => `<i data-s="${it.status}"></i>`).join('')}</div>
+        <div class="track">${items.map((it) => `<i data-s="${look(it)}"></i>`).join('')}</div>
         <ol class="pl-list">${list}${decided}</ol>
       </div>${bar}`);
   }

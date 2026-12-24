@@ -6,6 +6,7 @@
 .key { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-left: auto; }
 .key li { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--text-body-sm); line-height: 16px; }
 .key b { margin-left: -4px; color: var(--ink-3); font-weight: 400; }
+.key li.unit { color: var(--ink-3); } /* 图例数的是工单，路线上数的是事 */
 /* 三行对齐：方块、圆圈、段名；名字长了折两行，圆圈和线不动。
    宽度不认死数：每段先放得下名字，剩下的大家分，分到自己那摞平时的宽（8 层高）为止；不够分，大的那摞往高里堆，最高 14 层；再不够才横着滑，哪边还有就在哪边淡出去 */
 @property --fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
@@ -60,6 +61,10 @@
 .route li[data-s="在做"] .stop { border: 3px solid var(--st-working); }
 .route li[data-s="等你"] .stop { border: 3px solid var(--st-waiting); color: var(--ink-heed); }
 .route li[data-s="没开始"] .stop { border: 3px solid var(--color-idle); }
+/* 一半：做好的几件占一圈里的几分之几（问答台「进度」的画法） */
+.route li[data-s="一半"] .stop {
+  background: radial-gradient(circle, var(--white) 8px, transparent 8.5px), conic-gradient(var(--st-working) var(--p), var(--color-idle) 0);
+}
 /* 路线：每段自己画一截，颜色跟这一段走；头尾两段只画半截 */
 .route ol > li::before {
   content: '';
@@ -71,15 +76,16 @@
   background: var(--fill-strong);
 }
 .route ol > li[data-s="做完"]::before { background: var(--st-working); }
-.route ol > li[data-s="在做"]::before { background: var(--color-working-container-high); }
+.route ol > li:is([data-s="在做"], [data-s="一半"])::before { background: var(--color-working-container-high); }
 .route ol > li[data-s="等你"]::before { background: color-mix(in srgb, var(--st-waiting) 45%, var(--white)); }
 .route ol > li:first-child::before { justify-self: end; width: calc(50% + 4px); margin-right: -4px; }
 .route ol > li:last-child::before { justify-self: start; width: calc(50% + 4px); margin-left: -4px; }
-.name { display: grid; align-content: start; justify-items: center; max-width: 104px; text-wrap: balance; }
+/* 段名和底下那行一律不折（「安装和细节」「45 / 46 件」折开一段就高一截，和旁边不齐）：段的最窄跟着字走，放不下照旧横着滑 */
+.name { display: grid; align-content: start; justify-items: center; white-space: nowrap; }
 .name b { font-size: var(--text-title-sm-name); font-weight: 600; line-height: 20px; }
 .name small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 20px; }
 .route li[data-s="等你"] small { color: var(--ink-heed); }
-.route li[data-s="在做"] small { color: var(--color-on-working-container); }
+.route li:is([data-s="在做"], [data-s="一半"]) small { color: var(--color-on-working-container); }
 
 /* 没开进度的：那句话下面列最近做成的。卡片多高不由它定（原来看着谁，就还是那么高），所以列表悬在剩下的地方里：放得下几行露几行，半行不露 */
 .route:has(.did) { display: flex; flex-direction: column; min-height: 200px; }

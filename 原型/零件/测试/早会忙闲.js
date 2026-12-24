@@ -19,7 +19,7 @@ export async function 忙闲规则({ check }) {
     ['读书笔记', '在等你', 'you', 'waiting', true], ['相册', '在等你', 'you', 'waiting', true], ['天气调研', '刚忙完', 'done', 'done', true],
     ['记账本', '停住了', 'stuck', 'error', true], ['音乐盒', '在等你', 'you', 'waiting', true], ['小工具', '闲着', 'stall', 'idle', true],
   ], '一组写哪几个字、组长头顶挂什么：有事等你最要紧，再照里面的人');
-  eq([t.today.need, t.today.busy, t.today.known, t.today.duty], [5, 4, 9, 10], '停在终端里等点头的也算在等你；几个在忙、几个看得出');
+  eq([t.today.need, t.today.busy, t.today.known, t.today.duty], [5, 2, 9, 10], '停在终端里等点头的也算在等你；几个在忙（问着你的只算等你）、几个看得出');
   eq(['记账本-e5', '相册-d4', '小工具-i9', '相册-b2'].map((名) => 人(名).why),
     ['5 小时的额度用完了，16:40 清零', '想做一件事，等你准不准', '后台还有东西在跑', ''], '停住、等点头的说得出为什么；闲着的，后台还有东西没跑完也写明');
   const 远 = t.waits.filter((w) => w.far);
