@@ -80,10 +80,10 @@
 .route ol > li[data-s="等你"]::before { background: color-mix(in srgb, var(--st-waiting) 45%, var(--white)); }
 .route ol > li:first-child::before { justify-self: end; width: calc(50% + 4px); margin-right: -4px; }
 .route ol > li:last-child::before { justify-self: start; width: calc(50% + 4px); margin-left: -4px; }
-.name { display: grid; align-content: start; justify-items: center; max-width: 104px; text-wrap: balance; }
+/* 段名和底下那行一律不折（「安装和细节」「45 / 46 件」折开一段就高一截，和旁边不齐）：段的最窄跟着字走，放不下照旧横着滑 */
+.name { display: grid; align-content: start; justify-items: center; white-space: nowrap; }
 .name b { font-size: var(--text-title-sm-name); font-weight: 600; line-height: 20px; }
-/* 圆圈底下那行一律不折（「45 / 46 件」「等你 20 件」折开一段就高一截，和旁边不齐）：段的最窄跟着字走，放不下照旧横着滑 */
-.name small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 20px; white-space: nowrap; }
+.name small { color: var(--ink-3); font-size: var(--text-body-sm); line-height: 20px; }
 .route li[data-s="等你"] small { color: var(--ink-heed); }
 .route li:is([data-s="在做"], [data-s="一半"]) small { color: var(--color-on-working-container); }
 
