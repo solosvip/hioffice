@@ -168,7 +168,7 @@ button.kname { height: 20px; cursor: text; }
 .box .ain:focus-visible { outline: none; } /* 和改名一样只有一圈，框线自己就是焦点圈 */
 .addbox .kerr { margin: 8px 16px 0; }
 
-/* 一屏放不下（窗口小）：整页排紧一号。牌子和字不缩小，收的是留白；题头还在原来的位置 */
+/* 一屏放不下（窗口小）：整页排紧一号：留白收一档，牌子和小人小一号；字号和题头位置不变 */
 .tight.wrap { padding-bottom: 8px; }
 .tight .top { margin-bottom: 12px; }
 .tight .boxes { gap: 8px; }
