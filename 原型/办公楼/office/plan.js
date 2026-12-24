@@ -44,7 +44,7 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
       : nextIdx >= 0 ? `下一项：第 ${nextIdx + 1} 项 ${items[nextIdx].title}` : '全部做完了';
 
     const bar = `
-      <button class="plan-bar" aria-expanded="${open}">
+      <button class="plan-bar" aria-expanded="${open}" style="--n:${items.length}">
         <span class="pl-t">总计划</span><b class="pl-name${plan.title === f.name ? ' dup' : ''}" title="${esc(plan.title)}">${esc(plan.title)}</b>
         <span class="pl-dots">${dots}</span><span class="pl-n"><b>${done}</b>/${items.length}</span>
         <span class="pl-now" title="${esc(now)}">${esc(now)}</span>

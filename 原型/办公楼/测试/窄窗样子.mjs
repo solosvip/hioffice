@@ -1,6 +1,6 @@
 // 窗口缩小、装进应用（左上角让出红黄绿按钮）时楼层页不能挤坏的几处：气泡、总计划的标题和底条、左上角楼层名。
 // 自己开看板服务（--样例，读一份改过长名字的快照，不碰问答台）。只在 GitHub 上跑：python3 工具/云上跑.py 走查窄窗
-// 一种窗口大小一段，同时走
+// 一种窗口大小一段；底下那条总计划另走一段（段数多少、三种窄宽度都量），几段同时走
 import { 开浏览器 } from './开浏览器.mjs';
 import { 分段走 } from './分段.mjs';
 import { 在一间里, 走到头 as settled } from './一间页.mjs';
@@ -105,4 +105,53 @@ const look = ([w, h]) => (t) => 在一间里(browser, t, '窄窗样子', { viewp
   }
 });
 
-await 分段走(Object.fromEntries([[960, 640], [1100, 760], [1440, 900]].map((size) => [size.join('x'), look(size)])));
+// 底下那条总计划在窄窗口里（中间只剩两三百像素）：东西都在圆角框里；圆点一段一颗、一样大一样的缝（整像素，画出来才真一样）
+const 几段 = (n) => {
+  const 改 = JSON.parse(JSON.stringify(snap)), 组 = 改.组.find((g) => g.名 === LONG), 头 = 组.总计划[0];
+  组.总计划 = Array.from({ length: n }, (_, i) => (
+    { ...头, 名: `第 ${i + 1} 段`, 态: i < 3 ? '做完' : i === 3 ? '在做' : '没做', 问答态: i === 4 ? '等你' : null, 等你: i === 4 ? 2 : 0 }));
+  return 改;
+};
+const 量条 = (page) => page.evaluate(async () => {
+  await new Promise((好) => requestAnimationFrame(好));
+  const 条 = document.querySelector('.plan-bar'), 框 = (e) => e.getBoundingClientRect(), 外 = 框(条);
+  const 看得见 = [...条.querySelectorAll('.pl-t, .pl-name, .pl-dots, .pl-n, .pl-now, .pl-need, .chev')].filter((e) => e.getClientRects().length);
+  const 点 = [...条.querySelectorAll('.pl-dots i')].map(框), 种 = (xs) => [...new Set(xs.map((x) => Math.round(x * 100) / 100))];
+  const 样 = (s) => getComputedStyle(条.querySelector(`.pl-dots i[data-s="${s}"]`)), 试 = document.body.appendChild(document.createElement('i'));
+  试.style.color = 'var(--st-waiting)';
+  const 橙色 = getComputedStyle(试).color;
+  试.remove();
+  return {
+    左: 框(条.querySelector('.pl-t')).left - 外.left, 右: 外.right - 框(条.querySelector('.chev')).right, 高: 外.height,
+    出框: 看得见.filter((e) => 框(e).left < 外.left || 框(e).right > 外.right).map((e) => e.getAttribute('class')),
+    截: 看得见.filter((e) => e.matches('.pl-t, .pl-name, .pl-n, .pl-now') && e.scrollWidth > e.clientWidth).map((e) => e.className),
+    数: 点.length, 宽: 种(点.map((x) => x.width)), 长: 种(点.map((x) => x.height)), 缝: 种(点.slice(1).map((x, i) => x.left - 点[i].right)),
+    橙: 样('you').backgroundColor === 橙色, 空心: 样('doing').backgroundImage.startsWith('radial-gradient'),
+    现: !!条.querySelector('.pl-now').getClientRects().length,
+  };
+});
+const 底条 = async (t) => {
+  const 台 = await 起看板(几段(7));
+  await 在一间里(browser, t, '窄窗样子', { viewport: { width: 960, height: 640 } }, async ({ page, check }) => {
+    await page.goto(台.网址(LONG));
+    for (const n of [7, 11, 14]) {
+      台.写(几段(n));
+      await page.waitForFunction((n) => document.querySelectorAll('.plan-bar .pl-dots i').length === n, n);
+      for (const [w, h] of [[960, 640], [1040, 700], [1100, 760]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const 量 = await 量条(page);
+        await check(量.左 >= 16 && 量.右 >= 12 && 量.高 <= 52 && !量.出框.length && !量.截.length, `${w} 宽 ${n} 段：东西都在框里，不折行、不出省略号`,
+          JSON.stringify(量));
+        const 齐 = 量.数 === n && 量.宽.length === 1 && String(量.长) === String(量.宽) && 量.缝.length === 1
+          && [量.宽[0], 量.缝[0]].every(Number.isInteger) && 量.宽[0] >= 4 && 量.缝[0] >= 1;
+        await check(齐 && 量.橙 && 量.空心 && !量.现, `${w} 宽 ${n} 段：点一样大一样的缝，橙的、空心的认得出`, JSON.stringify(量));
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const 宽处 = await 量条(page);
+    await check(String(宽处.宽) === '8' && String(宽处.缝) === '4' && 宽处.现 && !宽处.空心, '地方够的时候和原来一样：8 的点、4 的缝，「现在…」还在',
+      JSON.stringify(宽处));
+  });
+};
+
+await 分段走({ ...Object.fromEntries([[960, 640], [1100, 760], [1440, 900]].map((size) => [size.join('x'), look(size)])), 底条 });

@@ -7,8 +7,20 @@
 /* 窄窗口里这一条装不下：计划名就是项目名时（顶上、右边都写着）先收掉它，把地方让给「现在做到哪」 */
 html.live .plan { container-type: inline-size; }
 @container (max-width: 640px) { .pl-name.dup { display: none; } }
-/* 再窄，「现在：第 …」只剩看不出意思的半截：整段收起，点开面板看得到 */
-@container (max-width: 360px) { .plan-bar:not(.empty) .pl-now { display: none; } }
+/* 窗口 1100 宽以内（中间不到四百像素），名字和「现在…」放下去只剩省略号：整段收起（点开面板看得到），只留「总计划」、圆点、几分之几、箭头。
+   段多时先缩圆点之间的缝（4 → 1），再缩圆点（8 → 最小 4），一段一颗、一样大、一样的缝；再窄（浏览器里才缩得到）条子按自己最窄的样子居中，东西不出框 */
+@container (max-width: 396px) {
+  .plan-bar:not(.empty) { display: grid; grid-auto-flow: column; min-width: min-content;
+    grid-template-columns: auto minmax(calc(var(--n) * 5px - 1px), calc(var(--n) * 12px - 4px)) auto auto; }
+  .plan-bar:not(.empty) :is(.pl-name, .pl-now, .pl-need) { display: none; }
+  /* 点和缝都只取整像素：带小数的话，浏览器画的时候有的取大有的取小，一排点看着不一样大。这一格多宽，cqw 量它自己（缝写成左边距，量得到；+0.1px 是免得刚好整除时差零点零几被抹掉 1） */
+  .plan-bar .pl-dots { container-type: inline-size; justify-content: center; align-items: center; min-width: 0; gap: 0; }
+  .plan-bar .pl-dots i { --d: clamp(4px, round(down, (100cqw - (var(--n) - 1) * 1px + 0.1px) / var(--n), 1px), 8px);
+    flex: none; width: var(--d); height: var(--d); }
+  .plan-bar .pl-dots i + i { margin-left: clamp(1px, round(down, (100cqw - var(--n) * var(--d) + 0.1px) / (var(--n) - 1), 1px), 4px); }
+  /* 正在做的那颗是空心的：圈跟着点一起缩，缩到 4 还看得出中间是空的 */
+  .plan-bar .pl-dots i[data-s="doing"] { box-shadow: none; background: radial-gradient(closest-side, var(--white) 45%, var(--st-working) 55%); }
+}
 body.ask-open .plan { display: none; }
 
 /* —— 收起时的一条 —— */
