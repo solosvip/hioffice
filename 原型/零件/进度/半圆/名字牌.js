@@ -14,8 +14,9 @@
 // spread 见 会议.js；sizeAt(p) 站在那儿的组长多大；tight() 会场现在有多挤（摆法.js）；foot() 话筒从会场底边往上占多少像素，没有是 0；
 // roof 顶上那一叠 { bottom 底边在哪, wide 最多多宽 }，没有就不写
 import { spreadTags } from './名字牌让位.js';
-import { createFigureBlocks, createCrown, createTop, createSole, createEyes, girth } from './小人占位.js';
-import { LEAD } from './stage.js';
+import { createFigureBlocks, createCrown, createTop, createSole, createEyes } from './小人占位.js';
+import { girth } from '../N/身量.js';
+import { LEAD } from '../M/stage.js';
 
 const TAG_GAP_PX = 4;     // 名字牌离圈的最低点多远（屏幕上的像素）
 const BADGE_GAP_PX = 8;   // 头顶的牌子离头顶的轮廓多远（屏幕上的像素）

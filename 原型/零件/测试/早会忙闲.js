@@ -2,7 +2,7 @@
 import { translate, createLiveModel } from '../进度/M/真数据.js';
 import { 找他, 指着说 } from '../进度/M/找他.js';
 import { 样例, 忙闲样例, 照抄 } from './早会底子.mjs';
-import { underBar, many } from './名字牌压人.js';
+import { underBar } from './名字牌压人.js';
 
 export async function 忙闲规则({ check }) {
   const eq = 照抄(check), t = translate(忙闲样例());
@@ -100,8 +100,8 @@ function 组长停住(s) {
 // 牌子不对、场上 整个函数交给页面去跑，里面不能引用外面的东西
 // 头顶的牌子挂得对不对：谁的眼睛都不能挡；组员的贴着自己的头，在离组长远的那一边
 function 牌子不对() {
-  const { seats, stage } = window.__m.meeting, { left, top, width, height } = document.querySelector('#people').getBoundingClientRect();
-  const v = seats[0].pos.clone(), 屏 = () => { v.project(stage.camera); return [left + ((v.x + 1) / 2) * width, top + ((1 - v.y) / 2) * height]; };
+  const { seats, stage, 小人地 } = window.__m.meeting, { left, top, width, height } = document.querySelector('#people').getBoundingClientRect();
+  const v = new stage.THREE.Vector3(), 屏 = () => { v.project(stage.camera); return [left + ((v.x + 1) / 2) * width, top + ((1 - v.y) / 2) * height]; };
   const 都 = seats.flatMap((s) => [s.boss, ...s.members].map((f) => [f, s])), out = [];
   const 眼们 = 都.flatMap(([f]) => f.eyes.map((e) => { e.group.getWorldPosition(v); return [f.person.name, 屏()]; }));
   for (const [f, s] of 都) {
@@ -117,7 +117,7 @@ function 牌子不对() {
       l = Math.min(l, px); 右 = Math.max(右, px); 顶 = Math.min(顶, py); 底 = Math.max(底, py);
     }
     if (x < l - r || x > 右 + r || y < 顶 - r || y > (顶 + 底) / 2) out.push(`${名}的牌子没贴着他的头`);
-    if ((x - (l + 右) / 2) * (f.home.x - s.pos.x) < 0) out.push(`${名}的牌子挂到了靠组长那边`);
+    if ((x - (l + 右) / 2) * (小人地.get(f).x - 小人地.get(s.boss).x) < 0) out.push(`${名}的牌子挂到了靠组长那边`);
   }
   return out;
 }
@@ -147,7 +147,7 @@ async function 看得出谁在忙({ f, eq, 推, 换大小, 拍 }) {
   // 人人都挂牌子的时候最挤
   const 都闲 = 忙闲样例();
   for (const g of 都闲.组) for (const p of g.人) [p.状态, p.忙] = ['闲着', false];
-  for (const 大小 of [[1440, 900], [1100, 760], [960, 640], [1951, 1308]]) {
+  for (const 大小 of [[1440, 900], [1100, 760], [900, 900], [960, 640], [1280, 1307]]) {
     await 换大小(大小);
     for (const [叫, 快照] of [['七种样子', 忙闲样例()], ['人人闲着', 都闲]]) {
       await 推(快照);
@@ -276,7 +276,7 @@ function 小条不对() {
   const 叠 = document.querySelector('.waits').getBoundingClientRect();
   if (r.left < 7 || r.right > innerWidth - 7 || r.top < 7 || r.bottom > innerHeight - 7) out.push(`${名}的小条出画面`);
   if (叠.height && Math.min(r.right, 叠.right) > Math.max(r.left, 叠.left) && Math.min(r.bottom, 叠.bottom) > Math.max(r.top, 叠.top)) out.push(`${名}的小条碰着在等你那一叠`);
-  const f = seats.flatMap((s) => [s.boss, ...s.members]).find((x) => x.person.name === 名), v = seats[0].pos.clone();
+  const f = seats.flatMap((s) => [s.boss, ...s.members]).find((x) => x.person.name === 名), v = new stage.THREE.Vector3();
   for (const e of f?.eyes ?? []) {
     e.group.getWorldPosition(v).project(stage.camera);
     const x = left + ((v.x + 1) / 2) * width, y = top + ((1 - v.y) / 2) * height;
@@ -287,17 +287,25 @@ function 小条不对() {
 
 async function 指一遍({ page, f, eq, 走, 换大小 }) {
   const 框 = async () => (await f.frameElement()).boundingBox();
-  for (const 大小 of [[1440, 900], [960, 640], [1951, 1308]]) {
+  const 滚 = (deltaY) => f.evaluate((deltaY) => {
+    document.querySelector('#people').dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+    return document.querySelector('.waits').getBoundingClientRect().bottom; // 这一条以上是「在等你」，指不到人
+  }, deltaY);
+  for (const 大小 of [[1440, 900], [960, 640], [1280, 1307]]) {
     await 换大小(大小, 项目多());
-    const o = await 框(), 坏 = [];
-    let 冒了 = 0;
-    for (const p of await f.evaluate(人们)) {
-      await page.mouse.move(o.x + p.x, o.y + p.y);
-      await 走(0.05);
-      const 哪儿 = await f.evaluate(小条不对);
-      if (哪儿) { 冒了++; 坏.push(...哪儿); }
+    const o = await 框(), 坏 = [], 冒过 = new Set();
+    for (const 推多少 of [-1e5, 260, 260, 1e5]) { // 放不下的窗口，滚一截指一截
+      const 上 = await 滚(推多少);
+      await 走(0.1);
+      for (const p of await f.evaluate(人们)) {
+        if (冒过.has(p.名) || p.y < 上 + 4 || p.y > o.height - 80) continue;
+        await page.mouse.move(o.x + p.x, o.y + p.y);
+        await 走(0.05);
+        const 哪儿 = await f.evaluate(小条不对);
+        if (哪儿) { 冒过.add(p.名); 坏.push(...哪儿); }
+      }
     }
-    eq([[...new Set(坏)], 冒了 > 20], [[], true], `${大小.join('×')} 项目多：每个人指一遍，小条不碰那一叠、不出画面、不盖他的脸`);
+    eq([[...new Set(坏)], 冒过.size > 24], [[], true], `${大小.join('×')} 项目多：每个人指一遍，小条不碰那一叠、不出画面、不盖他的脸`);
   }
 }
 
@@ -339,14 +347,16 @@ async function 停住和换人({ page, f, eq, 推, 走 }) {
   eq(await f.evaluate(() => window.__ans.log.map(([号]) => 号.slice(-4))), ['cccc'], '点组员的小牌：开他问的那件');
   await f.evaluate(() => window.__ans.close());
 
-  // 手不动，人走开了（来了几个新项目，整屋换位置）：小条不能跟着他跑，指着谁说谁
+  // 手不动，人走开了（他那个项目换了类，整组传到别的地上）：小条不能跟着他跑，指着谁说谁
   await 推(忙闲样例());
   const 在哪 = async () => (await f.evaluate(人们)).find((x) => x.名 === '相册-b2');
   const p = await 在哪();
   await page.mouse.move(o.x + p.x, o.y + p.y);
   await 走(0.2);
   eq(await 条(), '相册-b2', '指着 b2');
-  await 推(many(忙闲样例(), 9));
+  const 换类 = 忙闲样例();
+  换类.组.find((g) => g.名 === '相册').分类 = '没分类';
+  await 推(换类);
   await 走(0.3);
   const q = await 在哪();
   eq([Math.hypot(q.x - p.x, q.y - p.y) > 40, await 条() === '相册-b2'], [true, false], '他挪走了：手不动，小条也换掉');

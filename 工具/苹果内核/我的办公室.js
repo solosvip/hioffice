@@ -1,5 +1,5 @@
 // 「我的办公室」在应用自己的网页内核里点一遍（标准那版；极简在 两版.js）：右边三页都装得出来、内容看得全、按键和标签都翻得动、
-// 点会场里的人会翻回来、全程不报错。三种窗口大小：用户平时的 1951×1308、普通笔记本的 1440×900、应用最小的 960×640。
+// 点会场里的人，他从传送门上台、右边翻回来，全程不报错。三种窗口大小：用户平时的 1951×1308、普通笔记本的 1440×900、应用最小的 960×640。
 // 怎么跑、每一步怎么写，见 跑.sh 开头。
 const 翻一圈 = (宽, 高) => [
   ['大小', 宽, 高], ['等', 1], ['该', `${宽}×${高}：五张标签都在窗口里、都点得到`, () => 看标签()], ['拍', `${宽}-进行中`],
@@ -64,10 +64,21 @@ const 翻一圈 = (宽, 高) => [
     window.滚了吗 = (号) => document.querySelector(`#page-${号} .host`).scrollTop > 0 || '没滚动';
     window.会场 = () => document.querySelector('#scene iframe').contentDocument;
     window.台上 = () => document.querySelector('#scene iframe').contentWindow.__m.meeting.speaker;
+    window.看会场 = (该有人) => { // 地一块块摞着；谁也没卡在传送门里；台上有没有人
+      const { meeting } = document.querySelector('#scene iframe').contentWindow.__m;
+      if (meeting.忙) return '还有人在门里，或者地还在滑';
+      const 上们 = [...会场().querySelectorAll('.field')].map((e) => e.getBoundingClientRect().top);
+      if (上们.length < 2 || new Set(上们).size < 2) return `地没有一块块摞着：${上们.map(Math.round).join('、')}`;
+      const 没影 = meeting.seats.flatMap((s) => [s.boss, ...s.members]).filter((f) => !f.root.visible).length;
+      return 没影 ? `${没影} 个人不见了` : !!台上() === 该有人 || `台上${台上() ? '有' : '没'}人`;
+    };
   },
   步: [
     ['等到', () => document.querySelectorAll('.page.ready').length === 3],
     ['该', '会场里的人都到了', () => 会场().querySelectorAll('.seat').length >= 5 || `只有 ${会场().querySelectorAll('.seat').length} 组`],
+    ['该', '一类一块地往下摞，人都从门里出来站稳了', () => 看会场(false)],
+    ['点', () => 会场().querySelector('.seat')], ['该', '点一组：组长传到台上站稳', () => 看会场(true)], ['拍', '上台'],
+    ['按', 'Escape'], ['该', '按 Esc：他传回座位', () => 看会场(false)],
     ['该', '一打开，标签上的字就在同一条竖线上', () => 看字线()],
     ['大小', 390, 844], ['等', 1], ['大小', 1951, 1308], ['等', 1], ['该', '拉窄（标签横过来）再拉宽，字还在同一条竖线上', () => 看字线()],
     ...翻一圈(1951, 1308),

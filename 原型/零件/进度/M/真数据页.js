@@ -27,7 +27,7 @@ let 歇着 = false, 停下来 = 0; // 外面开着设置（见下面的 歇）�
 meeting = await 画板(people, model, {
   画法: shell.look, 给: {
     onPick: (id, 名) => (名 ? pickPerson(id, 名) : open(id)), onLook: (no) => look(no),
-    会场: { headroom: 64, roof: { bottom: 92, wide: 520 }, spread: true, foot: () => shell.foot, say: (id, 名) => 指着说(model.byId(id), 名, jumps.going) },
+    会场: { 顶: 100, foot: () => shell.foot, say: (id, 名) => 指着说(model.byId(id), 名, jumps.going) }, // 顶：「在等你」那一叠最低到 92，再空 8。有没有人在等都留着，会场才不上下挪
   },
   换了(画法) { board.dataset.draw = 画法; answer?.place(); }, // 顶上那一叠、侧栏、开着的答题面板跟着换
 });
@@ -89,7 +89,7 @@ function close() {
   meeting.setSpeaker(null);
   show(null);
 }
-// 点侧栏里的一组：极简时没有人走上台，左边空着，在等你的就直接把那件打开。只是看看这一组，不翻到终端去
+// 点侧栏里的一组：极简时没有人上台，左边空着，在等你的就直接把那件打开。只是看看这一组，不翻到终端去
 function pick(id) {
   if (!id) return close();
   const w = meeting.画法 !== '会场' && model.waits.find((x) => x.group === id && !x.far);

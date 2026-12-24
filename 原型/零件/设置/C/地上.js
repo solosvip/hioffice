@@ -5,10 +5,10 @@
 //   亮(去｜null)  插(角｜null)   空着(座位们)   开(要不要)   每帧(dt)
 // }
 import * as THREE from 'three';
-import { createZone } from '../../进度/M/分区.js';
-import { createBadge } from '../../进度/M/圆牌.js';
+import { createZone } from '../../进度/半圆/分区.js';
+import { createBadge } from '../../进度/半圆/圆牌.js';
 
-const 牌大 = 84, 顶上空 = 64; // 照会场的：圆牌直径、顶上空出来的那截（会议.js、真数据页.js）
+const 牌大 = 84, 顶上空 = 64; // 照会场的：圆牌直径、顶上空出来的那截（进度/半圆/会议.js）
 const 边长 = 256, 留边 = 0.1; // 贴图多大、四周留给影子的空（圆牌.js）
 const 加 = Symbol('加一类'), 台半径 = 0.95, 旁边也算 = 0.3; // 离台多近算「加一类」；两片中间、两头外面多宽还算旁边那片（弧度）
 

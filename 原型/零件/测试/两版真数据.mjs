@@ -42,7 +42,7 @@ const 快拨 = (停在, 该是) => async ({ p, 会, 拨, 等到, 到极简, 到�
 // 分给两台时一台走单数段、一台走双数段：「翻来翻去」最久，和几段短的排在一台
 await 走几段({
   // —— 两版各开一页，同时翻那三页，翻完再比：左边都一点不动，右边两版一像素不差 ——
-  翻来翻去: async ({ p, 错, 会, 台上, 镜头停了, check }) => {
+  翻来翻去: async ({ p, 错, 会, 台上, 会场停了, check }) => {
     const 先都翻一下 = async (页) => { // 三页趁左边在搭的时候一起装
       // 网页报「打开了」时这一页可能还没搭完：头像那份要先把 3D 装好才放行（零件/共用/头像.js）
       await 页.waitForFunction(() => window.__办公室);
@@ -51,13 +51,13 @@ await 走几段({
     const 标准一遍 = async () => {
       await 先都翻一下(p);
       await Promise.all(['#people canvas', '#content .card'].map((选) => 会.locator(选).first().waitFor({ timeout: 30000 })));
-      await 到头(p); await 镜头停了();
-      const 镜头 = () => 台上('[m.meeting.stage.renderer.domElement.clientWidth, ...m.meeting.stage.camera.position.toArray().map((x) => x.toFixed(3))].join()');
+      await 到头(p); await 会场停了();
+      const 照着 = '(({ renderer, camera: c }) => [renderer.domElement.clientWidth, c.left, c.right, c.top, c.bottom].join())(m.meeting.stage)';
       const 侧 = await 会.locator('#content').evaluate((e) => { // 侧栏那块玻璃，去掉边上那圈亮线
         const r = e.getBoundingClientRect();
         return [r.x + 1, r.y + 1, r.width - 2, r.height - 2].map(Math.round).join();
       });
-      return { 侧, ...await 翻三页(p, 镜头) };
+      return { 侧, ...await 翻三页(p, () => 台上(照着)) };
     };
     const 极简一遍 = async () => {
       const 页 = await p.context().newPage(), 另 = 两版(页), 址 = new URL(p.url()); // 看板首页会跳一下，跳的时候丢掉 ? 后面的，用跳过去以后的
@@ -71,7 +71,7 @@ await 走几段({
       return 翻的;
     };
     const [标准的, 极简的] = await Promise.all([标准一遍(), 极简一遍()]);
-    check(!标准的.不对.length, '标准：翻到用量、出问题、定时，会场不变窄、镜头不动，也没有小人头像、不横着多出来', 标准的.不对.join('；'));
+    check(!标准的.不对.length, '标准：翻到用量、出问题、定时，会场不变窄、照着的还是那一块，也没有小人头像、不横着多出来', 标准的.不对.join('；'));
     check(三页.every((号) => 标准的.在[号].startsWith(标准的.侧)), '那三页正好站在侧栏那块玻璃里，一像素不差', `${标准的.侧} · ${标准的.在.用量}`);
     check(!极简的.不对.length, '极简：翻到用量、出问题、定时，长河一点不动，哪一页都没有小人头像', 极简的.不对.join('；'));
     const 两样的 = 三页.filter((号) => 极简的.在[号] !== 标准的.在[号]);

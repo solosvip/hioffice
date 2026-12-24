@@ -1,5 +1,5 @@
 // 早会接真数据（工单 20）的走查：自己起小服务发 原型/，用假的推送替掉看板服务和答题面板，在「我的办公室」里点一遍（要装好的浏览器控制工具）。
-// 拆成互不相干的几段同时走（分段.mjs），会场的钟由测试推，不等小人真走完路（早会底子.mjs）。没过的当场拍一张。
+// 拆成互不相干的几段同时走（分段.mjs），会场的钟由测试推，不等小人真的从门里走完一趟（早会底子.mjs）。没过的当场拍一张。
 // 在仓库根目录运行：node 原型/零件/测试/真数据早会.mjs（只跑规则：--只规则；只走「会场画得多勤」：--画几帧；只走几段：--段=<段名,段名>；
 // 分给几台机器：--第=1/2；每种画面都存图：--截图=<目录>）
 import { 分段走 } from '../../办公楼/测试/分段.mjs';
@@ -7,6 +7,7 @@ import { 成段, 样例, 大小们 } from './早会底子.mjs';
 import { 规则 } from './早会规则.mjs';
 import { 忙闲规则, 忙闲的段 } from './早会忙闲.js';
 import { 名字牌的段 } from './名字牌压人.js';
+import { 会场换人的段 } from './会场换人.js';
 import { 画几帧的段 } from './会场画几帧.js';
 import { 忙闲右边的段 } from './早会忙闲右边.js';
 
@@ -158,7 +159,7 @@ async function 开着看板来新快照({ f, check, eq, 推, 停稳, 走 }) {
   const full = await second();
   check(clamp.over && clamp.height <= 62 && full.more === '收起' && full.height > clamp.height, '「在做」太长收成三行，点开看全', `${clamp.height} → ${full.height}`);
 
-  // 不掉台、不回顶、展开的不收起、没人走动
+  // 不掉台、不回顶、展开的不收起、没人挪地方
   await 停稳();
   await f.evaluate(() => { document.querySelector('.side').scrollTop = 160; });
   const places = () => f.evaluate(() => window.__m.meeting.seats.map((x) => {
@@ -175,7 +176,7 @@ async function 开着看板来新快照({ f, check, eq, 推, 停稳, 走 }) {
     document.querySelectorAll('.pp-do[data-open]').length,
   ]);
   eq(kept, [160, '相册', '相册', 1], '新快照来了：侧栏不滚回顶、还是这组、台上的人不下台、展开的不收起');
-  eq(await places(), before, '组和人没变：一个人都不走动');
+  eq(await places(), before, '组和人没变：一个人都不挪');
   await f.click('.side .pb-go', { trial: true });
   await f.click('[data-back]');
   await 点开(f, '小工具');
@@ -305,6 +306,7 @@ else {
   await 分段走({ // 久的写在前面
     ...成段(名字牌的段),
     ...成段(忙闲的段),
+    ...成段(会场换人的段),
     ...成段({
       开着看板来新快照: [{}, 开着看板来新快照],
       答题: [{}, 答题],

@@ -1,6 +1,6 @@
 // 极简版的左边：不放小人，把每个项目直接写出来。一行一个项目：叫什么、几个 AI、走到第几步、正在做什么；
 // 在等你的那几行浮起来，写着问的那句，直接点「查看」。
-// 对外和 进度/M/会议.js 的 createMeeting 一个样，早会那一页不用知道左边画的是人还是字：
+// 对外和 进度/N/会场.js 的 createMeeting 一个样，早会那一页不用知道左边画的是人还是字：
 //   清单(host, model, { onPick(组 id), onLook(事号), headroom }) →
 //     { speaker, setSpeaker(id|null), eager(id|null), frame(), syncRoster(), syncAll(), raise(id), cheer(id), dispose() }
 //   headroom 顶上空多少，不写就只让开系统按钮。底下浮着话筒时自己多空一截（--foot，shell.js 记的，和长河一样）

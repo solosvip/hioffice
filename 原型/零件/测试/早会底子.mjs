@@ -4,7 +4,7 @@
 //   连定时（默认是，见 节拍.mjs）
 //   场.page 最外面那页；场.f 早会那个框
 //   场.推(快照)          塞一份快照，推到会场停稳
-//   场.停稳()            没人在走在跳、名字牌不挪了、淡入淡出走完了
+//   场.停稳()            没人在传送、在跳，名字牌不挪了，淡入淡出走完了
 //   场.走(几秒)          推这么久的钟，不管停没停
 //   场.推到(条件, 参)    推到页面里「条件」成立；30 秒的钟走完还不成立就算没走完
 //   场.换大小([宽, 高], 快照)  改窗口，推到停稳；给了快照就等窗口变好再塞，一起停稳
@@ -18,7 +18,8 @@ import { 节拍 } from '../../办公楼/测试/节拍.mjs';
 
 const 读 = (名) => () => JSON.parse(readFileSync(new URL(`../../../看板/测试/${名}.json`, import.meta.url), 'utf8'));
 export const 样例 = 读('样例快照'), 忙闲样例 = 读('样例快照-忙闲'); // 前一份看不出谁在忙，都写在岗；后一份七种样子各有人
-export const 大小们 = [[1440, 900], [1728, 1080], [1100, 760], [900, 900], [960, 640], [1951, 1308]]; // 900 那个是右半边挪到下面的版式；960×640 是应用最小窗口；1951 是用户平时开的
+// 900 那个是右半边挪到下面的版式；960×640 是应用最小窗口；1280×1307 是用户平时开的，又窄又高
+export const 大小们 = [[1440, 900], [1728, 1080], [1100, 760], [900, 900], [960, 640], [1280, 1307]];
 export const 照抄 = (check) => (得, 要, 条) => { // 两样东西写出来一模一样才算对
   const [a, b] = [JSON.stringify(得), JSON.stringify(要)];
   return check(a === b, 条, a === b ? '' : `要 ${b}，得 ${a}`);
@@ -65,11 +66,11 @@ function 钉日子(现在) {
     static now() { return 现在; }
   };
 }
-// 会场停稳：没人在走在跳（落地压扁那一下也算在动，呼吸只动百分之一二），名字牌不挪了，淡入淡出走完了
+// 会场停稳：没人在门里进出、地没在滑、没人在跳（落地压扁那一下也算在动，呼吸只动百分之一二），名字牌不挪了，淡入淡出走完了
 function 会停稳() {
   const 动着 = () => {
-    const { stage, seats } = window.__m.meeting;
-    return stage.figures.some((x) => x.path || x.held?.length) || seats.some(({ boss }) => boss.jump || Math.abs(boss.squash.scale.y - 1) > 0.03);
+    const { 忙, seats } = window.__m.meeting;
+    return 忙 || seats.some(({ boss }) => boss.jump || Math.abs(boss.squash.scale.y - 1) > 0.03);
   };
   const 牌子 = () => [...document.querySelectorAll('.seat')].flatMap((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y]; });
   const 走完动画 = () => { // 一直转的不算。回还有没有在动的

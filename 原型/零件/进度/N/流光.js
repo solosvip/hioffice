@@ -37,6 +37,7 @@ export function 造流光(THREE, scene) {
     return 道;
   }
   return {
+    备好() { if (!道们.length) 新的(); }, // 先造一道备着，不亮
     发({ 从, 到, 色, 秒 = 0.2 }) {
       const 道 = 道们.find((d) => !d.走着) ?? 新的(), { u } = 道, c = new THREE.Color(色).convertLinearToSRGB();
       u.uA.value.set(从.x, 0.04, 从.z); u.uB.value.set(到.x, 0.04, 到.z);

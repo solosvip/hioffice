@@ -50,9 +50,9 @@ await 走几段({
     check(!布.换了 && !布.多出, '翻一页，会场的画布一次都不换大小，正好和会场一样宽', JSON.stringify(布));
   },
 
-  点会场里的小人: async ({ p, 会, 镜头停了, check }) => {
+  点会场里的小人: async ({ p, 会, 会场停了, check }) => {
     await 会场好了(会);
-    await p.click('#tab-用量'); await 到头(p); await 镜头停了();
+    await p.click('#tab-用量'); await 到头(p); await 会场停了();
     const 他 = await 会.locator('body').evaluate(() => {
       const { meeting } = window.__m, 组 = meeting.seats.at(-1).g.id, { x, y } = meeting.where(组);
       return { 组, 在: [x, y] };

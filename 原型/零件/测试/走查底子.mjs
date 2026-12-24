@@ -144,7 +144,7 @@ export async function 走查(号, 头一份, 一遍, 参) {
 
 // 「我的办公室」里标准和极简换来换去用的几样：会、河 是早会和长河那两层；台上(式子) 在早会里算一句，m 是它那边给测试看的东西；
 //   等到(选, 几) 等到正好有几个，到时候还不是，就照实还回来现在几个；到极简()、到标准() 等新的画好、旧的收走；
-//   标签们() 五张标签上这会儿写着什么；签在() 五张各站在哪，一像素都比；翻在() 右边翻到哪一页；左边() 左边现在铺着什么；镜头停了() 会场的镜头滑到位、连着十帧没动
+//   标签们() 五张标签上这会儿写着什么；签在() 五张各站在哪，一像素都比；翻在() 右边翻到哪一页；左边() 左边现在铺着什么；会场停了() 没人在门里进出、地没在滑，连着十帧都是
 export function 两版(p) {
   const 会 = p.frameLocator(场框), 河 = 里面(p, '动态'), 模 = p.locator('#mode');
   const 等到 = async (选, 几, 多久 = 15000) => {
@@ -165,13 +165,10 @@ export function 两版(p) {
       们.map((x) => { const r = x.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); }).join(' '))),
     到极简: () => 换好(河.locator('.lane').first()),
     到标准: () => 换好(会.locator('#people canvas')),
-    镜头停了: () => p.locator(场框).evaluate((框) => new Promise((好) => {
-      const 窗 = 框.contentWindow, 位 = () => 窗.__m.meeting.stage.camera.position.toArray();
-      const 看 = (上, 静) => 窗.requestAnimationFrame(() => {
-        const 这 = 位();
-        if (静 === 10) 好(); else 看(这, 这.every((x, i) => Math.abs(x - 上[i]) < 5e-4) ? 静 + 1 : 0);
-      });
-      看(位(), 0);
+    会场停了: () => p.locator(场框).evaluate((框) => new Promise((好) => {
+      const 窗 = 框.contentWindow;
+      const 看 = (静) => 窗.requestAnimationFrame(() => { if (静 === 10) 好(); else 看(窗.__m.meeting.忙 ? 0 : 静 + 1); });
+      看(0);
     })),
     左边: async () => `画布 ${await 会.locator('#people canvas').count()}，长河 ${await 会.locator(河框).count()}，层 ${await 会.locator('.look-layer').count()}`,
   };

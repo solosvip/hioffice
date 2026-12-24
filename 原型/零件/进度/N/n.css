@@ -1,6 +1,7 @@
 /* N · 一类一块往下摞：地、名字牌、分类圆牌都是网页元素，画布透明、夹在中间（会场.js）。名字牌本身的样子还是 M 的 .seat（m.css） */
 .venue { isolation: isolate; }
-.fields, .venue .tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fields, .venue .tags { position: absolute; inset: 0; pointer-events: none;
+  overflow: clip; } /* 不用 hidden：键盘走到看不见的名字牌时，浏览器会自己把这一层滚走，和 3D 里的人错开（要滚由 会场.js 一起滚） */
 
 /* 一类一块地：很淡的一块圆角长方形 */
 .field { position: absolute; left: 0; top: 0; border-radius: var(--radius-xl); background: var(--fill);
@@ -9,14 +10,16 @@
 .field.bye, .medal.bye, .venue .slot.bye { opacity: 0; }
 @keyframes field-in { from { opacity: 0; } }
 
-/* 名字牌：框和一格一样宽，牌子在里面居中，对准脚下圆心 */
+/* 名字牌：框多宽由 排位.js 给，牌子在里面居中，对准脚下圆心。data-full：量写全了多宽的那一下，不收 */
 .venue .slot { position: absolute; left: calc(var(--slot) / -2); top: 0; width: var(--slot); display: flex; justify-content: center; }
+.venue .tags[data-full] .slot { width: 640px; }
 .venue .slot .seat { max-width: 100%; }
 .venue .tags[data-dense] .seat { gap: 4px; padding: 2px 8px 2px 2px; } /* 间距例外：楼层号的底要是正圆，20 才装得下；整张还是 24 高 */
 .venue .tags[data-dense] .seat small { min-width: 20px; height: 20px; }
 .venue .tags[data-dense] .seat b { font-size: var(--text-body-sm); }
 .venue .tags[data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
   font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
+.venue .tags[data-bare] .seat i { display: none; } /* 再挤：不写做完几项，把地方留给名字（脚下的环说着做到几成） */
 
 /* 分类圆牌：白底微微透着绿，一圈进度，中间是类名 */
 .medal { position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%;

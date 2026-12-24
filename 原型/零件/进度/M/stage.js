@@ -100,7 +100,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   // glide：镜头慢慢挪过去（队伍变长变短时）；格子大小变了就直接到位
   // centered：左右对准 x = 0，不写就对准这些点的正中
   // rims：谁也不许被左右两边切掉的东西 [{ at 正中, half 往两边各多宽, px 挂着的名字牌往两边各多少像素（可不写） }]。
-  //   不用像 pts 那样留 margin，离两边至少 inset 像素就行；名字牌最多算到 half 的 TAG_MAX 倍，再长的由名字牌自己往里挪（名字牌让位.js）
+  //   不用像 pts 那样留 margin，离两边至少 inset 像素就行；名字牌最多算到 half 的 TAG_MAX 倍，再长的由名字牌自己往里挪（半圆/名字牌让位.js）
   let framing = null, glide = null, 动到 = 0; // 动到：上一次有动静是什么时候（见「多久画一回」）
   const _p = new THREE.Vector3(), _c = new THREE.Vector3();
   // elev（可选）：镜头从多高往下看（弧度），也可以给个函数 (宽, 高) → 弧度，格子变了按新形状重算
@@ -277,7 +277,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     if (f !== hovered) { hovered = f; host.style.cursor = f ? 'pointer' : ''; onHover?.(f); }
   }
   const hoverAt = (el) => hover(whoAt(el));
-  // 手不动、人走开了（换座位、走上台）：隔一会儿重认一次，指着冒的小条、手指针、点下去永远是同一个人。
+  // 手不动、人走开了（换座位、上台）：隔一会儿重认一次，指着冒的小条、手指针、点下去永远是同一个人。
   // 一秒十次就够，不用每帧：射线要和他身上几万个面一个个比
   function recheck(t) {
     if (!pointer || t - 认过 < 100) return;

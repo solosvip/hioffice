@@ -1,7 +1,7 @@
 // 走查「捎话」（原型/零件/共用/捎话.js）：一页里嵌着早会和「动态和日记」，焦点在里面时，外面那页照样收得到翻页的几个键和两指横滑。
 // 照问答台看原型的样子来：外面那页自己也关在隔离框里，里外互相读不到。
 // 查：1～5、← →、Esc、/ 收得到；字母键、带 Command 的、打字时按的、竖着滚的不捎；早会里有动静时每一下都画（以前当成没人看，慢三倍）。
-// 再查外层和早会来回说的话：点开一组外面收得到；叫它让出右边一大块，它照做，会场收窄了人也跟着收；
+// 再查外层和早会来回说的话：点开一组外面收得到；叫它让出右边一大块，它照做，会场收窄了几块地也跟着收；
 // 外面翻着别的页（show: false）时，侧栏里的字让开、按 Esc 先归外面；翻回来又归早会；外面递进来的 Esc 早会照办、不再捎回去。
 import { 分段走 } from '../../办公楼/测试/分段.mjs';
 import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
@@ -113,7 +113,10 @@ await 分段走({
     }));
     check(画 >= 该画 - 2, '隔离框里、焦点不在早会上：会场里有动静，它照样每一下都画', `屏幕刷新 ${该画} 下画了 ${画} 下`);
     check(await 会.evaluate(() => document.getElementById('board').style.getPropertyValue('--toast-bottom')) === '76px', '话筒在的时候，早会的飘字让到它上面');
-    const 场 = () => 会.evaluate(() => ['wide', 'deep'].map((k) => window.__m.meeting.layout[k].toFixed(2)).join());
+    const 场 = () => 会.evaluate(() => { // 会场多宽，最靠边的一块地离左右两边各多远
+      const 框 = document.getElementById('people').getBoundingClientRect(), 们 = [...document.querySelectorAll('.field')].map((e) => e.getBoundingClientRect());
+      return [框.width, Math.min(...们.map((r) => r.left - 框.left)), Math.min(...们.map((r) => 框.right - r.right))].map(Math.round);
+    });
     const 外页 = await 找('/外'), 平时 = await 场();
     const 栏 = await 会.evaluate(() => {
       const 右 = (号) => document.getElementById(号).getBoundingClientRect().right;
@@ -123,8 +126,10 @@ await 分段走({
       document.getElementById('a').style.height = '900px';
       window.早.让({ lay: 'lr', inset: [0, innerWidth - 480 - 栏宽, 0, 0] });
     }, 栏);
-    await 会.waitForFunction(() => window.__m.meeting.layout.deep > 1.296, null, { timeout: 20000 }).catch(() => {});
-    check(平时 === '0.80,1.00' && await 场() === '0.54,1.30', '外面让早会挤到又窄又高：马蹄形左右收、前后拉开', `${平时} → ${await 场()}`);
+    const 收进来了 = () => [...document.querySelectorAll('.field')].every((e) => e.getBoundingClientRect().right <= 480);
+    await 会.waitForFunction(收进来了, null, { timeout: 20000 }).catch(() => {});
+    const 挤了 = await 场(), 正中 = ([, 左, 右]) => 左 >= 16 && Math.abs(左 - 右) <= 1;
+    check(平时[0] > 480 && 挤了[0] === 480 && 正中(平时) && 正中(挤了), '外面让早会挤到又窄又高：几块地跟着收，还在正中间', `${平时} → ${挤了}`);
     check((await fetch(`${台.根}/..%2fREADME.md`)).status === 404, '走查用的小服务只给 原型/ 里的文件，外面的不给');
     await 收();
   },

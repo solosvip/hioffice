@@ -21,7 +21,7 @@ const check = (ok, what, extra = '') => res.push([!!ok, what, extra]);
 // 12F 组长头顶在屏幕上的位置；它现在眼睛往左右看多少（-1 最左，1 最右）
 const head = () => p.evaluate(async () => { const THREE = await import('three'); const m = window.__m.meeting, f = m.seats.find((s) => s.g.floor === '12F').boss;
   const v = new THREE.Vector3(0, f.shape.center.y + 0.12, 0); f.root.localToWorld(v);
-  const q = v.project(m.stage.camera), r = m.stage.renderer.domElement.parentElement.getBoundingClientRect(); // 量会场，不量画布（见 进度摆位.mjs）
+  const q = v.project(m.stage.camera), r = m.stage.renderer.domElement.parentElement.getBoundingClientRect(); // 量会场，不量画布：窗口刚变大小时画布晚半秒才跟上
   return { x: r.left + (q.x + 1) / 2 * r.width, y: r.top + (1 - q.y) / 2 * r.height }; });
 const lookAt = async (x, y) => { await p.mouse.move(x, y, { steps: 2 }); await p.waitForTimeout(450); return p.evaluate(() => window.__m.meeting.seats.find((s) => s.g.floor === '12F').boss.lookTarget.x); };
 const h = await head();

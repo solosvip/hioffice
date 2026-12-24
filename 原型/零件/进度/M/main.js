@@ -1,6 +1,6 @@
-// M · 围坐看进度：左边是会场（组长们围坐一圈，人走法照拍板），右边是侧栏（方案 D 的）。
-// 侧栏平时是「全部」；点哪组（侧栏卡片、圈里的组长或他的座位牌），这组组长走上中间的台子，侧栏换成这组的项目看板。
-// 不会自己换人（用户 11-07：不轮流发言，点哪个看哪个）。看板上点「← 全部 7 组」或按 Esc：台上的人走回座位，侧栏回到全部。
+// M · 看进度：左边是会场（进度/N 的，一类一块往下摞），右边是侧栏（方案 D 的）。
+// 侧栏平时是「全部」；点哪组（侧栏卡片、会场里的组长或他的名字牌），这组组长从传送门到台上去，侧栏换成这组的项目看板。
+// 不会自己换人（用户 11-07：不轮流发言，点哪个看哪个）。看板上点「← 全部 7 组」或按 Esc：台上的人回座位，侧栏回到全部。
 // 有人冒出要你定的事，他在座位上举手，不抢台。
 import { 怎么排 } from './版式.js';
 import { mountShell } from './shell.js';
@@ -15,12 +15,12 @@ import { mountPolish } from '../../调一调.js';
 
 const model = createModel();
 let meeting = null; // 会场在下面装；版式回调可能比它早
-const shell = mountShell({ title: 'M · 围坐看进度', model, onSize: (s) => layout(s) }), { board, toast } = shell;
+const shell = mountShell({ title: 'M · 看进度', model, onSize: (s) => layout(s) }), { board, toast } = shell;
 board.innerHTML = `<div id="people"></div><aside id="content" class="side" aria-live="polite"></aside><button class="open-side">概况</button>`;
 const sideEl = board.querySelector('#content');
 
 meeting = await 画板(board.querySelector('#people'), model, { // 标准画小人、极简铺长河，和真数据那页一样换
-  画法: shell.look, 给: { onPick: (id) => open(id), 会场: { headroom: 64, roof: { bottom: 92, wide: 520 } } }, // 顶上让开「在等你」那一叠（在等你.css）
+  画法: shell.look, 给: { onPick: (id) => open(id), 会场: { 顶: 100 } }, // 顶上让开「在等你」那一叠（在等你.css）
   换了(画法) { board.dataset.draw = 画法; },
 });
 const views = refresh([], model.groups);
@@ -39,7 +39,7 @@ board.querySelector('.open-side').onclick = () => board.classList.toggle('side-o
 
 // —— 点哪组看哪组 ——
 const onStage = () => meeting.speaker;
-// 打开一组的项目看板：他直线走上台，台上原来的走回座位
+// 打开一组的项目看板：他到台上去，台上原来的回座位
 function open(id) {
   meeting.setSpeaker(id);
   side.show(id);
@@ -113,9 +113,9 @@ function onRoster() {
   else if (was) side.show(was);
 }
 
-// 「调一调」：演示几个组在工作（1～4 组排一排，5 组以上围成一圈）
+// 「调一调」：演示几个组在工作
 mountPolish('进度', [{
-  key: '组数', title: '今天有几个组在工作', note: '演示用：1～4 组排一排，5 组以上围成一圈；其余的算今天没开工',
+  key: '组数', title: '今天有几个组在工作', note: '演示用：其余的算今天没开工',
   value: String(model.all.length),
   choices: model.all.map((_, i) => ({ v: String(i + 1), label: `${i + 1} 组` })),
   apply: (v) => model.setWorking(Number(v)),

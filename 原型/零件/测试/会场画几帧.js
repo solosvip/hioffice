@@ -1,5 +1,6 @@
 // 会场画得多勤的走查（真数据早会.mjs --画几帧，单独一份叫「走查画几帧」，工单 36）：放着不动时画得稀，不是当前窗口时更稀，看不见时不画；一有动静马上每一下都画。
 import { 样例, 大小们 } from './早会底子.mjs';
+import { many } from './名字牌压人.js';
 
 const 说 = (x) => JSON.stringify(x);
 // 推这么多拍，看它画了几下、画面里的时间一共走了几秒、一步最多迈多大
@@ -9,12 +10,12 @@ const 推着数 = (f) => (几下, 每秒 = 60) => f.evaluate(async ([几下, 每
   都记.delete(记);
   return { 画了: renderer.info.render.frame - 起, 走了: +步.reduce((a, b) => a + b, 0).toFixed(2), 最大: +Math.max(0, ...步).toFixed(3) };
 }, [几下, 每秒]);
-const 到了 = async (f, 走) => { // 等人站定、镜头停住，再过一秒
+const 到了 = async (f, 走) => { // 等门都合上、地不滑了、没人在跳，再过一秒
   for (let i = 0; i < 40; i++) {
-    if (await f.evaluate(() => window.__m.meeting.stage.figures.every((x) => !x.path && !(x.jump?.height > 0.15)))) return 走(60);
+    if (await f.evaluate(() => { const { 忙, stage } = window.__m.meeting; return !忙 && stage.figures.every((x) => !(x.jump?.height > 0.15)); })) return 走(60);
     await 走(30);
   }
-  throw new Error('一直有人在走，没停下来');
+  throw new Error('一直有东西在动，没停下来');
 };
 const 最后一组 = (f) => f.evaluate(() => { const { meeting } = window.__m, 组 = meeting.seats.at(-1).g.id; return { 组, ...meeting.where(组) }; });
 
@@ -37,8 +38,8 @@ async function 一有动静({ page, f, check, 推 }) {
   const 框 = await (await f.frameElement()).boundingBox(), 他 = await 最后一组(f);
   await page.mouse.click(框.x + 他.x, 框.y + 他.y);
   await f.evaluate(async (组) => { for (let i = 0; i < 300 && window.__m.meeting.speaker !== 组; i++) await window.__真帧(); }, 他.组);
-  const 走路 = await 走(30);
-  check(走路.画了 >= 29, '点一个小人，他起身走上台：每一下都画', 说(走路));
+  const 传 = await 走(75); // 从蹲下到在台上站稳，一秒多一点
+  check(传.画了 >= 74 && await f.evaluate(() => window.__m.meeting.忙), '点一个小人，他从门里传到台上去：每一下都画', 说(传));
   await 到了(f, 走);
   const 站定 = await 走(60);
   check(站定.画了 <= 31, '他在台上站定了：又画得稀', 说(站定));
@@ -53,9 +54,10 @@ async function 一有动静({ page, f, check, 推 }) {
   const 举手 = await 走(60);
   check(举手.画了 >= 58, '指着侧栏里一组，组长一下一下地蹦：每一下都画', 说(举手));
   await f.evaluate(() => window.__m.meeting.eager(null));
-  await f.evaluate(() => window.__m.meeting.frame({ smooth: true, margin: 0.2 }));
-  const 挪镜头 = await 走(20);
-  check(挪镜头.画了 >= 19, '镜头在挪：每一下都画', 说(挪镜头));
+  await 走(90);
+  await f.evaluate((s) => window.top.__推(s), many(样例(), 8));
+  const 挪地 = await 走(20);
+  check(挪地.画了 >= 19, '来了新的两组，地和人平着滑过去、新来的从门里冒出来：每一下都画', 说(挪地));
 }
 
 async function 不是当前窗口({ page, f, check, eq, 推 }) {
@@ -71,40 +73,43 @@ async function 不是当前窗口({ page, f, check, eq, 推 }) {
   await 走(6);
   const 旁边 = await 走(180);
   check(旁边.画了 >= 58 && 旁边.画了 <= 61, '不是当前窗口：还在动，一秒 20 帧', 说(旁边));
-  check(Math.abs(旁边.走了 - 3) < 0.1, '画得更稀了，走路、转身、镜头也不变慢', 说(旁边));
+  check(Math.abs(旁边.走了 - 3) < 0.1, '画得更稀了，呼吸、转身也不变慢', 说(旁边));
   await f.evaluate((组) => window.__m.meeting.setSpeaker(组), (await 最后一组(f)).组);
   await page.evaluate(() => { delete document.hasFocus; });
   const 切回来 = await 走(30);
-  check(切回来.画了 >= 27 && 切回来.最大 <= 0.051, '切回来时有人在走：马上每一下都画，第一下不猛跳', 说(切回来));
+  check(切回来.画了 >= 27 && 切回来.最大 <= 0.051, '切回来时有人正在传：马上每一下都画，第一下不猛跳', 说(切回来));
 }
 
 async function 头顶的牌子({ f, check, 推 }) {
   await 推(样例());
-  // 和照整个小人身上每一个点老老实实算出来的比（以后给他戴顶帽子，这里会红）：每种身子、转到各个方向、歪着，头顶轮廓差多少像素
+  // 组员的牌子照 身量.js 的 冠高 挂（只算一回，不看他转到哪边）。和照整个小人身上每一个点老老实实算出来的比（以后给他戴顶帽子，这里会红）：
+  // 每种身子转一圈，头顶轮廓差多少像素（照坐着的组员那么大、一米 84 像素）
   const 差 = await f.evaluate(async () => {
-    const [{ createCrown }, { SHAPE_KEYS }] = await Promise.all([import('./小人占位.js'), import('../../../办公楼/shapes.js')]);
-    const { stage } = window.__m.meeting, 高 = document.querySelector('#people').clientHeight;
-    const 头顶 = createCrown(stage.THREE, stage.camera), v = new stage.THREE.Vector3(), 差们 = {};
+    const [{ 冠高 }, { SHAPE_KEYS }] = await Promise.all([import('../N/身量.js'), import('../../../办公楼/shapes.js')]);
+    const { stage } = window.__m.meeting, { camera } = stage, 仰 = Math.atan2(camera.position.y, camera.position.z);
+    const 冠 = 冠高(仰), v = new stage.THREE.Vector3(), 半高 = (camera.top - camera.bottom) / 2, 差们 = {};
     for (const 形 of SHAPE_KEYS) {
-      const 人 = stage.make({ look: [形, 'coral'], lead: true }), 块们 = [];
+      const 人 = stage.make({ look: [形, 'coral'], lead: false }), 块们 = [];
       人.hopper.traverse((o) => { if (o.isMesh && !o.material.transparent) 块们.push(o); });
-      人.squash.rotation.set(0.075, 0, 0.08);
+      人.root.scale.setScalar(1);
+      人.root.position.set(0, 0, 0);
       差们[形] = 0;
       for (let 转 = 0; 转 < 6.28; 转 += 0.4) {
         人.root.rotation.y = 转;
         人.root.updateMatrixWorld(true);
-        let 顶 = -1;
+        let 顶 = -9;
         for (const { geometry, matrixWorld } of 块们) {
           const 点 = geometry.attributes.position;
-          for (let k = 0; k < 点.count; k++) 顶 = Math.max(顶, v.fromBufferAttribute(点, k).applyMatrix4(matrixWorld).project(stage.camera).y);
+          for (let k = 0; k < 点.count; k++) 顶 = Math.max(顶, v.fromBufferAttribute(点, k).applyMatrix4(matrixWorld).project(camera).y);
         }
-        差们[形] = Math.max(差们[形], +((Math.abs(顶 - 头顶(人)) / 2) * 高).toFixed(3));
+        const 米 = (顶 - v.set(0, 0, 0).project(camera).y) * 半高; // 头顶比脚下圆心高多少，大小是 1 时
+        差们[形] = Math.max(差们[形], +(Math.abs(米 - 冠(人)) * 0.38 * 84).toFixed(2));
       }
       stage.remove(人);
     }
     return 差们;
   });
-  check(Object.keys(差).length === 10 && Object.values(差).every((x) => x <= 0.01), '十种身子转一圈，头顶轮廓和逐点算的一样高', 说(差));
+  check(Object.keys(差).length === 10 && Object.values(差).every((x) => x <= 3), '十种身子转一圈，头顶轮廓和逐点算的差不到 3 像素', 说(差));
   // 捏身子也抄了近路（办公楼/shapes.js 的 radiusAlong）：隔几个点挑一个，从身体中心朝它老老实实对半分，看表面是不是就在那儿
   const 偏 = await f.evaluate(async () => {
     const { getShape, SHAPE_KEYS } = await import('../../../办公楼/shapes.js');

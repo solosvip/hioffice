@@ -2,7 +2,7 @@
 // 只管摆：跟着他走，贴着头顶（挂着牌子的贴着牌子），左右不出这块画面。头顶上放不下（会碰到顶上「在等你」那一叠，或出画面上沿）就翻到他脚下，
 // 不盖他的脸。不挡鼠标：点下去还是点到他。
 // 说什么由外面给：say(小人) → { st 圆点颜色, 名, 说, 话, 点 }；空的那行不露，回 null 就什么都不冒。样子见 m.css 的 .point。
-//   createPoint(host, say) → { at(小人 | null), place(top) 每帧调；top(小人) → { x, y 头顶, foot 脚底 } 在画面里的哪一点（名字牌.js） }
+//   createPoint(host, say) → { at(小人 | null), place(top) 每帧调；top(小人) → { x, y 头顶, foot 脚底 } 在画面里的哪一点 }
 import { esc } from './shell.js';
 
 const GAP = 8, EDGE = 8; // 离头顶、脚底、那一叠多远；离画面边多远
