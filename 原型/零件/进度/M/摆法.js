@@ -26,6 +26,8 @@ const PACKED = 12, PACKED_SIZE = 0.9;
 // 这里给的是正左、正右那样离台多远；台后的按屏幕上看着的再往外放，几块看起来离台边一样远（圆牌摆位.js）
 const LABEL_IN = 1.8; // 圆牌离座位圈往里多远（圆牌 84 像素，11-07 加大）：再往台子收一点，不碰后排的名字牌
 const ZONE_IN = 1.15, ZONE_PAST = 1.2; // 分区：从发言台光圈外面一点，到组员背后（座位圈再往外这么远）
+// 一片扇形比自己两头的组多垫出去多少；挨着的两片之间至少露出多宽的底色（弧度）。组多时垫出去的边会撞上，叠的那条颜色深一截
+const ZONE_EDGE = 0.28, ZONE_SEAM = 0.02;
 // 组员在组长背后的一段弧上：离组长多远、往两边张开多大；正后方的那个站远一点，从头顶上露出来
 const CREW_R = 0.68, CREW_BACK = 0.98, CREW_SPAN = (110 * Math.PI) / 180;
 // 背后挨着别的座位时（会挡它的名字牌），组员整段排到圈外侧那一边（用户 11-06：不许进圈里压线名）：从斜后方 44° 排到侧边 110°（名字牌加了「几项/几项」变长了，不能再往前）
@@ -171,9 +173,16 @@ function arc(order, eye, elev, wide, deep) {
     const side = crewSide(g), crew = side ? crewOf(pos, crewCount(g), side) : behind(pos, crewCount(g));
     seats.set(g.id, { pos, yaw: Math.atan2(-pos.x, -pos.z) * 0.45, crew, crewK: size, rim: SPOT_R }); // 面朝发言台，再往你这边偏一点
   }
-  const lines = groupsOf.map(({ line, groups }) => {
-    const a0 = angles.get(groups[0].id) - 0.28, a1 = angles.get(groups.at(-1).id) + 0.28;
-    const mid = (a0 + a1) / 2;
+  const edges = groupsOf.map(({ groups }) => ({ a0: angles.get(groups[0].id) - ZONE_EDGE, a1: angles.get(groups.at(-1).id) + ZONE_EDGE }));
+  // 撞上了（或只剩一丝）的两片，从两边挨着的那两组正中间切开、各让半道缝；间距够的一点不动
+  edges.slice(1).forEach((next, i) => {
+    const prev = edges[i];
+    if (next.a0 - prev.a1 >= ZONE_SEAM) return;
+    const cut = (prev.a1 + next.a0) / 2;
+    prev.a1 = cut - ZONE_SEAM / 2; next.a0 = cut + ZONE_SEAM / 2;
+  });
+  const lines = groupsOf.map(({ line, groups }, i) => {
+    const { a0, a1 } = edges[i], mid = (a0 + a1) / 2;
     return { line, groups, kind: 'arc', a0, a1, labelAt: at(mid, r - LABEL_IN), zone: { rIn: ZONE_IN, rOut: r + ZONE_PAST, wide, deep } };
   });
   return { kind: 'arc', wide, deep, stage: V(0, 0, 0), reach: r, labelR: r - LABEL_IN, size, seats, lines, span: [] };
