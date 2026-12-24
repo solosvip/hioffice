@@ -56,6 +56,25 @@ def 格们(样):
     return [(会, 窗, 格) for 会 in 样['会话'] for 窗 in 会['窗'] for 格 in 窗['格']]
 
 
+def 晚报(样, 翻):
+    """翻()：窗口翻一下。机器忙的时候它报给服务要一会儿才到（规矩['晚几眼']）：服务记着的先还是原来的，再被问几回停在哪才记下。"""
+    晚, 前 = 样['规矩'].get('晚几眼', 0), {会['id']: 会.get('停在') for 会 in 样['会话']}
+    翻()
+    for 会 in 样['会话'] if 晚 else []:
+        if 会.get('停在') != 前[会['id']]:
+            会.setdefault('在路上', []).append([晚, 会['停在']])
+            会['停在'] = 前[会['id']]
+
+
+def 到了(会):
+    """服务被问了一回这个会话停在哪：报在路上的走近一步，到了的记下。"""
+    路 = 会.get('在路上') or []
+    for 报 in 路:
+        报[0] -= 1
+    while 路 and 路[0][0] <= 0:
+        会['停在'] = 路.pop(0)[1]
+
+
 def 找格(样, 号):
     return next((三 for 三 in 格们(样) if 三[2]['id'] == 号), None)
 
@@ -258,7 +277,7 @@ def 演rex(样, 参):
         return {'windows': [{'window_id': w['id'], 'label': w.get('名', '')} for s in 样['会话'] if s['id'] == 选['-s'] for w in s['窗']]}
     if 余 == ['session', 'inspect'] + 余[2:]:
         会 = next((x for x in 样['会话'] if x['id'] == 余[2]), None) or 退(3, 'session not found')
-        假标签.看一眼(会)
+        到了(会)
         return {'session_id': 会['id'], 'label': 会['名'], 'active_window_id': 假标签.服务记的(会)}
     if 余[:2] == ['block', 'ls']:                            # 单拎出来、没放在标签里的也列，只是没有 window_id
         if '-A' in 余:                                       # 它只肯给人看的时候一次列全
@@ -303,7 +322,7 @@ def 演rex(样, 参):
         return None
     if 余[:2] == ['do', 'session.select']:
         料 = dict(x.split('=', 1) for x in 余[2:])
-        假标签.选(样, next(x for x in 样['会话'] if x['id'] == 料['session_id']), 料.get('window_id'))
+        晚报(样, lambda: 假标签.选(样, next(x for x in 样['会话'] if x['id'] == 料['session_id']), 料.get('window_id')))
         return None
     退(2, f'假 Rex 不会这一条：{参}')
 
@@ -339,9 +358,9 @@ def 演脚本(样, 参):
     if 参[-2].startswith('client.'):
         if 样['眼前']['会话'].split(':')[-1] != 参[-4]:              # 窗口已经不在要走的那个会话里：一步都不走
             return '停在别的会话了\n'
-        假标签.走(样, *参[-2:])
+        晚报(样, lambda: 假标签.走(样, *参[-2:]))
     elif not 怎样:
-        假标签.选(样, next(x for x in 样['会话'] if x['id'].split(':')[-1] == 参[-2]))
+        晚报(样, lambda: 假标签.选(样, next(x for x in 样['会话'] if x['id'].split(':')[-1] == 参[-2])))
     return 怎样 + '\n'
 
 
