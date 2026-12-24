@@ -56,9 +56,10 @@ export function 摆标签(nav, 去) {
         if (是 && 焦点在标签上) b.focus({ preventScroll: true }); // 用数字键翻页时，焦点圈跟着走
       }
     },
-    摆({ 左, 上, 宽, 高, 每 }) {
+    摆({ 左, 上, 宽, 高, 每, 紧 = false }) {
       const 一张 = 每 ?? (宽 - 4 * (们.length - 1)) / 们.length;
       for (const [k, n] of [['left', 左], ['top', 上], ['wide', 宽], ['high', 每 ?? 高], ['each', 一张]]) nav.style.setProperty(`--${k}`, `${n}px`);
+      nav.toggleAttribute('data-tight', 紧);
       nav.setAttribute('aria-orientation', 每 ? 'vertical' : 'horizontal');
     },
   };

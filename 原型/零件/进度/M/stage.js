@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/addons/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { Figure, PALETTE } from '../../../办公楼/figure.js';
+import { 稀, 更稀, 没在看, 走多少 } from '../../共用/多久画一回.js';
 
 export const LEAD = 1.16; // 组长比别人大多少
 const TAG_MAX = 1.4;
@@ -303,17 +304,14 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   const hooks = new Set();
   let last = performance.now(), 下一帧 = 0;
   const ctx = { camera, pointerRay: null };
-  // —— 多久画一回（秒）：一直跟着屏幕满帧画的话，窗口摆着不动也要占大半个处理器核（工单 36） ——
-  //   有动静（有人在走、在蹦、从天上落，镜头在挪，鼠标在这块上动；停下后再顺半秒，落地还要弹两下）：0，屏幕刷新一下就画一下
-  //   放着不动（只剩呼吸、眨眼、转头、等你的人踮踮脚，幅度都小，看不出稀了）：隔一下画一下，60 的屏幕 30 帧，72 的 36 帧
-  //   不是当前窗口（只被盖住一部分时，系统仍当它看得见、照满帧叫它画）：20 帧，数字照楼层页
+  // —— 多久画一回：三档照 共用/多久画一回.js ——
+  //   有动静：有人在走、在蹦、从天上落，镜头在挪，鼠标在这块上动；停下后再顺半秒，落地还要弹两下
+  //   放着不动：只剩呼吸、眨眼、转头、等你的人踮踮脚，幅度都小，看不出画得稀了
   //   册子把会场整个盖住了：不画。被别的窗口整个盖住、收起来时不用管，系统自己就不叫它画了
-  const 稀 = 1 / 40, 更稀 = 1 / 20, 顺 = 500, 踮脚 = 0.15; // 跳得比「踮脚」低的不算动静（figure.js 里踮脚是 0.08～0.13）
-  // 问最外层页面有没有焦点——早会嵌在「我的办公室」的框里，焦点在外层或答题框时，这个框自己会说没有
-  const away = () => { try { return !window.top.document.hasFocus(); } catch { return false; } }; // 读不到最外层（问答台里看方案）就照常画
+  const 顺 = 500, 踮脚 = 0.15; // 跳得比「踮脚」低的不算动静（figure.js 里踮脚是 0.08～0.13）
   const 看得见 = () => window.frameElement?.checkVisibility?.({ opacityProperty: true }) ?? true;
   function 隔多久(t) {
-    if (away()) return 更稀;
+    if (没在看()) return 更稀;
     if (tweens.size || glide || [...figs].some((f) => f.path || f.jump?.height > 踮脚)) 动到 = t;
     return t - 动到 < 顺 ? 0 : 稀;
   }
@@ -333,10 +331,8 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
   // 不画的那几下也照样要下一帧、醒来看一眼：试过用闹钟睡过去，应用里花的一样多，帧却隔得忽长忽短
   function loop(t) {
     下一帧 = requestAnimationFrame(loop);
-    const 隔 = 隔多久(t), gap = (t - last) / 1000;
-    if (gap < 隔 - 0.002 || !看得见()) return;
-    // 画得稀了每步就得迈大些，走路、转身、镜头才不变慢；当前窗口照旧一步最多 0.05 秒，切回来第一下不会猛跳
-    const dt = Math.min(隔 === 更稀 ? 1 / 15 : 0.05, gap);
+    const dt = 走多少(隔多久(t), (t - last) / 1000);
+    if (dt === null || !看得见()) return;
     resize(false);
     last = t;
     recheck(t);

@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { Figure, PALETTE } from '../../../办公楼/figure.js';
+import { 稀, 更稀, 没在看, 走多少 } from '../../共用/多久画一回.js';
 import { 从高到低, 没分类 } from '../共用/楼类.js';
 import { 屋里, 板, 深 } from './格.js';
 import { 砌料 } from './料子.js';
@@ -151,9 +152,8 @@ export function 盖楼(host) {
   function 走一帧(现在) {
     帧 = requestAnimationFrame(走一帧);
     if (停着 || !法) return;
-    const 等 = 现在 < 动到 ? 0 : 32; // 没动静时一秒三十帧，够眨眼、呼吸
-    if (现在 - 上回 < 等) return;
-    const dt = Math.min(0.05, (现在 - 上回) / 1000);
+    const dt = 走多少(没在看() ? 更稀 : 现在 < 动到 ? 0 : 稀, (现在 - 上回) / 1000);
+    if (dt === null) return;
     上回 = 现在;
     看[0] = 挨(看[0], 看要[0], 6, dt); 看[1] = 挨(看[1], 看要[1], 6, dt);
     if (Math.abs(看[0] - 看要[0]) + Math.abs(看[1] - 看要[1]) > 0.2) 对镜头();
