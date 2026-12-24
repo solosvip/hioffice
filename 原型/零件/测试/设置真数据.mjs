@@ -176,6 +176,21 @@ await 走几段({
     await p.waitForTimeout(200);
     await 查账(场, '再按一次，不会接着往前退', { 相册: '3 项目开发', 读书笔记: '8 知识库' });
   },
+  连着按撤销: async (场) => {
+    const { p, check } = 场;
+    await 开(场);
+    await 拖(p, await 中(p, 房('读书笔记')), await 格中(p, 8, '知识库'));
+    await 查账(场, '先搬一家', { 读书笔记: '8 知识库' });
+    let 发了 = 0;
+    // 让它回得慢：第二下一定赶在头一下回话之前
+    await p.route('**/api/floors', async (r) => { 发了++; await new Promise((好) => setTimeout(好, 200)); await r.continue(); });
+    await p.keyboard.press('Meta+z');
+    await p.keyboard.press('Meta+z');
+    await 查账(场, '⌘Z 连着按两下：退一步', { 读书笔记: '2 知识库' });
+    await 查话(场, '改回来了');
+    await p.waitForTimeout(300);
+    check(发了 === 1 && await 话(p) === '改回来了', '第二下没什么可撤，不发出去，也不冒一句「退不回去」', `发了 ${发了} 次，${await 话(p)}`);
+  },
   拖到缝里: async (场) => {
     const { p, check } = 场;
     await 开(场);
