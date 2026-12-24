@@ -53,7 +53,7 @@ export function crowded() {
   const box = (e) => { const { left, right, top, bottom } = e.getBoundingClientRect(); return { left, right, top, bottom }; };
   const cross = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   const all = (q) => [...document.querySelectorAll(q)], people = document.querySelector('#people'), 场 = box(people), out = [];
-  const 要滚 = people.hasAttribute('data-roll'), stack = box(document.querySelector('.waits'));
+  const 要滚 = document.querySelector('.venue').hasAttribute('data-roll'), stack = box(document.querySelector('.waits'));
   const 地们 = all('.field').map(box).sort((a, b) => a.top - b.top || a.left - b.left);
   const tags = all('.seat').map((e) => [`${e.dataset.id}的名字牌`, box(e)]);
   const 圆们 = all('.medal').map((e) => [`圆牌「${e.querySelector('b').textContent}」`, box(e)]);
@@ -88,10 +88,12 @@ export async function 滚着看() {
     if (people.scrollTop || document.querySelector('.tags').scrollTop) out.push('浏览器自己把牌子那一层滚走了');
   }
   document.activeElement.blur();
-  const 滚 = (deltaY) => people.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
-  const 到底 = meeting.滚;
-  滚(-1e5);
-  if (!(到底 > 0 && meeting.滚 === 0)) out.push(`滚轮推不回最上面（${到底} → ${meeting.滚}）`);
+  const 滚 = (deltaY) => {
+    document.querySelector('.venue').dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+    return meeting.滚;
+  };
+  const 一共 = meeting.位.总 - meeting.位.有, 到底 = 滚(1e5), 回头 = 滚(-1e5);
+  if (到底 !== 一共 || 回头) out.push(`滚轮推不到头（该滚 ${一共}，往下到 ${到底}，往回到 ${回头}）`);
   return out;
 }
 

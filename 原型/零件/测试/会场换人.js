@@ -1,17 +1,19 @@
 // 会场里换人的走查，真数据早会.mjs 的几段：点了谁，谁从脚下的门沉下去、从台上的门冒出来，不走路（用户 2026-12-24）；换了类的整组传到新的地上；
 // 脚下的环、分类圆牌说得准不准。盯着、各在哪、圈们 整个函数交给页面去跑，里面不能引用外面的东西。
 import { 样例, 忙闲样例 } from './早会底子.mjs';
+import { crowded } from './名字牌压人.js';
 
-// 一拍一拍看这么多秒：看得见的人只许在自己座位上、在台上，不许在半路。回 { 半路: 谁, 多久 几秒以后就都停下了 }
+// 一拍一拍看这么多秒：看得见的人只许在自己座位上、在台上，或者还在他原来站的地方（换了类，从旧座位沉下去），不许在半路。回 { 半路: 谁, 多久 几秒以后就都停下了 }
 async function 盯着(几秒) {
-  const { meeting } = window.__m, 半路 = new Set();
+  const { meeting } = window.__m, 半路 = new Set(), 人们 = () => meeting.seats.flatMap((s) => [s.boss, ...s.members]);
+  const 原来 = new Map(人们().map((f) => [f, { x: f.root.position.x, z: f.root.position.z }]));
   let 多久 = 0;
   for (let 拍 = 1; 拍 <= 几秒 * 60; 拍++) {
     await window.__走拍(1);
     if (meeting.忙) 多久 = 拍 / 60;
-    for (const f of meeting.seats.flatMap((s) => [s.boss, ...s.members])) {
-      const { x, z } = f.root.position, 在 = (地) => Math.hypot(地.x - x, 地.z - z) < 1e-6;
-      if (f.root.visible && !在(meeting.小人地.get(f)) && !(f.lead && 在(meeting.台地))) 半路.add(f.person.name);
+    for (const f of 人们()) {
+      const { x, z } = f.root.position, 在 = (地) => 地 && Math.hypot(地.x - x, 地.z - z) < 1e-6;
+      if (f.root.visible && !在(meeting.小人地.get(f)) && !(f.lead && 在(meeting.台地)) && !在(原来.get(f))) 半路.add(f.person.name);
     }
   }
   return { 半路: [...半路], 多久 };
@@ -77,6 +79,15 @@ async function 换了类({ f, eq, 推, 拍 }) {
   await f.evaluate(盯着, 3);
   eq(await f.evaluate(各在哪), 都好([]), '下台：回的是新座位');
   await 拍('12-换了类');
+
+  // 分了类的都走光、只剩「没分类」：圆牌收掉；分了类的回来，圆牌回到自己那块地左边
+  const 只剩 = 忙闲样例();
+  for (const g of 只剩.组) g.分类 = '没分类';
+  const 圆牌们 = () => f.evaluate(() => [...document.querySelectorAll('.medal b')].map((b) => b.textContent).sort());
+  await 推(只剩);
+  eq([await 圆牌们(), (await f.evaluate(crowded)).out], [[], []], '只剩「没分类」：圆牌收掉，不留在角上');
+  await 推(忙闲样例());
+  eq([(await 圆牌们()).length, (await f.evaluate(crowded)).out], [4, []], '分了类的回来：圆牌又都在自己那块地左边');
 }
 
 // 脚下的环亮到几成、圆牌那一圈的深绿和淡绿各到几成，照画出来的量；该是几成照这组的总计划算

@@ -288,7 +288,7 @@ function 小条不对() {
 async function 指一遍({ page, f, eq, 走, 换大小 }) {
   const 框 = async () => (await f.frameElement()).boundingBox();
   const 滚 = (deltaY) => f.evaluate((deltaY) => {
-    document.querySelector('#people').dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+    document.querySelector('.venue').dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
     return document.querySelector('.waits').getBoundingClientRect().bottom; // 这一条以上是「在等你」，指不到人
   }, deltaY);
   for (const 大小 of [[1440, 900], [960, 640], [1280, 1307]]) {

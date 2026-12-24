@@ -20,6 +20,13 @@
 .venue .tags[data-dense] .seat i { height: 20px; margin-right: -6px; padding: 0 4px; /* 间距例外：右边留的和左边正圆一样多 */
   font-size: 10px; } /* 令牌例外：小号名字牌里的几分之几 */
 .venue .tags[data-bare] .seat i { display: none; } /* 再挤：不写做完几项，把地方留给名字（脚下的环说着做到几成） */
+.venue .fig-badge.mini .b-face { scale: var(--mini); } /* 组员的小牌跟着人变小，多小由 会场.js 给 */
+
+/* 放不下、上下滚的时候：哪头还有没看到的，哪头最后 32 淡掉（和长河、设置一样）；最上面拖窗口的那 28 空出来，不从系统按钮底下穿过去。指着冒的小条不淡 */
+.venue[data-roll] > :not(.point) {
+  mask-image: linear-gradient(transparent var(--up), var(--ink) calc(var(--up) + 32px),
+    var(--ink) calc(100% - var(--down) - 32px), transparent calc(100% - var(--down)));
+}
 
 /* 分类圆牌：白底微微透着绿，一圈进度，中间是类名 */
 .medal { position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%;

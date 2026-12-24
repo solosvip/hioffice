@@ -24,7 +24,8 @@ const 仰 = 0.78, 正 = Math.sin(仰), 侧 = Math.cos(仰);   // 镜头从多高
 const 坐 = 0.6, 上台 = 1.05, 组员 = 0.38;              // 坐着的组长、台上的组长、组员多大
 const 环外 = 0.46, 环里 = 0.32;                       // 脚下进度环（米）
 const 台 = 0.75;                                      // 舞台半径
-const 牌隔 = 8, 小牌 = 20;                            // 头顶的牌子离头多远；组员的牌子多大（像素）
+const 牌隔 = 8, 小牌 = 20;                            // 头顶的牌子离头多远；组员的牌子平常多大（像素），人小了它也小，最小七成
+const 顶带 = 28, 淡 = 32;                             // 往下滚时，最上面拖窗口的那一条不画；没看到的那头淡掉多长
 const 站哪 = { 1: [[0.7, -0.34]], 2: [[0.62, -0.54], [0.75, 0.08]], 3: [[0.44, -0.78], [0.74, -0.32], [0.72, 0.26]] }; // 组员站在组长右手边（米，往右、往前）
 const 滑多久 = 0.52;                                  // 有人来了走了，地和人平着滑过去
 const 蹦 = { 高: 0.5, 歇: 0.1 };
@@ -115,14 +116,18 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
 
   // —— 一类一块地 ——
   const 块们 = new Map(); // 类 → { el, 牌, 从, 到, x, y, 宽, 高 }
-  function 造块(类) {
+  function 造块() {
     const el = document.createElement('div'); el.className = 'field'; 地层.append(el);
-    const 牌 = 类.quiet ? null : 造圆牌(类.name); if (牌) 牌层.append(牌.el);
-    return { 类, el, 牌, x: 0, y: 0, 宽: 0, 高: 0, 牌x: 0, 牌y: 0, 从: null, 到: null };
+    return { el, 牌: null, x: 0, y: 0, 宽: 0, 高: 0, 牌x: 0, 牌y: 0, 从: null, 到: null };
+  }
+  const 送走 = (...们) => { for (const el of 们) el.classList.add('bye'); setTimeout(() => 们.forEach((el) => el.remove()), 300); };
+  function 配圆牌(b, 类) { // 分了类的都走光了、只剩「没分类」：圆牌收掉；有分了类的来了，再放回来
+    if (!!b.牌 === !类.quiet) return;
+    if (b.牌) { 送走(b.牌.el); b.牌 = null; } else { b.牌 = 造圆牌(类.name); b.牌新 = true; 牌层.append(b.牌.el); }
   }
 
   // —— 排：照排位.js 算好的摆。slide：平着滑过去；不滑就直接到位（窗口在变大小，或者刚打开） ——
-  let 位 = null, 滑着 = 1, 台y = 0, 台从 = 0, 台到 = 0, 米 = 84, 滚 = 0, 能滚 = 0;
+  let 位 = null, 滑着 = 1, 台y = 0, 台从 = 0, 台到 = 0, 米 = 84, 滚 = 0, 能滚 = 0, 小半 = 小牌 / 2;
   const 名样 = (密, 省) => { 牌层.toggleAttribute('data-dense', 密); 牌层.toggleAttribute('data-bare', 省); };
   const 量名 = () => { // 每张名字牌写全了多宽：平时、小一号、小一号还不写做完几项（排位.js 的 名宽）
     牌层.toggleAttribute('data-full', true);
@@ -139,10 +144,12 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
     能滚 = Math.max(0, 位.总 - 位.有); 滚 = Math.min(滚, 能滚); host.toggleAttribute('data-roll', 能滚 > 0);
     const 滑动 = slide && 镜.好了 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     滑着 = 滑动 ? 0 : 1; 台从 = 滑动 ? 台y + 滚 : 位.台.y; 台到 = 位.台.y; 米 = 位.米;
+    小半 = Math.round((小牌 / 2) * Math.min(1, Math.max(0.7, (米 * 位.缩) / 75))); host.style.setProperty('--mini', 小半 / (小牌 / 2));
     名样(位.密, 位.省);
     for (const b of 位.块) {
       const k = 块们.get(b.类), 到 = { x: b.x, y: b.y, 宽: b.宽, 高: b.高, 牌x: b.牌?.x ?? 0, 牌y: b.牌?.y ?? 0 };
-      k.从 = 滑动 && k.到 ? { x: k.x, y: k.y, 宽: k.宽, 高: k.高, 牌x: k.牌x, 牌y: k.牌y } : 到; k.到 = 到;
+      k.从 = 滑动 && k.到 ? { x: k.x, y: k.y, 宽: k.宽, 高: k.高, 牌x: k.牌新 ? 到.牌x : k.牌x, 牌y: k.牌新 ? 到.牌y : k.牌y } : 到;
+      k.到 = 到; k.牌新 = false;
       if (k.牌) k.牌.大 = 位.牌大;
       for (const 座 of b.座) {
         const s = 座of(座.id), 新 = { x: 座.x, y: 座.y, 名y: 座.名y };
@@ -167,6 +174,7 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
   function 挪() {
     const k = 滑(滑着), 宽 = host.clientWidth, 高 = host.clientHeight;
     台y = 混(台从, 台到, k) - 滚;
+    host.style.setProperty('--up', `${Math.min(顶带, 滚 - 淡)}px`); host.style.setProperty('--down', `${Math.min(0, 能滚 - 滚 - 淡)}px`); // 滚到头就全露出来（n.css）
     Object.assign(camera, { left: -宽 / 2 / 米, right: 宽 / 2 / 米, top: 台y / 米, bottom: -(高 - 台y) / 米 });
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     for (const b of 块们.values()) {
@@ -250,7 +258,10 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
       if (!f.badge.visible) continue;
       // 组长头顶的牌子不看各人多高，同一排挂在一条线上（阵列要齐）；它挂在小人身上，蹦起来自己会跟着。组员的贴着头的右上角
       f.badge.position.y = (f.lead ? (头 * s.缩 * 米 + 牌隔) / (大 * 米) : 冠(f) * f.squash.scale.y) / 侧;
-      if (!f.lead) { const r = girth(f)[0] * 大 * 米; f.badge.center.set(0.5 - (0.7 * r) / 小牌, 0.5 - (0.3 * r) / 小牌); }
+      if (f.lead) continue;
+      const r = girth(f)[0] * 大 * 米, 眼 = Math.max(0.97 * r, 0.72 * 冠(f) * 大 * 米); // 眼：他转到最右边时，眼睛离头顶最近多少（各种身子都量过）
+      const 下 = Math.min(0.3 * r, 眼 - 小半 - 3); // 人小到牌子会碰着眼睛，就往角外让；平常不动
+      f.badge.center.set(0.5 - (0.7 * r + 0.9 * (0.3 * r - 下)) / 小牌, 0.5 - 下 / 小牌);
     }
   });
 
@@ -302,12 +313,8 @@ export function createMeeting(host, model, { onPick, say = () => null, 顶 = 36,
   // —— 在工作的组变了：地和人平着滑到新位置，新来的从自己座位的门里冒出来，走了的沉下去；换了类的从旧座位传到新座位 ——
   function syncRoster(first = false) {
     const 有人的 = model.lines.filter((l) => model.groups.some((g) => g.line === l.id));
-    for (const [id, b] of 块们) if (!有人的.some((l) => l.id === id)) {
-      const 们 = [b.el, b.牌?.el].filter(Boolean);
-      for (const el of 们) el.classList.add('bye');
-      setTimeout(() => 们.forEach((el) => el.remove()), 300); 块们.delete(id);
-    }
-    for (const l of 有人的) if (!块们.has(l.id)) 块们.set(l.id, 造块(l));
+    for (const [id, b] of 块们) if (!有人的.some((l) => l.id === id)) { 送走(...[b.el, b.牌?.el].filter(Boolean)); 块们.delete(id); }
+    for (const l of 有人的) { if (!块们.has(l.id)) 块们.set(l.id, 造块()); 配圆牌(块们.get(l.id), l); }
     if (speaker && !model.groups.some((g) => g.id === speaker)) { speaker = null; 台要.set(墨); }
     for (const s of [...seats]) if (!model.groups.some((g) => g.id === s.g.id)) 收座(s);
     const 新来 = [], 先后 = 有人的.flatMap((l) => model.groups.filter((g) => g.line === l.id)); // 从上到下、从左到右

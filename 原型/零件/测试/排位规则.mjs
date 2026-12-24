@@ -46,11 +46,11 @@ for (const [窗, 大小] of Object.entries(窗们)) for (const 各几个 of 分�
       要(s.x - s.名宽 / 2 - r[k - 1].x - r[k - 1].名宽 / 2 >= 3, `${这回}：${r[k - 1].id} 和 ${s.id} 的名字牌碰上了`);
     }
   });
-  // 上下几块，圆牌和一列列的人都对得齐；两块并排的，那道缝上下也对得齐
+  // 上下几块，圆牌和一列列的人都在同一条竖线上，一个像素不差；两块并排的，那道缝上下也对得齐
   for (const 列 of Map.groupBy(p.块, (b) => b.x).values()) {
-    const 头一列 = 列[0].座[0].x;
-    const 在列上 = (s) => { const n = (s.x - 头一列) / p.格; return Math.abs(n - Math.round(n)) * p.格 <= 2; };
-    要(列.every((b) => b.牌.x === 列[0].牌.x && b.座.every(在列上)), `${这回}：上下几块的列没对齐`);
+    const 线 = []; // 第几个站在哪条竖线上
+    const 在线上 = (r) => r.every((s, k) => s.x === (线[k] ??= s.x));
+    要(列.every((b) => b.牌.x === 列[0].牌.x && [...Map.groupBy(b.座, (s) => s.y).values()].every(在线上)), `${这回}：上下几块的列没对齐`);
   }
   要(new Set(p.块.filter((b) => b.宽 < 宽 * 0.8 && p.几列 === 2).map((b) => b.x)).size <= 2, `${这回}：并排的那道缝没对齐`);
 }
