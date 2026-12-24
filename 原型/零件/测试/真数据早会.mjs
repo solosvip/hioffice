@@ -55,6 +55,14 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
   const body = await 字(f);
   eq(banned.filter((w) => body.includes(w)), [], '画面上没有猜出来的状态、工时和示例内容');
   await 拍('1-进来');
+  const 环 = await f.evaluate(() => {
+    const i = document.body.appendChild(document.createElement('i'));
+    i.style.color = 'var(--st-waiting)';
+    const 橙色 = getComputedStyle(i).color, 段 = document.querySelector('.side .card[data-id="相册"] .ring circle[data-s="you"]');
+    i.remove();
+    return 段 ? getComputedStyle(段).stroke === 橙色 : '卡片的环上没有等你那一段';
+  });
+  eq(环, true, '卡片上的环：等你的那一段是橙的');
 
   await 点开(f, '相册'); // 点一组看项目看板
   await 停稳();
@@ -70,10 +78,9 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
       i.remove();
       return v;
     };
-    return [c(行.querySelector('.pb-r')).color === 色('--ink-heed'), document.querySelector('.side .track i[data-s="you"]') !== null,
-      c(document.querySelector('.side .card[data-id="相册"] .ring circle[data-s="you"]') ?? document.body).stroke === 色('--st-waiting')];
+    return [c(行.querySelector('.pb-r')).color === 色('--ink-heed'), document.querySelector('.side .track i[data-s="you"]') !== null];
   });
-  eq(橙, [true, true, true], '等你的那段是橙的：行尾的字、分段进度条、卡片上的环');
+  eq(橙, [true, true], '等你的那段是橙的：行尾的字、分段进度条');
   const 快满 = 样例();
   Object.assign(快满.组.find((g) => g.名 === '相册').总计划[1], { 问答态: '在做', 等你: 0, 做完: 38, 一共: 39 });
   await 推(快满);
@@ -94,7 +101,6 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
   }, 图);
   check(浅 >= 4.5, '快做完的那一格也留得出一截浅色（至少 6 像素）', `${浅}`);
   await 推(样例());
-  await 点开(f, '相册');
   await 停稳();
   const board = await f.evaluate(() => {
     const count = (q) => document.querySelectorAll(`.side ${q}`).length, go = document.querySelector('.side .pb-go');
@@ -103,6 +109,14 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
       go: go.textContent.trim(), href: decodeURIComponent(go.getAttribute('href')), target: go.target,
     };
   });
+  const 长话 = 样例();
+  长话.组.find((g) => g.名 === '相册').定过的事[0].话 = `${'导出照片时要不要顺手带上拍摄地点和时间：'.repeat(4)}选了「都带上」`;
+  await 推(长话);
+  await 停稳();
+  const 定 = await f.evaluate(() => [...document.querySelectorAll('.side .pb-dec li span')].map((s) => [s.offsetHeight, s.title === s.textContent])[0]);
+  check(定[0] <= 42 && 定[1], '「最近定过的事」一条最多两行，停上去看全', `${定}`);
+  await 推(样例());
+  await 停稳();
   eq(board, { waits: 2, risk: 1, people: 4, decided: 1, recent: 3, go: '去 3F 看看 →', href: '../../../办公楼/office.html#相册', target: '_top' },
     '项目看板：两件在等你（一件高危）、四个人、定过的事、最近做好的、去那一层楼在最外层打开');
   eq((await 现在(f)).speaker, '相册', '点哪组哪组上台');

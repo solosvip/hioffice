@@ -149,7 +149,8 @@ function detail(model, g, expanded, ways) {
   const part = (p) => (p.st === 'done' ? '' : ` style="--p:${(p.step / p.steps).toFixed(3)}"`); // 做到几分之几
   const track = g.plan.map((p) => `<i data-s="${stOf(p)}"${part(p)}></i>`).join('');
   const sec = (id, name, n, body) => `<section class="pb-sec" data-key="${id}" data-sec="${id}">${head(name, n)}${body}</section>`;
-  const decided = g.decided.map((d) => `<li data-key="${d.号}"><time>${day(d.时间, { clock: true })}</time><span>${esc(d.话)}</span></li>`).join('');
+  const decided = g.decided.map((d) => `<li data-key="${d.号}"><time>${day(d.时间, { clock: true })}</time>
+    <span title="${esc(d.话)}">${esc(d.话)}</span></li>`).join('');
   const recent = g.recent.map((r) => `<li class="pb-row pb-news" data-key="${esc(r.t)}"><span class="pb-mk"><i></i></span>
     <span class="pb-tx"><span>${esc(r.t)}</span></span><span class="pb-r">${day(r.at)}</span></li>`).join('');
   const progress = `<div class="pb-prog"><span>总计划</span><span><b>${done}</b> / ${g.plan.length} 项做完</span></div>

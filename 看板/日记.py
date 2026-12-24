@@ -15,7 +15,7 @@ import hashlib
 import json
 
 from 北京时间 import 日, 零点
-from 快照 import 答过
+from 快照 import 人话, 答过
 
 几天 = 14
 
@@ -40,7 +40,7 @@ def _等着的(x):
 
 def _答了的(x):
     果 = x.get('结果')
-    return {'号': x['号'], '项目': x['项目'], '名': x['窗口'], '问': x['标题'], '答': x['摘要'], '话': 果['话'] if 果 else None,
+    return {'号': x['号'], '项目': x['项目'], '名': x['窗口'], '问': x['标题'], '答': 人话(x['摘要']), '话': 果['话'] if 果 else None,
             '问于': 问于(x['号'], x['时间']), '答于': x['时间'], '做完于': max(果['时间'], x['时间']) if 果 else None}
 
 

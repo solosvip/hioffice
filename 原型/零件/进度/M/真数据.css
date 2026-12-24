@@ -167,7 +167,7 @@
 .side .c-dots .dot[data-status="duty"] { background: none; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
 .side .c-dots em { font: 600 var(--text-label-md)/16px var(--font-num); color: var(--ink-3); }
 .side .pb-dec li { grid-template-columns: 44px minmax(0, 1fr); padding: var(--pb-sp-1) var(--pb-sp-3); }
-.side .pb-dec li span { overflow-wrap: anywhere; }
+.side .pb-dec li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .side .pb-news .pb-tx { overflow-wrap: anywhere; }
 
 /* —— 连不上、还没接上、没人在岗 —— */

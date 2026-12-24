@@ -6,7 +6,7 @@ export const 忙闲段 = (on, same) => ({
   // —— 忙闲：这一层和各块的字照真状态写，没有的那种不露 ——
   忙闲怎么写: on(async ({ page, check, open, wait, crewNow, frames, text, push, group }) => {
     await open('相册');
-    await check(await text('#stats') === '5 等你 2 在忙 1 刚忙完 1 闲着 1 停住', '顶上数的是人：一个人只算一处，几样加起来是总人数', await text('#stats'));
+    await check(await text('#stats') === '5 等你 2 在忙 1 停住 1 刚忙完 1 闲着', '顶上数的是人：一个人只算一处，几样加起来是总人数', await text('#stats'));
     // 一行：项目名、几件等你（小圆牌，没有就不写）、几分之几或几个人
     const floors = await page.$$eval('[data-sec="floors"] .floor', (l) => l.map((f) => {
       const pip = f.querySelector('.pip')?.textContent ?? '-';
@@ -100,7 +100,7 @@ export const 忙闲段 = (on, same) => ({
   }, { snap: 忙闲样例() }),
 
   // —— 总计划：问答台上在等你的那段写「等你 N 件」、画橙色，和它的「进度」一个样 ——
-  总计划等你的段: on(async ({ page, check, open, text }) => {
+  总计划等你的段: on(async ({ page, check, open, text, push, group, wait }) => {
     await open('相册');
     await check((await text('.pl-now')) === '现在：第 2 项 找得到 · 等你 1 件', '底下那条写「等你 N 件」', await text('.pl-now'));
     await page.click('.plan-bar');
@@ -121,6 +121,11 @@ export const 忙闲段 = (on, same) => ({
     await check(same(橙, [true, true, true]), '小圆点、进度条那一格、那一行的件数都是橙的', `${橙}`);
     const 大屏 = await page.evaluate(() => window.__画过的字.filter((x) => /找得到|件|^\d+\/\d+\|/.test(x)));
     await check(大屏.includes('等你 1 件|#f4a21f') && !大屏.some((x) => x.startsWith('1/3|')), '3D 里那块大屏也写「等你 N 件」、橙色', 大屏.join(' '));
+    group('相册').定过的事[0].话 = `${'导出照片时要不要顺手带上拍摄地点和时间：'.repeat(4)}选了「都带上」`;
+    push();
+    await wait(() => document.querySelector('.pl-decided li span')?.title.includes('都带上'));
+    const 定 = await page.$eval('.pl-decided li span', (s) => [s.offsetHeight, s.title === s.textContent]);
+    await check(定[0] <= 42 && 定[1], '定过的事一条最多两行，停上去看全', `${定}`);
   }, {
     snap: 忙闲样例(),
     before: (page) => page.addInitScript(() => { // 大屏是画在画布上的字：记下画过什么、什么颜色

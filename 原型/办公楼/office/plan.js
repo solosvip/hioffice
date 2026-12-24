@@ -63,7 +63,8 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
               <span><b>${esc(m.name)}</b> ${m.ask?.permit ? '要你确认' : '等你定'}<small>${esc(m.doing)}</small></span>
               <button class="go" data-look data-floor="${esc(floorId)}" data-name="${esc(m.name)}">查看</button></div>`).join('')}
           ${it.decisions.length ? `<p class="pl-sub">定过的事</p><ul class="pl-dec">${it.decisions.map((d) => `
-            <li><time>${clock(d.at)}</time><span>${esc(d.text)}${d.to ? `<small> · 回给 ${esc(d.to)}</small>` : ''}</span></li>`).join('')}</ul>` : ''}
+            <li><time>${clock(d.at)}</time><span title="${esc(d.text)}">${esc(d.text)}${
+              d.to ? `<small> · 回给 ${esc(d.to)}</small>` : ''}</span></li>`).join('')}</ul>` : ''}
         </div>` : '';
       return `
         <li class="pl-item" data-s="${look(it)}" data-open="${isOpen && !!detail}">
@@ -80,7 +81,7 @@ export function setupPlan({ board, bounds, onLook, onShow }) {
 
     // 定过的事不分项（真数据）：排在各项后面
     const decided = plan.decided?.length ? `<li class="pl-decided"><p class="pl-sub">定过的事</p><ul class="pl-dec">${plan.decided.map((d) => `
-      <li><time>${esc(d.time)}</time><span>${esc(d.text)}</span></li>`).join('')}</ul></li>` : '';
+      <li><time>${esc(d.time)}</time><span title="${esc(d.text)}">${esc(d.text)}</span></li>`).join('')}</ul></li>` : '';
     const where = [f.label, plan.title === f.name ? '' : f.name].filter(Boolean).join(' '); // 计划名就是项目名时不写两遍
 
     paint(`

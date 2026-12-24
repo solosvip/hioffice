@@ -112,6 +112,8 @@ body.ask-open .plan { display: none; }
 .pl-decided .pl-sub { margin: 0 0 4px; }
 .pl-dec time { flex: none; width: 40px; font-size: var(--text-body-sm); line-height: 20px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .pl-dec small { color: var(--ink-3); }
+/* 一条最多两行，停上去看全 */
+.pl-dec li span { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 
 /* 手机：贴在底部抽屉上面；抽屉拉开时让开 */
 @media (max-width: 760px) {
