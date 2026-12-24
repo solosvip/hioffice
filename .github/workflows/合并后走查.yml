@@ -1,7 +1,7 @@
 # 只有 Mac 上跑得了的三样，合进 main 以后在 GitHub 的 Mac 机器上跑：外壳的规则测试、真的往系统里装一件到点的活等它跑起来、翻 Rex 标签的系统脚本真跑一遍（和外壳同一台，同时走）、
 # 在 Mac 应用自己的网页内核里真的点一遍（3D 真画出来）。
 # 不挡合并：Mac 机器只有五台，和别的项目共用，常要排队好几分钟；别的检查都在 Linux 上，见 检查.yml。
-# 没过会在提交旁边标红，截图留 3 天。合并前就想跑：python3 工具/云上跑.py 走查内核
+# 没过会在提交旁边标红。合并前就想跑、想看样子：python3 工具/云上跑.py 走查内核。没过的、手动叫的，截图留 3 天。
 name: 合并后走查
 
 on:
@@ -27,15 +27,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.parts || '["外壳","走查内核","走查内核两版"]') }}
+        part: ${{ fromJSON(inputs.parts || '["外壳","走查内核","走查内核两版","走查内核设置"]') }}
     runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: 跑检查
         run: bash 工具/跑检查.sh ${{ matrix.part }}
-      - name: 没过就把截图留下来看
-        if: failure() && startsWith(matrix.part, '走查')
+      - name: 没过的、手动叫的，把截图留下来看
+        if: ${{ !cancelled() && startsWith(matrix.part, '走查') && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v4
         with:
           name: 截图-${{ matrix.part }}
