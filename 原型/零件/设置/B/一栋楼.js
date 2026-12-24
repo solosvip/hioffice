@@ -17,9 +17,9 @@ const 静 = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function 一栋楼({ 本, 左, 冒, 等 = false }) {
   左.innerHTML = `<div class="yard"><div class="view"></div><div class="site"><div class="wall" aria-hidden="true"></div>
-    <div class="front"><i class="spot"></i><div class="nos"></div><div class="rooms"></div><div class="signs"></div>
+    <div class="front"><i class="spot"></i><div class="nos"></div><div class="rooms"></div>
     <button class="plus" aria-label="加一类"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>加一类</span></button>
-    <p class="hint">抓起小人换扇窗：上下是楼层，左右是分类</p></div></div></div>`;
+    <p class="hint">抓起小人换扇窗：上下是楼层，左右是分类</p></div></div></div><div class="signs"></div>`;
   const 找 = (x) => 左.querySelector(x), 院 = 找('.yard'), 场地 = 找('.site'), 墙 = 找('.wall'), 加 = 找('.plus');
   const 楼 = 盖楼(找('.view'), { 等 });
   左.classList.toggle('in', !等);
@@ -92,7 +92,7 @@ export function 一栋楼({ 本, 左, 冒, 等 = false }) {
       const el = 留(找('.signs'), `牌${类}`, () => 造(附 ? `<div class="sign rest"><span>${没分类}</span><small></small></div>`
         : `<div class="sign" data-kind="${esc(类)}"><button class="kd" aria-label="${esc(类)}，改名">${esc(类)}</button><small></small>
           <button class="x" data-nodrag aria-label="删掉「${esc(类)}」">${叉}</button></div>`));
-      const 低 = 附 && 法.总高 <= 左.clientHeight ? 51 : 67; // 附楼的牌子搁在屋顶上；楼要滚的时候招牌都停在窗口顶上，就排成一行
+      const 低 = 附 && 法.总高 <= 左.clientHeight ? 51 : 67; // 附楼的牌子搁在屋顶上；楼要滚的时候招牌停在窗口顶上不动，就排成一行
       Object.assign(el.style, { left: `${(a + b) / 2}px`, top: `${顶 - 低}px`, maxWidth: `${法.列宽 - 8}px` });
       el.querySelector('small').textContent = 数 || '';
     }
@@ -132,7 +132,10 @@ export function 一栋楼({ 本, 左, 冒, 等 = false }) {
     重排(true); 卡.摆();
     if (!滚过) 院.scrollTop = 1e6; // 比窗口高的楼，一上来先看底下几层
   }).observe(左);
-  院.addEventListener('scroll', () => 楼.滚(院.scrollTop));
+  院.addEventListener('scroll', () => {
+    楼.滚(院.scrollTop);
+    院.style.setProperty('--veil', Math.min(1, 院.scrollTop / 64)); // 滚上去的楼层，到招牌那儿就淡掉
+  });
   // 自己滚：浏览器自带的滚动，字先动、3D 晚一拍，看着会抖
   院.addEventListener('wheel', (e) => { e.preventDefault(); 滚过 = true; 院.scrollTop += e.deltaY; }, { passive: false });
 

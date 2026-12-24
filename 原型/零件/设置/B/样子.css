@@ -6,15 +6,21 @@
 html, body { height: 100%; min-height: 0; overflow: hidden; }
 [data-in], [data-in] body { background: none; }
 #left { position: fixed; inset: 0; }
-.yard { position: absolute; inset: 0; overflow: hidden; }
+.yard {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(rgb(0 0 0 / calc(1 - var(--veil, 0))) 48px, #000 96px); /* 令牌例外：这是遮罩的深浅，不是颜色 */
+  mask-image: linear-gradient(rgb(0 0 0 / calc(1 - var(--veil, 0))) 48px, #000 96px); /* 令牌例外：同上 */
+}
 .view { position: sticky; top: 0; height: 100%; }
 .in .view { animation: rise 520ms var(--ease-move); }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 .site { position: absolute; top: 0; left: 0; overflow: clip; width: 100%; } /* 后墙那层会跟着镜头挪，挪出去的别撑大要滚的长度 */
 .wall { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
 .front { position: absolute; inset: 0; }
-.front :is(.nos, .rooms, .signs) > *, .wall > * { position: absolute; }
-.signs { position: sticky; z-index: 2; top: 0; height: 0; } /* 窗口矮、楼要滚的时候，招牌留在顶上 */
+.front :is(.nos, .rooms) > *, .wall > *, .signs > * { position: absolute; }
+.signs { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; height: 0; } /* 不跟着楼滚：窗口矮的时候招牌留在顶上 */
 
 /* 后墙上的名字。放不下就折成两行（在哪断是 格.js 算的，写成换行）；有哪个折两行还放不下，整栋楼一起小一号（data-slim）。字号、行高改了，格.js 开头跟着改 */
 .nm { display: flex; flex-direction: column; justify-content: center; margin: 0; white-space: pre; transition: opacity 180ms; }
@@ -116,7 +122,7 @@ html, body { height: 100%; min-height: 0; overflow: hidden; }
   transition-property: opacity, background, color;
 }
 .plus::after { content: ''; position: absolute; inset: 0 -8px; } /* 窄的时候也好点 */
-.plus span { position: sticky; top: 20px; display: grid; justify-items: center; gap: 8px; width: 12px; margin: 0 auto; }
+.plus span { position: sticky; top: 112px; display: grid; justify-items: center; gap: 8px; width: 12px; margin: 0 auto; }
 .plus svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .plus:is(:hover, :focus-visible) { background: var(--fill); color: var(--ink); opacity: 1; }
 .plus:focus-visible { outline: 2px solid var(--st-done); outline-offset: 2px; }
