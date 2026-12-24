@@ -1,8 +1,8 @@
 /* D 今天的班次：白的是河，右头接一块深色发车牌 */
 @import './票.css';
-/* 顶上一行：名字在左，「任务｜脚本」在右 */
-.top { flex-wrap: nowrap; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.sum { margin-bottom: 16px; color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
+/* 换边时那句话跟着换，所以它站在下面那一层里；尺寸和 题头.css 的一样 */
+.top { margin-bottom: 8px; }
+.sum { min-height: 20px; margin-bottom: 16px; color: var(--ink-3); font-size: var(--text-body-md); line-height: 20px; }
 .sum .bit { display: inline-block; } /* 那句总结里的一截：不从中间断开（写法.js 的 断句） */
 /* 换边：旧的一层和新的叠在同一格里，一个淡出一个淡入，和白片滑过去同一下 */
 .stage { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -145,7 +145,7 @@
 .eg:is(:hover, :focus-within) .who h3 { color: var(--ink); }
 .eg:is(:hover, :focus-within) .who .kind { color: var(--ink-2); }
 .eg:is(:hover, :focus-within) .flap i { color: var(--white); }
-.hint { margin: 12px 20px 0; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
+.hint { margin-top: 12px; color: var(--ink-3); font-size: var(--text-body-sm); line-height: 16px; }
 .embed body { min-height: 0; }
 @media (max-width: 1000px) {
   .river { --board: 200px; --pad: 16px; }
@@ -176,6 +176,5 @@
   .bus li { padding: 12px; }
   .river ol .row.eg { min-height: 96px; padding-top: 0; }
   .eg .past, .eg .day { margin-top: 8px; } /* 那句话常是两行：河那一排往下让 8，往上冒头的「现在」那条线才戳不进字里 */
-  .hint { margin: 12px 16px 0; }
 }
 .still .run, .still .flap i { animation: none; }

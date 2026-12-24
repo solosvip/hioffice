@@ -116,7 +116,12 @@
 }
 @media (max-width: 560px) {
   .axis span:nth-child(even), .axis span:last-of-type { display: none; }
-  .track { height: 92px; }
+  /* 毛病一行，原因另起一行、最多两行；格子跟着字长高 */
+  .track { height: auto; }
+  .track .span { position: relative; inset: 0; margin-right: var(--after); padding: 44px 0 8px; }
+  .say { position: static; }
   .say::before { content: none; }
-  .say .what { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; } /* 折成两行时匀着折，不剩一个字单独掉下去 */
+  .say .what { white-space: normal; }
+  .what b { display: block; overflow: hidden; margin-right: 0; text-overflow: ellipsis; white-space: nowrap; }
+  .what span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; } /* 匀着折，不剩一个字单独掉下去 */
 }

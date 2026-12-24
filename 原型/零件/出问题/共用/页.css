@@ -1,8 +1,6 @@
 /* 三个出问题方案共用的：一样毛病的几行字、复制按钮 */
 @import '../../共用/题头.css';
-.top { align-items: center; min-height: 36px; }
 .sum { word-break: keep-all; } /* 只在标点后面换行，数不和名字分家 */
-.demo { margin-left: auto; }
 h3 { font-size: var(--text-title-md); font-weight: 600; line-height: 20px; }
 h3 b { margin-left: 8px; color: var(--ink-heed); font-weight: 600; }
 [data-s="bad"] h3 b { color: var(--color-error-strong); }
