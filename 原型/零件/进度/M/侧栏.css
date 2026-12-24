@@ -228,12 +228,14 @@
 .side .c-name b { font-size: var(--text-title-md); font-weight: 650; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side .c-ring { grid-area: ring; position: relative; display: grid; place-items: center; }
 .side .c-ring svg { width: 40px; height: 40px; }
-.side .ring circle { fill: none; stroke-width: 6; stroke: var(--f-ring-todo); stroke-linecap: round; transition: stroke 0.4s; }
+.side .ring circle { fill: none; stroke-width: 4; stroke: var(--f-ring-todo); transition: stroke 0.4s; }
 .side .ring circle[data-s="done"] { stroke: var(--st-working); }
 .side .ring circle[data-s="doing"] { stroke: var(--st-doing); }
 .side .card[data-state="stall"] .ring circle[data-s="doing"] { stroke: var(--gs-stall); }
 .side .ring-n { position: absolute; font-size: 9px; color: var(--ink-3); font-variant-numeric: tabular-nums; } /* 令牌例外：圆环里的几分之几 */
 .side .ring-n b { font-size: var(--text-body-sm); color: var(--ink); }
+.side .ring-n[data-wide] { font-size: 8px; letter-spacing: -0.4px; } /* 令牌例外：两位数比两位数，环里只放得下这么大 */
+.side .ring-n[data-wide] b { font-size: 9px; } /* 令牌例外：同上 */
 .side .c-now { grid-area: now; align-self: start; min-width: 0; }
 .side .c-now b { display: block; font-size: var(--text-body-sm); font-weight: 500; line-height: 16px; color: var(--ink-2); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }

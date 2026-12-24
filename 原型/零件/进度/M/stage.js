@@ -254,19 +254,42 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     const r = host.getBoundingClientRect(); // 不量画布：会场正变宽变窄时画布比会场大（见 铺）
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   };
-  host.addEventListener('pointermove', (e) => { pointerIn = true; 动到 = performance.now(); toNdc(e); ray.setFromCamera(ndc, camera); hoverAt(); });
-  host.addEventListener('pointerleave', () => { pointerIn = false; if (hovered) { hovered = null; host.style.cursor = ''; onHover?.(null); } });
-  let hovered = null;
+  let pointer = null, hovered = null, 认过 = 0; // pointer 指针停在视口的哪一点；认过 上一次重认指着谁是什么时候
+  host.addEventListener('pointermove', (e) => {
+    pointerIn = true; 动到 = performance.now(); pointer = e;
+    toNdc(e); ray.setFromCamera(ndc, camera); hoverAt(e.target);
+  });
+  host.addEventListener('pointerleave', () => { pointerIn = false; pointer = null; hover(null); });
   function hit() {
     const hits = ray.intersectObjects([...figs].map((f) => f.body), false);
     return hits.length ? [...figs].find((f) => f.body === hits[0].object) : null;
   }
-  function hoverAt() {
-    const f = hit();
+  // 指针底下是谁（el 是那一点最上面的网页元素）：点在头顶的牌子上算他本人；名字牌是看这一组的，不算哪个人
+  function whoAt(el) {
+    const badge = el.closest('.fig-badge');
+    if (badge) return [...figs].find((f) => f.badgeEl === badge) ?? null;
+    return el.closest('.seat') ? null : hit();
+  }
+  function hover(f) {
     if (f !== hovered) { hovered = f; host.style.cursor = f ? 'pointer' : ''; onHover?.(f); }
   }
+  const hoverAt = (el) => hover(whoAt(el));
+  // 手不动、人走开了（换座位、走上台）：隔一会儿重认一次，指着冒的小条、手指针、点下去永远是同一个人。
+  // 一秒十次就够，不用每帧：射线要和他身上几万个面一个个比
+  function recheck(t) {
+    if (!pointer || t - 认过 < 100) return;
+    认过 = t;
+    const el = document.elementFromPoint(pointer.clientX, pointer.clientY);
+    if (!el || !host.contains(el)) return hover(null); // 别的东西盖过来了
+    toNdc(pointer); ray.setFromCamera(ndc, camera); hoverAt(el);
+  }
   let onPick = null, onHover = null;
-  renderer.domElement.addEventListener('click', (e) => { toNdc(e); ray.setFromCamera(ndc, camera); const f = hit(); if (f) onPick?.(f); });
+  host.addEventListener('click', (e) => {
+    if (e.target !== renderer.domElement && !e.target.closest('.fig-badge')) return;
+    toNdc(e); ray.setFromCamera(ndc, camera);
+    const f = whoAt(e.target);
+    if (f) onPick?.(f);
+  });
   // 小人身体中心在屏幕上的位置（测试脚本拿来真点）
   const _s = new THREE.Vector3();
   function screenOf(f) {
@@ -301,9 +324,9 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     scene.traverseVisible((o) => {
       if (!o.isCSS2DObject) return;
       _p.setFromMatrixPosition(o.matrixWorld).project(camera);
-      在.push([o, ((_p.x + 1) / 2) * 宽, ((1 - _p.y) / 2) * 高]);
+      在.push([o, ((_p.x + 1) / 2) * 宽, ((1 - _p.y) / 2) * 高, o.renderOrder]);
     });
-    if (在.length === 挪过.length && 在.every(([o, x, y], i) => o === 挪过[i][0] && Math.hypot(x - 挪过[i][1], y - 挪过[i][2]) < 0.25)) return;
+    if (在.length === 挪过.length && 在.every(([o, x, y, 层], i) => o === 挪过[i][0] && 层 === 挪过[i][3] && Math.hypot(x - 挪过[i][1], y - 挪过[i][2]) < 0.25)) return;
     挪过 = 在;
     labels.render(scene, camera);
   }
@@ -316,6 +339,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
     const dt = Math.min(隔 === 更稀 ? 1 / 15 : 0.05, gap);
     resize(false);
     last = t;
+    recheck(t);
     for (const tw of tweens) {
       tw.t += dt * 1000;
       const k = Math.min(1, tw.t / tw.ms);
@@ -351,7 +375,7 @@ export function setupStage(host, { fov = 30, eye = [0, 3.2, 9], look = [0, 0.6, 
 
   return {
     THREE, scene, camera, renderer, target, setLight, make, remove, walkTo, walkVia, drop, grow, tween, screenOf, frame,
-    onFrame: (fn) => hooks.add(fn), dispose,
+    onFrame: (fn) => hooks.add(fn), dispose, hang: (el) => labels.domElement.append(el),
     set onPick(fn) { onPick = fn; }, set onHover(fn) { onHover = fn; },
     get figures() { return [...figs]; },
   };

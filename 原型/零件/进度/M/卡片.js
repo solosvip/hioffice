@@ -2,13 +2,15 @@
 // 中间大字是正在做的事，下面一句话说清为什么排在这一栏（在等你什么 / 停了多久 / 刚做完什么），最底下是这组的人。
 import { LINES, PERSON_STATE, doing, doneCount, lead, members, state, ago, dur, esc } from './侧栏数据.js';
 
-// 进度环：一项一段，段与段之间留一点缝
-export function ring(g, size = 56) {
-  const r = size / 2 - 5, C = 2 * Math.PI * r, n = g.plan.length, gap = n > 1 ? 3 : 0, seg = C / n - gap;
+// 进度环：一项一段。画的尺寸就是摆出来的尺寸（40）：线宽 4、半径 17，里面空 30，几分之几离环两边都有 3 像素以上。
+// 段与段之间留 2 像素的缝（两头切齐，圆头会把缝盖住）；段多了缝按比例收，段不会算成负的
+export function ring(g, size = 40) {
+  const r = size / 2 - 3, C = 2 * Math.PI * r, n = g.plan.length, gap = n > 1 ? Math.min(2, C / n / 3) : 0, seg = C / n - gap;
+  const 分子 = doneCount(g), 宽 = `${分子}/${n}`.length > 4; // 上下都是两位数：字收小一号，才不挤到环上
   const arcs = g.plan.map((it, i) => `<circle r="${r}" cx="${size / 2}" cy="${size / 2}" data-s="${it.s}"
       stroke-dasharray="${seg} ${C - seg}" stroke-dashoffset="${-(i * C) / n}"></circle>`).join('');
   return `<svg class="ring" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><g transform="rotate(-90 ${size / 2} ${size / 2})">${arcs}</g></svg>
-    <span class="ring-n"><b>${doneCount(g)}</b>/${n}</span>`;
+    <span class="ring-n"${宽 ? ' data-wide' : ''}><b>${分子}</b>/${n}</span>`;
 }
 
 function face(p) {
