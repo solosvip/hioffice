@@ -96,7 +96,7 @@ await 走几段({
     await 第二张.click(); await 到标准();
     const 那句 = await 第二张.locator('.tip strong').textContent();
     check(那句 === '今天做完 0 件', '换回标准，「动态」那张标签上的话跟着改了，不等下一份新数据', 那句);
-    await 第二张.click(); await 到极简();
+    await 第二张.click(); await 河.locator(`[data-show="${原}"]`).waitFor({ timeout: 30000 }); // 一条河都没有，等的是名字
     await 河.locator(`[data-show="${原}"]`).click();
     await 等到(河.locator('.lane'), 1);
     await 到头(p);

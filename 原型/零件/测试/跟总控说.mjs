@@ -348,7 +348,8 @@ const 答题时 = async ({ p, 会, 台上, check, 筒 }) => {
     await p.waitForFunction((要) => document.querySelector('.mic').hasAttribute('data-aside') === 要, 要开着题, { timeout: 5000 }).catch(() => {});
     await 停稳(p); 走.push(await 看());
   };
-  await 会.locator('#content .card .c-open').first().click(); // 侧栏头一段就是在等你的：点开就把那件事摆到左边
+  const 点查看 = () => 台上('(m.look(m.waits.order[0]), 1)'); // 顶上那一叠最前面那张的「查看」
+  await 点查看();
   await 等样(true);
   const 题 = await 会.locator('.answer').boundingBox(), 占着 = await 台上('!!m.answer.current');
   await p.keyboard.press('/'); await 停稳(p); 走.push((await 看()).startsWith('站在') ? '叫出来了' : '没出来');
@@ -358,7 +359,7 @@ const 答题时 = async ({ p, 会, 台上, check, 筒 }) => {
   await p.keyboard.press('Escape'); await 会.locator('#content[data-mode="all"]').waitFor();
   await p.setViewportSize({ width: 980, height: 1250 }); await 停稳(p);
   const 底下 = await 看();
-  await 会.locator('#content .card .c-open').first().click(); await 会.locator('.answer').waitFor(); await p.waitForTimeout(400); await 停稳(p);
+  await 点查看(); await 会.locator('.answer').waitFor(); await p.waitForTimeout(400); await 停稳(p);
   check(await 看() === 底下 && await 筒.isVisible(), '上下排时话筒站在标签那一条里，本来就不挡着：开着题也不动', `${底下} → ${await 看()}；题 ${JSON.stringify(题)}`);
 };
 
