@@ -6,7 +6,10 @@
     if (window !== top) return;
     window.会场 = () => document.querySelector('#scene iframe').contentDocument;
     window.长河 = () => 会场().querySelector('iframe[title="每个项目走到哪了"]')?.contentDocument;
-    window.标签们 = () => [...document.querySelectorAll('.tab')].filter((x) => getComputedStyle(x).visibility === 'visible').map((x) => x.dataset.id).join();
+    const 露着 = (e) => getComputedStyle(e).opacity === '1', 签 = () => [...document.querySelectorAll('.tab')];
+    window.标签们 = () => 签().map((x) => [...x.querySelectorAll('.name b')].filter(露着).map((b) => b.textContent).join('/')).join(); // 五张上写着什么
+    window.签在 = () => 签().map((x) => { const r = x.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); }).join(' ');
+    window.筒 = () => getComputedStyle(document.querySelector('.mic')).visibility;
     window.在看 = () => `${document.getElementById('mode').dataset.on} ${document.querySelector('.tab[aria-selected="true"]').dataset.id}`;
     window.左边 = () => {
       const 几个 = (选) => 会场().querySelectorAll(选).length;
@@ -24,17 +27,20 @@
   },
   步: [
     ['等到', () => document.querySelectorAll('.page.ready').length === 3],
-    ['按', '5'], ['等', 0.6], ['录', '点动态', ['点', () => document.getElementById('tab-动态')], 900],
+    ['按', '5'], ['等', 0.6], ['问', () => { window.原签 = 签在(); return `标签在 ${原签}`; }], ['录', '点动态', ['点', () => document.getElementById('tab-动态')], 900],
     ['该', '点「动态」：开关滑到极简，右边回「进行中」', () => 在看() === '极简 早会' || 在看()],
     ['该', '小人整个收走，只剩长河', () => /^画布 0，层 1，长河 [1-9]/.test(左边()) || 左边()],
-    ['该', '长河铺满，没被截', () => 看河()], ['该', '标签剩四张', () => 标签们() === '早会,用量,出问题,定时' || 标签们()],
+    ['该', '长河铺满，没被截', () => 看河()],
+    ['该', '第二张标签在原地换成「会场」', () => 标签们() === '进行中,会场,用量,出问题,定时' || 标签们()],
+    ['该', '五张标签一张没挪', () => 签在() === 原签 || 签在()],
     ['等', 0.6], ['拍', '极简'],
-    ['按', '2'], ['该', '按 2 翻到「用量」', () => document.querySelector('.tab[aria-selected="true"]').dataset.id === '用量'], ['等', 0.6], ['拍', '极简-用量'],
+    ['按', '3'], ['该', '按 3 翻到「用量」', () => document.querySelector('.tab[aria-selected="true"]').dataset.id === '用量'], ['等', 0.6], ['拍', '极简-用量'],
     ['按', 'Escape'], ['该', '按 Esc 回到「进行中」', () => document.querySelector('.tab[aria-selected="true"]').dataset.id === '早会'], ['等', 0.6],
     ['点', () => 会场().querySelector('#content .c-open')],
     ['该', '点在等你的一组，那件事直接打开', () => !!document.querySelector('#scene iframe').contentWindow.__m.answer?.current || '没打开'],
-    ['等', 0.8], ['拍', '极简-打开一件'],
+    ['该', '话筒沉到窗口底下，不压着它', () => 筒() === 'hidden' || 筒()], ['等', 0.8], ['拍', '极简-打开一件'],
     ['按', 'Escape'], ['该', 'Esc 关掉那件事', () => !document.querySelector('#scene iframe').contentWindow.__m.answer?.current || '还开着'],
+    ['该', '话筒又回来了', () => 筒() === 'visible' || 筒()],
     ['点', () => 长河().querySelectorAll('.lane .water')[1]],
     ['该', '点长河里的一条，右边换成那个项目', () => 会场().getElementById('content').dataset.mode === 'group' || 会场().getElementById('content').dataset.mode],
     ['问', () => { window.原来 = 几条(); return `${原来} 条河，藏头一条`; }],
@@ -50,7 +56,7 @@
     ['录', '拨回标准的样子', ['点', () => document.querySelector('#mode [data-mode="标准"]')], 1500],
     ['该', '拨回标准：小人回来，长河收走', () => 左边() === '画布 1，层 1，长河 0 条' || 左边()],
     ['该', '窗口拉窄又拉宽过，标签上的字还是竖着一列', () => [...document.querySelectorAll('.tab .name b')].every((b) => b.offsetWidth < 24) || '折成两列了'],
-    ['该', '五张标签都在', () => 标签们() === '早会,动态,用量,出问题,定时' || 标签们()],
+    ['该', '第二张标签又写「动态」', () => 标签们() === '进行中,动态,用量,出问题,定时' || 标签们()],
     ['该', '小人都站回来了', () => 会场().querySelectorAll('.seat').length >= 5 || `只有 ${会场().querySelectorAll('.seat').length} 组`], ['等', 1.5], ['拍', '拨回标准'],
     ['点', () => document.querySelector('#mode [data-mode="极简"]')],
     ['该', '拨开关也一样', () => (/^画布 0，层 1，长河 [1-9]/.test(左边()) && 在看() === '极简 早会') || `${左边()}；${在看()}`],

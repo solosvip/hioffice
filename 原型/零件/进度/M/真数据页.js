@@ -60,7 +60,8 @@ function layout({ w, h, side: own, lay, look }) {
 board.querySelector('.open-side').onclick = () => board.classList.toggle('side-open');
 
 // —— 点哪组看哪组 ——
-// 嵌在「我的办公室」里时，两件事告诉外面那一页（别处打开就没人听）：要看哪组了，右边翻着别的就翻回来；答掉一件了，标签上的件数跟着减
+// 嵌在「我的办公室」里时，三件事告诉外面那一页（别处打开就没人听）：要看哪组了，右边翻着别的就翻回来；答掉一件了，标签上的件数跟着减；
+// 答题面板开着没有，开着时底下的话筒让开，不压着「提交给 AI」那一排
 const tellOuter = (msg) => { if (window.self !== window.top) window.parent.postMessage(msg, '*'); };
 function show(id) { // 换了一组：上一组里写着的「没切成」不留到下回
   if (id !== side.current) for (const 名 of fromRow) jumps.forget(名);
@@ -100,7 +101,7 @@ function bounds() {
   return { left: r.left, right: r.right, top: (有叠 ? w.bottom : r.top + 28) + 8, bottom: r.bottom - 12 };
 }
 answer = await import('../../../办公楼/office/answer.js')
-  .then(({ setupAnswer }) => setupAnswer({ bounds, onSent, onClose: () => waits.opened(null) }))
+  .then(({ setupAnswer }) => setupAnswer({ bounds, onSent, onClose: () => waits.opened(null), onShow: (开) => tellOuter({ 早会: '答题', 开 }) }))
   .catch(() => null);
 function look(no) {
   const w = model.waits.find((x) => x.id === no);
