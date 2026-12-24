@@ -81,7 +81,7 @@ await 走几段({
   },
 
   全藏了: async (场) => {
-    const { p, 河, 等到, 到极简, check } = 场;
+    const { p, 河, 等到, 到极简, 到标准, check } = 场;
     await 到极简();
     const 看着 = () => 河.locator('.lane[data-on]').evaluateAll((们) => 们.map((x) => x.dataset.name).join());
     const 路 = async () => (await 河.locator('.route h3').innerText()).split('\n')[0];
@@ -92,8 +92,11 @@ await 走几段({
     const 话 = await 河.locator('.river').innerText(), 底 = await 量(河);
     check(话.includes('都藏起来了') && 原来.every((名) => 话.includes(名)) && !底.出 && 底.横 <= 0, '全藏了：不留一片白，说一句，名字都摆着', 话.replace(/\s+/g, ' '));
     check(!(await 河.locator('.route').isVisible()) && await 河.locator('.now, .axis').count() === 0, '没有河了，时间轴、竖线和底下的路线图也不留');
-    const 那句 = p.locator('#tab-动态 .tip strong');
-    check(await 那句.textContent() === '今天做完 0 件', '标准版「动态」那张标签上的话当场跟着改，不等下一份新数据', await 那句.textContent());
+    const 第二张 = p.locator('#tab-动态');
+    await 第二张.click(); await 到标准();
+    const 那句 = await 第二张.locator('.tip strong').textContent();
+    check(那句 === '今天做完 0 件', '换回标准，「动态」那张标签上的话跟着改了，不等下一份新数据', 那句);
+    await 第二张.click(); await 河.locator(`[data-show="${原}"]`).waitFor({ timeout: 30000 }); // 一条河都没有，等的是名字
     await 河.locator(`[data-show="${原}"]`).click();
     await 等到(河.locator('.lane'), 1);
     await 到头(p);

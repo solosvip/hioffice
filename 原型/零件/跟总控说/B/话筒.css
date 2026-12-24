@@ -12,12 +12,14 @@
   bottom: 16px;
   width: var(--mic-w, 232px);
   transform: translateX(-50%);
-  transition: width 280ms var(--ease-move), left var(--flip, 280ms) var(--ease-move), box-shadow 280ms;
+  transition: width 280ms var(--ease-move), left var(--flip, 280ms) var(--ease-move), box-shadow 280ms, transform 280ms var(--ease-move), visibility 0s;
 }
 .mic:is([data-s="忙"], [data-s="没开"], [data-s="断了"]) { width: var(--mic-w, 264px); }
 .mic[data-s="等准"] { width: var(--mic-w, 272px); }
 /* 点开以后，影子由整个壳来投：上面那张和底下这条之间不留影子，「由谁当」的单子也能越过这条线 */
 .mic[data-open] { width: var(--wide); border-radius: var(--radius-xl); box-shadow: var(--shadow-glass); }
+/* 让开：整颗沉到窗口底下（离底 16、高 52，小人和影子再高出一截），沉完了才真的没有 */
+.mic[data-aside]:not([data-open]) { visibility: hidden; transform: translate(-50%, 100px); transition-delay: 0s, 0s, 0s, 0s, 280ms; }
 
 .mic .dock {
   position: relative;

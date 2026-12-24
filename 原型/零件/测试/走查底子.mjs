@@ -143,7 +143,7 @@ export async function 走查(号, 头一份, 一遍, 参) {
 
 // 「我的办公室」里标准和极简换来换去用的几样：会、河 是早会和长河那两层；台上(式子) 在早会里算一句，m 是它那边给测试看的东西；
 //   等到(选, 几) 等到正好有几个，到时候还不是，就照实还回来现在几个；到极简()、到标准() 等新的画好、旧的收走；
-//   标签们() 看得见的是哪几张；翻在() 右边翻到哪一页；左边() 左边现在铺着什么；镜头停了() 会场的镜头滑到位、连着十帧没动
+//   标签们() 五张标签上这会儿写着什么；签在() 五张各站在哪，一像素都比；翻在() 右边翻到哪一页；左边() 左边现在铺着什么；镜头停了() 会场的镜头滑到位、连着十帧没动
 export function 两版(p) {
   const 会 = p.frameLocator(场框), 河 = 里面(p, '动态'), 模 = p.locator('#mode');
   const 等到 = async (选, 几, 多久 = 15000) => {
@@ -159,7 +159,9 @@ export function 两版(p) {
     在哪版: () => 模.getAttribute('data-on'),
     翻在: () => p.evaluate(() => window.__办公室.现),
     标签们: () => p.locator('#tabs .tab').evaluateAll((们) => (
-      们.filter((x) => getComputedStyle(x).visibility === 'visible').map((x) => x.id.slice(4)).join())),
+      们.map((x) => [...x.querySelectorAll('.name b')].filter((b) => getComputedStyle(b).opacity === '1').map((b) => b.textContent).join('/')).join())),
+    签在: () => p.locator('#tabs .tab').evaluateAll((们) => (
+      们.map((x) => { const r = x.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); }).join(' '))),
     到极简: () => 换好(河.locator('.lane').first()),
     到标准: () => 换好(会.locator('#people canvas')),
     镜头停了: () => p.locator(场框).evaluate((框) => new Promise((好) => {

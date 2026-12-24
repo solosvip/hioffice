@@ -29,7 +29,8 @@ async function 进来({ page, f, check, eq, 推, 停稳, 拍 }) {
     [0, 0, 0], '没有示例数据，没有演示按钮和「调一调」');
   const 整页 = await page.evaluate(() => {
     const 会 = document.querySelector('#scene iframe').getBoundingClientRect();
-    return [[...document.querySelectorAll('.tab b')].map((e) => e.textContent).join(), document.querySelectorAll('a').length,
+    const 签 = [...document.querySelectorAll('.tab b')].filter((e) => getComputedStyle(e).opacity === '1').map((e) => e.textContent).join();
+    return [签, document.querySelectorAll('a').length,
       会.width === innerWidth && 会.height === innerHeight, document.documentElement.scrollHeight <= innerHeight];
   });
   eq(整页, ['进行中,动态,用量,出问题,定时', 0, true, true], '我的办公室：早会铺满整窗，边上五张标签，不用往下滚，没有开发用的链接');

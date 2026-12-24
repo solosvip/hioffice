@@ -43,7 +43,7 @@ const 翻一圈 = (宽, 高) => [
       return !不行.length || `${不行.map((t) => t.dataset.id).join('、')} 出了窗口或被挡住`;
     };
     window.看字线 = () => { // 竖着排的标签名，一个个量字的正中：有没有件数都得在同一条竖线上
-      const 中 = [...document.querySelectorAll('.tab:not([data-away]) .name b')].map((b) => {
+      const 中 = [...document.querySelectorAll('.tab .name b')].map((b) => {
         const 围 = document.createRange();
         围.selectNodeContents(b);
         const r = 围.getBoundingClientRect();

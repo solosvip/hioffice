@@ -1,6 +1,6 @@
 // 「查看」：点开一件在等你的事，面板里直接答。题目是问答台自己的（经 看板/转接.py 嵌进来），提交照旧由问答台存、叫醒 AI。
 // 面板的样子、位置、开合照原来的 ask.js（用户定过）。对外约定见 .scratch/看板第一版/真数据接口.md：
-//   const answer = setupAnswer({ bounds, onSent, onClose });
+//   const answer = setupAnswer({ bounds, onSent, onClose, onShow });   onShow(开)：面板露出来了、收掉了各说一声
 //   answer.open(号, { 项目, 楼, 窗口 }) / answer.close() / answer.place() / answer.current
 // 开过的每件各留一张网页（切走、收起都不扔），填到一半的东西就不会丢；交掉、没了的才扔。
 import { answerPort } from './feed.js';
@@ -8,7 +8,7 @@ import { answerPort } from './feed.js';
 const 等多久 = 8000;   // 这么久没把题目摆出来，就说连不上
 const 草稿键 = (号) => `答题草稿·${号}`;   // 填到一半的替答题那一页留一份（为什么见 看板/答题/嵌入.js）
 
-export function setupAnswer({ bounds, onSent, onClose }) {
+export function setupAnswer({ bounds, onSent, onClose, onShow }) {
   const el = document.createElement('section');
   el.className = 'answer';
   el.hidden = true;
@@ -29,6 +29,8 @@ export function setupAnswer({ bounds, onSent, onClose }) {
 
   const 页们 = new Map();   // 事号 → { f, info, 好, 高, 大, 通, 坏, 完, 交了, 表, 收 }
   let cur = null, 走 = null;   // 走：最后一件交完、正在露脸要收的 { 号, 表 }
+  let 露着 = false;
+  const 报 = () => queueMicrotask(() => { if (露着 === !el.hidden) return; 露着 = !el.hidden; onShow?.(露着); });   // 收了又马上开的，不算收过
   const 源 = `${location.protocol}//${location.hostname}:${answerPort}`;
   const 发 = (页, 事) => { 页.f.contentWindow?.postMessage({ hioffice: '答题', 事 }, 源); };
 
@@ -108,6 +110,7 @@ export function setupAnswer({ bounds, onSent, onClose }) {
       void el.offsetWidth;
       el.classList.add('in');
       document.body.classList.add('ask-open');   // 和原来的「查看」一样：开着时手机上藏两栏、收起总计划
+      报();
     }
     el.classList.toggle('big', !!页?.大);
     if (页) {
@@ -130,6 +133,7 @@ export function setupAnswer({ bounds, onSent, onClose }) {
     const 还 = document.hasFocus() && el.contains(document.activeElement);
     放下(号);
     el.hidden = true;
+    报();
     if (还) window.focus();
     el.classList.remove('big', 'sized', 'leaving');
     head.querySelector('.answer-sent')?.remove();

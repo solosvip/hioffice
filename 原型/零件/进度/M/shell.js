@@ -52,7 +52,7 @@ export function mountShell({ title, model, onSize, tickMs = 7000, demo = true })
 
   // 嵌在「我的办公室」里时，四边各让出多少给浮着的面板、要不要自己的侧栏，由外面那一页说了算：
   // 网址带 ?inset=上,右,下,左&side=0&mic=1；之后要变，外面那一页 postMessage({ 早会: { inset: [上, 右, 下, 左], side: true, mic: true, show: true } })
-  // mic：窗口底下正中浮着随身话筒，飘字冒在它上面，会场那块要是能滚，底下多空一截（--foot）
+  // mic：窗口底下正中浮着随身话筒，飘字冒在它上面，会场那块要是能滚，滚到它上面为止（--foot）
   // show：侧栏里的字露不露（网址写 &show=0 是一上来就不露）。外面那一页翻到别的，就站在侧栏这块玻璃上：玻璃不动，字淡掉（侧栏.css）；
   //   这时按 Esc 先归外面，还没归到这一页（ownEsc）
   // lay：左右排还是上下排（版式.js），外面照整个窗口定；look：会场那块画什么（画法.js）
