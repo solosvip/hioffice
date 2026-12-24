@@ -10,8 +10,8 @@ import 快照  # noqa: E402
 分 = 60_000
 
 
-def 人(名, 项目, 在做='写代码', 工具='Claude Code', 改时=现在 - 5 * 分):
-    return {'名': 名, '项目': 项目, '工具': 工具, '在做': 在做, '改时': 改时}
+def 人(名, 项目, 在做='写代码', 工具='Claude Code', 改时=现在 - 5 * 分, 主控=False):
+    return {'名': 名, '项目': 项目, '工具': 工具, '在做': 在做, '主控': 主控, '改时': 改时}
 
 
 def 事(号, 项目, 窗口, 标题, 几分钟前, **别的):
@@ -82,8 +82,8 @@ class 组里的人(unittest.TestCase):
         self.assertEqual((甲['状态'], 甲['忙']), ('等你', False))
 
     def test_每组正好一个组长_登记里写主控的优先(self):
-        果 = 做(登记=[人('a', 'marble'), 人('b', 'marble', 在做='主控。看代码、合并')])
-        self.assertEqual([p['名'] for p in 组(果, 'marble')['人'] if p['组长']], ['b'])
+        果 = 做(登记=[人('a', 'marble'), 人('b', 'marble', 主控=True)])
+        self.assertEqual([(p['名'], p['组长'], p['主控']) for p in 组(果, 'marble')['人']], [('b', True, True), ('a', False, False)])
 
     def test_没有主控时_最近来问用户的那个当组长(self):
         果 = 做(登记=[人('a', 'marble'), 人('b', 'marble')], 待处理=[事('1', 'marble', 'b', '选哪个', 9)])
@@ -103,8 +103,8 @@ class 组里的人(unittest.TestCase):
     def test_别人写明是主控就换给他_他还写着主控时后来的主控不抢(self):
         甲 = 人('甲', 'marble', 改时=现在)
         一 = 做(登记=[甲, 人('乙', 'marble')])
-        二 = 做(一, 登记=[甲, 人('乙', 'marble', 在做='主控。合并')])
-        三 = 做(二, 登记=[{**甲, '在做': '主控。看代码'}, 人('乙', 'marble', 在做='主控。合并')])
+        二 = 做(一, 登记=[甲, 人('乙', 'marble', 主控=True)])
+        三 = 做(二, 登记=[{**甲, '主控': True}, 人('乙', 'marble', 主控=True)])
         self.assertEqual((长(一), 长(二), 长(三)), (['甲'], ['乙'], ['乙']))
 
     def test_没登记的窗口来问用户_也站在画面里(self):

@@ -284,6 +284,15 @@ class 在岗登记(底子):
         self.assertEqual((人['项目'], 人['工具'], 人['在做']), ('相册', 'Claude Code', '主控。合并分组'))
         self.assertAlmostEqual(人['改时'] / 1000, time.time(), delta=5)
 
+    def test_写明是主控的_写在名字后面的括号里_写在在做开头_都认(self):
+        """真的登记里两种写法都有；只认一种，画面上的组长就成了别人。"""
+        夹 = self.项目夹('相册')
+        for 名, 括, 在做 in (('甲', '（Claude Code，Opus 5.6，主控）', '等检查'), ('乙', '（Claude Code）', '主控。合并'),
+                         ('丙', '（Claude Code，Sonnet 5.6）', '等主控审'), ('丁', '', '交给主控了')):
+            self.写登记(名, f'名字：{名}{括}\n目录：{夹}\n在做：{在做}\n')
+        self.assertEqual({名: (p['主控'], p['工具']) for 名, p in self.登记().items()},
+                         {'甲': (True, 'Claude Code'), '乙': (True, 'Claude Code'), '丙': (False, 'Claude Code'), '丁': (False, '')})
+
     def test_目录全不在的_说出是哪几个_改好了就不说了(self):
         self.写登记('走丢的', '名字：走丢的\n目录：/没有/这个/地方\n在做：干活\n')
         源 = self.源(开跑=False)
