@@ -52,18 +52,25 @@ await 走几段({
     await 收完(p);
     s = await 样子(p);
     check(关着在(s, '用量') && !s.筒让, '再点齿轮：回到开之前的「用量」，框拿掉', 说(s));
-    await p.click(`#tab-${首}`);
+  }],
+
+  按键关上和叫话筒: [顶上(), async ({ p, check }) => {
+    await 会场好了(p);
     await 开(p);
     await p.keyboard.press('Escape');
     await 收完(p);
     await 看得见左边(p, true);
-    s = await 样子(p);
+    const s = await 样子(p);
     check(关着在(s, 首), '按 Esc 关上，会场回来', 说(s));
     await 开(p);
     await p.frameLocator('#settings iframe').locator('#里面').click();
     await p.keyboard.press('Escape');
     await 收完(p);
     check(关着在(await 样子(p), 首), '焦点在设置那一页里：它没用掉的 Esc 捎出来，照样关上');
+    await 开(p);
+    await p.keyboard.press('/');
+    await p.waitForSelector('.mic[data-open]');
+    check(await p.locator('.mic').isVisible(), '开着设置按 /：话筒照样叫得出来');
   }],
 
   点别处也关上: [顶上(), async ({ p, check }) => {
@@ -80,6 +87,10 @@ await 走几段({
     await p.click(`#tab-${首}`);
     await 收完(p);
     check(关着在(await 样子(p), 首), '点「进行中」也关上');
+  }],
+
+  开关和第二张标签: [顶上(), async ({ p, check }) => {
+    await 会场好了(p);
     await 开(p);
     await p.click('#mode [data-mode="极简"]');
     await 收完(p);
