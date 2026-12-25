@@ -1,7 +1,11 @@
 // 原型的入口都打得开：原型首页、零件库、我的办公室上的每个链接，打开后不缺文件、不报错；办公室左边是早会、不显示「调一调」，
 // 按 1～5 都到得了、都装得出来（2 是换到极简，左边铺上长河），整页不用往下滚。
+// 零件库里做过的每个方案都登记在首页，漏登的不通过：开 PR 前拷问不再问这件事，靠的就是这里（scripts/guard/guard.json 的 script_checked）。
 // 起因（11-07）：方案从 临时/ 和 我的办公室/ 搬进 零件库，路径全换了；拍板 A、B、C 早先就因为删了共用文件打不开，没人发现。
 // 自己起服务，不用开预览；六十来页，分几段同时开（办公楼/测试/分段.mjs）。要装浏览器控制工具（README）
+import { readdirSync } from 'node:fs';
+import { sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { 开浏览器 } from '../../办公楼/测试/开浏览器.mjs';
 import { 起小服务 } from '../../办公楼/测试/小服务.mjs';
 import { 分段走 } from '../../办公楼/测试/分段.mjs';
@@ -55,6 +59,9 @@ const 入口们 = Promise.all(['index.html', '零件/index.html'].map(async (页
   await p.close();
   return { 页, 坏, 链 };
 }));
+// 零件库里的方案：每个网页一个。共用/ 放几个方案合用的零件，测试/ 放走查，都不是方案
+const 方案们 = readdirSync(fileURLToPath(new URL('..', import.meta.url)), { recursive: true }).map((x) => x.split(sep).join('/'))
+  .filter((x) => x.endsWith('.html') && x !== 'index.html' && !/(^|\/)(共用|测试)\//.test(x));
 const 重的 = (u) => /整版|跟总控说|对比|office\.html/.test(名(u)); // 一页里嵌着好几页，或者一整屋 3D：先开，别留到最后大家等它一页
 const 链接们 = 入口们.then((们) => [...new Set(们.flatMap((x) => x.链))].filter((u) => u.startsWith(根) && 名(u) !== 办公室)
   .sort((甲, 乙) => 重的(乙) - 重的(甲)));
@@ -104,7 +111,12 @@ await 分段走({
     await p.close();
   },
   ...Object.fromEntries(Array.from({ length: 几份 }, (_, i) => [`链接第 ${i + 1} 份`, 开链接(i)])),
-  入口页: async ({ check }) => { for (const { 页, 坏 } of await 入口们) check(!坏.length, `${页} 打得开`, 坏.join('；')); },
+  入口页: async ({ check }) => {
+    for (const { 页, 坏 } of await 入口们) check(!坏.length, `${页} 打得开`, 坏.join('；'));
+    const 登记了 = new Set((await 入口们).find((x) => x.页 === '零件/index.html').链.map(名));
+    const 漏了 = 方案们.filter((x) => !登记了.has(`零件/${x}`));
+    check(方案们.length && !漏了.length, `零件库里 ${方案们.length} 个方案都登记进了首页`, 漏了.join('、'));
+  },
   等拿完: async ({ check }) => {
     const { p, 坏 } = await 开(根 + encodeURI('两个框.html'));
     await p.close();
